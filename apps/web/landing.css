@@ -196,7 +196,9 @@ main:not(.doc-main) > section { width: var(--w); margin: 0 auto; }
 .cta.ghost:hover { border-color: var(--border-strong); background: var(--hover); }
 .cta-video { gap: 8px; }
 /* The video button under a hero's lead (home page, Use cases). */
-.hero-watch { margin: -6px 0 26px; }
+.hero-watch { margin: -6px 0 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; }
+.hero-watch-more { font-size: 13.5px; font-weight: 500; color: var(--accent); }
+.hero-watch-more:hover { text-decoration: underline; }
 .cta-video svg { color: var(--accent); }
 
 /* A video of the channel, in a dialog over the page (video.js). */
@@ -506,4 +508,149 @@ main:not(.doc-main) > section { width: var(--w); margin: 0 auto; }
 .blog-back:hover { color: var(--text); }
 @media (max-width: 760px) {
   .blog-hero, .blog-article { padding-top: 36px; }
+}
+
+/* ── Learn (learn.html): the films as a tree ─────────────────────── */
+/* Read from the top: Introduction, Building Blocks, then two groups of
+   films, In Depth and Use cases, each a box with its films inside. On a wide
+   screen learn.js draws the branches between them (svg.metro-branches). On
+   a phone each list runs down the page as a line, a dot per film, each stop
+   drawing the stretch to the next in its colour (--c). */
+.learn-hero { padding-bottom: 28px; }
+.metro { --dot: 18px; --dc: 9px; --lw: 6px; --row: 16px; position: relative; padding: 8px 0 24px; }
+.metro-line { list-style: none; display: grid; row-gap: var(--row); }
+.line-main, .line-deep { --c: var(--accent); }
+.stop {
+  --c: inherit; position: relative;
+  display: grid; grid-template-columns: var(--dot) minmax(0, 1fr);
+  column-gap: 14px; row-gap: 6px; align-items: start;
+}
+.stop:not(:last-child)::after {
+  content: ""; position: absolute; z-index: 0;
+  left: calc(var(--dc) - var(--lw) / 2); top: calc(4px + var(--dc));
+  width: var(--lw); height: calc(100% + var(--row));
+  border-radius: 3px; background: var(--c);
+}
+/* the stretch not built yet */
+.line-deep .stop:nth-last-child(2)::after { background: repeating-linear-gradient(180deg, var(--c) 0 10px, transparent 10px 18px); }
+.stop-dot {
+  grid-column: 1; grid-row: 1; position: relative; z-index: 1;
+  width: var(--dot); height: var(--dot); margin-top: 4px; border-radius: 50%;
+  background: var(--bg); border: 4px solid var(--c);
+}
+.stop-soon .stop-dot { border-color: var(--muted); border-style: dashed; }
+
+.stop-card {
+  grid-column: 2; grid-row: 1; position: relative; z-index: 2;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 10px 10px 12px; border-radius: var(--radius-lg);
+  border: 1px solid var(--border); background: var(--bg-panel);
+  transition: border-color .15s, box-shadow .15s;
+}
+a.stop-card:hover { border-color: var(--c); box-shadow: var(--shadow-md); }
+a.stop-card:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .stop-card { transition: border-color .15s, box-shadow .15s, transform .15s; }
+  a.stop-card:hover { transform: translateY(-2px); }
+}
+.stop-soon .stop-card { border-style: dashed; background: transparent; }
+.stop-thumb { position: relative; display: block; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: 7px; overflow: hidden; background: #000; }
+.stop-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stop-play {
+  position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(0, 0, 0, .62); color: #fff;
+  opacity: 0; transition: opacity .15s;
+}
+a.stop-card:hover .stop-play, a.stop-card:focus-visible .stop-play { opacity: 1; }
+.stop-time {
+  position: absolute; right: 6px; bottom: 6px; padding: 1px 5px; border-radius: 4px;
+  font: 600 11px/1.5 var(--mono); background: rgba(0, 0, 0, .78); color: #fff;
+}
+.stop-kicker {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 2px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--c);
+}
+.stop-name { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--text); }
+.stop-sub { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.stop-sub a { color: var(--accent); font-weight: 500; }
+.stop-sub a:hover { text-decoration: underline; }
+/* a use case: its number beside its name */
+.line-uc .stop-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 8px; }
+.line-uc .stop-thumb { margin: 0; }
+.line-uc .stop-name { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; font-weight: 600; }
+.line-uc .stop-name > span:last-child { padding-top: 2px; }
+.line-uc .uc-step { flex: none; width: 22px; height: 22px; font-size: 11.5px; }
+
+/* the name of the first line (on a phone) */
+.metro-line-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-bottom: 16px; font-size: 13px; font-weight: 700; color: var(--text); }
+.metro-line-name span:not(.metro-swatch) { font-weight: 500; color: var(--muted); }
+.metro-swatch { flex: none; width: 28px; height: var(--lw); border-radius: 3px; background: var(--accent); }
+
+/* a group of films: a box with a tint of the accent, its films inside */
+.metro-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 32px; }
+.metro-group {
+  --c: var(--accent); position: relative;
+  padding: 16px 14px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.group-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 12px; margin-bottom: 16px; }
+.group-head h2 { margin: 2px 0 2px; font-size: 20px; line-height: 1.2; }
+.group-head p { font-size: 13.5px; color: var(--text-2); }
+.group-head p a { color: var(--accent); font-weight: 500; white-space: nowrap; }
+.group-head p a:hover { text-decoration: underline; }
+.group-play {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-panel);
+  font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap;
+}
+.group-play svg { color: var(--accent); }
+.group-play:hover { border-color: var(--border-strong); }
+.metro-branches { display: none; }
+
+.learn-next { padding: 48px 0 80px; text-align: center; }
+.learn-next h2 { margin: 0 auto 8px; font-size: clamp(22px, 3vw, 28px); font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.learn-next p { margin-bottom: 22px; color: var(--text-2); }
+
+/* A narrow phone: a use case's thumbnail above its name. */
+@media (max-width: 420px) {
+  .line-uc .stop-card { grid-template-columns: minmax(0, 1fr); }
+  .line-uc .stop-card > * { grid-column: 1; }
+  .line-uc .stop-thumb { grid-row: auto; margin-bottom: 8px; }
+}
+
+/* A wide screen: the tree. The trunk down the middle, the two groups side
+   by side below it; the lines and dots give way to learn.js's branches. */
+@media (min-width: 761px) {
+  .metro-line-name, .stop-dot, .stop::after { display: none; }
+  .metro-branches {
+    display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible;
+    fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .stop { display: flex; flex-direction: column; gap: 6px; }
+  .stop > .stop-card { width: 100%; }
+
+  /* the trunk: Introduction and Building Blocks, the thumbnail beside the text */
+  .line-main { row-gap: 44px; justify-items: center; }
+  .line-main .stop { width: min(100%, 680px); }
+  .line-main .stop-card { display: grid; grid-template-columns: 260px minmax(0, 1fr); column-gap: 18px; align-content: center; }
+  .line-main .stop-card > :not(.stop-thumb) { grid-column: 2; }
+  .line-main .stop-thumb { grid-column: 1; grid-row: 1 / span 4; margin: 0; }
+  .line-main .stop-name { font-size: 18px; }
+  .line-main .stop-kicker { margin-top: 4px; }
+
+  /* the groups side by side */
+  .metro-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 24px; margin-top: 56px; align-items: start; }
+  .metro-group { padding: 18px 18px 20px; }
+  .line-deep { row-gap: 32px; }
+  .line-uc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; }
+  .line-uc .stop { align-self: stretch; }
+  .line-uc .stop-card { display: flex; flex: 1; padding: 8px 8px 10px; }
+  .line-uc .stop-thumb { margin-bottom: 8px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .metro-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+  .line-uc .stop-name { font-size: 12.5px; }
 }

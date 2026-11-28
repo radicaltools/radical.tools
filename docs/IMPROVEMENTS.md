@@ -368,6 +368,20 @@ runs alone (`boundingBox()` null while the list re-renders, line 123); then
 8 of 8 passed, as 8 of 8 did on main. ~~Fixed on fix/round-211-220 (2026-11-15), where it failed in
 both full runs: the poll now asks again when a box is missing instead of failing.~~
 
+### Dogfooding (2026-11-28): the Learn page, and Claude Desktop on our own model
+
+- **`radical setup` with a wrong option hides the error above the help.** `radical setup --agents claude-desktop`
+  printed one line, "Unknown option '--agents'", and then the whole help (60 lines), so in a terminal or an agent's
+  tool output only the help shows and the run looks like it did nothing. The option is `--client`. Open: print the
+  error last, or the usage line and "radical setup --help" instead of the whole help.
+- **The stdio client a sixth time**, to write the model of a worktree branch while the session's server serves the
+  main checkout. This time it ran the published `npx @radicaltools/mcp@<version>`, which `npx` resolves to the
+  workspace (no build, "radical-mcp: command not found") when started inside the repository; it has to start
+  outside it.
+- **`set_view_nodes` refused the view "Website and manual"** because it is one of a group's views per element:
+  right, but the summary of a view (`GET VIEW`) does not say so, so the script tried and failed halfway through.
+  Open: say in `GET VIEW` that the view shows what its element holds.
+
 ### Dogfooding (2026-11-27): isostride's silent fetch from CI
 
 One need with three questions and answers, five requirements and five scenarios, written through the worktree's own

@@ -43,7 +43,7 @@ Principles (ISO 9241-110:2020): suitability for the user's tasks; self-descripti
 Severity (Nielsen): 0 not a problem, 1 cosmetic, 2 minor, 3 major (fix before the release), 4 catastrophe (fix before the release).
 
 Already measured on every pull request (apps/e2e/tests/ux, held at their counts of 2026-11-24 because the product owner decided to change nothing in the UI then): look at them again, rate them, and say whether they should be fixed.
-- The site's footers differ: three sets over index, usecases and blog/, manual.html and reference.html (navigation.spec.ts).
+- The site's footers differ: three sets over index, learn, usecases and blog/, manual.html and reference.html (navigation.spec.ts).
 - The Hub's landing page has a footer, the catalogue, a group and a pack none (navigation.spec.ts).
 - One target linked many times in the main content: index.html 10 times to manual.html, manual.html 13 times to reference.html, reference.html 6 times to manual.html, usecases.html 26 times to manual.html, counted without the #section (links-repeated.spec.ts).
 - manual.html's Contents has "Viewpoints" twice, to the guide's section and to the reference's (link-texts.spec.ts).

@@ -193,7 +193,7 @@ export const HUB_STATES: State[] = [
 ]
 
 /** The site's pages, as the deploy publishes apps/web. */
-export const SITE_PAGES = ['/', '/usecases.html', '/manual.html', '/reference.html', '/blog/', '/blog/the-context-your-agent-needs-has-a-name.html']
+export const SITE_PAGES = ['/', '/learn.html', '/usecases.html', '/manual.html', '/reference.html', '/blog/', '/blog/the-context-your-agent-needs-has-a-name.html']
 
 export const SITE_STATES: State[] = SITE_PAGES.map((path) => ({
   front: 'apps/web', name: `Site: ${path}`, url: `${SITE}${path}`,

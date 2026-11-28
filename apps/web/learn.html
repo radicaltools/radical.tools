@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn — Radical.Tools</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="description" content="Where to start with Radical.Tools: a map of the films on its YouTube channel, from the introduction and the building blocks to the key concepts and seven use cases." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://radical.tools/learn.html" />
+  <meta property="og:title" content="Learn — Radical.Tools" />
+  <meta property="og:description" content="Ten short films, about 20 minutes in all: what Radical.Tools is, what it is made of, how it works, and seven ways to use it." />
+  <meta property="og:image" content="https://radical.tools/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Before any stylesheet: sets data-theme for the first paint and is not blocked by a slow font CDN. -->
+  <script src="theme.js?v=__BUILD__"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css?v=__BUILD__" />
+</head>
+<body>
+
+  <!-- Shared site navigation — Home · Learn · Use cases · Blog · Docs | Hub · Studio | GitHub · YouTube · theme. Same on radical.tools, docs and the Hub (SiteNav.tsx). -->
+  <header class="site-nav" id="top">
+    <a class="site-nav-logo" href="https://radical.tools" aria-label="Radical.Tools"><img class="site-nav-mark" src="favicon.svg" alt="" /></a>
+    <nav class="site-nav-links">
+      <a class="site-nav-btn" href="https://radical.tools">Home</a>
+      <a class="site-nav-btn active" href="https://radical.tools/learn.html">Learn</a>
+      <a class="site-nav-btn" href="https://radical.tools/usecases.html">Use cases</a>
+      <a class="site-nav-btn" href="https://radical.tools/blog/">Blog</a>
+      <a class="site-nav-btn" href="https://radical.tools/manual.html">Docs</a>
+      <span class="site-nav-sep" aria-hidden="true"></span>
+      <a class="site-nav-btn" href="https://hub.radical.tools" target="_blank" rel="noopener">Hub</a>
+      <a class="site-nav-btn primary" href="https://studio.radical.tools" target="_blank" rel="noopener">Studio</a>
+      <span class="site-nav-sep" aria-hidden="true"></span>
+      <a class="site-nav-icon" href="https://github.com/radicaltools/radical.tools" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.532 1.031 1.532 1.031.891 1.528 2.341 1.087 2.91.831.091-.645.349-1.087.635-1.337-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.03-2.682-.103-.253-.447-1.27.098-2.646 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.547 1.376.203 2.393.1 2.646.641.698 1.029 1.591 1.029 2.682 0 3.841-2.337 4.687-4.565 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.744 0 .267.18.579.688.481C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg></a>
+      <a class="site-nav-icon" href="https://www.youtube.com/@Radical-Tools" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg></a>
+      <button type="button" class="site-nav-icon" data-theme-toggle aria-label="Toggle theme"></button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ── Head ── -->
+    <section class="hero learn-hero">
+      <div class="eyebrow">
+        <span class="eyebrow-tag">Learn</span>
+        <span class="sep">/</span><span>ten films, about 20 minutes</span>
+      </div>
+      <h1>Where to start.<br /><span class="accent">A map of the films.</span></h1>
+      <p class="lead"><em>Four minutes</em> to start, then take a branch: go deeper, or see it used.</p>
+    </section>
+
+    <!-- ── The map: a tree of films, read from the top. Two films, then two
+         groups of them, each a box with its films inside. A film plays in a
+         dialog (video.js); learn.js draws the branches on a wide screen. ── -->
+    <section class="metro" aria-label="A map of the films">
+      <p class="metro-line-name metro-line-main"><span class="metro-swatch" aria-hidden="true"></span>Start here <span>· 2 films, 4 min</span></p>
+      <ol class="metro-line line-main">
+          <li class="stop n-intro" data-node="intro">
+            <a class="stop-card" href="https://www.youtube.com/watch?v=on3WFPItKLM" target="_blank" rel="noopener" data-video="on3WFPItKLM" data-title="Radical.Tools — Introduction">
+              <span class="stop-thumb"><img src="videos/on3WFPItKLM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">2:09</span></span>
+              <span class="stop-kicker">1 · What it is</span>
+              <span class="stop-name">Introduction</span>
+              <span class="stop-sub">The ideas behind it: proven paradigms (C4, DDD, ADRs, fitness functions), one model with many views, the fastest feedback loop, your own infrastructure.</span>
+            </a>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+          <li class="stop n-bb" data-node="bb" data-parent="intro">
+            <a class="stop-card" href="https://www.youtube.com/watch?v=gO1O4xwAvp8" target="_blank" rel="noopener" data-video="gO1O4xwAvp8" data-title="Radical.Tools Building Blocks — one model, six tools">
+              <span class="stop-thumb"><img src="videos/gO1O4xwAvp8.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">2:11</span></span>
+              <span class="stop-kicker">2 · What it is made of</span>
+              <span class="stop-name">Building Blocks</span>
+              <span class="stop-sub">One model in your git, six tools on it: Studio, Forge, Assay, Hub, CLI and MCP.</span>
+            </a>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+      </ol>
+
+      <div class="metro-groups">
+        <section class="metro-group group-deep" data-node="deep-group" data-parent="bb" aria-labelledby="group-deep">
+          <header class="group-head">
+            <div>
+              <span class="stop-kicker">3 · Go deeper</span>
+              <h2 id="group-deep">In Depth</h2>
+              <p>How it works, one concept at a time.</p>
+            </div>
+          </header>
+          <ol class="metro-line line-deep">
+          <li class="stop n-deep" data-node="deep">
+            <a class="stop-card" href="https://www.youtube.com/watch?v=P_JVUp2INYQ" target="_blank" rel="noopener" data-video="P_JVUp2INYQ" data-title="Radical.Tools In Depth: Key Concepts">
+              <span class="stop-thumb"><img src="videos/P_JVUp2INYQ.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">5:35</span></span>
+              <span class="stop-kicker">In Depth 1</span>
+              <span class="stop-name">Key Concepts</span>
+              <span class="stop-sub">Metamodel, milestones, federation, views, presentations and the Inspector.</span>
+            </a>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+          <li class="stop stop-soon n-more" data-parent="deep">
+            <div class="stop-card">
+              <span class="stop-kicker">Next</span>
+              <span class="stop-name">More In Depth films</span>
+              <span class="stop-sub">They are coming. <a href="https://www.youtube.com/@Radical-Tools?sub_confirmation=1" target="_blank" rel="noopener">Follow the channel →</a></span>
+            </div>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+          </ol>
+        </section>
+
+        <section class="metro-group group-uc" data-node="uc" data-parent="bb" aria-labelledby="group-uc">
+          <header class="group-head">
+            <div>
+              <span class="stop-kicker">3 · See it used</span>
+              <h2 id="group-uc">Use cases</h2>
+              <p>7 films, 10 min, from the lightest start to the fullest. <a href="usecases.html">Read about each one →</a></p>
+            </div>
+            <a class="group-play" href="https://www.youtube.com/watch?v=2XAFWIh6LEU&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="2XAFWIh6LEU" data-list="PLfzY3dCHcDJ4" data-index="2" data-title="Radical.Tools — 7 Use Cases"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>Play all seven</a>
+          </header>
+          <ol class="metro-line line-uc">
+          <li class="stop" style="--c:var(--c-studio)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=2XAFWIh6LEU&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="2XAFWIh6LEU" data-list="PLfzY3dCHcDJ4" data-index="2" data-title="Use case 1: A modelling tool instead of a drawing tool">
+              <span class="stop-thumb"><img src="videos/2XAFWIh6LEU.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:29</span></span>
+              <span class="stop-name"><span class="uc-step">1</span><span>A modelling tool instead of a drawing tool</span></span>
+            </a>
+          </li>
+          <li class="stop" style="--c:var(--c-code)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=eqmxg6AdXA0&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="eqmxg6AdXA0" data-list="PLfzY3dCHcDJ4" data-index="3" data-title="Use case 2: Requirements that stay attached to the architecture">
+              <span class="stop-thumb"><img src="videos/eqmxg6AdXA0.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:27</span></span>
+              <span class="stop-name"><span class="uc-step">2</span><span>Requirements that stay attached</span></span>
+            </a>
+          </li>
+          <li class="stop" style="--c:var(--c-hub)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=b5HhrN98R2M&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="b5HhrN98R2M" data-list="PLfzY3dCHcDJ4" data-index="4" data-title="Use case 3: One language across the organisation">
+              <span class="stop-thumb"><img src="videos/b5HhrN98R2M.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:33</span></span>
+              <span class="stop-name"><span class="uc-step">3</span><span>One language across the organisation</span></span>
+            </a>
+          </li>
+          <li class="stop" style="--c:var(--c-forge)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=FKGjfppSSVM&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="FKGjfppSSVM" data-list="PLfzY3dCHcDJ4" data-index="5" data-title="Use case 4: No blank page: a model from a brief, or from the code you already have">
+              <span class="stop-thumb"><img src="videos/FKGjfppSSVM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:14</span></span>
+              <span class="stop-name"><span class="uc-step">4</span><span>No blank page</span></span>
+            </a>
+          </li>
+          <li class="stop" style="--c:var(--c-cli)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=_otaDy9ds_4&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="_otaDy9ds_4" data-list="PLfzY3dCHcDJ4" data-index="6" data-title="Use case 5: The architecture the code follows">
+              <span class="stop-thumb"><img src="videos/_otaDy9ds_4.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:18</span></span>
+              <span class="stop-name"><span class="uc-step">5</span><span>The architecture the code follows</span></span>
+            </a>
+          </li>
+          <li class="stop" style="--c:var(--c-mcp)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=6vdIohxp9RI&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="6vdIohxp9RI" data-list="PLfzY3dCHcDJ4" data-index="7" data-title="Use case 6: A harness for vibe coding">
+              <span class="stop-thumb"><img src="videos/6vdIohxp9RI.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:17</span></span>
+              <span class="stop-name"><span class="uc-step">6</span><span>A harness for vibe coding</span></span>
+            </a>
+          </li>
+          <li class="stop" style="--c:var(--c-assay)">
+            <span class="stop-dot" aria-hidden="true"></span>
+            <a class="stop-card" href="https://www.youtube.com/watch?v=8gf5woZtWNk&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="8gf5woZtWNk" data-list="PLfzY3dCHcDJ4" data-index="8" data-title="Use case 7: A system found in its code">
+              <span class="stop-thumb"><img src="videos/8gf5woZtWNk.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:24</span></span>
+              <span class="stop-name"><span class="uc-step">7</span><span>A system found in its code</span></span>
+            </a>
+          </li>
+          </ol>
+        </section>
+      </div>
+      <svg class="metro-branches" aria-hidden="true"></svg>
+    </section>
+
+    <section class="learn-next">
+      <h2>Seen enough? <span class="accent">Try it in Studio.</span></h2>
+      <p>It runs in the browser, with nothing to install and no account.</p>
+      <div class="cta-row">
+        <a class="cta" href="https://studio.radical.tools" target="_blank" rel="noopener">Open Studio</a>
+        <a class="cta ghost" href="manual.html">Read the guide</a>
+        <a class="cta ghost" href="https://www.youtube.com/@Radical-Tools" target="_blank" rel="noopener">All films on YouTube</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>Radical.Tools — MIT licensed. Built on the <a href="https://c4model.com" target="_blank" rel="noopener">C4 model</a>.</span>
+    <span class="footer-links">
+      <a href="https://studio.radical.tools" target="_blank" rel="noopener">Studio</a>
+      <a href="https://hub.radical.tools" target="_blank" rel="noopener">Hub</a>
+      <a href="learn.html">Learn</a>
+      <a href="usecases.html">Use cases</a>
+      <a href="blog/">Blog</a>
+      <a href="manual.html">Guide</a>
+      <a href="reference.html">Reference</a>
+      <a href="https://github.com/radicaltools/radical.tools" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.youtube.com/@Radical-Tools" target="_blank" rel="noopener">YouTube</a>
+      <a href="mailto:contact@radical.tools">Contact</a>
+    </span>
+  </footer>
+
+  <script src="video.js?v=__BUILD__"></script>
+  <script src="learn.js?v=__BUILD__"></script>
+</body>
+</html>

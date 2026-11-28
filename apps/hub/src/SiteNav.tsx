@@ -1,8 +1,9 @@
 // ─── Shared site navigation ──────────────────────────────────────────────────
 //
 // The same bar as radical.tools / docs (apps/web/landing.css `.site-nav`):
-// Home · Use cases · Blog · Docs | Hub · Studio | GitHub · YouTube · theme. Keep markup and class
-// names in sync with apps/web/index.html and apps/web/manual.html.
+// Home · Learn · Use cases · Blog · Docs | Hub · Studio | GitHub · YouTube ·
+// theme. Keep markup and class names in sync with apps/web/index.html and
+// apps/web/manual.html.
 
 import React from 'react'
 
@@ -29,6 +30,7 @@ export function SiteNav({ studioUrl, theme, onToggleTheme, onHub }: SiteNavProps
       <a className="site-nav-logo" href="https://radical.tools" aria-label="Radical.Tools"><img className="site-nav-mark" src="./favicon.svg" alt="" /></a>
       <nav className="site-nav-links">
         <a className="site-nav-btn" href="https://radical.tools">Home</a>
+        <a className="site-nav-btn" href="https://radical.tools/learn.html">Learn</a>
         <a className="site-nav-btn" href="https://radical.tools/usecases.html">Use cases</a>
         <a className="site-nav-btn" href="https://radical.tools/blog/">Blog</a>
         <a className="site-nav-btn" href="https://radical.tools/manual.html">Docs</a>

@@ -5147,6 +5147,14 @@
     "targetId": "37611a1b-233c-4094-882a-0a52d65ef667"
   },
   {
+    "id": "32fcd7d4-beee-4601-8e19-82efb1a3320e",
+    "label": "plays the channel's films from",
+    "relationType": "interacts",
+    "sourceId": "7375aa84-2fa1-4274-9f37-bc3f0095a3ea",
+    "targetId": "58a888ac-ba5a-4a0e-8a60-fccce7e61934",
+    "technology": "youtube-nocookie.com embed"
+  },
+  {
     "id": "333a80d5-4a7d-4f91-a6cf-f4961fe603a0",
     "relationType": "part-of",
     "sourceId": "c683d1ba-a4c4-4faa-9248-249e4df27dbf",
@@ -5467,6 +5475,12 @@
     "relationType": "constrains",
     "sourceId": "513b7e1d-0d76-4a74-9d73-8fa1f3912fcf",
     "targetId": "917d9018-dff9-45b1-87dc-d01f8ac836bb"
+  },
+  {
+    "id": "35dfb09e-45ee-4f09-80ca-94fc8c1292a8",
+    "relationType": "verifies",
+    "sourceId": "66ccb613-dcae-4abb-8db6-263917c5efd2",
+    "targetId": "97420a0f-8dac-437e-a510-f714ef54cd75"
   },
   {
     "id": "36183e6d-dd72-4e2b-97f6-4825a418f7f0",
@@ -5823,6 +5837,13 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "addb3dc1-46c0-44ba-bdbd-f0c5f4ab3a30"
+  },
+  {
+    "id": "39e92089-61ab-4277-ad9e-ae42825dc002",
+    "quote": "an extra page on radical.tools that shows, graphically, the videos already on the radical.tools YouTube channel",
+    "relationType": "derives",
+    "sourceId": "7b0ddef2-06b3-4711-b34c-33f5a418a64c",
+    "targetId": "5a11c385-b16b-47c2-b6e2-0ec281e86dbe"
   },
   {
     "id": "39ec690d-088c-45b7-ac42-e4c7290f219b",
@@ -9036,6 +9057,13 @@
     "relationType": "satisfies",
     "sourceId": "45c95a3b-968d-4b77-8fc3-94af06de5087",
     "targetId": "f0c39b24-2ad5-4ba7-be35-3994ecad9adb"
+  },
+  {
+    "id": "576279bc-b492-4473-a4f4-3ce39aed3f8b",
+    "quote": "I want to find out what radical.tools does and how to use it before I install anything",
+    "relationType": "derives",
+    "sourceId": "97420a0f-8dac-437e-a510-f714ef54cd75",
+    "targetId": "5a11c385-b16b-47c2-b6e2-0ec281e86dbe"
   },
   {
     "id": "5763c967-80c1-4b8d-bdd1-9b6a7f41c6dc",
@@ -13072,6 +13100,12 @@
     "targetId": "61df9f6e-f826-4468-bdeb-20fd32832b55"
   },
   {
+    "id": "7c72b130-7e38-4e46-9581-9367714859df",
+    "relationType": "verifies",
+    "sourceId": "8fe7a9e1-b9ee-41c3-9811-8e5d4639a275",
+    "targetId": "7b0ddef2-06b3-4711-b34c-33f5a418a64c"
+  },
+  {
     "id": "7cadc7ff-f852-43c1-a271-db6d739abff7",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -13960,6 +13994,12 @@
     "targetId": "1b2f3ecc-0906-4b58-867f-12d30819c8e7"
   },
   {
+    "id": "867db812-a898-494d-8e87-286a0d3f9795",
+    "relationType": "verifies",
+    "sourceId": "9aa21689-0cde-430a-a523-004ac4e16663",
+    "targetId": "7b0ddef2-06b3-4711-b34c-33f5a418a64c"
+  },
+  {
     "id": "8687991e-ba2a-45f5-9392-03aa3d735f3d",
     "relationType": "satisfies",
     "sourceId": "55cd24b4-b12b-4508-994b-de05fd43ce69",
@@ -14691,6 +14731,12 @@
     "relationType": "satisfies",
     "sourceId": "15700a5d-75a0-4f03-be4f-78f596580088",
     "targetId": "b683130f-b664-43ee-893a-c886902059e3"
+  },
+  {
+    "id": "8c993d30-8ed5-4ba7-a199-fd27d98e580d",
+    "relationType": "satisfies",
+    "sourceId": "ca07e33c-43dc-48fc-b0aa-8bda8f97864e",
+    "targetId": "97420a0f-8dac-437e-a510-f714ef54cd75"
   },
   {
     "id": "8c9d3951-53e6-4aba-935e-68402ca72ecf",
@@ -15948,6 +15994,12 @@
     "targetId": "72811e07-bb58-43e2-8705-42d16c5c0e10"
   },
   {
+    "id": "98f30248-a002-4fd4-8e5d-b4e4b0cf4159",
+    "relationType": "satisfies",
+    "sourceId": "7375aa84-2fa1-4274-9f37-bc3f0095a3ea",
+    "targetId": "7b0ddef2-06b3-4711-b34c-33f5a418a64c"
+  },
+  {
     "id": "99273d5f-ba94-4cb1-ba4e-1c0abfa78a47",
     "relationType": "verifies",
     "sourceId": "03665522-4388-45e1-888b-847aa260deac",
@@ -16828,6 +16880,12 @@
     "targetId": "48bc69bd-88bc-43f9-a948-b774b267eda9"
   },
   {
+    "id": "a13deccc-cfdf-4252-9e38-3a7e0f8793ba",
+    "relationType": "satisfies",
+    "sourceId": "7375aa84-2fa1-4274-9f37-bc3f0095a3ea",
+    "targetId": "97420a0f-8dac-437e-a510-f714ef54cd75"
+  },
+  {
     "id": "a147f2ca-36c1-4ec9-b361-ec9d495b5956",
     "relationType": "traces-to",
     "sourceId": "b23a2fc6-9872-4045-b4dd-c5503036d73e",
@@ -16908,6 +16966,13 @@
     "relationType": "references",
     "sourceId": "17cb0911-19b2-48ac-8770-4d5f0fb3c20c",
     "targetId": "60311ef2-c6ee-4cea-81f7-c7573b9edf49"
+  },
+  {
+    "id": "a22db473-eef6-4aa0-8389-0fdf0fc91fdd",
+    "label": "links to",
+    "relationType": "interacts",
+    "sourceId": "ca07e33c-43dc-48fc-b0aa-8bda8f97864e",
+    "targetId": "7375aa84-2fa1-4274-9f37-bc3f0095a3ea"
   },
   {
     "id": "a23a9171-83f3-426e-a26b-2b00939834b6",
@@ -18401,6 +18466,14 @@
     "targetId": "7e24900b-73a9-4c57-9a4f-143fcb4eb8e1"
   },
   {
+    "id": "af90c547-6e0d-42a9-97c9-f1a9a82bf1ae",
+    "label": "plays the introduction from",
+    "relationType": "interacts",
+    "sourceId": "ca07e33c-43dc-48fc-b0aa-8bda8f97864e",
+    "targetId": "58a888ac-ba5a-4a0e-8a60-fccce7e61934",
+    "technology": "youtube-nocookie.com embed"
+  },
+  {
     "id": "af9a6c44-4d52-42ec-bd05-f1d724b550f4",
     "relationType": "satisfies",
     "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
@@ -19785,6 +19858,12 @@
     "relationType": "verifies",
     "sourceId": "b4359e64-9960-4c0b-bff0-7a9fc9b953aa",
     "targetId": "21c84dc3-e1c2-4c3f-a624-05ea462175ac"
+  },
+  {
+    "id": "bdc64d9c-4910-42ef-8de7-b537450e62d3",
+    "relationType": "satisfies",
+    "sourceId": "7375aa84-2fa1-4274-9f37-bc3f0095a3ea",
+    "targetId": "c3e95346-db9e-4a56-a656-079ff1be764a"
   },
   {
     "id": "bdf04b80-03f3-4105-b58d-68816a66ec7b",
@@ -23082,6 +23161,12 @@
     "relationType": "satisfies",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
     "targetId": "5525110f-8857-4fa0-b15d-80b482cb1f2a"
+  },
+  {
+    "id": "db31097c-57b4-43ff-9f37-128026710cba",
+    "relationType": "verifies",
+    "sourceId": "86a8ab93-e917-417c-a7c8-d99ad6773224",
+    "targetId": "7b0ddef2-06b3-4711-b34c-33f5a418a64c"
   },
   {
     "id": "db396e1c-edd8-4862-8a42-2d5f082e4557",

@@ -84,6 +84,8 @@ export default defineConfig({
     // Usability (navigation, links, form errors, empty views) over Studio,
     // the Hub and the site: tests/ux/journeys.ts says where each is served.
     { name: 'ux', testDir: './tests/ux' },
+    // The site's own behaviour (apps/web), served as tests/ux/journeys.ts serves it.
+    { name: 'site', testDir: './tests/site' },
   ],
 
   webServer: [
