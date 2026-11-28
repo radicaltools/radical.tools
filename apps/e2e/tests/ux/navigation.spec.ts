@@ -28,10 +28,11 @@ const PARTS: Record<App, (page: Page) => Locator[]> = {
  * count is the limit (no worse than today) and the finding is reported:
  *
  * - site: 3 sets. The header is the same on every page; the footers differ.
- *   index.html, usecases.html and blog/ list Studio, Hub, Use cases, Blog,
- *   Guide, Reference, GitHub; manual.html lists Home, Use cases, Blog,
- *   Reference, Studio, Hub, GitHub (no Guide, another order); reference.html
- *   Home, Use cases, Blog, Guide, Studio, Hub, GitHub (no Reference).
+ *   index.html, learn.html, usecases.html and blog/ list Studio, Hub, Learn,
+ *   Use cases, Blog, Guide, Reference, GitHub, YouTube, Contact; manual.html
+ *   lists Home, Learn, Use cases, Blog, Reference, Studio, Hub, GitHub (no
+ *   Guide, another order); reference.html Home, Learn, Use cases, Blog,
+ *   Guide, Studio, Hub, GitHub (no Reference).
  * - hub: 2 sets. The landing page has a footer (hub-landing-footer); the
  *   catalogue, a group and a pack have none.
  */

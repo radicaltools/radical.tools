@@ -4162,6 +4162,18 @@
     { "element": "7b5e2584-3d78-4530-aac8-734cabe989b8", "name": "Measurements fetched from CI", "tests": [
       "apps/cli/src/ciResults.test.ts › radical check --from-ci › adds the measurements in the artifacts of CI to those kept",
       "apps/e2e/tests/studio/inspector.spec.ts › the Tests chip says when the last fetch from CI found no test results, and which measurements came from CI"
+    ] },
+    { "element": "8fe7a9e1-b9ee-41c3-9811-8e5d4639a275", "name": "Films mapped as a tree", "tests": [
+      "apps/e2e/tests/site/learn.spec.ts › Learn page › maps the films as a tree: the introduction, the building blocks, then two groups side by side"
+    ] },
+    { "element": "9aa21689-0cde-430a-a523-004ac4e16663", "name": "Films in lines on a phone", "tests": [
+      "apps/e2e/tests/site/learn.spec.ts › Learn page › on a phone each group is a line of films down the page, without branches"
+    ] },
+    { "element": "66ccb613-dcae-4abb-8db6-263917c5efd2", "name": "Film plays in a dialog", "tests": [
+      "apps/e2e/tests/site/learn.spec.ts › Learn page › a film opened plays on the page, from youtube-nocookie.com only then, and stops when closed"
+    ] },
+    { "element": "86a8ab93-e917-417c-a7c8-d99ad6773224", "name": "Home page leads to Learn", "tests": [
+      "apps/e2e/tests/site/learn.spec.ts › Learn page › the home page leads to it beside the introduction"
     ] }
   ]
 }

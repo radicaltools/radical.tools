@@ -113,7 +113,7 @@ export async function studioPage(playwright: PlaywrightWorkerArgs['playwright'],
 // ─── The site ────────────────────────────────────────────────────────────────
 
 /** The site's main pages, as the deploy publishes apps/web. */
-export const SITE_PAGES: Place[] = ['/', '/manual.html', '/reference.html', '/usecases.html', '/blog/'].map((path) => ({
+export const SITE_PAGES: Place[] = ['/', '/manual.html', '/reference.html', '/learn.html', '/usecases.html', '/blog/'].map((path) => ({
   app: 'site', name: path,
   open: async (page) => {
     await page.goto(`${SITE}${path}`)
