@@ -60,6 +60,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "container" AND external != true',
     why: 'these are server-side services, so what they are built on and how they are kept on supported versions has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'endoflife.date: end-of-life dates and support lifecycles', url: 'https://endoflife.date/' },
     { title: 'Thoughtworks Technology Radar', url: 'https://www.thoughtworks.com/radar' },

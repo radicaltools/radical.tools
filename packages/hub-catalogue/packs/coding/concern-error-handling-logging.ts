@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements and fails in production, so how a failure is signalled, where it is handled and how it is recorded has to be decided once for everyone who writes in them; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{}],
   sources: [
     { title: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457' },
     { title: 'OWASP Logging Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html' },

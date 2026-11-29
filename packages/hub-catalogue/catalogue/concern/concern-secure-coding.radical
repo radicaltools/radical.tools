@@ -18,7 +18,30 @@
       "id": "secure-coding",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code is written for these elements, so the standard it is held to, where input is validated, how it is tested for vulnerabilities and what happens to a finding has to be decided.",
-      "group": "security"
+      "group": "security",
+      "fits": [
+        {
+          "USERS": [
+            "public"
+          ]
+        },
+        {
+          "IMPACT": [
+            "critical"
+          ]
+        },
+        {
+          "PERSONAL_DATA": [
+            "sensitive"
+          ]
+        },
+        {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

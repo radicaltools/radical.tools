@@ -63,7 +63,7 @@ describe('concern packs in Forge', () => {
     expect(ask).toContain('propose the answer,\nquoting the words of the description it rests on')
     // One pack at a time, as Studio's wizard asks them.
     expect(ask).toContain('Then ask the questions of the packs kept one pack at a time, naming the pack.')
-    expect(ask).toContain('  - IDENTITY: How do people sign in?')
+    expect(buildClarifyPrompt('Requirements', 'Customers sign in with Google.', [PACK], undefined, 'ask', { questionsOf: [PACK.id] })).toContain('  - IDENTITY: How do people sign in?')
   })
 
   it('answers the description settles come back proposed, with their words, and an answer that is no option is dropped', () => {

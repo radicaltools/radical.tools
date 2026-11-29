@@ -17,6 +17,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'other elements and systems call these elements\' APIs to change things, so how a retried request is kept from acting twice, and how concurrent changes are kept from overwriting each other, has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'IETF httpapi Internet-Draft, The Idempotency-Key HTTP Header Field (draft-ietf-httpapi-idempotency-key-header, not an RFC)', url: 'https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/' },
     { title: 'RFC 9110, HTTP Semantics (9.2.2 idempotent methods, 8.8.3 ETag, 13.1.1 If-Match, 15.5 client error status codes)', url: 'https://www.rfc-editor.org/rfc/rfc9110' },

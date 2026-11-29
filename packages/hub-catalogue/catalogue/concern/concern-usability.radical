@@ -21,7 +21,10 @@
       "trigger": "LIST RELATIONS WHERE source.type = \"person\" AND target.type = \"webapp\" AND target.external != true",
       "applyTo": "target",
       "why": "people use these web front ends, so how navigation, links, form errors and empty views behave, and how usability is reviewed, has to be decided.",
-      "group": "ux"
+      "group": "ux",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

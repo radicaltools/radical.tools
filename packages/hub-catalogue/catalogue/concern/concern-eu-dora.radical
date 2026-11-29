@@ -17,7 +17,8 @@
       "id": "eu-dora",
       "trigger": "LIST NODES WHERE type = \"system\" AND external != true",
       "why": "the organisation running this system may be a financial entity or an ICT provider to one, so whether and how the EU Digital Operational Resilience Act (DORA, Regulation (EU) 2022/2554) applies to it has to be decided.",
-      "group": "compliance"
+      "group": "compliance",
+      "fits": []
     },
     "sources": [
       {

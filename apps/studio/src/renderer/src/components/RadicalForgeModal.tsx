@@ -48,7 +48,10 @@ import {
   concernsStageOf,
   decidedConcern,
   keptConcernPacks,
-  notNeededConcernAdr,
+  notNeededAdrOf,
+  profileCheckedPacks,
+  profileOfClarify,
+  notNeededConcernsAdr,
   skippedClarifyAnswers,
   REVIEW_CHECKED_GROUPS,
   openConcernsForReview,
@@ -281,13 +284,29 @@ const isCanvas = (view: DiagramView | undefined): boolean => !!view && (!view.ki
 
 const NO_NODES: Record<string, C4Node> = {}
 
-/** Records an open concern as not needed for this system: an accepted ADR
- *  marked with it, constraining where it is open (notNeededConcernAdr). */
-function recordNotNeeded(diagram: ReturnType<typeof useDiagramFacade>, pack: ConcernPack): string {
-  const openFor = concernBindTargets(pack, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.())
-  const { node, constrains } = notNeededConcernAdr(pack, openFor, new Date().toISOString().slice(0, 10))
-  const id = diagram.addNode({ type: node.type, label: node.label, x: 0, y: 0, width: 220, height: 90, collapsed: false, ...node.properties } as unknown as Omit<C4Node, 'id'>)
-  for (const target of constrains) diagram.addRelation({ sourceId: id, targetId: target, relationType: 'constrains' } as Omit<C4Relation, 'id'>)
+/** Records open concerns as not needed for this system, in the one
+ *  accepted ADR that holds them all (made, or added to when the model has
+ *  it), constraining where each is open (notNeededConcernsAdr). Those open
+ *  for nothing are left out. Null when none is recorded. */
+function recordNotNeeded(diagram: ReturnType<typeof useDiagramFacade>, packs: ConcernPack[]): string | null {
+  const entries = packs
+    .map((pack) => ({ pack, openFor: concernBindTargets(pack, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) }))
+    .filter((e) => e.openFor.length)
+  if (!entries.length) return null
+  const existing = notNeededAdrOf(diagram.getNodes())
+  const { node, constrains } = notNeededConcernsAdr(entries, new Date().toISOString().slice(0, 10), existing)
+  let id: string
+  if (existing) {
+    id = existing.id
+    diagram.updateNode(id, node.properties as unknown as Partial<C4Node>)
+  } else {
+    id = diagram.addNode({ type: node.type, label: node.label, x: 0, y: 0, width: 220, height: 90, collapsed: false, ...node.properties } as unknown as Omit<C4Node, 'id'>)
+  }
+  const relations = Object.values(diagram.getRelations())
+  for (const target of constrains) {
+    if (relations.some((r) => r.sourceId === id && r.targetId === target && r.relationType === 'constrains')) continue
+    diagram.addRelation({ sourceId: id, targetId: target, relationType: 'constrains' } as Omit<C4Relation, 'id'>)
+  }
   return id
 }
 const NO_RELATIONS: Record<string, C4Relation> = {}
@@ -634,6 +653,11 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   // pick from, and the few suggested until it has (or when there is no AI).
   // The Hub's concern packs, offered in the Requirements stage's clarify.
   const packs = useMemo(() => concernPacks(hubConcepts), [hubConcepts])
+  // The system profile the Requirements stage settled (its answers, or what
+  // its questions started at when skipped): it decides which open concerns
+  // Review and the rounds of the check propose to settle.
+  const runProfile = useMemo(() => profileOfClarify(clarifyQuestionsByStage.requirements, clarifyAnswersByStage.requirements),
+    [clarifyQuestionsByStage.requirements, clarifyAnswersByStage.requirements])
 
   // Fires once per stage, the moment it becomes current: asks the model
   // whether it needs clarifying questions before generating. Skips the call
@@ -678,7 +702,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     const offered = concernsStage === 'review'
       ? openConcernsForReview(packs, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.())
       : { packs: concernsStage ? packs : [], appliesTo: {} }
-    askClarifyingQuestions(stage.title, description, offered.packs.length ? offered.packs : undefined, aiSettings, undefined, priorQA, { stage: concernsStage, appliesTo: offered.appliesTo })
+    askClarifyingQuestions(stage.title, description, offered.packs.length ? offered.packs : undefined, aiSettings, undefined, priorQA, { stage: concernsStage, appliesTo: offered.appliesTo, profile: runProfile })
       .then(({ questions, picked, usage }) => {
         setConcernPicksByStage((c) => ({ ...c, [currentStageId]: picked }))
         setClarifyQuestionsByStage((q) => ({ ...q, [currentStageId]: questions }))
@@ -786,7 +810,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
         const args = (input ?? {}) as { packId?: unknown; quote?: unknown; answers?: unknown; bindTo?: unknown }
         const pack = packs.find((p) => p.id === args.packId)
         if (!pack) return { ok: false, resultText: `${SETTLE_CONCERN}: no concern pack ${String(args.packId)}; use the code of a concern-unaddressed finding.` }
-        if (!REVIEW_CHECKED_GROUPS.includes(pack.concern.group ?? '') && !quotesDescription(description, args.quote)) return { ok: false, resultText: `${SETTLE_CONCERN}: the description has no words ${JSON.stringify(String(args.quote ?? ''))}. Settle a concern only when the description calls for it, quoting its words as written; leave the others to the person.` }
+        if (!profileCheckedPacks([pack], runProfile).length && !quotesDescription(description, args.quote)) return { ok: false, resultText: `${SETTLE_CONCERN}: the description has no words ${JSON.stringify(String(args.quote ?? ''))}. Settle a concern only when the description calls for it, quoting its words as written; leave the others to the person.` }
         const answers = Object.fromEntries(Object.entries((args.answers ?? {}) as Record<string, unknown>).filter(([, v]) => typeof v === 'string')) as Record<string, string>
         const problem = answersProblem(pack, answers)
         if (problem) return { ok: false, resultText: `${SETTLE_CONCERN}: ${problem}.` }
@@ -796,7 +820,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
         if (missing) return { ok: false, resultText: `${SETTLE_CONCERN}: the model has no element ${missing}.` }
         const bindTo = given.length ? given : concernBindTargets(pack, nodes, diagram.getRelations(), diagram.getMetamodel?.())
         try {
-          const { insert } = importConcernPackIntoDiagram(await loadHubConcept(pack.id), { ...concernAnswersOf(pack, undefined), ...answers }, bindTo)
+          const { insert } = importConcernPackIntoDiagram(await loadHubConcept(pack.id), { ...concernAnswersOf(pack, undefined, runProfile), ...answers }, bindTo)
           for (const id of [...Object.keys(insert.nodes), ...Object.keys(insert.relations ?? {})]) made.add(id)
           settled++
           return { ok: true, resultText: `Settled "${pack.name}": its decision and checks came in${bindTo.length ? `, bound to ${bindTo.map((id) => nodes[id]?.label ?? id).join(', ')}` : ', bound to nothing yet'}.` }
@@ -811,7 +835,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       const before = check.toFix.length
       const settledBefore = settled
       const fix = await runAIPrompt({
-        ...options, prompt: buildCheckFixPrompt(check, made, undefined, packs), maxIterations: FORGE_CHECK_ITERATIONS,
+        ...options, prompt: buildCheckFixPrompt(check, made, undefined, packs, runProfile), maxIterations: FORGE_CHECK_ITERATIONS,
         extraTools: [settle],
         guard: (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf),
       })
@@ -821,7 +845,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       if (check.toFix.length >= before && settled === settledBefore) break
     }
     return { check, fixed: Math.max(0, first - check.toFix.length) + settled, usage, report }
-  }, [packs, loadHubConcept, diagram, description])
+  }, [packs, loadHubConcept, diagram, description, runProfile])
 
   const runStage = useCallback(async (stageId: ForgeStageId, answersNow?: ClarifyAnswers) => {
     const stageAnswers = answersNow ?? clarifyAnswersByStage[stageId]
@@ -871,7 +895,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
         try {
           const concept = await loadHubConcept(pack.id)
           const bindTo = stageId === 'review' ? concernBindTargets(pack, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) : []
-          const { insert } = importConcernPackIntoDiagram(concept, concernAnswersOf(pack, stageAnswers), bindTo)
+          const { insert } = importConcernPackIntoDiagram(concept, concernAnswersOf(pack, stageAnswers, stageId === 'review' ? runProfile : null), bindTo)
           decided.push(decidedConcern(pack, insert))
           settled.push({ name: pack.name, boundTo: bindTo })
         } catch (err) {
@@ -884,9 +908,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       // needed, so the check passes and the decision shows in the model.
       if (stageId === 'review') {
         const kept = new Set(keptConcernPacks(concernPicksByStage[stageId] ?? [], stageAnswers).map((p) => p.id))
-        for (const pack of (concernPicksByStage[stageId] ?? []).filter((p) => !kept.has(p.id))) {
-          if (concernBindTargets(pack, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()).length) recordNotNeeded(diagram, pack)
-        }
+        recordNotNeeded(diagram, (concernPicksByStage[stageId] ?? []).filter((p) => !kept.has(p.id)))
       }
     }
     // The questions asked and the answers given go into the need word for
@@ -1057,7 +1079,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       abortRef.current = null
       setBusy(false)
     }
-  }, [busy, unavailableReason, description, needId, packs, concernPicksByStage, loadHubConcept, clarifyAnswersByStage, clarifyQuestionsByStage, aiSettings, diagram, stageSummaries, structure, refinementsByStage, stageReports, askUser, checkRounds])
+  }, [busy, unavailableReason, description, needId, packs, concernPicksByStage, loadHubConcept, clarifyAnswersByStage, clarifyQuestionsByStage, aiSettings, diagram, stageSummaries, structure, refinementsByStage, stageReports, askUser, checkRounds, runProfile])
 
   /** Fix with AI, on the Finish step: the rounds of the check. */
   const fixModelCheck = useCallback(async () => {
@@ -1087,7 +1109,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const declineConcern = useCallback(async (item: { code?: string }) => {
     const pack = packs.find((p) => p.id === item.code)
     if (!pack) return
-    recordNotNeeded(diagram, pack)
+    recordNotNeeded(diagram, [pack])
     const check = await forgeCheckNow()
     if (check) setModelCheck((prev) => checkViewOf(check, prev?.fixed))
   }, [packs, diagram])

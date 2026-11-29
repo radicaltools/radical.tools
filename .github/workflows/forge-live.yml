@@ -1,0 +1,86 @@
+name: Forge live
+
+# The live Radical Forge tests (apps/bench/forge-live): Forge run with a real
+# model on the test briefs, in Studio and by an agent (Claude Code over the
+# MCP server), each run judged. A run costs money, so it starts only by
+# hand (ADR Live Forge tests by hand, recordings in every PR). Studio and the
+# judging model run on the API, as Studio's users do, with the repository
+# secret ANTHROPIC_API_KEY_FORGE_LIVE, whose spend limit is set in the
+# Anthropic Console; the agent runs on a Claude subscription, with the
+# secret CLAUDE_CODE_OAUTH_TOKEN (made by claude setup-token). With record, the Studio runs' recordings are
+# uploaded with the report, for a pull request to take into
+# apps/e2e/fixtures/forge-recordings.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: The model Forge, the agent and the judge run with.
+        type: choice
+        options: [haiku, sonnet, opus]
+        default: haiku
+      briefs:
+        description: The briefs to run, by id (apps/bench/forge-live/briefs), comma-separated; all when empty.
+        type: string
+        default: ''
+      only:
+        description: Run only Studio or only the agent.
+        type: choice
+        options: [both, studio, agent]
+        default: both
+      record:
+        description: Keep what the model answered in the Studio runs.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-live
+  cancel-in-progress: false
+
+jobs:
+  forge-live:
+    name: Forge live (${{ inputs.model }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build Studio, the Hub, the CLI and the MCP server
+        run: npm run build:web && npm run build:hub && npm run build -w @radicaltools/cli && npm run build -w @radicaltools/mcp
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run the live Forge tests
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_FORGE_LIVE }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODEL: ${{ inputs.model }}
+          BRIEFS: ${{ inputs.briefs }}
+          ONLY: ${{ inputs.only }}
+          RECORD: ${{ inputs.record }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global user.email forge-live@radical.tools
+          git config --global user.name "Forge live"
+          set -- --model "$MODEL"
+          if [ -n "$BRIEFS" ]; then set -- "$@" --briefs "$BRIEFS"; fi
+          if [ -n "$ONLY" ]; then set -- "$@" --only "$ONLY"; fi
+          if [ "$RECORD" = "true" ]; then set -- "$@" --record; fi
+          npm run forge:live -w @radical/bench -- "$@"
+      - name: Upload the report, the models and the recordings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-live-${{ inputs.model }}
+          path: |
+            apps/bench/runs/forge-live
+            apps/e2e/fixtures/forge-recordings
+          if-no-files-found: warn

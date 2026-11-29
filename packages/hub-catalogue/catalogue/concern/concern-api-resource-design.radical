@@ -18,7 +18,10 @@
       "trigger": "LIST RELATIONS WHERE source.type != \"person\" AND target.external != true AND (target.type = \"container\" OR target.type = \"component\")",
       "applyTo": "target",
       "why": "other parts and systems call these elements over an API, so how its resources, paths, fields, methods and status codes look has to be decided.",
-      "group": "api"
+      "group": "api",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

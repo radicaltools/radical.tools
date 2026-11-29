@@ -14,6 +14,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are deployed and changed in production, so how a change rolls out, and how it is taken back, has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'DORA: DevOps Research and Assessment', url: 'https://dora.dev/' },
     { title: 'Google SRE workbook: Canarying Releases', url: 'https://sre.google/workbook/canarying-releases/' },

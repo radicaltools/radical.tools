@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements will run in production, so what must be ready before their first production traffic, and how the team keeps practising running them, has to be decided.',
   },
+  fits: [{ TEAM: ['teams'] }, { IMPACT: ['critical'] }],
   sources: [
     { title: 'Google SRE book, chapter 32: The Evolving SRE Engagement Model (Production Readiness Review)', url: 'https://sre.google/sre-book/evolving-sre-engagement-model/' },
     { title: 'Google SRE workbook, chapter 18: SRE Engagement Model', url: 'https://sre.google/workbook/engagement-model/' },

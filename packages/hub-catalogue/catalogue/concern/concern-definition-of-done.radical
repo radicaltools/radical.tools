@@ -17,7 +17,15 @@
       "id": "definition-of-done",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code in these elements changes and reaches production, so what a change must carry before it counts as done, and who or what approves it going to production, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
-      "group": "sdlc"
+      "group": "sdlc",
+      "fits": [
+        {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

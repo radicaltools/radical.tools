@@ -17,7 +17,19 @@
       "id": "audit-trail",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements run the operations a regulator, an auditor or an investigation may ask about, so how their audit trail is recorded, protected, kept and read has to be decided.",
-      "group": "compliance"
+      "group": "compliance",
+      "fits": [
+        {
+          "IMPACT": [
+            "critical"
+          ]
+        },
+        {
+          "PERSONAL_DATA": [
+            "sensitive"
+          ]
+        }
+      ]
     },
     "sources": [
       {

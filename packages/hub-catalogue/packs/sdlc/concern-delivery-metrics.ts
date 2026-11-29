@@ -15,6 +15,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code in these elements is changed and deployed, so how the team measures its delivery, and what it does about the figures, has to be decided.',
   },
+  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'DORA: DORA\'s software delivery performance metrics (guide)', url: 'https://dora.dev/guides/dora-metrics/' },
     { title: 'DORA: A history of DORA\'s software delivery metrics', url: 'https://dora.dev/insights/dora-metrics-history/' },

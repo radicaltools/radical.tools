@@ -1,0 +1,11 @@
+---
+id: "754e2db1-03bf-465d-8aeb-61f45522184c"
+type: "adr"
+label: "Live Forge tests by hand, recordings in every PR"
+alternatives: "A nightly or weekly scheduled run (a cost every night, results nobody asked for); local runs only (no run others can start and see); a token limit kept in the script (the person chose the key's own limit); a mock model in place of recordings (answers nobody gave). Keyless sign-in (ant auth login, workload identity federation from GitHub Actions) for Studio, with the token put into Studio's requests by the harness: Studio would not run as its users run it."
+consequences: "No pull request costs anything live, and every pull request still runs a whole Forge run as a real model answered it. A recording has to be made again when Forge's prompts change, which the replay says by failing. The key is a stored secret, used by one workflow and capped by its limit."
+context: "Forge's quality depends on the model it runs with, and the e2e tests script the model's answers, so they cannot tell whether a change to Forge's prompts or tools makes it worse with a real one. A full run takes 4–6 million haiku tokens. CI does not run the benchmark, which costs money and hours (ADR Benchmark in the monorepo, runs off git), and Anthropic's API has no OIDC federation, so a run in CI needs a stored key (ADR No stored cloud keys keeps to the cloud)."
+date: "2026-11-29"
+decision: "The live Forge tests live in apps/bench (forge-live) and run Forge in Studio and through Claude Code over the MCP server on a set of test briefs with claude-haiku-4-5 unless another model is chosen. Studio and the judging model run on the API with an API key, as Studio's users do: locally from ANTHROPIC_API_KEY, in CI only through a workflow started by hand with the key in a repository secret whose spend limit is set in the Anthropic Console. The agent runs on a Claude subscription: Claude Code's own login locally, the token claude setup-token makes in a second secret in CI; the harness keeps the API key from it. The script keeps no limit of its own. A live Studio run started with --record saves the model's answers, and the e2e suite replays them in every pull request, with no network."
+status: "accepted"
+---

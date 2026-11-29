@@ -18,6 +18,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are built and released, so how a release is numbered, described, approved and supported has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'Semantic Versioning 2.0.0', url: 'https://semver.org/spec/v2.0.0.html' },
     { title: 'Calendar Versioning (CalVer)', url: 'https://calver.org/' },

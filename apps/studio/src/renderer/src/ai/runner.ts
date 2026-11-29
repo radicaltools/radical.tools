@@ -9,6 +9,7 @@ import { emptyReport, mergeReport, type ApplyReport, type DiagramFacade } from '
 import { getAdapter } from './registry'
 import { buildSystemMessages } from './systemPrompt'
 import { buildContextMessage } from '@radical/common/ai/systemPrompt'
+import { resolveWithNearIds } from '@radical/common/ai/nearId'
 import { buildToolDefs, runTool, type ToolDef, type ToolGroup, type ToolResult, type ToolRunContext } from '@radical/common/ai/tools'
 import { createBatchPlacer } from '@radical/layout/geometry'
 import { addTokenUsage, textOf, toolCallsOf, type AISettings, type ChatContentBlock, type ChatMessage, type TokenUsage } from './types'
@@ -173,6 +174,31 @@ function describeToolCall(name: string, input: unknown, ctx: ToolRunContext): st
   }
 }
 
+/** The tempId a call refers to (in any field but its own tempId) that an
+ *  earlier call of the run meant to add but did not, as `notAdded` holds
+ *  them; undefined when none. Such a call cannot run: it is answered as a
+ *  refusal, not as an error of the run, since the earlier call's refusal or
+ *  failure has said what went wrong. */
+export function notAddedTempIdIn(input: unknown, notAdded: ReadonlyMap<string, string>): string | undefined {
+  if (!notAdded.size) return undefined
+  const walk = (value: unknown, top: boolean): string | undefined => {
+    if (typeof value === 'string') return notAdded.has(value) ? value : undefined
+    if (Array.isArray(value)) {
+      for (const v of value) { const hit = walk(v, false); if (hit) return hit }
+      return undefined
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, v] of Object.entries(value)) {
+        if (top && key === 'tempId') continue
+        const hit = walk(v, false)
+        if (hit) return hit
+      }
+    }
+    return undefined
+  }
+  return walk(input, true)
+}
+
 export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
   const { settings, prompt, diagram, history = [], signal, onProgress, relevantTypeIds, excludeToolGroups, extraTools = [], guard } = opts
   const maxIterations = opts.maxIterations ?? 12
@@ -190,6 +216,9 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
   // resolvable by a relation created in round 3, and reset_diagram (any
   // round) must invalidate every tempId registered before it.
   const tempToReal = new Map<string, string>()
+  // The tempIds a refused or failed call meant to add, with what became of
+  // it: a later call naming one is refused (notAddedTempIdIn).
+  const notAdded = new Map<string, string>()
   // New nodes go beside what the canvas on screen already shows, in a block
   // that grows sideways (see createBatchPlacer).
   const placeNext = createBatchPlacer(() => diagram.getNodes(), () => {
@@ -204,7 +233,8 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
   })
   const ctx: ToolRunContext = {
     diagram,
-    resolveId: (id) => tempToReal.get(id) ?? id,
+    // A tempId, or an id the model mistyped (nearKnownId), as the MCP server reads it.
+    resolveId: resolveWithNearIds(tempToReal, diagram),
     registerTempId: (tempId, realId) => { tempToReal.set(tempId, realId) },
     resetTempIds: () => { tempToReal.clear() },
     placeNext,
@@ -300,6 +330,21 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
     const resultBlocks: ChatContentBlock[] = []
     const roundErrors: string[] = []
     for (const call of calls) {
+      const tempIdOf = (): string | undefined => {
+        const t = (call.input as { tempId?: unknown } | undefined)?.tempId
+        return typeof t === 'string' && t && ctx.resolveId(t) === t ? t : undefined
+      }
+      // A call naming what an earlier call failed to add would fail on it:
+      // the earlier call's answer said why, so this one is refused, not an error.
+      const missing = notAddedTempIdIn(call.input, notAdded)
+      if (missing) {
+        const msg = `${call.name}: "${missing}" was not added (its ${notAdded.get(missing)} above), so this call did not run.`
+        resultBlocks.push({ type: 'tool_result', toolCallId: call.id, content: msg, isError: true })
+        onProgress?.({ type: 'action', ok: true, label: `↩ ${msg}` })
+        const own = tempIdOf()
+        if (own) notAdded.set(own, `${call.name} did not run`)
+        continue
+      }
       // Only tools offered this run: a left-out group stays out even if named.
       if (!tools.some((tool) => tool.name === call.name)) {
         const msg = `Unknown tool "${call.name}"`
@@ -313,11 +358,18 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
         // Not an error of the run: the model is told what to do instead.
         resultBlocks.push({ type: 'tool_result', toolCallId: call.id, content: refused, isError: true })
         onProgress?.({ type: 'action', ok: true, label: `↩ ${call.name} refused: ${refused}` })
+        const own = tempIdOf()
+        if (own) notAdded.set(own, `${call.name} was refused`)
         continue
       }
       const extra = extraTools.find((t) => t.def.name === call.name)
       const detail = toolCallDetail(call.name, call.input, ctx)
+      const own = tempIdOf()
       const result = extra ? await extra.run(call.input, ctx) : await runTool(call.name, call.input, ctx)
+      if (own) {
+        if (result.ok) notAdded.delete(own)
+        else notAdded.set(own, `${call.name} failed`)
+      }
       // An added element's id, once it is there: a host can show it.
       if (detail?.op === 'add' && result.ok && detail.subject) {
         const tempId = (call.input as { tempId?: unknown } | undefined)?.tempId

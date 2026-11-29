@@ -21,7 +21,10 @@
       "trigger": "LIST RELATIONS WHERE source.type = \"person\" AND target.type = \"webapp\" AND target.external != true",
       "applyTo": "target",
       "why": "people use these web front ends, so the accessibility level they conform to, the law they answer to, and how that is tested and stated has to be decided.",
-      "group": "ux"
+      "group": "ux",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

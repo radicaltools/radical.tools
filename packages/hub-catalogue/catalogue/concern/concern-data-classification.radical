@@ -17,7 +17,19 @@
       "id": "data-classification",
       "trigger": "LIST NODES WHERE (type = \"database\" OR type = \"queue\") AND external != true",
       "why": "these elements keep data, so which classification level it carries, who sets it and where data of each level may go has to be decided.",
-      "group": "compliance"
+      "group": "compliance",
+      "fits": [
+        {
+          "PERSONAL_DATA": [
+            "sensitive"
+          ]
+        },
+        {
+          "TENANTS": [
+            "several"
+          ]
+        }
+      ]
     },
     "sources": [
       {

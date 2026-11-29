@@ -23,6 +23,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "system" AND external != true',
     why: 'this system has several quality goals that pull against each other, so which one gives way in a conflict has to be decided before the conflict comes.',
   },
+  fits: [{}],
   sources: [
     { title: 'ISO/IEC 25010:2023, Systems and software Quality Requirements and Evaluation (SQuaRE): Product quality model', url: 'https://www.iso.org/standard/78176.html' },
     { title: 'Q42 quality model (arc42): ISO/IEC 25010:2023 characteristics and subcharacteristics', url: 'https://quality.arc42.org/standards/iso-25010' },

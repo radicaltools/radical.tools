@@ -17,7 +17,14 @@
       "id": "secure-development",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "a team builds these elements, so who does their security practices and how the team's maturity is measured has to be decided.",
-      "group": "security"
+      "group": "security",
+      "fits": [
+        {
+          "TEAM": [
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

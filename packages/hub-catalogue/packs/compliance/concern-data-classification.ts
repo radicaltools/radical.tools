@@ -15,6 +15,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "database" OR type = "queue") AND external != true',
     why: 'these elements keep data, so which classification level it carries, who sets it and where data of each level may go has to be decided.',
   },
+  fits: [{ PERSONAL_DATA: ['sensitive'] }, { TENANTS: ['several'] }],
   sources: [
     { title: 'ISO/IEC 27001:2022, Information security management systems (Annex A 5.12 Classification of information, 5.13 Labelling of information, 5.14 Information transfer)', url: 'https://www.iso.org/standard/27001' },
     { title: 'NIST FIPS 199, Standards for Security Categorization of Federal Information and Information Systems', url: 'https://csrc.nist.gov/pubs/fips/199/final' },

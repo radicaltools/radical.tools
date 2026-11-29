@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "queue" AND external != true',
     why: 'messages pass through these queues, so how often each is delivered, in what order, and what happens to one that cannot be handled has to be decided.',
   },
+  fits: [{ SCALE: ['medium', 'large'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'Enterprise Integration Patterns, Dead Letter Channel', url: 'https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html' },
     { title: 'Enterprise Integration Patterns, Resequencer', url: 'https://www.enterpriseintegrationpatterns.com/patterns/messaging/Resequencer.html' },

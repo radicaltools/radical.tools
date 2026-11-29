@@ -20,6 +20,7 @@ import { runModelQuery } from './ai/queryLanguage'
 import type { ConcernMeta, HubConcept, HubConceptMeta, HubRadicalDoc, TemplateParam } from './hubFormat'
 import { buildConceptInsert, resolveParamValues, type ConceptInsert, type ConceptInsertOptions } from './hubImport'
 import type { Metamodel } from './metamodel'
+import { profileRuleProblems } from './systemProfile'
 import { RADICAL_METAMODEL_NAME } from './metamodel/presets/governance'
 
 /** What the check and the dialogs need of a pack: its hub block. */
@@ -49,8 +50,16 @@ export type ConcernGroupId = typeof CONCERN_GROUPS[number]['id']
 export const concernGroup = (pack: Pick<ConcernPack, 'concern'>) =>
   CONCERN_GROUPS.find((g) => g.id === pack.concern.group)
 
-/** The ADR property that names the concern a decision settles. */
+/** The ADR property that names the concern a decision settles; one that
+ *  records several concerns as not needed names them all, comma-separated. */
 export const CONCERN_KEY = 'concern'
+
+/** The concerns an ADR is marked with: one, or several comma-separated
+ *  (the ADR that records the concerns a system does not need). */
+export function concernsOf(node: C4Node): string[] {
+  const value = (node as unknown as Record<string, unknown>)[CONCERN_KEY]
+  return typeof value === 'string' ? value.split(',').map((c) => c.trim()).filter(Boolean) : []
+}
 /** The ADR property that says how it settles its concern: `not-needed` for
  *  a decision that the system does not need it (nothing to check, so no
  *  fitness function); a pack's own decision leaves it unset. */
@@ -109,9 +118,10 @@ export function concernStatuses(packs: ConcernPack[], nodes: Record<string, C4No
   const adrsBy = new Map<string, C4Node[]>()
   for (const n of Object.values(nodes)) {
     if (n.type !== 'adr') continue
-    const concern = prop(n, CONCERN_KEY)
-    const list = adrsBy.get(concern)
-    if (list) list.push(n); else adrsBy.set(concern, [n])
+    for (const concern of concernsOf(n)) {
+      const list = adrsBy.get(concern)
+      if (list) list.push(n); else adrsBy.set(concern, [n])
+    }
   }
   const constrained = new Map<string, string[]>()
   for (const r of Object.values(relations)) {
@@ -180,7 +190,8 @@ export function unboundDecisions(packs: ConcernPack[], nodes: Record<string, C4N
   return Object.values(nodes)
     .filter((n) => n.type === 'adr' && prop(n, CONCERN_KEY) && prop(n, 'status') === 'accepted' && !constraining.has(n.id))
     .map((adr) => {
-      const pack = packs.find((p) => p.concern.id === prop(adr, CONCERN_KEY))
+      const marked = concernsOf(adr)
+      const pack = marked.length === 1 ? packs.find((p) => p.concern.id === marked[0]) : undefined
       return {
         adr,
         concern: prop(adr, CONCERN_KEY),
@@ -438,6 +449,7 @@ export function concernPackProblems(doc: HubRadicalDoc): string[] {
   try { runModelQuery(concern.trigger, { nodes: {}, relations: {} }) } catch (error) {
     errors.push(`hub.concern.trigger does not run: ${(error as Error).message}`)
   }
+  errors.push(...profileRuleProblems(concern.fits, concern.profileAnswers, meta.templateParams))
   if (!CONCERN_GROUPS.some((g) => g.id === concern.group)) errors.push(`hub.concern.group must be one of ${CONCERN_GROUPS.map((g) => g.id).join(', ')}`)
   const params = meta.templateParams ?? []
   const questions = params.filter((p) => p.options?.length)

@@ -11,7 +11,8 @@
 // asks the user itself (apps/mcp's forge_clarify).
 
 import type { ConcernPack } from '../../concerns'
-import { CONCERNS_QUESTION_ID, CONCERN_QUESTION_PREFIX, concernQuestionLines, concernsClarifyLines, type ConcernProposal, type ConcernsClarifyOptions } from './concerns'
+import { profileClarifyLines } from './profile'
+import { askConcernQuestionLines, CONCERNS_QUESTION_ID, CONCERN_QUESTION_PREFIX, concernQuestionLines, concernsClarifyLines, type ConcernProposal, type ConcernsClarifyOptions } from './concerns'
 
 export interface ClarifyStageQuestion {
   id: string
@@ -119,8 +120,9 @@ export function buildClarifyPrompt(
     lines.push(
       'Ask the user those questions and wait for the answers; offer options where',
       'an answer is a choice. If nothing needs clarifying, ask nothing.',
-      ...concernsClarifyLines(concernPacks ?? [], 'ask', concerns),
-      ...concernQuestionLines(concernPacks ?? []),
+      ...(concerns.questionsOf ? [] : concernsClarifyLines(concernPacks ?? [], 'ask', concerns)),
+      ...askConcernQuestionLines(concernPacks ?? [], concerns.questionsOf),
+      ...(concerns.stage === 'requirements' && !concerns.questionsOf ? profileClarifyLines('ask') : []),
     )
     return lines.join('\n')
   }
@@ -132,6 +134,7 @@ export function buildClarifyPrompt(
   )
 
   lines.push(...concernsClarifyLines(concernPacks ?? [], 'json', concerns), ...concernQuestionLines(concernPacks ?? []))
+  if (concerns.stage === 'requirements') lines.push(...profileClarifyLines('json'))
   return lines.join('\n')
 }
 

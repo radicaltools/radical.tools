@@ -16,6 +16,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'other parts of the system or other systems call these elements, so what an error looks like to a caller has to be decided once for every operation they offer.',
   },
+  fits: [{}],
   sources: [
     { title: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457' },
     { title: 'RFC 6901, JavaScript Object Notation (JSON) Pointer', url: 'https://www.rfc-editor.org/rfc/rfc6901' },

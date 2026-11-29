@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code in these elements changes and reaches production, so what a change must carry before it counts as done, and who or what approves it going to production, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'DORA: Streamlining change approval', url: 'https://dora.dev/capabilities/streamlining-change-approval/' },
     { title: 'DORA: Accelerate State of DevOps Report 2019', url: 'https://dora.dev/research/2019/dora-report/' },

@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these deployables, so how it is structured inside, and where its business logic goes, has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'Alistair Cockburn: Hexagonal architecture (ports and adapters)', url: 'https://alistair.cockburn.us/hexagonal-architecture/' },
     { title: 'Robert C. Martin: The Clean Architecture', url: 'https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html' },

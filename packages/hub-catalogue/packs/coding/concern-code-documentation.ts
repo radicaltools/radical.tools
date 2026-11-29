@@ -14,6 +14,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so what is written down about it, where, and how it is kept true has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'Michael Nygard: Documenting Architecture Decisions', url: 'https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions' },
     { title: 'MADR: Markdown Any Decision Records', url: 'https://adr.github.io/madr/' },

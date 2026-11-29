@@ -15,20 +15,25 @@
 // raises by then that no decision settles (concern-unaddressed): each the
 // user settles comes in bound at once where its trigger points. There Forge
 // tries to address them (the user, 2026-11-29: "Forge should ask the user and
-// try to address these concerns"): checked to begin with are those of the
-// security and operability groups and those the description calls for;
-// skipping the questions takes those with the answers proposed (defaults
-// where the description says nothing); one the user unchecks is recorded as
-// not needed by an accepted ADR marked with its concern (notNeededConcernAdr),
-// so the check passes and the decision shows in the model. Studio's
+// try to address these concerns"): checked to begin with are those the
+// description calls for and those of the security and operability groups
+// the system profile fits (./profile.ts; the user, 2026-11-29: a one-shop
+// bookshop got tenant isolation and a security on-call, and an AI asked which
+// fit kept 16 of 17); skipping the questions takes those with the answers
+// proposed (defaults where the description says nothing); those the user
+// leaves unchecked are recorded as not needed in one accepted ADR marked
+// with all their concerns (notNeededConcernsAdr), so the check passes and
+// the decision shows in the model. Studio's
 // wizard and the MCP server's forge_* tools share it. ADR Forge settles
 // concerns, C4 binds them.
 
 import type { C4Node, C4Relation } from '../../c4'
-import { bindSuggestions, CONCERN_KEY, CONCERN_OUTCOME_KEY, openConcerns, suggestedCover, type ConcernPack } from '../../concerns'
+import { bindSuggestions, CONCERN_KEY, CONCERN_OUTCOME_KEY, concernsOf, openConcerns, suggestedCover, type ConcernPack } from '../../concerns'
 import type { ConceptInsert } from '../../hubImport'
 import type { Metamodel } from '../../metamodel'
 import type { ClarifyStageQuestion } from './clarify'
+import { packFits, profileAnswersFor, type SystemProfile } from '../../systemProfile'
+import { profileSummary } from './profile'
 import type { ForgeStageId } from './prompts'
 
 /** The clarify question in which the model names the packs it picks, and
@@ -45,10 +50,17 @@ export const BASELINE_PACK_IDS: readonly string[] = ['concern-ci-cd-pipeline', '
  *  (a web, mobile or desktop app), proposed when the model picks one. */
 export const SCREEN_PACK_IDS: readonly string[] = ['concern-usability', 'concern-accessibility', 'concern-mobile-performance']
 
-/** The groups whose open concerns the Review stage proposes checked, with
- *  those the description calls for: who calls and what they may do, and
- *  whether the system stays up and its data survives (decided 2026-11-29). */
+/** The groups whose open concerns the Review stage proposes checked when
+ *  the system profile fits them, with those the description calls for: who
+ *  calls and what they may do, and whether the system stays up and its data
+ *  survives (decided 2026-11-29). */
 export const REVIEW_CHECKED_GROUPS: readonly string[] = ['security', 'operability']
+
+/** The open concerns the Review stage (and a round of the check) proposes
+ *  to settle without the description calling for them: those of the
+ *  security and operability groups the system profile fits. */
+export const profileCheckedPacks = (packs: ConcernPack[], profile: SystemProfile | null | undefined): ConcernPack[] =>
+  packs.filter((p) => REVIEW_CHECKED_GROUPS.includes(p.concern.group ?? '') && packFits(p.concern.fits, profile ?? undefined))
 
 /** The stages whose clarify step settles concerns: Requirements offers the
  *  Hub's packs, Review the concerns the model raises and has not settled. */
@@ -73,6 +85,34 @@ export interface ConcernProposal {
 export interface ConcernsClarifyOptions {
   stage?: ConcernsStage
   appliesTo?: Record<string, string[]>
+  /** Asking the user (over MCP): the packs whose questions to list, those
+   *  the user kept; without it the packs are listed without their questions,
+   *  which the agent asks for once the user has picked (all of them ran to
+   *  99,000 characters, more than an agent reads). */
+  questionsOf?: string[]
+  /** The system profile the Requirements stage settled: in Review it
+   *  decides which open concerns of the security and operability groups are
+   *  proposed checked, and proposes answers to their questions. */
+  profile?: SystemProfile | null
+}
+
+/** In ask mode, the questions of the packs the user kept, or how to get
+ *  them: the packs' questions all at once are more than an agent reads. */
+export function askConcernQuestionLines(packs: ConcernPack[], questionsOf: string[] | undefined): string[] {
+  if (!packs.length) return []
+  if (!questionsOf) {
+    return [
+      '',
+      'The packs\' questions are not listed here. Once the user has kept packs, call forge_clarify again with this',
+      'stage and concerns: the ids of the packs kept, for their questions; then ask them.',
+    ]
+  }
+  const kept = packs.filter((p) => questionsOf.includes(p.id) || questionsOf.includes(p.name))
+  const unknown = questionsOf.filter((id) => !packs.some((p) => p.id === id || p.name === id))
+  return [
+    ...concernQuestionLines(kept),
+    ...(unknown.length ? ['', `Not among the packs offered in this stage: ${unknown.join(', ')}.`] : []),
+  ]
 }
 
 const packLine = (p: ConcernPack, appliesTo?: string[]): string =>
@@ -86,7 +126,7 @@ const among = (packs: ConcernPack[], ids: readonly string[]): ConcernPack[] =>
  *  the concerns the model raises that are still open. */
 export function concernsClarifyLines(packs: ConcernPack[], mode: 'json' | 'ask', options: ConcernsClarifyOptions = {}): string[] {
   if (!packs.length) return []
-  if (options.stage === 'review') return reviewClarifyLines(packs, mode, options.appliesTo ?? {})
+  if (options.stage === 'review') return reviewClarifyLines(packs, mode, options.appliesTo ?? {}, options.profile)
   const baseline = among(packs, BASELINE_PACK_IDS)
   const screens = among(packs, SCREEN_PACK_IDS)
   const names = (list: ConcernPack[]) => list.map((p) => p.name).join(', ')
@@ -116,7 +156,7 @@ export function concernsClarifyLines(packs: ConcernPack[], mode: 'json' | 'ask',
     lines.push(
       'Present them to the user: your picks, those the description calls for, checked; the baseline packs proposed',
       'unchecked, for the user to check those the system needs; the user may also drop a pick. Then ask the questions of the packs kept one pack at a time, naming the pack.',
-      'Where the description clearly settles one of a kept pack\'s questions (listed below), propose the answer,',
+      'Where the description clearly settles one of a kept pack\'s questions (forge_clarify with concerns lists them), propose the answer,',
       'quoting the words of the description it rests on, and ask the user to accept or change those answers with',
       'that pack\'s other questions, asked with their options. Answer only what',
       'the description says, not what is usual. Pass the packs the user kept, with the answers the user accepted',
@@ -132,7 +172,8 @@ export function concernsClarifyLines(packs: ConcernPack[], mode: 'json' | 'ask',
   return lines
 }
 
-function reviewClarifyLines(packs: ConcernPack[], mode: 'json' | 'ask', appliesTo: Record<string, string[]>): string[] {
+function reviewClarifyLines(packs: ConcernPack[], mode: 'json' | 'ask', appliesTo: Record<string, string[]>, profile: SystemProfile | null | undefined): string[] {
+  const fitting = profileCheckedPacks(packs, profile)
   const lines = [
     '',
     'These concerns the model raises are still open: Hub concern packs whose concern applies to elements of the',
@@ -145,16 +186,17 @@ function reviewClarifyLines(packs: ConcernPack[], mode: 'json' | 'ask', appliesT
   if (mode === 'ask') {
     lines.push(
       'Present all of them to the user, checked those the description calls for and those of the security and operability',
-      'groups (who calls and what they may do; whether the system stays up and its data survives), the others unchecked:',
-      'the user checks those to settle now. If the user skips the questions, settle the checked ones with the answers you',
+      `groups the system profile fits (${profileSummary(profile)}): ${fitting.length ? fitting.map((p) => p.name).join(', ') : 'none'};`,
+      'the others unchecked: the user checks those to settle now. If the user skips the questions, settle the checked ones with the answers you',
       'propose and the defaults. Then ask the questions of the packs kept one pack at a time, naming the pack.',
-      'Where the description or the earlier answers clearly settle one of a kept pack\'s questions (listed below),',
+      'Where the description or the earlier answers clearly settle one of a kept pack\'s questions (forge_clarify with concerns lists them),',
       'propose the answer, quoting the words it rests on, and ask the user to accept or change those answers; ask',
       'the other questions with their options. Pass the packs the user kept, with the answers the user accepted or',
       'gave, to forge_generate as concerns: each comes into the model bound at once where its concern applies.',
-      'Record each one the user leaves unchecked as not needed: an accepted ADR (add_node type adr, status accepted,',
-      `properties concern: the pack's concern id, concern_outcome: "not-needed", context, decision, consequences and`,
-      'alternatives saying the system does not need it and why) with constrains to the elements it is open for.',
+      `Record those the user leaves unchecked as not needed, all in one accepted ADR labelled "${NOT_NEEDED_LABEL}" (add_node`,
+      'type adr, status accepted, properties concern: their concern ids, comma-separated, concern_outcome: "not-needed",',
+      'context listing each with why it is not needed, decision, consequences and alternatives) with constrains to the',
+      'elements each is open for; when the model has that ADR already, add them to it (update_node, add_relation).',
     )
   } else {
     lines.push(
@@ -207,7 +249,7 @@ export function alwaysProposed(packs: ConcernPack[], picked: ConcernPack[], stag
  *  the description starts at that answer, marked with its words, and an
  *  answer that is none of its options is dropped. */
 export function withConcernQuestions(
-  questions: ClarifyStageQuestion[], packs: ConcernPack[], stage: ConcernsStage = 'requirements',
+  questions: ClarifyStageQuestion[], packs: ConcernPack[], stage: ConcernsStage = 'requirements', profile?: SystemProfile | null,
 ): { questions: ClarifyStageQuestion[]; picked: ConcernPack[] } {
   const picked: ConcernPack[] = []
   const rest: ClarifyStageQuestion[] = []
@@ -228,18 +270,17 @@ export function withConcernQuestions(
   const answered = new Set(proposals.map((a) => a.pack))
   const fromDescription = picked.filter((p) => !always.has(p.id) || answered.has(p.id) || answered.has(p.name)).map((p) => p.name)
   // In Review Forge tries to address the open concerns: those of the
-  // security and operability groups are checked too.
+  // security and operability groups the system profile fits are checked
+  // too; the others of those groups only when the description calls for them.
   if (stage === 'review') {
-    for (const p of alwaysProposed(packs, picked, stage)) {
-      if (REVIEW_CHECKED_GROUPS.includes(p.concern.group ?? '') && !fromDescription.includes(p.name)) fromDescription.push(p.name)
-    }
+    for (const p of profileCheckedPacks(packs, profile)) if (!fromDescription.includes(p.name)) fromDescription.push(p.name)
   }
   for (const p of alwaysProposed(packs, picked, stage)) if (!picked.includes(p)) picked.push(p)
   if (!picked.length) return { questions: rest, picked }
   const choose: ClarifyStageQuestion = {
     id: CONCERNS_QUESTION_ID,
     question: stage === 'review'
-      ? 'Concerns the model raises that are still open: check those to settle now (checked: those your description calls for, and those of security and operability; one you uncheck is recorded as not needed)'
+      ? 'Concerns the model raises that are still open: check those to settle now (checked: those your description calls for, and those of security and operability your system profile fits; those left unchecked are recorded as not needed)'
       : 'Hub concern packs to bring in: check those this system needs (those your description calls for are checked)',
     kind: 'select',
     multiSelect: true,
@@ -249,6 +290,9 @@ export function withConcernQuestions(
   const asked = picked.flatMap((p) => (p.templateParams ?? []).filter((q) => q.options?.length).map((q): ClarifyStageQuestion => {
     const proposal = proposals.find((a) => (a.pack === p.id || a.pack === p.name) && a.key === q.key)
     const proposed = proposal && q.options!.find((o) => o.value === proposal.answer || o.label === proposal.answer)
+    // The profile's answer, where the pack takes one, before the pack's default.
+    const byProfile = profile && profileAnswersFor(p.concern.profileAnswers, profile)[q.key]
+    const fromProfile = byProfile ? q.options!.find((o) => o.value === byProfile) : undefined
     return {
       id: `${CONCERN_QUESTION_PREFIX}${p.id}:${q.key}`,
       question: `${p.name} — ${q.label}`,
@@ -256,6 +300,7 @@ export function withConcernQuestions(
       options: q.options!.map((o) => o.label),
       ...(proposed
         ? { defaultOption: proposed.label, fromDescription: proposal.because?.trim() ?? '' }
+        : fromProfile ? { defaultOption: fromProfile.label }
         : q.defaultValue ? { defaultOption: q.options!.find((o) => o.value === q.defaultValue)?.label } : {}),
     }
   }))
@@ -272,31 +317,61 @@ export function skippedClarifyAnswers(questions: ClarifyStageQuestion[], stage: 
   return choose?.defaultOptions?.length ? { [CONCERNS_QUESTION_ID]: [...choose.defaultOptions] } : {}
 }
 
-/** The accepted ADR that records an open concern as not needed for this
- *  system, bound where it is open: the user unchecked it in Review, or said
- *  so on the check's card. It settles concern-unaddressed and needs no
- *  fitness function (adr-without-fitness-fn: nothing to check). */
-export function notNeededConcernAdr(pack: ConcernPack, openFor: string[], date: string, reason?: string): {
+/** The label of the one accepted ADR that records every open concern a
+ *  system does not need (decided 2026-11-29: one ADR, not one per concern). */
+export const NOT_NEEDED_LABEL = 'Concerns not needed'
+
+/** An open concern recorded as not needed, and the elements it is open for. */
+export interface NotNeededConcern { pack: ConcernPack; openFor: string[] }
+
+/** The ADR that records the concerns this system does not need, if the
+ *  model has one. */
+export function notNeededAdrOf(nodes: Record<string, C4Node>): C4Node | undefined {
+  return Object.values(nodes).find((n) => {
+    const r = n as unknown as Record<string, unknown>
+    return n.type === 'adr' && r[CONCERN_OUTCOME_KEY] === 'not-needed' && r.status === 'accepted' && n.label === NOT_NEEDED_LABEL
+  })
+}
+
+const notNeededLine = (pack: ConcernPack): string =>
+  `- **${pack.name}** (${pack.concern.id}): ${(pack.concern.why || pack.description || '').trim()}`
+
+/** The one accepted ADR that records open concerns as not needed for this
+ *  system, constraining where each is open: the user unchecked them in
+ *  Review, or said so on the check's card. Given the model's `existing` one,
+ *  its properties with these concerns added. It settles concern-unaddressed
+ *  for each and needs no fitness function (adr-without-fitness-fn: nothing
+ *  to check). */
+export function notNeededConcernsAdr(entries: NotNeededConcern[], date: string, existing?: C4Node, reason?: string): {
   node: { type: 'adr'; label: string; properties: Record<string, string> }
   constrains: string[]
 } {
-  const why = reason?.trim() || 'the person running Radical Forge left it out as not needed for this system'
+  const why = reason?.trim() || 'the person running Radical Forge left them out as not needed for this system'
+  const before = existing ? concernsOf(existing) : []
+  const fresh = entries.filter((e) => !before.includes(e.pack.concern.id))
+  const old = existing as unknown as Record<string, unknown> | undefined
+  const context = [
+    typeof old?.context === 'string' && old.context.trim()
+      ? old.context.trim()
+      : 'The Hub\'s concern packs raise these concerns for this system, and none of its decisions settles them:',
+    ...fresh.map((e) => notNeededLine(e.pack)),
+  ].join('\n')
   return {
     node: {
       type: 'adr',
-      label: `${pack.name}: not needed`,
+      label: NOT_NEEDED_LABEL,
       properties: {
         status: 'accepted',
-        date,
-        context: (pack.concern.why || pack.description || '').trim(),
-        decision: `This system does not settle "${pack.name}" with the Hub's pack: ${why}.`,
-        consequences: 'Nothing of the pack is built or checked. Once the system changes so that the concern matters, supersede this decision by settling the concern with the pack.',
-        alternatives: `Settle it with the Hub's concern pack "${pack.name}" (${pack.id}): its decision, requirements and fitness functions.`,
-        [CONCERN_KEY]: pack.concern.id,
+        date: typeof old?.date === 'string' && old.date ? old.date : date,
+        context,
+        decision: typeof old?.decision === 'string' && old.decision ? old.decision : `This system does not settle the concerns listed in the context with the Hub's packs: ${why}.`,
+        consequences: 'Nothing of their packs is built or checked. Once the system changes so that one of them matters, settle it with its pack and take it off this decision.',
+        alternatives: 'Settle each of them with its Hub concern pack: its decision, requirements and fitness functions.',
+        [CONCERN_KEY]: [...before, ...fresh.map((e) => e.pack.concern.id)].join(', '),
         [CONCERN_OUTCOME_KEY]: 'not-needed',
       },
     },
-    constrains: openFor,
+    constrains: [...new Set(fresh.flatMap((e) => e.openFor))],
   }
 }
 
@@ -353,8 +428,9 @@ function isProposal(v: unknown): v is ConcernProposal {
 
 /** A picked pack's answers from the clarify form (option labels) as values
  *  by question key; a question left unanswered takes its default. */
-export function concernAnswersOf(pack: ConcernPack, answers: Record<string, string | string[]> | undefined): Record<string, string> {
-  const out: Record<string, string> = {}
+export function concernAnswersOf(pack: ConcernPack, answers: Record<string, string | string[]> | undefined, profile?: SystemProfile | null): Record<string, string> {
+  // A question not answered takes the system profile's answer, where the pack has one.
+  const out: Record<string, string> = profile ? { ...profileAnswersFor(pack.concern.profileAnswers, profile) } : {}
   for (const q of pack.templateParams ?? []) {
     const raw = answers?.[`${CONCERN_QUESTION_PREFIX}${pack.id}:${q.key}`]
     const label = Array.isArray(raw) ? raw[0] : raw

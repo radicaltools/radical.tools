@@ -222,3 +222,36 @@ describe('a view that lists no elements', () => {
     expect(view.view.nodeCount).toBe(0)
   })
 })
+
+describe('LIST <node type>', () => {
+  const typed: Record<string, C4Node> = {
+    q1: { id: 'q1', type: 'requirement', label: 'Reserve a book', collapsed: false, x: 0, y: 0, width: 1, height: 1 },
+    q2: { id: 'q2', type: 'requirement', label: 'Cancel after three days', collapsed: false, x: 0, y: 0, width: 1, height: 1 },
+    s1: { id: 's1', type: 'scenario', label: 'Reader reserves', collapsed: false, x: 0, y: 0, width: 1, height: 1 },
+    f1: { id: 'f1', type: 'fitness-fn', label: 'Uptime', collapsed: false, x: 0, y: 0, width: 1, height: 1 },
+    m1: { id: 'm1', type: 'state-machine', label: 'Reservation', collapsed: false, x: 0, y: 0, width: 1, height: 1 },
+    e1: { id: 'e1', type: 'entity', label: 'Book', collapsed: false, x: 0, y: 0, width: 1, height: 1 },
+  }
+  const ctx = { nodes: typed, relations: {} }
+  const ids = (q: string): string[] => (runModelQuery(q, ctx).result as { rows: Array<{ id: string }> }).rows.map((r) => r.id)
+
+  it('reads a type in the plural as LIST NODES WHERE type = it', () => {
+    expect(ids('LIST SCENARIOS')).toEqual(['s1'])
+    expect(ids('LIST REQUIREMENTS')).toEqual(['q2', 'q1'])
+    expect(ids('LIST requirement')).toEqual(['q2', 'q1'])
+    expect(ids('LIST ENTITIES')).toEqual(['e1'])
+    expect(ids('LIST FITNESS-FNS')).toEqual(['f1'])
+    expect(ids('LIST STATE-MACHINES')).toEqual(['m1'])
+    expect(ids('LIST STATE MACHINES')).toEqual(['m1'])
+  })
+
+  it('keeps its WHERE and LIMIT', () => {
+    expect(ids('LIST REQUIREMENTS WHERE type = "requirement" LIMIT 1')).toEqual(['q2'])
+    expect(ids('LIST REQUIREMENTS WHERE label ~ "reserve"')).toEqual(['q1'])
+    expect(runModelQuery('LIST SCENARIOS', ctx).query).toBe('LIST SCENARIOS')
+  })
+
+  it('still refuses a word that names no type', () => {
+    expect(() => runModelQuery('LIST UNICORNS', ctx)).toThrow('Unsupported query')
+  })
+})

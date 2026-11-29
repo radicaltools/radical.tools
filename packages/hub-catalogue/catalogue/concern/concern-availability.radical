@@ -19,7 +19,44 @@
       "trigger": "LIST RELATIONS WHERE (source.type = \"person\" OR source.external = true) AND target.external != true AND (target.type = \"system\" OR target.type = \"container\" OR target.type = \"webapp\" OR target.type = \"component\")",
       "applyTo": "target",
       "why": "people or other systems reach these elements, so how much downtime they may have, and what it takes to stay within it, has to be decided.",
-      "group": "operability"
+      "group": "operability",
+      "fits": [
+        {}
+      ],
+      "profileAnswers": [
+        {
+          "when": {
+            "IMPACT": [
+              "workaround"
+            ]
+          },
+          "answers": {
+            "TIER": "99.0",
+            "BUDGET": "review",
+            "MAINTENANCE": "window"
+          }
+        },
+        {
+          "when": {
+            "IMPACT": [
+              "customers"
+            ]
+          },
+          "answers": {
+            "TIER": "99.9"
+          }
+        },
+        {
+          "when": {
+            "IMPACT": [
+              "critical"
+            ]
+          },
+          "answers": {
+            "TIER": "99.95"
+          }
+        }
+      ]
     },
     "sources": [
       {

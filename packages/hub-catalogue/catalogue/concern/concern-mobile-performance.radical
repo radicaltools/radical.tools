@@ -19,7 +19,10 @@
       "id": "mobile-performance",
       "trigger": "LIST NODES WHERE type = \"webapp\" AND external != true",
       "why": "these are web front ends that people open on phones and computers, so how fast they must feel, how that is measured, and how they must work on a small screen has to be decided.",
-      "group": "ux"
+      "group": "ux",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

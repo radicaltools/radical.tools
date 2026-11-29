@@ -15,6 +15,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'these elements take requests from outside, so how much one caller may ask, and what stops abuse, has to be decided.',
   },
+  fits: [{ USERS: ['public'] }],
   sources: [
     { title: 'OWASP API Security Top 10 2023, API4:2023 Unrestricted Resource Consumption', url: 'https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/' },
     { title: 'OWASP API Security Top 10 2023, API6:2023 Unrestricted Access to Sensitive Business Flows', url: 'https://owasp.org/API-Security/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/' },

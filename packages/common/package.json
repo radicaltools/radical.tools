@@ -43,12 +43,14 @@
     "./formats/exportGherkin": "./src/formats/exportGherkin.ts",
     "./search": "./src/search.ts",
     "./ai/queryLanguage": "./src/ai/queryLanguage.ts",
+    "./ai/nearId": "./src/ai/nearId.ts",
     "./ai/diagramFacade": "./src/ai/diagramFacade.ts",
     "./ai/modelFacade": "./src/ai/modelFacade.ts",
     "./ai/metamodelContext": "./src/ai/metamodelContext.ts",
     "./ai/systemPrompt": "./src/ai/systemPrompt.ts",
     "./ai/tools": "./src/ai/tools/index.ts",
-    "./ai/forge": "./src/ai/forge/index.ts"
+    "./ai/forge": "./src/ai/forge/index.ts",
+    "./systemProfile": "./src/systemProfile.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

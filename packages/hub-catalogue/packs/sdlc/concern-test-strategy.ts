@@ -14,6 +14,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so how it is tested before a change is released has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'Martin Fowler: TestPyramid', url: 'https://martinfowler.com/bliki/TestPyramid.html' },
     { title: 'Ham Vocke: The Practical Test Pyramid (martinfowler.com)', url: 'https://martinfowler.com/articles/practical-test-pyramid.html' },

@@ -13,6 +13,8 @@ same turn.
 Syntax:
 - LIST NODES
 - LIST NODES WHERE <expr> [LIMIT n]
+- LIST <type, plural or not> [WHERE <expr>] [LIMIT n]  — the same as
+  LIST NODES WHERE type = "<type>" (LIST REQUIREMENTS, LIST FITNESS-FNS)
 - LIST RELATIONS
 - LIST RELATIONS WHERE <expr> [LIMIT n]
 - LIST VIEWS
@@ -887,7 +889,32 @@ function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
     }
   }
 
+  // LIST <node type>, in the plural or not: LIST REQUIREMENTS is
+  // LIST NODES WHERE type = "requirement" (models wrote it often).
+  const byType = typeListQuery(raw, ctx)
+  if (byType) return { ...runFullQuery(byType, ctx), query: raw }
+
   throw new Error(`Unsupported query: ${raw}`)
+}
+
+/** The node type a word names, in the plural or not (requirements,
+ *  fitness-fns, entities, processes, state machines), among the metamodel's
+ *  types and those the model holds; null for none. */
+export function nodeTypeNamed(word: string, ctx: Pick<ModelQueryContext, 'nodes' | 'metamodel'>): string | null {
+  const types = new Set<string>([...Object.keys(ctx.metamodel?.nodeTypes ?? {}), ...Object.values(ctx.nodes).map((n) => n.type)])
+  const w = word.trim().toLowerCase().replace(/[\s_]+/g, '-')
+  const candidates = [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')]
+  for (const c of candidates) if (c && types.has(c)) return c
+  return null
+}
+
+/** LIST <type>[S] [WHERE …] [LIMIT n] as the LIST NODES query it stands for. */
+function typeListQuery(raw: string, ctx: ModelQueryContext): string | null {
+  const m = /^LIST\s+([A-Za-z][\w-]*(?:[ _][A-Za-z][\w-]*)?)(?:\s+WHERE\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i.exec(raw)
+  if (!m || /^(NODES|RELATIONS|VIEWS|SEQUENCES|TECHNOLOGIES)$/i.test(m[1])) return null
+  const type = nodeTypeNamed(m[1], ctx)
+  if (!type) return null
+  return `LIST NODES WHERE type = "${type}"${m[2] ? ` AND (${m[2]})` : ''}${m[3] ? ` LIMIT ${m[3]}` : ''}`
 }
 
 export function formatModelQueryResults(results: ModelQueryResult[]): string {

@@ -19,7 +19,10 @@
       "id": "backend-stack",
       "trigger": "LIST NODES WHERE type = \"container\" AND external != true",
       "why": "these are server-side services, so what they are built on and how they are kept on supported versions has to be decided.",
-      "group": "technology"
+      "group": "technology",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

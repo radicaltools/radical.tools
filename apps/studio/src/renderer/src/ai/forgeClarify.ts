@@ -8,7 +8,7 @@
 // provider-agnostic — same pattern AISettingsModal.tsx already uses for its
 // "Test connection" button: getAdapter(id).chat({...}, cfg) then textOf(res.content).
 
-import { buildClarifyPrompt, forgeLanguageRules, parseClarifyReply, withConcernQuestions, type ClarifyStageQuestion, type ConcernsClarifyOptions } from '@radical/common/ai/forge'
+import { buildClarifyPrompt, forgeLanguageRules, parseClarifyReply, withConcernQuestions, withProfileQuestions, type ClarifyStageQuestion, type ConcernsClarifyOptions } from '@radical/common/ai/forge'
 import type { ConcernPack } from '@radical/common/concerns'
 import { getAdapter } from './registry'
 import { textOf, type AISettings, type TokenUsage } from './types'
@@ -49,13 +49,15 @@ export async function askClarifyingQuestions(
     model: adapter.defaultModel,
     // The languages as over MCP; Studio asks for none, so the defaults.
     messages: [{ role: 'user', content: [buildClarifyPrompt(stageTitle, description, concernPacks, priorQA, 'json', concerns), '', ...forgeLanguageRules()].join('\n') }],
-    maxTokens: 900,
+    // The system profile's six answers come in Requirements too.
+    maxTokens: 1600,
     temperature: 0.3,
     signal,
   }, cfg)
   // A reply that is no JSON array asks nothing, but the packs proposed
   // whatever the model picks (the baseline packs) still are.
   const reply = parseClarifyReply(textOf(res.content)) ?? []
-  const { questions, picked } = withConcernQuestions(reply, concernPacks ?? [], concerns.stage)
-  return { questions, picked, usage: res.usage }
+  const { questions, picked } = withConcernQuestions(reply, concernPacks ?? [], concerns.stage, concerns.profile)
+  // Requirements asks the system profile, whatever packs there are.
+  return { questions: concerns.stage === 'requirements' ? withProfileQuestions(questions) : questions, picked, usage: res.usage }
 }

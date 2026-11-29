@@ -19,7 +19,10 @@
       "id": "data-store",
       "trigger": "LIST NODES WHERE type = \"database\" AND external != true",
       "why": "these elements keep the system's data, so the kind of store, the product, who runs it and how its schema changes have to be decided.",
-      "group": "technology"
+      "group": "technology",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

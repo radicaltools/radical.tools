@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements and accumulates shortcuts, so where that debt is recorded, how it is repaid and how old code is retired has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'Ward Cunningham: Ward Explains Debt Metaphor (c2.com)', url: 'https://wiki.c2.com/?WardExplainsDebtMetaphor' },
     { title: 'Martin Fowler: TechnicalDebt', url: 'https://martinfowler.com/bliki/TechnicalDebt.html' },
