@@ -50,7 +50,7 @@ describe('askClarifyingQuestions', () => {
     expect(prompt).toContain('- concern-secrets | Secrets: Credentials.')
     expect(result.picked.map((c) => c.id)).toEqual(['concern-authentication'])
     expect(result.questions).toEqual([
-      { id: 'concerns', question: expect.stringContaining('uncheck any that does not apply'), kind: 'select', multiSelect: true, options: ['Authentication'] },
+      { id: 'concerns', question: expect.stringContaining('those your description calls for are checked'), kind: 'select', multiSelect: true, options: ['Authentication'], defaultOptions: ['Authentication'] },
       { id: 'concern:concern-authentication:IDENTITY', question: 'Authentication — How do people sign in?', kind: 'select', options: ['a provider', 'nobody'], defaultOption: 'a provider' },
     ])
     expect((await ask('[]')).result.picked).toEqual([])

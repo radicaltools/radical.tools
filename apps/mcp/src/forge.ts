@@ -89,7 +89,10 @@ import {
   type ForgeStructure,
   type ModelIds,
   type ModelSnapshot,
+  forgeModelCheck,
+  formatForgeCheck,
 } from '@radical/common/ai/forge'
+import type { CheckConfig } from '@radical/common/check'
 import { buildMetamodelMessage } from '@radical/common/ai/metamodelContext'
 import type { ModelFacade } from '@radical/common/ai/modelFacade'
 import { AI_MODELLING_RULES, buildContextMessage } from '@radical/common/ai/systemPrompt'
@@ -128,7 +131,8 @@ export const FORGE_PROCEDURE = [
   '   a. forge_clarify: read it and ask the user the clarifying questions it calls for, if any. In the',
   '      Requirements stage it also lists the Hub\'s concern packs: pick those the description calls for, the',
   '      baseline packs every system needs always among them, present them to the user as proposed, let the user',
-  '      drop any and ask the questions of the packs kept. In the Review stage it lists the concerns the model',
+  '      drop any and ask the questions of the packs kept one pack at a time, naming the pack, its answers taken',
+  '      from the description shown on that pack for the user to accept. In the Review stage it lists the concerns the model',
   '      raises that are still open, to settle the same way. Wait for the answers.',
   '   b. forge_generate with those answers (in Requirements and Review, the packs the user kept with their',
   '      answers as concerns: in Requirements they come into the model whole, unbound, before the stage; in',
@@ -147,7 +151,12 @@ export const FORGE_PROCEDURE = [
   '      stage added) or finish here.',
   '   After the mockups stage, offer to draw the wireframes (forge_wireframe). The C4 stage links the',
   '   concern packs\' decisions to the elements they are about; forge_complete_stage binds any it left unbound.',
-  '3. forge_finish: what each stage added, and the Gherkin .feature files of the scenarios.',
+  '   Completing the Review stage checks the whole model with its check.json, as radical check does, the',
+  '   implementation left out (test results, the tests bound to scenarios, measurements): fix every finding it',
+  '   lists, the open concerns too (forge_import_hub_concept with the answers the description gives), and call',
+  '   get_issues again. The run ends with a model that passes its check.json.',
+  '3. forge_finish: what each stage added, whether the model passes its check.json, and the Gherkin .feature',
+  '   files of the scenarios.',
 ].join('\n')
 
 const stageEnum = { type: 'string', enum: STAGE_IDS }
@@ -229,7 +238,7 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'forge_complete_stage',
-    description: 'Finish the Forge stage begun with forge_generate: records your summary (later stages get it) and reports what the stage added.',
+    description: 'Finish the Forge stage begun with forge_generate: records your summary (later stages get it) and reports what the stage added. Completing the Review stage also checks the whole model with the folder\'s check.json, the implementation left out, and lists what fails: fix every finding before forge_finish.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -321,7 +330,7 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'forge_finish',
-    description: 'End the Forge run: what each stage added, which were skipped (with forge_skip_stage) and which not run, and the Gherkin .feature files built from the scenarios in the model. Refused while a stage is open (complete it with forge_complete_stage first) or a proposed refinement waits for the user\'s answer.',
+    description: 'End the Forge run: what each stage added, which were skipped (with forge_skip_stage) and which not run, whether the model passes its check.json (the implementation left out) and what still fails, and the Gherkin .feature files built from the scenarios in the model. Refused while a stage is open (complete it with forge_complete_stage first) or a proposed refinement waits for the user\'s answer.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -407,8 +416,6 @@ interface Catalogue {
   docs: Map<string, HubRadicalDoc>
 }
 
-/** Above this, a stage brief points at search_model instead of listing the model. */
-const MAX_CONTEXT_CHARS = 60_000
 /** Gap between the existing model and an imported Hub concept. */
 const IMPORT_GAP = 120
 
@@ -505,6 +512,21 @@ export class Forge {
   private run: ForgeRun | null = null
   private catalogue: Catalogue | null = null
 
+  /** `checkConfig` reads the folder's check.json (null when it has none):
+   *  the Review stage and forge_finish check the model with it. */
+  constructor(private readonly checkConfig: () => Promise<CheckConfig | null> = async () => null) {}
+
+  /** What the model fails of its check.json, the implementation left out. */
+  private async modelCheck(facade: ModelFacade): Promise<string[]> {
+    const data: DiagramData = {
+      nodes: Object.values(facade.getNodes()),
+      relations: Object.values(facade.getRelations()),
+      views: Object.values(facade.getViews?.() ?? {}),
+      ...(facade.getMetamodel?.() ? { metamodel: facade.getMetamodel!() } : {}),
+    }
+    return formatForgeCheck(forgeModelCheck(data, await this.checkConfig(), { concerns: this.concernPacks() }))
+  }
+
   /** The catalogue's concern packs, for get_issues. */
   concernPacks(): ConcernPack[] {
     return concernPacks(this.hub().summaries)
@@ -527,7 +549,13 @@ export class Forge {
       case 'forge_start': return this.start(args, ctx, facade)
       case 'forge_clarify': return this.clarify(args, facade)
       case 'forge_generate': return this.generate(args, facade)
-      case 'forge_complete_stage': return this.complete(args, facade)
+      case 'forge_complete_stage': {
+        // Completing the Review stage checks the model it leaves.
+        const review = args.stage === 'review' && this.run?.stages.review?.status === 'generating'
+        const result = this.complete(args, facade)
+        if (!review || !result.ok) return result
+        return { ...result, resultText: [result.resultText, '', ...await this.modelCheck(facade)].join('\n') }
+      }
       case 'forge_propose_refinement': return this.propose(args, ctx, facade)
       case 'forge_answer_refinement': return this.answer(args, ctx)
       case 'forge_arrange': return this.arrange(args, facade)
@@ -788,14 +816,13 @@ export class Forge {
       FORGE_STAGES.slice(0, stageIdx).map((s) => ({ title: s.title, summary: run.stages[s.id]?.summary ?? '' })),
     )
     const needNode = run.needId ? nodes[run.needId] : undefined
-    const gaps = forgeGaps(STAGE_IDS.slice(0, stageIdx), nodes, relations, facade.getMetamodel?.())
+    // The rules of the stages done: a skipped stage's rules find no gaps.
+    const gaps = forgeGaps(STAGE_IDS.slice(0, stageIdx).filter((s) => run.stages[s]?.status === 'done'), nodes, relations, facade.getMetamodel?.())
     const prompt = buildForgeStagePrompt(id, run.description, buildConcernsBlock(id, [...decided, ...stageDecided], nodes), clarifications, priorSummaries,
       needNode ? { id: needNode.id, label: needNode.label } : undefined, formatForgeGaps(gaps), 'forge_propose_refinement')
     const metamodelMessage = buildMetamodelMessage(facade.getMetamodel?.(), new Set(PRIMARY_TYPE_IDS_FOR_STAGE[id]), nodes)
-    let context = buildContextMessage(nodes, relations, null, facade.getViews?.())
-    if (context.length > MAX_CONTEXT_CHARS) {
-      context = `The model has ${Object.keys(nodes).length} nodes and ${Object.keys(relations).length} relations, too many to list here. Look up what this stage needs with search_model, e.g. LIST NODES WHERE type = "requirement".`
-    }
+    // Bounded as in Studio: a large model goes as an index or as counts.
+    const context = buildContextMessage(nodes, relations, null, facade.getViews?.())
     const brief = [
       `Radical Forge — stage ${stageIdx + 1} of ${STAGE_IDS.length}: ${stageTitle(id)}${previous ? ' (regenerating; what it added before has been removed)' : ''}`,
       FORGE_STAGES[stageIdx].blurb,
@@ -865,7 +892,7 @@ export class Forge {
       lines.push(`It refined earlier stages as the user accepted (${refinements.length}):`, ...refinements.map((r) => `- ${describeRefinement(r)}`))
     }
     if (state.declined) lines.push(`The user declined ${state.declined} of its ${state.proposals} proposals.`)
-    const gaps = forgeGaps(STAGE_IDS.slice(0, STAGE_IDS.indexOf(id) + 1), nodes, facade.getRelations(), facade.getMetamodel?.())
+    const gaps = forgeGaps(STAGE_IDS.slice(0, STAGE_IDS.indexOf(id) + 1).filter((s) => s === id || run.stages[s]?.status === 'done'), nodes, facade.getRelations(), facade.getMetamodel?.())
     if (gaps.length) {
       lines.push(`Gaps the model has now (${gaps.length}), by the rules of the stages done; ${id === 'review' ? 'tell the user which stay open' : 'the next stage gets them'}:`, ...formatForgeGaps(gaps))
     }
@@ -1093,6 +1120,7 @@ export class Forge {
       const refined = state.refinements?.length ? ` · ${state.refinements.length} refinements of earlier stages accepted` : ''
       return `- ${stage.title}: +${state.added!.nodes.length} nodes · +${state.added!.relations.length} relations${refined}`
     })
+    lines.push('', ...await this.modelCheck(facade))
     const files = buildGherkinFiles(facade.getNodes(), facade.getRelations())
     lines.push('')
     if (!files.length) {

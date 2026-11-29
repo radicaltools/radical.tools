@@ -5,6 +5,7 @@ import type { FileChange, FolderChange, HostCapabilities } from '@radical/host-b
 // IPC channel handled in src/main. The renderer reaches it through host()
 // (src/renderer/src/platform/host.ts), never through window.electronAPI.
 const api = {
+  httpRequest: (req) => ipcRenderer.invoke('http:request', req),
   loadDiscussions: (folderPath) => ipcRenderer.invoke('discussions:load', folderPath),
   actOnDiscussion: (folderPath, action) => ipcRenderer.invoke('discussions:act', folderPath, action),
   saveDiagram: (json) => ipcRenderer.invoke('dialog:save', json),

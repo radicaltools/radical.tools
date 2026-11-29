@@ -973,6 +973,10 @@ function WikiNav({
   // `typeGroupKey`. The page being read is always in the tree: what leads to
   // it is open unless the reader closed it by hand.
   const [byHand, setByHand] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  // After collapse, nothing is open but the way to the page being read: the
+  // groups open to begin with stay closed too (#400: collapse dropped what
+  // was opened or closed by hand, and so opened again every group closed).
+  const [collapsed, setCollapsed] = useState(false)
   const lower = filter.trim().toLowerCase()
   // The way to the page in the tree as drawn: a view's filter nests by its
   // chain's relations (a requirement under the need it derives from), not
@@ -998,7 +1002,7 @@ function WikiNav({
     }
     return keys
   }, [focusId, childrenOf, nodes])
-  const isOpen = (key: string, byDefault = false): boolean => byHand.get(key) ?? (aroundFocus.has(key) || byDefault)
+  const isOpen = (key: string, byDefault = false): boolean => byHand.get(key) ?? (aroundFocus.has(key) || (byDefault && !collapsed))
   // Another page opens the way to it, also through a branch closed by hand.
   useEffect(() => {
     setByHand((prev) => {
@@ -1053,6 +1057,10 @@ function WikiNav({
   // `above` holds the pages the branch is under: a chain whose relations
   // loop (API › Orders DB › API…) leads back to them, and walking on
   // overflowed the stack.
+  // Whether the tree as drawn has a branch or group open off the way to the
+  // page being read: collapse is offered only then (#400: it showed with
+  // nothing left to close).
+  let openOffPath = false
   const renderChildren = (parentId: string, depth: number, above: ReadonlySet<string> = new Set()): React.ReactNode[] => {
     const kids = (childrenOf[parentId] ?? []).filter((n) => !above.has(n.id))
     const renderNode = (n: C4Node, d: number) => renderNodeUnder(n, d, above)
@@ -1069,6 +1077,7 @@ function WikiNav({
       // A short list is open to begin with; a long one waits to be opened.
       const byDefault = atRoot || typed.length <= NAV_PLAIN_LIST
       const open = lower ? true : isOpen(key, byDefault)
+      if (open && !lower && items.length && !aroundFocus.has(key)) openOffPath = true
       const rendered = open ? items.map((n) => renderNode(n, depth + 1)) : []
       // A type the search leaves nothing in is not shown.
       if (lower && rendered.every((r) => !r)) continue
@@ -1098,6 +1107,7 @@ function WikiNav({
     const hasKids = (childrenOf[n.id] ?? []).some((c) => !under.has(c.id))
     // While searching, every branch with a match in it is shown open.
     const open = lower ? true : isOpen(n.id)
+    if (open && hasKids && !lower && !aroundFocus.has(n.id)) openOffPath = true
     const childNodes = open && hasKids ? renderChildren(n.id, depth + 1, under) : []
     if (lower && !matches && !childNodes.some(Boolean)) return null
     const meta = typeMeta(n.type)
@@ -1173,11 +1183,11 @@ function WikiNav({
       </button>
       <div className="wiki-nav-head">
         Pages
-        {byHand.size > 0 && (
+        {openOffPath && (
           <button
             className="wiki-nav-reset"
             title="Close every branch but the one that leads to the page being read"
-            onClick={() => setByHand(new Map())}
+            onClick={() => { setByHand(new Map()); setCollapsed(true) }}
           >
             collapse
           </button>

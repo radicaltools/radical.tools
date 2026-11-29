@@ -51,6 +51,10 @@ export const concernGroup = (pack: Pick<ConcernPack, 'concern'>) =>
 
 /** The ADR property that names the concern a decision settles. */
 export const CONCERN_KEY = 'concern'
+/** The ADR property that says how it settles its concern: `not-needed` for
+ *  a decision that the system does not need it (nothing to check, so no
+ *  fitness function); a pack's own decision leaves it unset. */
+export const CONCERN_OUTCOME_KEY = 'concern_outcome'
 /** An element's answers it is imported for: `{ KEY: [values] }`, every key
  *  matching. Removed on import. */
 export const HUB_WHEN_KEY = 'hubWhen'

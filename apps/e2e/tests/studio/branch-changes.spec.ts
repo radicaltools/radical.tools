@@ -15,15 +15,15 @@ import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 // own). Studio has no git: the tests write the base file as radical diff
 // --save-base would.
 
-/** Unchecks the Hub packs Forge proposes in a stage's questions (the
- *  baseline packs every system is offered) and confirms the answers, for a
- *  test about something else. Nothing to do when the stage asks nothing. */
+/** Generates the stage without any Hub pack, for a test about something
+ *  else: unchecks the packs its questions propose and confirms, which
+ *  generates it at once; with no questions, Generate. */
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
   // Forge asks once it has the questions; with none, Generate is enabled.
   const question = scope.locator('.forge-clarify-q', { hasText: /Hub concern packs to bring in|Concerns the model raises/ })
   const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate / })
   await expect(question.or(ready).first()).toBeVisible()
-  if (!(await question.count())) return
+  if (!(await question.count())) { await ready.click(); return }
   for (const box of await question.getByRole('checkbox').all()) await box.uncheck()
   await scope.getByRole('button', { name: 'Confirm answers' }).click()
 }
@@ -420,7 +420,6 @@ test('a Forge run in a folder without a base from git saves one, and Changes on 
   await page.locator('.forge-textarea').fill('# Card payments\n\nShoppers pay by card.')
   await page.getByRole('button', { name: 'Start →' }).click()
   await dropProposedPacks(page)
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
   await expect(page.locator('.forge-stage-result')).toBeVisible()
 
   // The model as it was before the run, as a Forge run's base.

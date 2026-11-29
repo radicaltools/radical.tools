@@ -9,7 +9,7 @@
 import React, { useMemo } from 'react'
 import type { CheckMetricResult, CheckResult } from '@radical/common/check'
 import { unverifiedBreakdown } from './attention'
-import { Bar, GoalPill, MetricBar, metricOf, modelScores, type Ctx } from './shared'
+import { Bar, FixBreakdown, GoalPill, MetricBar, metricOf, modelScores, type Ctx } from './shared'
 import { ToFix } from './ToFixSection'
 import { toFix } from './toFix'
 
@@ -60,10 +60,13 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
           <section className="insp-score-group" aria-label="Model scores">
             <span className="insp-label">Model</span>
             <div className="insp-score-row">
-              {modelScores(check).map(({ d, metrics, errors: n, weak, gated }) => (
+              {modelScores(check).map(({ d, metrics, errors: n, byRule, weak, gated }) => (
                 <ScoreCard key={d.id} label={d.label} m={weak} data={{ 'data-dimension': d.id }} onOpen={() => onTab('model')}
                   pill={<GoalPill metrics={metrics} errors={n} gated={gated} />}
-                  sub={!weak ? 'Nothing to count in this model.' : weak.count === weak.total ? 'Every metric met in full.' : <>Weakest: {weak.label.toLowerCase()}, {weak.count} of {weak.total}.</>} />
+                  sub={n
+                    // What the findings to fix are, rule by rule, summing to the pill.
+                    ? <FixBreakdown byRule={byRule} metrics={metrics} />
+                    : !weak ? 'Nothing to count in this model.' : weak.count === weak.total ? 'Every metric met in full.' : <>Weakest: {weak.label.toLowerCase()}, {weak.count} of {weak.total}.</>} />
               ))}
             </div>
           </section>

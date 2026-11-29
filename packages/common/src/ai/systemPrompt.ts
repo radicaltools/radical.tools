@@ -59,11 +59,20 @@ function serializeRelation(r: C4Relation): Record<string, unknown> {
   return out
 }
 
+/** The most characters of the model a context message lists (about 15,000
+ *  tokens). Above it the model goes as its elements' ids, types and labels,
+ *  and above that as counts, read further with search_model. */
+export const MAX_CONTEXT_CHARS = 60_000
+
+/** The model as the AI sees it: in full (no layout fields) when it fits
+ *  `maxChars`, else its elements' ids, types, labels and parents, else counts
+ *  by type, with a pointer to search_model. */
 export function buildContextMessage(
   nodes: Record<string, C4Node>,
   relations: Record<string, C4Relation>,
   activeView?: { id: string; name: string; nodeIds: string[] } | null,
   views?: Record<string, DiagramView>,
+  maxChars: number = MAX_CONTEXT_CHARS,
 ): string {
   const ns = Object.values(nodes).map(serializeNode)
   const rs = Object.values(relations).map(serializeRelation)
@@ -75,13 +84,43 @@ export function buildContextMessage(
         nodeIds: v.nodeIds,
       }))
     : []
-  const lines = [
-    'Current diagram state (use these ids when referring to existing elements;',
-    'any field beyond id/type/label/parentId is a custom or governance property):',
-    '```json',
-    JSON.stringify({ nodes: ns, relations: rs, views: vs }),
-    '```',
-  ]
+  const full = JSON.stringify({ nodes: ns, relations: rs, views: vs })
+  const lines: string[] = []
+  if (full.length <= maxChars) {
+    lines.push(
+      'Current diagram state (use these ids when referring to existing elements;',
+      'any field beyond id/type/label/parentId is a custom or governance property):',
+      '```json',
+      full,
+      '```',
+    )
+  } else {
+    const nodeCount = ns.length
+    const relationCount = rs.length
+    const index = JSON.stringify({
+      nodes: ns.map((n) => [n.id, n.type, n.label, n.parentId]),
+      views: vs.map((v) => [v.id, v.name, v.kind]),
+    })
+    const lookUp = 'Read what you need with search_model, e.g. GET NODE <id>, GET NEIGHBORS OF <id>, LIST NODES WHERE type = "requirement".'
+    if (index.length <= maxChars) {
+      lines.push(
+        `Current diagram state: the model has ${nodeCount} nodes and ${relationCount} relations, too many to list in full.`,
+        'Its nodes as [id, type, label, parentId] and its views as [id, name, kind]; their',
+        `properties, relations and view contents are left out. ${lookUp}`,
+        '```json',
+        index,
+        '```',
+      )
+    } else {
+      const byType: Record<string, number> = {}
+      for (const n of ns) byType[String(n.type)] = (byType[String(n.type)] ?? 0) + 1
+      const counts = Object.entries(byType).sort(([, a], [, b]) => b - a).map(([type, count]) => `${type} ${count}`).join(', ')
+      lines.push(
+        `Current diagram state: the model has ${nodeCount} nodes (${counts}), ${relationCount} relations and ${vs.length} views,`,
+        `too many to list here. ${lookUp}`,
+      )
+    }
+  }
   if (activeView) {
     lines.push(
       `Active view: "${activeView.name}" (id=${activeView.id}). New nodes will`,

@@ -29,18 +29,26 @@ export function earsActionIsClause(action: string): boolean {
  *  `statePrecondition` is the phrase for the state machine state the
  *  requirement points at; it takes the place of the precondition text.
  */
+/** A condition without the keyword the sentence puts before it: an AI (or
+ *  a person) writes the trigger "When three days have passed", and the
+ *  sentence said "When When three days have passed" (a live Forge run,
+ *  2026-11-29). */
+function withoutKeyword(text: string, keyword: string): string {
+  return text.trim().replace(new RegExp(`^${keyword}\\s+`, 'i'), '').replace(/,\s*(then)?\s*$/i, '').trim()
+}
+
 export function composeEarsSentence(node: Record<string, unknown>, subject?: string, statePrecondition?: string): { sentence: string; complete: boolean } {
   const earsType = String(node.ears_type ?? 'ubiquitous')
   const subj = (subject || 'the system').trim()
   const action = String(node.action ?? '').trim()
-  const trigger = String(node.trigger ?? '').trim()
+  const trigger = withoutKeyword(String(node.trigger ?? ''), 'when')
   // The state it points at (see requirementStatePhrase), "the Reservation
   // is Confirmed", or else the precondition text. The text used to win,
   // and the wizard's Sentence step always writes one: picking a state then
   // changed nothing and the sentence did not follow a rename of the state.
-  const precondition = (statePrecondition ?? '').trim() || String(node.precondition ?? '').trim()
-  const unwanted = String(node.unwanted_condition ?? '').trim()
-  const feature = String(node.feature ?? '').trim()
+  const precondition = withoutKeyword((statePrecondition ?? '').trim() || String(node.precondition ?? ''), 'while')
+  const unwanted = withoutKeyword(String(node.unwanted_condition ?? ''), 'if')
+  const feature = withoutKeyword(String(node.feature ?? ''), 'where')
 
   // The sentence ends with its own full stop, whatever the action brings.
   const actionPart = action.replace(/\.+$/, '') || '‹action›'
@@ -108,18 +116,21 @@ export function earsSummaryParts(node: Record<string, unknown>, subject?: string
   const obligation = earsActionIsClause(phrase) || earsActionIsClause(action)
     ? capitalize(phrase)
     : `${capitalize((subject || 'the system').trim())} shall ${phrase}`
-  const text = (key: string) => String(node[key] ?? '').trim()
-  const precondition = (statePrecondition ?? '').trim() || text('precondition')
+  const text = (key: string, keyword: string) => withoutKeyword(String(node[key] ?? ''), keyword)
+  const precondition = withoutKeyword((statePrecondition ?? '').trim() || String(node.precondition ?? ''), 'while')
+  const trigger = text('trigger', 'when')
+  const unwanted = text('unwanted_condition', 'if')
+  const feature = text('feature', 'where')
   const parts: Record<string, string[]> = {
-    'event-driven': [text('trigger') && `when ${text('trigger')}`],
+    'event-driven': [trigger && `when ${trigger}`],
     'state-driven': [precondition && `while ${precondition}`],
-    'unwanted-behaviour': [text('unwanted_condition') && `if ${text('unwanted_condition')}`],
-    optional: [text('feature') && `where ${text('feature')}`],
+    'unwanted-behaviour': [unwanted && `if ${unwanted}`],
+    optional: [feature && `where ${feature}`],
     complex: [
       precondition && `while ${precondition}`,
-      text('trigger') && `when ${text('trigger')}`,
-      text('unwanted_condition') && `if ${text('unwanted_condition')}`,
-      text('feature') && `where ${text('feature')}`,
+      trigger && `when ${trigger}`,
+      unwanted && `if ${unwanted}`,
+      feature && `where ${feature}`,
     ],
   }
   const condition = (parts[String(node.ears_type ?? 'ubiquitous')] ?? []).filter(Boolean).join(', ')

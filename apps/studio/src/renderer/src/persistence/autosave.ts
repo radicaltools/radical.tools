@@ -482,6 +482,13 @@ if (typeof window !== 'undefined') {
         _savedShape = mergedEdits ? null : buildPersistData()
         if (before) for (const listener of [..._outsideEditListeners]) listener(before)
         if (source === 'md') watchActive(id)
+      } else if (opts?.keepUi) {
+        // A reload of the model on screen that found nothing (a folder out
+        // of reach, emptied, its access gone): the model on screen stays.
+        // Taken for a new document, it was replaced by an empty one, which
+        // the next save wrote over the folder (2026-11-29, a Forge run).
+        useDiagramStore.getState().pushNotification('The model\'s folder could not be read just now, so the model on screen is kept. It is read again at the next change.', 'error')
+        if (source === 'md') watchActive(id)
       } else {
         // New/empty file, or content that is missing: initialize with the
         // maximum built-in metamodel. Never keep the model on screen, which

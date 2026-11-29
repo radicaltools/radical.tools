@@ -8,7 +8,7 @@
 // provider-agnostic — same pattern AISettingsModal.tsx already uses for its
 // "Test connection" button: getAdapter(id).chat({...}, cfg) then textOf(res.content).
 
-import { buildClarifyPrompt, parseClarifyReply, withConcernQuestions, type ClarifyStageQuestion, type ConcernsClarifyOptions } from '@radical/common/ai/forge'
+import { buildClarifyPrompt, forgeLanguageRules, parseClarifyReply, withConcernQuestions, type ClarifyStageQuestion, type ConcernsClarifyOptions } from '@radical/common/ai/forge'
 import type { ConcernPack } from '@radical/common/concerns'
 import { getAdapter } from './registry'
 import { textOf, type AISettings, type TokenUsage } from './types'
@@ -47,7 +47,8 @@ export async function askClarifyingQuestions(
   // routes clarify there regardless of what generation is configured to use.
   const res = await adapter.chat({
     model: adapter.defaultModel,
-    messages: [{ role: 'user', content: buildClarifyPrompt(stageTitle, description, concernPacks, priorQA, 'json', concerns) }],
+    // The languages as over MCP; Studio asks for none, so the defaults.
+    messages: [{ role: 'user', content: [buildClarifyPrompt(stageTitle, description, concernPacks, priorQA, 'json', concerns), '', ...forgeLanguageRules()].join('\n') }],
     maxTokens: 900,
     temperature: 0.3,
     signal,

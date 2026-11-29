@@ -15,6 +15,7 @@
 // there's no way to tell two such results apart on this end either.
 
 import type { ChatContentBlock, ChatMessage, ChatRequest, ChatResponse, ProviderAdapter, ProviderConfig, TokenUsage } from '../types'
+import { providerFetch } from './http'
 
 const DEFAULT_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
@@ -115,7 +116,7 @@ async function geminiChat(req: ChatRequest, cfg: ProviderConfig): Promise<ChatRe
     }]
   }
 
-  const res = await fetch(url, {
+  const res = await providerFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

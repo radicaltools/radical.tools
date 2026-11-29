@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
-import { serializeToMdFolder } from '@radical/common/formats/mdFolder'
+import { deserializeFromMdFolder, serializeToMdFolder } from '@radical/common/formats/mdFolder'
 import { MdFolderSession } from '@radical/common/formats/mdFolderSync'
 import { serializeAgentActivity } from '@radical/common/formats/agentActivity'
 import { diskFolderStorage } from '@radical/node-files/diskFolderStorage'
@@ -890,4 +890,35 @@ test('a folder opened from its cache shows what changed while Studio was closed,
   // Customer stands where the file has it now (the camera may differ).
   const moved = (b: Record<string, { x: number; width: number }>) => (b.customer.x - b.bookstore.x) / b.bookstore.width
   await expect.poll(async () => moved(await studio.boxes()) - moved(before), { timeout: 10_000 }).toBeGreaterThan(0.5)
+})
+
+test('a folder that cannot be read for a while keeps the model on screen and on disk: nothing empty is written over it', async ({ page, studio }) => {
+  // 2026-11-29: a reload of a folder model whose read failed opened an
+  // empty model, and the next save wrote that over the folder: a Forge run
+  // lost all but the mockups it was making.
+  await saveAsFolder(page)
+  await expect.poll(() => folder.paths()).toContain('nodes/customer.md')
+  await page.reload()
+  await studio.ready()
+  await expect(studio.nodes).toHaveCount(3)
+  const before = (await folder.paths()).filter((p) => p.startsWith('nodes/')).sort()
+  // From now on the page cannot read a file of the folder, and the folder changes outside.
+  await page.evaluate(() => {
+    const proto = FileSystemFileHandle.prototype as unknown as { getFile: () => Promise<File>; __getFile?: () => Promise<File> }
+    proto.__getFile = proto.getFile
+    proto.getFile = function () { return (window as unknown as { __failReads?: boolean }).__failReads ? Promise.reject(new DOMException('A file could not be read.', 'NotReadableError')) : proto.__getFile!.call(this) }
+    ;(window as unknown as { __failReads?: boolean }).__failReads = true
+  })
+  await page.waitForTimeout(4000)
+  // The model stays on screen, and an edit made now writes nothing empty over the folder.
+  await expect(studio.nodes).toHaveCount(3)
+  await studio.node('payments').dblclick()
+  await rename(page, 'Payment Provider', 'Card Gateway')
+  await page.waitForTimeout(2000)
+  await page.evaluate(() => { (window as unknown as { __failReads?: boolean }).__failReads = false })
+  const after = (await folder.paths()).filter((p) => p.startsWith('nodes/'))
+  for (const path of before.filter((p) => !p.startsWith('nodes/payment-provider'))) expect(after).toContain(path)
+  // Readable again: the edit lands, and nothing was lost.
+  await expect.poll(async () => Object.keys(deserializeFromMdFolder(await folder.files()).data.nodes).length, { timeout: 15_000 }).toBe(6)
+  await expect(studio.nodes).toHaveCount(3)
 })

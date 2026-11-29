@@ -1,4 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { MarkdownText } from '@radical/ui/components/MarkdownText'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { useOutsideClick } from '@radical/ui/hooks/useOutsideClick'
 import { runAIPrompt } from '../ai/runner'
@@ -11,6 +12,7 @@ import type { AISettings, ChatMessage, TokenUsage } from '../ai/types'
 import type { ApplyReport } from '@radical/common/ai/diagramFacade'
 import { forgeRunClientName, forgeRunCurrentStage } from '@radical/common/formats/forgeRunStatus'
 import { agentForgePhase, useAgentForgeStore } from '../persistence/agentForge'
+import { localForgeTitle, useLocalForgeStore } from '../ai/forgeRun'
 import { agentAssayPhase, useAgentAssayStore } from '../persistence/agentAssay'
 import { ASSAY_STAGES, assayRunCurrentStage } from '@radical/common/formats/assayRunStatus'
 import { AssayIcon } from './AgentAssayModal'
@@ -74,6 +76,10 @@ export function QuickSearch(): React.ReactElement | null {
     return () => clearInterval(timer)
   }, [agentStatus])
   const agentPhase = agentForgePhase(agentStatus, agentNow)
+  // Studio's own run, hidden with its panel: it goes on, and the button says so.
+  const localForge = useLocalForgeStore()
+  const localTitle = localForgeTitle(localForge)
+  const shownPhase = localTitle ? localForge.phase : agentPhase
   const agentCurrent = agentStatus ? forgeRunCurrentStage(agentStatus) : undefined
   const agentBadge = agentPhase === 'done' ? '✓'
     : agentPhase === 'paused' ? '‖'
@@ -682,18 +688,19 @@ export function QuickSearch(): React.ReactElement | null {
         </button>
         <button
           type="button"
-          className={`qs-forge-toggle${agentPhase ? ` qs-forge-agent qs-forge-${agentPhase}` : ''}`}
+          className={`qs-forge-toggle${shownPhase ? ` qs-forge-agent qs-forge-${shownPhase}` : ''}`}
           // Studio's own Forge runs on an AI provider: without one the
           // button says how to get one (an agent's run is shown anyway).
           disabled={!agentPhase && !aiConfigured}
-          title={agentPhase ? agentTitle : aiConfigured ? 'Open Radical Forge — generate a model from a description' : FORGE_NEEDS_AI}
-          aria-label={agentPhase ? 'Show the agent\'s Radical Forge run' : 'Open Radical Forge'}
+          title={localTitle ?? (agentPhase ? agentTitle : aiConfigured ? 'Open Radical Forge — generate a model from a description' : FORGE_NEEDS_AI)}
+          aria-label={agentPhase && !localTitle ? 'Show the agent\'s Radical Forge run' : 'Open Radical Forge'}
           data-agent-phase={agentPhase ?? undefined}
+          data-run-phase={localTitle ? localForge.phase ?? undefined : undefined}
           data-following={followingAgent || undefined}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             closeDropdown()
-            window.dispatchEvent(new CustomEvent(agentPhase ? 'radical:open-agent-forge' : 'radical:open-forge'))
+            window.dispatchEvent(new CustomEvent(agentPhase && !localTitle ? 'radical:open-agent-forge' : 'radical:open-forge'))
           }}
         >
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -778,7 +785,8 @@ export function QuickSearch(): React.ReactElement | null {
               )}
               {aiLast && !aiLast.error && (
                 <div className="qs-ai-text">
-                  <span style={{ whiteSpace: 'pre-line' }}>{aiLast.text}</span>
+                  {/* The AI answers in Markdown (lists, bold, code): drawn, not shown raw. */}
+                  <MarkdownText text={aiLast.text} className="qs-ai-markdown" />
                   {aiLast.report && <AIReportLine report={aiLast.report} />}
                   {(aiLast.iterations || aiHistory.length > 0 || aiLast.usage) && (
                     <div className="qs-ai-meta">

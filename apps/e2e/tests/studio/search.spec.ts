@@ -366,3 +366,31 @@ test('a hit lists its views as a next step, and opens in the one picked', async 
   await expect(page).toHaveURL(/\/v\/v-table/)
   await expect(studio.row('db')).toHaveClass(/tv-row-selected/)
 })
+
+test('the AI\'s answer in Quick Search is drawn from Markdown and scrolls when it is long', async ({ page, studio }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('radical-ai-settings', JSON.stringify({ enabled: true, active: 'anthropic', providers: { anthropic: { apiKey: 'e2e', baseUrl: '', model: '' } } }))
+  })
+  const answer = ['## The shop', '', 'It has **two systems** and `Orders DB`:', '', ...Array.from({ length: 60 }, (_, i) => `- Element ${i + 1}`), '', 'The last line.'].join('\n')
+  await page.route('https://api.anthropic.com/v1/messages', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ model: 'claude-haiku-4-5', content: [{ type: 'text', text: answer }], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } }),
+  }))
+  await studio.seedDocument(fixture('bookstore'))
+  await studio.open('v-context')
+  const input = page.locator('.quick-search-bar input')
+  await input.fill('Summarize the architecture')
+  await input.press('ControlOrMeta+Enter')
+  const text = page.locator('.qs-ai-markdown')
+  await expect(text.locator('strong')).toHaveText('two systems')
+  await expect(text.locator('code')).toHaveText('Orders DB')
+  await expect(text.locator('h2')).toHaveText('The shop')
+  await expect(text.locator('li')).toHaveCount(60)
+  await expect(text).not.toContainText('**')
+  // Long, it scrolls inside the dropdown, the provider's line kept on top.
+  const box = page.locator('.qs-ai-text')
+  expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight + 20)).toBe(true)
+  await box.evaluate((el) => { el.scrollTop = el.scrollHeight })
+  await expect(text.getByText('The last line.')).toBeInViewport()
+  await expect(page.locator('.qs-ai-banner-row')).toBeInViewport()
+})

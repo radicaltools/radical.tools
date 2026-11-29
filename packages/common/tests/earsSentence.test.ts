@@ -1,7 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { composeEarsSentence, resolveEarsSubject, parseEarsSentence, requirementFromLine, labelFromText } from '../src/metamodel/index'
+import { composeEarsSentence, earsSummaryParts, resolveEarsSubject, parseEarsSentence, requirementFromLine, labelFromText } from '../src/metamodel/index'
 
 describe('composeEarsSentence', () => {
+  it('a condition written with its keyword gets it once (a live Forge run wrote "When three days have passed")', () => {
+    const node = { ears_type: 'event-driven', trigger: 'When three days have passed,', action: 'cancel the reservation' }
+    expect(composeEarsSentence(node).sentence).toBe('When three days have passed, the system shall cancel the reservation.')
+    expect(earsSummaryParts(node).condition).toBe('when three days have passed')
+    expect(composeEarsSentence({ ears_type: 'unwanted-behaviour', unwanted_condition: 'If the mail bounces, then', action: 'retry' }).sentence).toBe('If the mail bounces, then the system shall retry.')
+    expect(composeEarsSentence({ ears_type: 'complex', precondition: 'While open', trigger: 'when a reader comes', action: 'serve them' }).sentence).toBe('While open, when a reader comes, the system shall serve them.')
+    // A word that only starts like the keyword stays.
+    expect(composeEarsSentence({ ears_type: 'state-driven', precondition: 'whilst open', action: 'serve' }).sentence).toBe('While whilst open, the system shall serve.')
+  })
+
   it('ubiquitous with subject: "<Subject> shall <action>."', () => {
     const { sentence, complete } = composeEarsSentence({ ears_type: 'ubiquitous', action: 'respond within 1s' }, 'the API Gateway')
     expect(sentence).toBe('The API Gateway shall respond within 1s.')

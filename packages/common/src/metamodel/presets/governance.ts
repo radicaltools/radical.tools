@@ -79,6 +79,10 @@ export function builtInGovernanceMetamodel(): Metamodel {
     // The Hub concern pack the decision settles (its concern id), for the
     // check's concern-unaddressed rule; set by a pack's import.
     { key: 'concern',      label: 'Concern (Hub)',          type: 'text' },
+    // How it settles that concern: `not-needed` records that the system does
+    // not need it (Radical Forge, when the person leaves an open concern out):
+    // nothing to check, so no fitness function implements it.
+    { key: 'concern_outcome', label: 'Concern outcome',     type: 'enum', options: ['settled', 'not-needed'] },
   ]
 
   const adr: NodeTypeDef = {

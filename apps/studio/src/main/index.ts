@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, net } from 'electron'
 import { basename, join, resolve } from 'path'
 import { watchFile, unwatchFile } from 'fs'
 import { access, readdir, readFile as readFileAsync, writeFile as writeFileAsync, mkdir } from 'fs/promises'
@@ -15,6 +15,9 @@ import { repositoryModel } from '@radical/node-files/repositoryLayout'
 import { modelBelow, noModelIn } from '@radical/common/modelFolders'
 import { MD_MANIFEST_FILE } from '@radical/common/formats/mdFolder'
 import { DiscussionConflict, type DiscussionAction } from '@radical/common/discussions'
+import type { HttpRequest } from '@radical/host-bridge'
+import { httpRequest } from './http'
+import { DESKTOP_CSP } from './csp'
 
 const discussionFolders = new Map<string, DiskDiscussions>()
 function discussionsFor(folderPath: string): DiskDiscussions {
@@ -100,9 +103,7 @@ function createWindow(): void {
       callback({
         responseHeaders: {
           ...details.responseHeaders,
-          'Content-Security-Policy': [
-            "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; font-src 'self' data:"
-          ]
+          'Content-Security-Policy': [DESKTOP_CSP]
         }
       })
     })
@@ -110,6 +111,8 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  // An AI provider's API, for the page (#398): see http.ts.
+  ipcMain.handle('http:request', (_event, req: HttpRequest) => httpRequest(req, (url, init) => net.fetch(url, init)))
   ipcMain.handle('discussions:load', async (_event, folderPath: string) => {
     try { return { success: true, discussions: await discussionsFor(folderPath).load() } }
     catch (error) { return { success: false, error: (error as Error).message } }

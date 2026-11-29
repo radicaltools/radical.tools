@@ -101,8 +101,8 @@ export function AgentAssayModal({ open, onClose }: Props): React.ReactElement | 
               className={`forge-step${stage.status === 'done' ? ' done' : ''}${stage.status === 'skipped' ? ' skipped' : ''}${active ? ' active' : ''}${active && phase === 'waiting' ? ' waiting' : ''}`}
               title={stageTip(stage)}
             >
-              {stage.status === 'done' && <span className="forge-step-check" aria-hidden>✓</span>}
-              {ASSAY_STAGES.find((s) => s.id === stage.id)?.short ?? stage.id}
+              <span className="forge-step-dot" data-mark={stage.status === 'done' ? '✓' : String(status.stages.indexOf(stage) + 1)} aria-hidden />
+              <span className="forge-step-name">{ASSAY_STAGES.find((s) => s.id === stage.id)?.short ?? stage.id}</span>
               {!!stage.refused && (
                 <span className="forge-step-refined pending" data-testid="assay-step-refused" aria-label={`${plural(stage.refused, 'plan')} refused`}>↺{stage.refused}</span>
               )}

@@ -13,7 +13,8 @@
 // proposal tool. The stage's own elements, and links from them to earlier
 // ones, are written as usual.
 
-import type { C4Node, C4Relation } from '../../c4'
+import type { C4Node, C4Relation, DiagramData } from '../../c4'
+import { createModelFacade } from '../modelFacade'
 import { runTool, type ToolDef, type ToolRunContext } from '../tools'
 import { FORGE_STAGES, PRIMARY_TYPE_IDS_FOR_STAGE, type ForgeStageId } from './prompts'
 import { rejectRefinements, snapshotOf, stageRefinements, type ForgeRefinement, type ModelSnapshot } from './refinements'
@@ -83,11 +84,24 @@ export function parseProposal(raw: unknown): ForgeProposal | string {
 
 // ─── What the user is shown ─────────────────────────────────────────────────
 
-/** One change as the user reads it: a line, and its fields below it. */
+/** An element a change names: its type and label. */
+export interface ProposalElement { type: string; label: string }
+
+/** A field a change writes: its key, the value before (a change) and after. */
+export interface ProposalField { key: string; old?: string; value: string }
+
+/** One change as the user reads it: a line, and its fields below it; and
+ *  the same in parts, for a host that draws it (Studio's diff): the element
+ *  it is about, the one it links to or moves into, the relation type, and
+ *  each field with its old and new value. */
 export interface ProposalLine {
   change: 'add' | 'link' | 'change' | 'move'
   text: string
   details: string[]
+  subject?: ProposalElement
+  target?: ProposalElement
+  relationType?: string
+  fields?: ProposalField[]
 }
 
 const show = (value: unknown): string => {
@@ -124,6 +138,15 @@ export function describeProposal(
     const n = nodeOf(id)
     return n ? `${n.type} "${n.label}"` : `unknown node ${show(id)}`
   }
+  const element = (id: unknown): ProposalElement => {
+    const n = nodeOf(id)
+    return n ? { type: n.type, label: n.label } : { type: 'unknown', label: String(id) }
+  }
+  const plain = (value: unknown): string => (typeof value === 'string' ? value : show(value))
+  const set = (input: Record<string, unknown>, skip: string[]): ProposalField[] =>
+    fieldsOf(input, skip).map(([key, v]) => ({ key, value: plain(v) }))
+  const changed = (input: Record<string, unknown>, old: Record<string, unknown> | undefined): ProposalField[] =>
+    fieldsOf(input, ['id']).map(([key, v]) => ({ key, old: old?.[key] === undefined || old?.[key] === '' ? '(empty)' : plain(old[key]), value: plain(v) }))
   return proposal.changes.map(({ tool, input }): ProposalLine => {
     switch (tool) {
       case 'add_node': {
@@ -132,6 +155,9 @@ export function describeProposal(
           change: 'add',
           text: `Add ${String(input.type ?? 'node')} "${String(input.label ?? '')}"${parent}`,
           details: fieldsOf(input, ['tempId', 'type', 'label', 'parentId']).map(([k, v]) => `${k}: ${show(v)}`),
+          subject: { type: String(input.type ?? 'node'), label: String(input.label ?? '') },
+          ...(input.parentId ? { target: element(input.parentId) } : {}),
+          fields: set(input, ['tempId', 'type', 'label', 'parentId']),
         }
       }
       case 'add_relation':
@@ -139,6 +165,10 @@ export function describeProposal(
           change: 'link',
           text: `Link ${name(input.sourceId)} → ${name(input.targetId)} (${String(input.relationType ?? 'relation')})`,
           details: fieldsOf(input, ['sourceId', 'targetId', 'relationType']).map(([k, v]) => `${k}: ${show(v)}`),
+          subject: element(input.sourceId),
+          target: element(input.targetId),
+          relationType: String(input.relationType ?? 'relation'),
+          fields: set(input, ['sourceId', 'targetId', 'relationType']),
         }
       case 'update_node': {
         const old = nodes[resolveId(String(input.id ?? ''))] as unknown as Record<string, unknown> | undefined
@@ -146,6 +176,8 @@ export function describeProposal(
           change: 'change',
           text: `Change ${name(input.id)}`,
           details: fieldsOf(input, ['id']).map(([k, v]) => `${k}: ${show(old?.[k])} → ${show(v)}`),
+          subject: element(input.id),
+          fields: changed(input, old),
         }
       }
       case 'update_relation': {
@@ -155,6 +187,8 @@ export function describeProposal(
           change: 'change',
           text: `Change the link ${what}`,
           details: fieldsOf(input, ['id']).map(([k, v]) => `${k}: ${show(old?.[k])} → ${show(v)}`),
+          ...(old ? { subject: element(old.sourceId), target: element(old.targetId), relationType: String(old.relationType ?? 'relation') } : {}),
+          fields: changed(input, old),
         }
       }
       case 'move_node':
@@ -162,6 +196,8 @@ export function describeProposal(
           change: 'move',
           text: `Move ${name(input.id)} ${input.parentId ? `into ${name(input.parentId)}` : 'to the root'}`,
           details: [],
+          subject: element(input.id),
+          ...(input.parentId ? { target: element(input.parentId) } : {}),
         }
     }
   })
@@ -185,6 +221,28 @@ export type ProposalOutcome =
  *  none: when one fails the model is put back as it was. The refinements are
  *  what it wrote, as stageRefinements lists them; `added` the ids of every
  *  node and relation it added, for the guard. */
+/** Applies a proposal to a throwaway copy of the model, which nothing
+ *  saves: whether it would apply, so the user is asked only about a proposal
+ *  that does. Its tempIds stay its own. Over MCP the copy is the tool call's
+ *  own, which is not saved; Studio's model is live, so it is copied here. */
+export async function trialProposal(proposal: ForgeProposal, ctx: ToolRunContext): Promise<ProposalOutcome> {
+  const live = ctx.diagram
+  const copy = createModelFacade({
+    nodes: Object.values(live.getNodes()),
+    relations: Object.values(live.getRelations()),
+    views: Object.values(live.getViews?.() ?? {}),
+    metamodel: live.getMetamodel?.(),
+  } as DiagramData)
+  const ids = new Map<string, string>()
+  return applyProposal(proposal, {
+    ...ctx,
+    diagram: copy,
+    resolveId: (id) => ids.get(id) ?? ctx.resolveId(id),
+    registerTempId: (tempId, realId) => { ids.set(tempId, realId) },
+    resetTempIds: () => { ids.clear() },
+  })
+}
+
 export async function applyProposal(proposal: ForgeProposal, ctx: ToolRunContext): Promise<ProposalOutcome> {
   const before = snapshotOf(ctx.diagram)
   const results: string[] = []

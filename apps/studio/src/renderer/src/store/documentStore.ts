@@ -340,7 +340,10 @@ function readLSPayload(id: string): DiagramData | null {
  *  file, or write an empty model over it or where it had been deleted. */
 export class DocumentUnreadableError extends Error {
   constructor(readonly file: string, readonly reason = 'malformed JSON', readonly inFolder = true) {
-    super(inFolder
+    super(inFolder && !file
+      ? `This model's folder cannot be read (${reason}). ` +
+        'Nothing is saved to the folder until it can be read again; the model on screen stays.'
+      : inFolder
       ? `${file} in this model's folder cannot be read (${reason}). ` +
         'Nothing is saved to the folder until the file is fixed; the model is read again when it changes.'
       : `${file} cannot be read (${reason}). ` +
@@ -381,6 +384,18 @@ function fileUnreadable(id: string, file: string, reason: string): never {
   unreadable.set(id, { file, reason, inFolder: false })
   throw new DocumentUnreadableError(file, reason, false)
 }
+
+/** A folder whose files could not be read (a file half written, a
+ *  folder gone or out of reach): an error, never an empty model. Read as
+ *  empty, the model opened empty, and the next save wrote that over the
+ *  folder: a Forge run lost all but the mockups it was making
+ *  (2026-11-29). Saves wait for the next read that succeeds. */
+function folderUnreadable(id: string, reason: string): never {
+  unreadable.set(id, { file: '', reason, inFolder: true })
+  throw new DocumentUnreadableError('', reason, true)
+}
+
+const errorText = (e: unknown): string => e instanceof Error ? (e.message || e.name) : String(e)
 
 /** The model in a folder's files, remembered as what document `id` was
  *  loaded from. Null when the files hold no model that can be read; a file
@@ -1157,7 +1172,7 @@ export const documents: DocumentsAPI = {
     }
     if (meta.source === 'md' && meta.folderPath && h.readFolder) {
       const [res, index, federation] = await Promise.all([h.readFolder(meta.folderPath), h.readViewIndex?.(meta.folderPath), readFederationTexts(id).catch(() => null)])
-      if (!res.success || !res.files) return null
+      if (!res.success || !res.files) return folderUnreadable(id, res.error || 'it cannot be read')
       if (Object.keys(res.files).length === 0) return null // empty/new folder
       presetViewIndex(readViewIndex(index?.content))
       // The other models are added before the store gets the model: a view
@@ -1175,7 +1190,7 @@ export const documents: DocumentsAPI = {
       try {
         const session = webSession(id, handle)
         ;[files, index, federation] = await Promise.all([session.readAll(), session.readCacheFile('views.json'), readFederationFromHandle(handle)])
-      } catch { return null }
+      } catch (e) { return folderUnreadable(id, errorText(e)) }
       if (Object.keys(files).length === 0) return null // empty/new folder
       // The views of a model of the structure the index was made for are
       // taken from it (ADR Model cache beside the model).

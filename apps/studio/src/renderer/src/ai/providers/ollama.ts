@@ -14,6 +14,7 @@
 // documented limitation, not a bug to chase here.
 
 import type { ChatContentBlock, ChatMessage, ChatRequest, ChatResponse, ProviderAdapter, ProviderConfig, TokenUsage } from '../types'
+import { providerFetch } from './http'
 
 const DEFAULT_BASE = 'http://localhost:11434'
 
@@ -100,7 +101,7 @@ async function ollamaChat(req: ChatRequest, cfg: ProviderConfig): Promise<ChatRe
   }
   let res: Response
   try {
-    res = await fetch(url, {
+    res = await providerFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

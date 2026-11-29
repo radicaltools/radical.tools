@@ -10,7 +10,7 @@
 import React, { useMemo, useState } from 'react'
 import type { CheckMetricResult, CheckResult } from '@radical/common/check'
 import type { C4Node, C4Relation } from '@radical/common/c4'
-import { Bar, GoalPill, MetricBar, dimensionOfKey, dimensionsOf, metricOf, modelScores, weakest, type Ctx } from './shared'
+import { Bar, FixBreakdown, GoalPill, MetricBar, dimensionOfKey, dimensionsOf, metricOf, modelScores, weakest, type Ctx } from './shared'
 
 /** A link of the traceability chain: the share of what is on its left that
  *  has what is on its right. A click opens the findings that break it. */
@@ -72,12 +72,15 @@ export function ModelTab({ check, ctx, relations, onSettings, onRule }: {
       <p className="insp-lede insp-tab-lede">How good the model is on its own, before any test runs: does it follow its metamodel, is each record complete, and can each need be traced to what satisfies and verifies it. A dimension is as strong as its weakest metric.</p>
 
       <div className="insp-tiles">
-        {dims.map(({ d, metrics, errors, weak, gated }) => (
+        {dims.map(({ d, metrics, errors, byRule, weak, gated }) => (
           <div key={d.id} className="insp-tile" data-dimension={d.id}>
             <div className="insp-tile-head"><span className="insp-label">{d.label}</span><GoalPill metrics={metrics} errors={errors} gated={gated} /></div>
             <span className="insp-big">{weak ? `${weak.percent}%` : '—'}{weak?.min !== undefined && <small> · goal ≥ {weak.min}%</small>}</span>
             {weak ? <MetricBar m={weak} /> : <Bar parts={[[0, 'ok']]} />}
-            <span className="insp-sub">{!weak ? 'Nothing to count in this model.' : weak.count === weak.total ? d.description : <>Weakest: {weak.label.toLowerCase()}, {weak.count} of {weak.total}.</>}</span>
+            {/* With findings to fix, what they are, rule by rule, summing to the pill (as on Overview). */}
+            {errors
+              ? <FixBreakdown byRule={byRule} metrics={metrics} />
+              : <span className="insp-sub">{!weak ? 'Nothing to count in this model.' : weak.count === weak.total ? d.description : <>Weakest: {weak.label.toLowerCase()}, {weak.count} of {weak.total}.</>}</span>}
           </div>
         ))}
       </div>

@@ -102,6 +102,18 @@ export const CHECK_METRICS: CheckMetric[] = [
   byRule('elements-valid', 'Elements the metamodel allows', 'Elements no metamodel issue points at.', 'consistency', 'metamodel', (m) => Object.values(m.nodes)),
   byRule('requirements-complete', 'Complete requirements', 'Requirements with an action and every field their EARS type reads.', 'completeness', 'requirement-incomplete', (m) => nodesOf(m, 'requirement')),
   byRule('adrs-complete', 'Complete accepted ADRs', 'Accepted ADRs with a date, context, decision and consequences.', 'completeness', 'adr-incomplete', acceptedAdrs),
+  {
+    // The rules of unreadable checks had no metric, so Completeness read 100%
+    // beside findings to fix (the user, 2026-11-29: "the numbers don't add up").
+    id: 'checks-readable', label: 'Checks that can be read', dimension: 'completeness', rule: 'metric-invalid',
+    description: 'Fitness functions and scenarios whose Metrics and Measure lines the check can read.',
+    measure: (ctx) => {
+      const nodes = [...nodesOf(ctx.model, 'fitness-fn'), ...nodesOf(ctx.model, 'scenario')]
+      if (!nodes.length) return null
+      const unreadable = new Set(ctx.found.filter((f) => (f.rule === 'metric-invalid' || f.rule === 'fitness-fn-measure-invalid') && f.nodeId).map((f) => f.nodeId))
+      return { count: nodes.filter((n) => !unreadable.has(n.id)).length, total: nodes.length }
+    },
+  },
   byRule('needs-with-requirement', 'Needs with a requirement', 'Needs at least one requirement derives from, directly or through a need inside them.', 'traceability', 'need-without-requirement', (m) => nodesOf(m, 'need')),
   byRule('requirements-with-origin', 'Requirements with an origin', 'Requirements that derive from a need or another requirement.', 'traceability', 'requirement-without-origin', (m) => nodesOf(m, 'requirement')),
   byRule('requirements-quoting-need', 'Requirements that quote their need', 'Requirements derived from a need whose Derives from relation quotes the words they rest on; measured once a relation of the model quotes.', 'traceability', 'derives-quote-missing', (m) => {

@@ -74,9 +74,11 @@ test.describe('on the governance bookstore', () => {
       return doc.nodes.filter((n) => n.type === 'need').map((n) => n.description)
     }).toEqual([`# Click & collect\n\n${BRIEF} Payment happens in the shop.`])
 
-    // A new Forge run offers the stored need as its input.
+    // A new Forge run offers the stored need as its input: closed, the run
+    // comes back where it was, and New run starts another.
     await page.keyboard.press('Escape')
     await openForge()
+    await page.getByRole('button', { name: 'New run' }).click()
     const picker = forge.locator('.forge-need-picker select')
     await expect(picker).toBeVisible()
     await expect(forge.locator('.forge-textarea')).toHaveValue('')

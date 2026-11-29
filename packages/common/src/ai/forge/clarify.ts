@@ -22,6 +22,10 @@ export interface ClarifyStageQuestion {
   /** The option chosen to begin with (a concern pack's default answer, or
    *  the one the model proposed). */
   defaultOption?: string
+  /** For a multiSelect question, the options checked to begin with; all of
+   *  them when it is not set. The choice of concern packs checks only the
+   *  packs the description calls for. */
+  defaultOptions?: string[]
   /** Set when the model answered a concern pack's question from the
    *  description: the words the answer rests on. The user accepts or
    *  changes it before the pack comes in. */
