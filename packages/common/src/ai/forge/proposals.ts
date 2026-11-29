@@ -313,6 +313,12 @@ export function refinementGuard(
     case 'create_view':
     case 'delete_view':
       return `${name}: Radical Forge makes and keeps the views of a run itself and shows what each stage adds in them; make no view of your own and delete none. Add the elements, with their parents and relations.`
+    // Nor does it remake one: a stage set a viewpoint group's kind and filter
+    // (update_view on "Entities of a domain", a live run 2026-11-29).
+    case 'update_view':
+      return input.kind !== undefined || input.pipeline !== undefined || input.viewpoint !== undefined
+        ? 'update_view: Radical Forge makes and keeps the views of a run itself, with their kind, filter and viewpoint; a stage changes none of them. Add the elements, with their parents and relations: the views show them.'
+        : null
     case 'add_node': {
       const own = PRIMARY_TYPE_IDS_FOR_STAGE[state.stage]
       if (typeof input.type === 'string' && !own.includes(input.type)) {

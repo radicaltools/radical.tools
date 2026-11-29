@@ -150,6 +150,10 @@ describe('Forge proposals', () => {
     // The views of a run are Forge's: an AI's own doubled them (2026-11-29).
     expect(guard('create_view', { name: 'C4 Containers' })).toContain('makes and keeps the views of a run itself')
     expect(guard('delete_view', { id: 'v' })).toContain('make no view of your own and delete none')
+    // Nor is one remade: a stage set a viewpoint group's kind and filter (a live run, 2026-11-29).
+    expect(guard('update_view', { id: 'v', name: 'Domain model', kind: 'static', pipeline: { levels: [] } })).toContain('a stage changes none of them')
+    expect(guard('update_view', { id: 'v', viewpoint: 'domain' })).toContain('a stage changes none of them')
+    expect(guard('update_view', { id: 'v', collapsedNodeIds: [] })).toBeNull()
     // What an accepted proposal added counts as an earlier stage's.
     expect(guard('update_node', { id: 'p-req', label: 'x' })).toContain('propose_refinement')
     expect(guard('update_relation', { id: 'p-rel', label: 'x' })).toContain('propose_refinement')

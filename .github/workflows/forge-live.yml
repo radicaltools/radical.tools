@@ -65,12 +65,16 @@ jobs:
           MODEL: ${{ inputs.model }}
           BRIEFS: ${{ inputs.briefs }}
           ONLY: ${{ inputs.only }}
-          RECORD: ${{ inputs.record && '--record' || '' }}
+          RECORD: ${{ inputs.record }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global user.email forge-live@radical.tools
           git config --global user.name "Forge live"
-          npm run forge:live -w @radical/bench -- --model "$MODEL" ${BRIEFS:+--briefs "$BRIEFS"} ${ONLY:+--only "$ONLY"} $RECORD
+          set -- --model "$MODEL"
+          if [ -n "$BRIEFS" ]; then set -- "$@" --briefs "$BRIEFS"; fi
+          if [ -n "$ONLY" ]; then set -- "$@" --only "$ONLY"; fi
+          if [ "$RECORD" = "true" ]; then set -- "$@" --record; fi
+          npm run forge:live -w @radical/bench -- "$@"
       - name: Upload the report, the models and the recordings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

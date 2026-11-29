@@ -16,6 +16,7 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these elements call systems outside your control, so what happens when those are slow, down or answer twice has to be decided.',
   },
+  fits: [{ SCALE: ['medium', 'large'] }, { IMPACT: ['critical'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'AWS Builders\' Library, Timeouts, retries, and backoff with jitter', url: 'https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/' },
     { title: 'AWS Builders\' Library, Making retries safe with idempotent APIs', url: 'https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/' },

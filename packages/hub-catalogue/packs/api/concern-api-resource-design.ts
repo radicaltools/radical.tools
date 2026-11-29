@@ -15,6 +15,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'other parts and systems call these elements over an API, so how its resources, paths, fields, methods and status codes look has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'RFC 9110, HTTP Semantics (9.2 method properties, 10.2 Allow and Location, 15 status codes)', url: 'https://www.rfc-editor.org/rfc/rfc9110' },
     { title: 'RFC 3339, Date and Time on the Internet: Timestamps', url: 'https://www.rfc-editor.org/rfc/rfc3339' },

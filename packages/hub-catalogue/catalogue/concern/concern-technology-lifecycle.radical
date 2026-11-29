@@ -17,7 +17,14 @@
       "id": "technology-lifecycle",
       "trigger": "LIST NODES WHERE type = \"system\" AND external != true",
       "why": "these systems are built on technologies the organisation chooses, tries and retires, so how a technology moves between rings and what Hold means for them has to be decided.",
-      "group": "technology"
+      "group": "technology",
+      "fits": [
+        {
+          "TEAM": [
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

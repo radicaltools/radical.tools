@@ -18,7 +18,20 @@
       "trigger": "LIST RELATIONS WHERE source.external = true AND target.external != true AND (target.type = \"system\" OR target.type = \"container\" OR target.type = \"webapp\" OR target.type = \"component\")",
       "applyTo": "target",
       "why": "systems outside yours call these elements, so how their API may change without breaking them has to be decided.",
-      "group": "api"
+      "group": "api",
+      "fits": [
+        {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        },
+        {
+          "USERS": [
+            "public"
+          ]
+        }
+      ]
     },
     "sources": [
       {

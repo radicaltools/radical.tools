@@ -14,6 +14,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements run the operations a regulator, an auditor or an investigation may ask about, so how their audit trail is recorded, protected, kept and read has to be decided.',
   },
+  fits: [{ IMPACT: ['critical'] }, { PERSONAL_DATA: ['sensitive'] }],
   sources: [
     { title: 'OWASP Logging Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html' },
     { title: 'NIST SP 800-92, Guide to Computer Security Log Management', url: 'https://csrc.nist.gov/pubs/sp/800/92/final' },

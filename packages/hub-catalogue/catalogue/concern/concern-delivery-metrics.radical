@@ -17,7 +17,15 @@
       "id": "delivery-metrics",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code in these elements is changed and deployed, so how the team measures its delivery, and what it does about the figures, has to be decided.",
-      "group": "sdlc"
+      "group": "sdlc",
+      "fits": [
+        {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

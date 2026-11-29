@@ -14,6 +14,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so how it is formatted, named and laid out has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{}],
   sources: [
     { title: 'Prettier: Option Philosophy', url: 'https://prettier.io/docs/option-philosophy' },
     { title: 'Prettier: Configuration File (EditorConfig, how the file is found)', url: 'https://prettier.io/docs/configuration' },

@@ -16,6 +16,13 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these stores hold what may not be recomputable, so how much may be lost, how fast it comes back and where the copies are kept has to be decided.',
   },
+  fits: [{}],
+  profileAnswers: [
+    { when: { IMPACT: ['workaround'] }, answers: { METHOD: 'snapshot', DR: 'single' } },
+    { when: { IMPACT: ['customers'] }, answers: { METHOD: 'pitr', DR: 'restore' } },
+    { when: { IMPACT: ['critical'] }, answers: { METHOD: 'pitr', DR: 'standby', DRILL: 'auto' } },
+    { when: { TEAM: ['few'] }, answers: { DRILL: 'manual' } },
+  ],
   sources: [
     { title: 'Google SRE book, chapter 26: Data Integrity: What You Read Is What You Wrote', url: 'https://sre.google/sre-book/data-integrity/' },
     { title: 'AWS whitepaper: Disaster Recovery of Workloads on AWS: Recovery in the Cloud', url: 'https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html' },

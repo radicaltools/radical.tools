@@ -620,4 +620,28 @@ describe('runAIPrompt — tool groups and metamodel changes', () => {
     // A refusal tells the model what to do; it is no error of the run.
     expect(result.report.errors).toEqual([])
   })
+  it('refuses, as no error of the run, a call naming what a refused call meant to add', async () => {
+    // A live Forge run: the Scenarios stage's guard refused an event's add_node,
+    // and the add_relation to its tempId in the same answer failed as an error.
+    const fake = fakeAnthropicFetch([
+      { content: [
+        toolUse('c1', 'add_node', { tempId: 'event_email', type: 'requirement', label: 'Ready e-mail' }),
+        toolUse('c2', 'add_node', { tempId: 'need', type: 'need', label: 'Click & collect' }),
+        toolUse('c3', 'add_relation', { sourceId: 'event_email', targetId: 'need', relationType: 'derives' }),
+      ], stop_reason: 'tool_use' },
+      { content: [text('Done.')], stop_reason: 'end_turn' },
+    ])
+    const facade = createModelFacade({ nodes: [], relations: [], metamodel: builtInGovernanceMetamodel() })
+    const progress: Array<{ type: string; ok?: boolean; label?: string }> = []
+    const result = await runAIPrompt({
+      prompt: 'Scenarios', settings: anthropicSettings(), diagram: facade,
+      guard: (name, input) => (name === 'add_node' && (input as { type?: string }).type === 'requirement' ? 'Propose it instead.' : null),
+      onProgress: (e) => progress.push(e as { type: string; ok?: boolean; label?: string }),
+    })
+    expect(Object.values(facade.getNodes()).map((n) => n.type)).toEqual(['need'])
+    expect(Object.keys(facade.getRelations())).toEqual([])
+    expect(JSON.stringify(fake.bodies()[1].messages)).toContain('add_relation: \\"event_email\\" was not added (its add_node was refused above), so this call did not run.')
+    expect(progress.filter((e) => e.type === 'action' && e.ok === false)).toEqual([])
+    expect(result.report.errors).toEqual([])
+  })
 })

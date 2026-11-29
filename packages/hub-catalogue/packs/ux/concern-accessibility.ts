@@ -88,6 +88,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people use these web front ends, so the accessibility level they conform to, the law they answer to, and how that is tested and stated has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'W3C: Web Content Accessibility Guidelines (WCAG) 2.2', url: 'https://www.w3.org/TR/WCAG22/' },
     { title: 'ETSI EN 301 549 V3.2.1: Accessibility requirements for ICT products and services', url: 'https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf' },

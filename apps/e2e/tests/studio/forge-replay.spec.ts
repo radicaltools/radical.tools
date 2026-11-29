@@ -25,7 +25,8 @@ for (const file of recordings) {
     await replay(page, recording, mismatches)
     const report = await driveForge(page, recording.text, { timeoutMs: 8 * 60_000 })
     expect(mismatches, 'Studio asked what the recording does not hold: make it again (npm run forge:live -w @radical/bench -- --record)').toEqual([])
-    expect(report.stopped).toEqual([])
+    // The stages the recorded run stopped at their round limit, and no other.
+    expect(report.stopped).toEqual(recording.stopped ?? [])
     const data = await savedModel(page) as DiagramData
     data.metamodel = builtInGovernanceMetamodel()
     const check = forgeModelCheck(data, null)

@@ -324,6 +324,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people use these web front ends, so how navigation, links, form errors and empty views behave, and how usability is reviewed, has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'ISO 9241-110:2020, Ergonomics of human-system interaction, Part 110: Interaction principles', url: 'https://www.iso.org/standard/75258.html' },
     { title: 'Nielsen Norman Group: 10 Usability Heuristics for User Interface Design', url: 'https://www.nngroup.com/articles/ten-usability-heuristics/' },

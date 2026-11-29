@@ -19,7 +19,10 @@
       "id": "frontend-stack",
       "trigger": "LIST NODES WHERE type = \"webapp\" AND external != true",
       "why": "these are web front ends, so what they are built with, how they render, how much JavaScript they may ship, and which browsers they support has to be decided.",
-      "group": "technology"
+      "group": "technology",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

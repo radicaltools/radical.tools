@@ -17,7 +17,19 @@
       "id": "operational-readiness",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements will run in production, so what must be ready before their first production traffic, and how the team keeps practising running them, has to be decided.",
-      "group": "operability"
+      "group": "operability",
+      "fits": [
+        {
+          "TEAM": [
+            "teams"
+          ]
+        },
+        {
+          "IMPACT": [
+            "critical"
+          ]
+        }
+      ]
     },
     "sources": [
       {

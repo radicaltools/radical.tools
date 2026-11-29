@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so what a change must pass before it is merged, beyond the tests, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{}],
   sources: [
     { title: 'SonarSource: Clean as You Code', url: 'https://docs.sonarsource.com/sonarqube-server/latest/core-concepts/clean-as-you-code/introduction/' },
     { title: 'Google Engineering Practices: The Code Reviewer\'s Guide', url: 'https://google.github.io/eng-practices/review/reviewer/' },

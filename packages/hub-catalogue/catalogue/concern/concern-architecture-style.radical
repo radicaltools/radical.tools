@@ -19,7 +19,10 @@
       "id": "architecture-style",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these deployables, so how it is structured inside, and where its business logic goes, has to be decided.",
-      "group": "architecture"
+      "group": "architecture",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

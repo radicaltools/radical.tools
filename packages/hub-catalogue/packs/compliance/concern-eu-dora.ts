@@ -20,6 +20,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "system" AND external != true',
     why: 'the organisation running this system may be a financial entity or an ICT provider to one, so whether and how the EU Digital Operational Resilience Act (DORA, Regulation (EU) 2022/2554) applies to it has to be decided.',
   },
+  fits: [],
   sources: [
     { title: 'Regulation (EU) 2022/2554 on digital operational resilience for the financial sector (DORA)', url: 'https://eur-lex.europa.eu/eli/reg/2022/2554/oj' },
     { title: 'Commission Delegated Regulation (EU) 2024/1774: ICT risk management tools, methods, processes and policies, and the simplified ICT risk management framework', url: 'https://eur-lex.europa.eu/eli/reg_del/2024/1774/oj' },

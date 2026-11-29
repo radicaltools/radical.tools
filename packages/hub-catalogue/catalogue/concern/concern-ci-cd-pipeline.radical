@@ -19,7 +19,10 @@
       "id": "ci-cd-pipeline",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements are built, checked and deployed by a pipeline, so how that pipeline is defined, what it gates, what it deploys and how fast and reliable it is has to be decided.",
-      "group": "sdlc"
+      "group": "sdlc",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

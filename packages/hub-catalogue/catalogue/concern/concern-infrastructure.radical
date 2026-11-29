@@ -20,7 +20,10 @@
       "id": "infrastructure",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements are deployed and run somewhere, so the hosting, the cloud, how the infrastructure is built and what it may cost has to be decided.",
-      "group": "technology"
+      "group": "technology",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

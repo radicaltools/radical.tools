@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these stores keep data, and whether any of it is about people decides on what basis it is kept, for how long, where it may go and how it is erased.',
   },
+  fits: [{ PERSONAL_DATA: ['contact', 'sensitive'] }],
   sources: [
     { title: 'Regulation (EU) 2016/679, General Data Protection Regulation (GDPR)', url: 'https://eur-lex.europa.eu/eli/reg/2016/679/oj' },
     { title: 'EDPB guidelines, recommendations and best practices (consent, data subject rights, transfers)', url: 'https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en' },

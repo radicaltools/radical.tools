@@ -76,6 +76,7 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these parts of the system call or message other parts of it, so how they talk, and how they fail together, has to be decided.',
   },
+  fits: [{ SCALE: ['medium', 'large'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'Martin Fowler: What do you mean by "Event-Driven"?', url: 'https://martinfowler.com/articles/201701-event-driven.html' },
     { title: 'microservices.io, Messaging', url: 'https://microservices.io/patterns/communication-style/messaging.html' },

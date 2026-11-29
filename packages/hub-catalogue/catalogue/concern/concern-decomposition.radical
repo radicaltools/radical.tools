@@ -19,7 +19,20 @@
       "id": "decomposition",
       "trigger": "LIST NODES WHERE type = \"system\" AND external != true",
       "why": "this system is built and run by people, so how it is split into deployables, and who owns which data, has to be decided.",
-      "group": "architecture"
+      "group": "architecture",
+      "fits": [
+        {
+          "SCALE": [
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "TEAM": [
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

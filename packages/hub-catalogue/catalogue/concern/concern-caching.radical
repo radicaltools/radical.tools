@@ -18,7 +18,15 @@
       "trigger": "LIST RELATIONS WHERE (source.type = \"container\" OR source.type = \"component\") AND source.external != true AND target.type = \"database\"",
       "applyTo": "source",
       "why": "these elements read a data store, so whether and where its data is cached, how stale a reader may see it, and what happens when the cache misses or fails has to be decided.",
-      "group": "architecture"
+      "group": "architecture",
+      "fits": [
+        {
+          "SCALE": [
+            "medium",
+            "large"
+          ]
+        }
+      ]
     },
     "sources": [
       {

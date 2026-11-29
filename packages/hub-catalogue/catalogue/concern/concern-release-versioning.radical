@@ -19,7 +19,10 @@
       "id": "release-versioning",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements are built and released, so how a release is numbered, described, approved and supported has to be decided.",
-      "group": "sdlc"
+      "group": "sdlc",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

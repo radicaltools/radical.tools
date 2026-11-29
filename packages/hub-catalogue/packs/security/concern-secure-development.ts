@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'a team builds these elements, so who does their security practices and how the team\'s maturity is measured has to be decided.',
   },
+  fits: [{ TEAM: ['teams'] }],
   sources: [
     { title: 'OWASP SAMM v2: the model (15 security practices in 5 business functions)', url: 'https://owaspsamm.org/model/' },
     { title: 'OWASP SAMM: assessment tools (SAMM Toolbox, SAMMwise)', url: 'https://owaspsamm.org/assessment/' },

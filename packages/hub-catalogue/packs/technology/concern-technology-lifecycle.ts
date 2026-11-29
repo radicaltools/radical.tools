@@ -17,6 +17,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "system" AND external != true',
     why: 'these systems are built on technologies the organisation chooses, tries and retires, so how a technology moves between rings and what Hold means for them has to be decided.',
   },
+  fits: [{ TEAM: ['teams'] }],
   sources: [
     { title: 'Thoughtworks Technology Radar: FAQ (rings, quadrants, the Technology Advisory Board)', url: 'https://www.thoughtworks.com/radar/faq' },
     { title: 'Neal Ford: Build your own Technology Radar (Thoughtworks Insights)', url: 'https://www.thoughtworks.com/insights/blog/build-your-own-technology-radar' },

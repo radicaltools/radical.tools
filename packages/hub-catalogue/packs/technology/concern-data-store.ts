@@ -38,6 +38,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these elements keep the system\'s data, so the kind of store, the product, who runs it and how its schema changes have to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'Pramod Sadalage, Martin Fowler: Evolutionary Database Design', url: 'https://martinfowler.com/articles/evodb.html' },
     { title: 'Martin Fowler: PolyglotPersistence', url: 'https://martinfowler.com/bliki/PolyglotPersistence.html' },

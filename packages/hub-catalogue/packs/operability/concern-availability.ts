@@ -16,6 +16,12 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or other systems reach these elements, so how much downtime they may have, and what it takes to stay within it, has to be decided.',
   },
+  fits: [{}],
+  profileAnswers: [
+    { when: { IMPACT: ['workaround'] }, answers: { TIER: '99.0', BUDGET: 'review', MAINTENANCE: 'window' } },
+    { when: { IMPACT: ['customers'] }, answers: { TIER: '99.9' } },
+    { when: { IMPACT: ['critical'] }, answers: { TIER: '99.95' } },
+  ],
   sources: [
     { title: 'Google SRE book, chapter 3: Embracing Risk', url: 'https://sre.google/sre-book/embracing-risk/' },
     { title: 'Google SRE book, chapter 4: Service Level Objectives', url: 'https://sre.google/sre-book/service-level-objectives/' },

@@ -31,6 +31,9 @@ export interface ForgeRecording {
   model: string
   recordedAt: string
   seed: number
+  /** The stages that stopped at their round limit in the recorded run: a
+   *  replay stops the same ones, no more (the live run's report judges them). */
+  stopped?: string[]
   exchanges: RecordedExchange[]
 }
 
@@ -106,6 +109,8 @@ export async function replay(page: Page, recording: ForgeRecording, mismatches: 
     const exchange = recording.exchanges[next]
     if (!exchange || exchange.signature !== signature) {
       mismatches.push(`call ${next + 1}: Studio asked "${signature}", the recording has "${exchange?.signature ?? 'nothing more'}"`)
+      // FORGE_REPLAY_DUMP=<file>: the first request the recording does not hold, to see where the run went another way.
+      if (process.env.FORGE_REPLAY_DUMP && mismatches.length === 1) (await import('node:fs')).writeFileSync(process.env.FORGE_REPLAY_DUMP, JSON.stringify(route.request().postDataJSON()))
       return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'The recording expected another call: record it again (npm run forge:live -- --record).' } }) })
     }
     next++

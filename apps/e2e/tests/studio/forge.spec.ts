@@ -1077,7 +1077,7 @@ folderTest('a run ends with the model passing its check.json: Review proposes th
   // checked, the others not. Keep one checked concern, leave out the rest.
   const concerns = forge.locator('.forge-clarify-q', { hasText: 'Concerns the model raises' })
   await expect(concerns).toBeVisible({ timeout: 30_000 })
-  await expect(concerns).toContainText('one you uncheck is recorded as not needed')
+  await expect(concerns).toContainText('those of security and operability your system profile fits; those left unchecked are recorded as not needed')
   const boxes = await concerns.getByRole('checkbox').all()
   const checked: string[] = []
   const all: string[] = []
@@ -1088,6 +1088,8 @@ folderTest('a run ends with the model passing its check.json: Review proposes th
   }
   expect(checked.length).toBeGreaterThan(0)
   expect(checked.length).toBeLessThan(all.length)
+  // Tenant isolation, which the system profile (its defaults: one organisation) does not fit, is shown unchecked.
+  if (all.includes('Tenant isolation')) expect(checked).not.toContain('Tenant isolation')
   // Keep the first checked concern; uncheck the other checked ones.
   let kept = false
   for (const box of boxes) {
@@ -1101,13 +1103,14 @@ folderTest('a run ends with the model passing its check.json: Review proposes th
   const check = forge.getByTestId('forge-check')
   await expect(check).toContainText('The model passes its check.json', { timeout: 60_000 })
   await expect(check).not.toContainText('Open concerns')
-  // Each concern left out is an accepted ADR saying it is not needed, bound where it was open.
+  // The concerns left out are one accepted ADR saying they are not needed, marked with each, bound where they were open.
   await expect.poll(async () => Object.values(deserializeFromMdFolder(await folder.files()).data.nodes as unknown as Record<string, Record<string, unknown>>)
-    .filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed').length).toBe(all.length - 1)
+    .filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed').length).toBe(1)
   const saved = deserializeFromMdFolder(await folder.files()).data as unknown as { nodes: Record<string, Record<string, unknown>>; relations: Record<string, Record<string, unknown>> }
   const notNeeded = Object.values(saved.nodes).filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')
-  expect(notNeeded.every((n) => n.status === 'accepted' && typeof n.concern === 'string')).toBe(true)
-  expect(notNeeded.every((n) => Object.values(saved.relations).some((r) => r.sourceId === n.id && r.relationType === 'constrains'))).toBe(true)
+  expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
+  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(all.length - 1)
+  expect(Object.values(saved.relations).some((r) => r.sourceId === notNeeded[0].id && r.relationType === 'constrains')).toBe(true)
   const checkPrompt = stagePrompts.find((p) => p.includes('fails the model\'s check.json'))!
   expect(checkPrompt).toContain('requirement-unsatisfied: ')
   expect(checkPrompt).toContain('Requirement 1')

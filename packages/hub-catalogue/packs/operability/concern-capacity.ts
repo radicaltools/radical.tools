@@ -16,6 +16,10 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp" OR type = "database" OR type = "queue") AND external != true',
     why: 'these elements run on capacity of their own (instances, connections, storage, throughput), so the load they must carry, how they scale and what they do when overloaded has to be decided.',
   },
+  fits: [{ SCALE: ['medium', 'large'] }],
+  profileAnswers: [
+    { when: { SCALE: ['medium'] }, answers: { LOADTEST: 'scheduled' } },
+  ],
   sources: [
     { title: 'Google SRE book, chapter 1: Introduction (capacity planning)', url: 'https://sre.google/sre-book/introduction/' },
     { title: 'Google SRE book, chapter 21: Handling Overload', url: 'https://sre.google/sre-book/handling-overload/' },

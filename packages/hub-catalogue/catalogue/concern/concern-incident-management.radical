@@ -17,7 +17,42 @@
       "id": "incident-management",
       "trigger": "LIST NODES WHERE type = \"system\" AND external != true",
       "why": "this system serves people who notice when it fails, so how an incident is declared, led, communicated and learned from has to be decided.",
-      "group": "operability"
+      "group": "operability",
+      "fits": [
+        {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        },
+        {
+          "IMPACT": [
+            "critical"
+          ]
+        }
+      ],
+      "profileAnswers": [
+        {
+          "when": {
+            "TEAM": [
+              "team"
+            ]
+          },
+          "answers": {
+            "COMMAND": "oncall"
+          }
+        },
+        {
+          "when": {
+            "USERS": [
+              "staff"
+            ]
+          },
+          "answers": {
+            "COMMS": "direct"
+          }
+        }
+      ]
     },
     "sources": [
       {

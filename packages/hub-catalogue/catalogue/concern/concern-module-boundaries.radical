@@ -17,7 +17,10 @@
       "id": "module-boundaries",
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements, so which of its parts may depend on which, and how the build keeps it that way, has to be decided.",
-      "group": "architecture"
+      "group": "architecture",
+      "fits": [
+        {}
+      ]
     },
     "sources": [
       {

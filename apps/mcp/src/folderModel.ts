@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { createHash } from 'node:crypto'
 import { buildToolDefs, noCanvasLayout, runTool, type ToolDef, type ToolRunContext } from '@radical/common/ai/tools'
 import { createModelFacade } from '@radical/common/ai/modelFacade'
+import { resolveWithNearIds } from '@radical/common/ai/nearId'
 import { buildMetamodelBrief, metamodelDetail } from '@radical/common/ai/metamodelContext'
 import { AI_MODELLING_RULES } from '@radical/common/ai/systemPrompt'
 import { MD_FOLDER_FORMAT_VERSION, MD_FOLDER_JSON_FILES, deserializeFromMdFolder, isOwnedMdFolderFile, isValidMdFolderManifest, keepMdFolderPaths, serializeToMdFolder, serializeToMdFolderWithPaths, type FolderFiles } from '@radical/common/formats/mdFolder'
@@ -973,7 +974,8 @@ export class FolderModel {
       priorTempIds = new Map(this.tempIds)
       const ctx: ToolRunContext = {
         diagram: facade,
-        resolveId: (id) => this.tempIds.get(id) ?? id,
+        // A tempId, or an id the model mistyped (nearKnownId), as Studio reads it.
+        resolveId: resolveWithNearIds(this.tempIds, facade),
         registerTempId: (tempId, realId) => { this.tempIds.set(tempId, realId) },
         resetTempIds: () => this.tempIds.clear(),
         placeNext: (parentId) => placeNewNode(facade.getNodes(), parentId),

@@ -11,6 +11,8 @@
 // This module is imported by both the renderer and the node-side build
 // plugin, so it must stay free of browser / vite / store imports.
 
+import type { ProfileAnswers, ProfileFit } from './systemProfile'
+
 export type HubCategory = 'pattern' | 'fitness-function' | 'requirement' | 'adr' | 'blueprint' | 'concern'
 
 /** A single parameter that must be filled in before a hub concept is imported. */
@@ -45,6 +47,12 @@ export interface ConcernMeta {
   /** The group it belongs to (CONCERN_GROUPS in concerns.ts): the area of
    *  the architecture where its decision is made. */
   group: string
+  /** The system profiles it fits (systemProfile.ts): any condition, each
+   *  of every key it names. Absent: every system; []: none, only a
+   *  description that calls for it brings it in. */
+  fits?: ProfileFit[]
+  /** Answers to its questions the profile proposes, by condition. */
+  profileAnswers?: ProfileAnswers[]
 }
 
 /** A standard, law or reference a concern pack rests on. */

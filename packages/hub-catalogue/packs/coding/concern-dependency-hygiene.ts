@@ -15,6 +15,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are built from third-party packages that keep moving, so how updates arrive, how versions are locked and what happens to unused, abandoned or wrongly licensed dependencies has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{}],
   sources: [
     { title: 'Renovate docs: Automerge configuration and troubleshooting', url: 'https://docs.renovatebot.com/key-concepts/automerge/' },
     { title: 'Renovate docs: Configuration options, packageRules', url: 'https://docs.renovatebot.com/configuration-options/#packagerules' },

@@ -15,6 +15,11 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements run in production, so how you will know they are healthy, and find out why when they are not, has to be decided.',
   },
+  fits: [{}],
+  profileAnswers: [
+    { when: { TEAM: ['few', 'team'], IMPACT: ['workaround', 'customers'] }, answers: { ONCALL: 'hours' } },
+    { when: { SCALE: ['small'], TEAM: ['few'] }, answers: { SIGNALS: 'logs' } },
+  ],
   sources: [
     { title: 'Google SRE book, chapter 6: Monitoring Distributed Systems', url: 'https://sre.google/sre-book/monitoring-distributed-systems/' },
     { title: 'Google SRE workbook: Implementing SLOs', url: 'https://sre.google/workbook/implementing-slos/' },

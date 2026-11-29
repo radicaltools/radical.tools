@@ -3716,7 +3716,7 @@
       "apps/cli/src/implement.test.ts › radical implement › outside a git repository, writes the file beside the model folder, where the MCP server reads it"
     ] },
     { "element": "36b017ea-389b-4c73-bf55-a233beb8d9a7", "name": "Stages neither run nor skipped", "tests": [
-      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › finishes naming as skipped only the stages left out, the others not run, as the run status Studio shows (F-0112)"
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › finishes only once every stage is run or left out, naming each left out with its reason, as the run status Studio shows (F-0112)"
     ] },
     { "element": "e1ac0fe9-b4a7-4d74-9de8-9c3b06524a61", "name": "Other models added to an open model", "tests": [
       "apps/e2e/tests/studio/federation.spec.ts › a model opened without deps.json shows the other models once they are added and fetched"
@@ -4271,6 +4271,38 @@
     ] },
     { "element": "e5a459fc-d10f-4454-9ae5-bed729b752e1", "name": "Judging model's verdict read", "tests": [
       "apps/bench/tests/forgeLive.test.ts › a live Forge run is judged without a model, but for the judging model › reads the judging model's verdict, and nothing else for one"
+    ] },
+    { "element": "e72cd604-5d53-429f-ba09-07082585dcc6", "name": "Agent runs every Forge stage", "tests": [
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › completes Requirements only with a requirement of the description's own, and leaves out a stage begun with nothing added (Agent runs every Forge stage)"
+    ] },
+    { "element": "5ca97c0f-f23a-4107-aa70-dfa56578d6e1", "name": "Pack questions on request", "tests": [
+      "packages/common/tests/forgeClarify.test.ts › buildClarifyPrompt › in 'ask' mode tells the model to ask the user, the questions of the packs the user kept on request, instead of answering with JSON"
+    ] },
+    { "element": "880ab4b7-4c22-4d03-aa40-2d7a72ba1845", "name": "Fitting concerns checked in Review", "tests": [
+      "packages/common/tests/forgeModelCheck.test.ts › a Forge run and the model's check.json (Forge fixes what the check finds) › Review checks the security and operability concerns the system profile fits, skipping takes them, and those left out are recorded as not needed in one ADR (Fitting concerns checked in Review)"
+    ] },
+    { "element": "76c725cb-a866-4171-bd71-5abce925d46a", "name": "Requirements listed by their type", "tests": [
+      "packages/common/tests/aiQueryLanguage.test.ts › LIST <node type> › reads a type in the plural as LIST NODES WHERE type = it"
+    ] },
+    { "element": "b0cc6739-a707-4ced-8bd1-df2ba0f6cc60", "name": "Relation to a mistyped id", "tests": [
+      "packages/common/tests/aiNearId.test.ts › an id a model mistyped › lets a relation to a mistyped id reach the element it was copied from"
+    ] },
+    { "element": "ff4b50dd-f66c-42c9-b11a-9d22e59f276c", "name": "Call after a refused add", "tests": [
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — tool groups and metamodel changes › refuses, as no error of the run, a call naming what a refused call meant to add"
+    ] },
+    { "element": "9bd013b1-5279-400a-8f3b-bd44d4a5955a", "name": "View kind kept during a stage", "tests": [
+      "packages/common/tests/forgeProposals.test.ts › Forge proposals › refinementGuard refuses writes to earlier stages and lets the stage write its own"
+    ] },
+    { "element": "153f37ca-2b6e-4ed3-8a5a-1943ce1ab5ea", "name": "Every concern pack names the systems it fits", "tests": [
+      "packages/hub-catalogue/tests/systemProfile.test.ts › the system profile decides the concern packs › every pack says which systems it fits, so a new pack must decide",
+      "packages/hub-catalogue/tests/systemProfile.test.ts › the system profile decides the concern packs › a bookshop with one shop gets the security and operability packs such a system plainly needs, and no more"
+    ] },
+    { "element": "e9b98d8b-a696-4659-aeb4-db5f309c5e8d", "name": "System profile asked in Requirements", "tests": [
+      "packages/common/tests/forgeProfile.test.ts › the system profile in a Forge run › the Requirements stage asks the six questions, the model proposing what the description settles with its words, the defaults the rest (System profile asked in Requirements)",
+      "packages/common/tests/forgeProfile.test.ts › the system profile in a Forge run › an agent passes the profile as answers by key, values or labels, and a wrong one is refused"
+    ] },
+    { "element": "c1b488fe-11ad-40aa-aacf-1f340a226423", "name": "Packs fitted to a bookshop", "tests": [
+      "packages/hub-catalogue/tests/systemProfile.test.ts"
     ] }
   ]
 }

@@ -12,6 +12,7 @@
 
 import type { HubRadicalDoc, HubSource, TemplateParam } from '@radical/common/hubFormat'
 import type { ConcernGroupId } from '@radical/common/concerns'
+import type { ProfileAnswers, ProfileFit } from '@radical/common/systemProfile'
 import { FITNESS_CHARACTERISTICS, FITNESS_TRIGGERS } from '@radical/common/metamodel'
 import { parseConditions, parseMeasure } from '@radical/common/check'
 
@@ -135,6 +136,12 @@ export interface PackSpec {
   description: string
   tags: string[]
   concern: { id: string; trigger: string; applyTo?: 'source' | 'target'; why: string }
+  /** The system profiles it fits (any condition; each of every key it
+   *  names). Absent: every system; []: none, only a description that calls
+   *  for it. ADR The system profile decides the concern packs. */
+  fits?: ProfileFit[]
+  /** Answers to its questions the system profile proposes. */
+  profileAnswers?: ProfileAnswers[]
   sources: HubSource[]
   questions: QuestionSpec[]
   details?: DetailSpec[]
@@ -211,7 +218,7 @@ export function buildPackDoc(spec: PackSpec): HubRadicalDoc {
       description: spec.description,
       tags: spec.tags,
       requiredMetamodel: 'c4-ddd-governance-builtin',
-      concern: { ...spec.concern, group: spec.group },
+      concern: { ...spec.concern, group: spec.group, ...(spec.fits ? { fits: spec.fits } : {}), ...(spec.profileAnswers?.length ? { profileAnswers: spec.profileAnswers } : {}) },
       sources: spec.sources,
       templateParams,
     },

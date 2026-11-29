@@ -43,6 +43,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "webapp" AND external != true',
     why: 'these are web front ends, so what they are built with, how they render, how much JavaScript they may ship, and which browsers they support has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'web.dev: Performance budgets 101', url: 'https://web.dev/articles/performance-budgets-101' },
     { title: 'web.dev: Rendering on the web', url: 'https://web.dev/articles/rendering-on-the-web' },

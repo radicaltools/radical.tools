@@ -16,6 +16,7 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these elements write to stores or queues, so how an operation that changes several records stays consistent, and what readers may see meanwhile, has to be decided.',
   },
+  fits: [{ SCALE: ['medium', 'large'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'microservices.io: Pattern: Saga', url: 'https://microservices.io/patterns/data/saga.html' },
     { title: 'microservices.io: Pattern: Transactional outbox', url: 'https://microservices.io/patterns/data/transactional-outbox.html' },

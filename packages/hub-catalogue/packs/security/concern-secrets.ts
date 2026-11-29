@@ -16,6 +16,7 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these elements use credentials for databases, queues or outside systems, so where those are kept, who sees them and how they change has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'OWASP Secrets Management Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html' },
     { title: 'OWASP ASVS 4.0.3, V2.10 Service Authentication, V6.4 Secret Management, V7.1 Log Content', url: 'https://owasp.org/www-project-application-security-verification-standard/' },

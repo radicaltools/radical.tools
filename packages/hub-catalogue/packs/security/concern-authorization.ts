@@ -16,6 +16,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or other systems use these elements, so what each of them may see and do has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'OWASP ASVS 4.0.3, V4 Access Control', url: 'https://owasp.org/www-project-application-security-verification-standard/' },
     { title: 'OWASP Authorization Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html' },

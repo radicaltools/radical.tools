@@ -18,6 +18,7 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these elements read a data store, so whether and where its data is cached, how stale a reader may see it, and what happens when the cache misses or fails has to be decided.',
   },
+  fits: [{ SCALE: ['medium', 'large'] }],
   sources: [
     { title: 'RFC 9111, HTTP Caching', url: 'https://www.rfc-editor.org/rfc/rfc9111' },
     { title: 'RFC 9110, HTTP Semantics (validators, conditional requests)', url: 'https://www.rfc-editor.org/rfc/rfc9110' },

@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these stores keep business records, so how long each kind is kept, what stops its deletion and how it goes at the end has to be decided.',
   },
+  fits: [{ PERSONAL_DATA: ['contact', 'sensitive'] }],
   sources: [
     { title: 'Regulation (EU) 2016/679 (GDPR), Articles 4(5), 5, 17(3) and 18, and Recital 26 (text quoted at gdpr-info.eu)', url: 'https://eur-lex.europa.eu/eli/reg/2016/679/oj' },
     { title: 'German Federal Data Protection Act (BDSG), Section 35: restriction in place of erasure (official English translation)', url: 'https://www.gesetze-im-internet.de/englisch_bdsg/englisch_bdsg.html' },

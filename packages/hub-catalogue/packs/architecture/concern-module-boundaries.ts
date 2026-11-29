@@ -14,6 +14,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so which of its parts may depend on which, and how the build keeps it that way, has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'ISO/IEC 25010, Maintainability: modularity, analysability, modifiability, testability', url: 'https://iso25000.com/index.php/en/iso-25000-standards/iso-25010' },
     { title: 'Ford, Parsons, Kua, Sadalage: Building Evolutionary Architectures, 2nd ed. (fitness functions)', url: 'https://www.oreilly.com/library/view/building-evolutionary-architectures/9781492097532/' },

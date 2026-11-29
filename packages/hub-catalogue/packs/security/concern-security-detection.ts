@@ -30,6 +30,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'attackers reach the system through these elements, so which security events they raise, which rules watch them and who answers an alert has to be decided.',
   },
+  fits: [{ TEAM: ['teams'] }, { IMPACT: ['critical'] }],
   sources: [
     { title: 'OWASP Application Logging Vocabulary Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Vocabulary_Cheat_Sheet.html' },
     { title: 'OWASP Logging Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html' },

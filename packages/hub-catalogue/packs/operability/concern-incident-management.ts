@@ -16,6 +16,11 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "system" AND external != true',
     why: 'this system serves people who notice when it fails, so how an incident is declared, led, communicated and learned from has to be decided.',
   },
+  fits: [{ TEAM: ['team', 'teams'] }, { IMPACT: ['critical'] }],
+  profileAnswers: [
+    { when: { TEAM: ['team'] }, answers: { COMMAND: 'oncall' } },
+    { when: { USERS: ['staff'] }, answers: { COMMS: 'direct' } },
+  ],
   sources: [
     { title: 'Google, Site Reliability Engineering, chapter 14: Managing Incidents', url: 'https://sre.google/sre-book/managing-incidents/' },
     { title: 'Google, Site Reliability Engineering, chapter 15: Postmortem Culture: Learning from Failure', url: 'https://sre.google/sre-book/postmortem-culture/' },

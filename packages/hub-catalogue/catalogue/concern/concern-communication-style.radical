@@ -23,7 +23,20 @@
       "trigger": "LIST RELATIONS WHERE source.external != true AND target.external != true AND (source.type = \"container\" OR source.type = \"webapp\" OR source.type = \"component\") AND (target.type = \"container\" OR target.type = \"component\" OR target.type = \"queue\")",
       "applyTo": "source",
       "why": "these parts of the system call or message other parts of it, so how they talk, and how they fail together, has to be decided.",
-      "group": "architecture"
+      "group": "architecture",
+      "fits": [
+        {
+          "SCALE": [
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "TEAM": [
+            "teams"
+          ]
+        }
+      ]
     },
     "sources": [
       {

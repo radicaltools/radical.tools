@@ -18,7 +18,14 @@
       "trigger": "LIST RELATIONS WHERE (source.type = \"person\" OR source.external = true) AND target.external != true AND (target.type = \"system\" OR target.type = \"container\" OR target.type = \"webapp\" OR target.type = \"component\")",
       "applyTo": "target",
       "why": "these elements take requests from outside, so how much one caller may ask, and what stops abuse, has to be decided.",
-      "group": "security"
+      "group": "security",
+      "fits": [
+        {
+          "USERS": [
+            "public"
+          ]
+        }
+      ]
     },
     "sources": [
       {

@@ -30,7 +30,7 @@ test('a live Radical Forge run in Studio', async ({ page }) => {
   writeFileSync(join(out, 'run.json'), JSON.stringify({ ...report, model }, null, 2))
   writeFileSync(join(out, 'steps.log'), lines.join('\n') + '\n')
   if (record) {
-    const recording: ForgeRecording = { format: 'radical-forge-recording', version: 1, brief: brief.id, text: brief.brief, model, recordedAt: new Date().toISOString(), seed: FORGE_SEED, exchanges }
+    const recording: ForgeRecording = { format: 'radical-forge-recording', version: 1, brief: brief.id, text: brief.brief, model, recordedAt: new Date().toISOString(), seed: FORGE_SEED, stopped: report.stopped, exchanges }
     mkdirSync(dirname(record), { recursive: true })
     writeFileSync(record, JSON.stringify(recording, null, 1) + '\n')
   }

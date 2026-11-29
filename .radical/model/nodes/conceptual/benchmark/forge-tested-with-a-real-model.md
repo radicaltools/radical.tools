@@ -36,3 +36,20 @@ Then a screenshot of the Anthropic Console's "Connect to the Claude API" (your o
 
 Q: Should the agent run on your subscription, and Studio and the judging model on the API pool?
 A: "yes ... the agent from the subscription, but Studio and MCP ... must be as faithful as possible .. integration through the API".
+
+Then, on what the first live run found (Studio: 536 elements from five sentences, 17 concern packs settled in Review, judged 3/10; the agent: stopped after 4 of 9 stages, its forge_clarify of the Requirements stage 99,363 characters and no requirement of the description's own, judged 2/10; Studio: 8 tool errors): "fix these too in this PR".
+
+Q: Review checks the security and operability groups whole, and skipping its questions imports them: for a bookshop with one shop that is 17 packs (mTLS in a service mesh, a key per tenant, Sigma rules, penetration tests), about 400 elements. What should be checked to start with?
+A: "ok .. isn't it ok that they come in ... a simple system may need a lot, what do you think?" Told: some of them a simple system needs (staff sign-in, backups, personal data, an availability target), but a pack brings decisions made for an enterprise with requirements and fitness functions to meet, such as tenant isolation without tenants. (no requirement)
+Q: Which concern packs should Forge's Review check to start with?
+A: "Fitting the model": of the security and operability groups only those that fit the model (e.g. tenant isolation only with tenants), plus everything the description calls for; the rest are proposals, unchecked.
+
+Q: With the packs that do not fit unchecked, more concerns are left unchecked, and each gets its own ADR "X: not needed" (38 in the bookshop, about 50 after the change). What to do with them?
+A: "One combined ADR": one ADR "Concerns not needed" listing the concerns with a short reason each; the check passes the same, and the model has one element instead of dozens.
+
+Then a second live run with --record: the AI asked which security and operability packs fit the bookshop kept 16 of 17 (only tenant isolation went), 476 elements, judged 3/10, the Review stage stopped at its round limit. (no requirement)
+Q: The AI's judgement of what fits does not work. How should the packs be limited?
+A: "In theory the questions in the Hub should settle it. But they are probably too detailed. Maybe one level up, at the level of categories. Simple questions that say algorithmically what to import?"
+Proposed: a system profile, six plain questions (who uses it, how many customer organisations share it, what an hour down costs, its scale, the data kept about people, who builds and runs it), the answers proposed from the description, a condition in each of the Hub's 58 packs checked by code, and the profile proposing some of the packs' answers.
+Q: Build the "system profile" and where?
+A: "Yes, in this PR"

@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements and several people change it, so how a change is branched, reviewed and merged has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
+  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'Google Engineering Practices: Code Review Developer Guide', url: 'https://google.github.io/eng-practices/review/' },
     { title: 'Paul Hammant: Trunk Based Development', url: 'https://trunkbaseddevelopment.com/' },

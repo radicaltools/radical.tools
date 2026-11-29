@@ -72,8 +72,12 @@ export async function runAgent(opts: { repo: string; brief: ForgeBrief; model: s
     const child = spawn('claude', ['-p', PROMPT(opts.brief), '--model', opts.model, '--output-format', 'stream-json', '--verbose', '--permission-mode', 'auto',
       '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--setting-sources', 'project', '--no-session-persistence',
       // Headless, nobody grants a tool: the two servers' tools are allowed up front.
-      '--allowedTools', 'mcp__radical-architecture', 'mcp__product-owner'],
-    { cwd: work, env: cleanEnv(), detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      '--allowedTools', 'mcp__radical-architecture', 'mcp__product-owner',
+      // Forge runs through the two servers alone: a haiku agent that did not see the MCP tools behind
+      // ToolSearch tried to start Forge through Bash and subagents and ran no stage.
+      '--disallowedTools', 'Bash', 'Agent', 'Task', 'Write', 'Edit', 'NotebookEdit', 'WebFetch', 'WebSearch'],
+    // The MCP tools loaded up front, not deferred behind ToolSearch.
+    { cwd: work, env: { ...cleanEnv(), ENABLE_TOOL_SEARCH: 'false' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
     let buffer = ''
     let final: Record<string, unknown> | null = null
     let auth: string | null = null

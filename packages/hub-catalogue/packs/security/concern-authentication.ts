@@ -16,6 +16,7 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or external systems reach these elements, so who is calling has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'OWASP ASVS 4.0.3, V2 Authentication and V3 Session Management', url: 'https://owasp.org/www-project-application-security-verification-standard/' },
     { title: 'NIST SP 800-63B-4, Digital Identity Guidelines: Authentication and Authenticator Management', url: 'https://pages.nist.gov/800-63-4/sp800-63b.html' },

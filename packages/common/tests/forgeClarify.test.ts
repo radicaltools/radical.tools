@@ -70,11 +70,17 @@ describe('buildClarifyPrompt', () => {
     expect(withoutPrior).not.toContain('do NOT ask about these')
   })
 
-  it("in 'ask' mode tells the model to ask the user, the packs' questions included, instead of answering with JSON", () => {
+  it("in 'ask' mode tells the model to ask the user, the questions of the packs the user kept on request, instead of answering with JSON", () => {
     const ask = buildClarifyPrompt('Requirements', 'desc', [PACK], undefined, 'ask')
     expect(ask).toContain('Ask the user those questions')
     expect(ask).toContain('Pass the packs the user kept, with the answers the user accepted')
-    expect(ask).toContain('  - IDENTITY: How do people sign in? [idp = a provider; none = nobody] (default idp)')
+    // All the packs' questions at once ran to 99,000 characters over MCP: only those of the packs kept.
+    expect(ask).not.toContain('  - IDENTITY:')
+    expect(ask).toContain('call forge_clarify again with this')
+    const kept = buildClarifyPrompt('Requirements', 'desc', [PACK], undefined, 'ask', { questionsOf: [PACK.id] })
+    expect(kept).toContain('  - IDENTITY: How do people sign in? [idp = a provider; none = nobody] (default idp)')
+    expect(kept).not.toContain('Concern packs of the Hub')
+    expect(buildClarifyPrompt('Requirements', 'desc', [PACK], undefined, 'ask', { questionsOf: ['concern-nope'] })).toContain('Not among the packs offered in this stage: concern-nope.')
     expect(ask).not.toContain('JSON')
     expect(ask).not.toContain(`"${CONCERNS_QUESTION_ID}"`)
   })

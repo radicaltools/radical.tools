@@ -16,6 +16,7 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are built, checked and deployed by a pipeline, so how that pipeline is defined, what it gates, what it deploys and how fast and reliable it is has to be decided.',
   },
+  fits: [{}],
   sources: [
     { title: 'Jez Humble, David Farley: Continuous Delivery (the deployment pipeline; only build your binaries once)', url: 'https://www.oreilly.com/library/view/continuous-delivery-reliable/9780321670250/' },
     { title: 'Martin Fowler: Continuous Integration', url: 'https://martinfowler.com/articles/continuousIntegration.html' },
