@@ -12,7 +12,8 @@
 
 import type { HubRadicalDoc, HubSource, TemplateParam } from '@radical/common/hubFormat'
 import type { ConcernGroupId } from '@radical/common/concerns'
-import type { ProfileAnswers, ProfileFit } from '@radical/common/systemProfile'
+import type { ConcernScope, ScopeAnswerRule, ScopeCondition } from '@radical/common/concernScope'
+import { GROUP_SCOPES } from '../scopes'
 import { FITNESS_CHARACTERISTICS, FITNESS_TRIGGERS } from '@radical/common/metamodel'
 import { parseConditions, parseMeasure } from '@radical/common/check'
 
@@ -30,6 +31,10 @@ export interface QuestionSpec {
   default: string
   /** value, label (fills {{KEY}} in texts), and what it means and when to pick it. */
   options: Array<{ value: string; label: string; description: string }>
+  /** Asked only when the group's scope answers (scopes/<group>.ts) hold
+   *  this: a smaller system is not asked it, and the elements whose `when`
+   *  names it stay out. The pack's questions of the second level. */
+  scopeWhen?: ScopeCondition
 }
 
 export interface DetailSpec {
@@ -136,12 +141,9 @@ export interface PackSpec {
   description: string
   tags: string[]
   concern: { id: string; trigger: string; applyTo?: 'source' | 'target'; why: string }
-  /** The system profiles it fits (any condition; each of every key it
-   *  names). Absent: every system; []: none, only a description that calls
-   *  for it. ADR The system profile decides the concern packs. */
-  fits?: ProfileFit[]
-  /** Answers to its questions the system profile proposes. */
-  profileAnswers?: ProfileAnswers[]
+  /** Answers to its own questions its group's scope answers propose
+   *  (scopes/<group>.ts asks those). ADR Each concern group scopes its packs. */
+  scopeAnswers?: ScopeAnswerRule[]
   sources: HubSource[]
   questions: QuestionSpec[]
   details?: DetailSpec[]
@@ -154,6 +156,15 @@ export interface PackSpec {
 }
 
 const COLUMN: Record<string, number> = { need: 0, requirement: 1, scenario: 2, adr: 3, 'fitness-fn': 4 }
+
+/** Its group's scope, as the pack carries it: the group's questions and the
+ *  group's rule for this pack (none when the group has no scope yet). */
+function scopeOf(spec: PackSpec): { scope?: ConcernScope } {
+  const group = GROUP_SCOPES[spec.group]
+  if (!group) return {}
+  const rule = group.packs[spec.id]
+  return { scope: { group: spec.group, questions: group.questions, ...(rule === undefined || rule === 'always' ? {} : { when: rule }) } }
+}
 
 /** The .radical document a spec builds. */
 export function buildPackDoc(spec: PackSpec): HubRadicalDoc {
@@ -207,7 +218,7 @@ export function buildPackDoc(spec: PackSpec): HubRadicalDoc {
   }
 
   const templateParams: TemplateParam[] = [
-    ...spec.questions.map((q) => ({ key: q.key, title: q.title, label: q.label, hint: q.hint, defaultValue: q.default, options: q.options })),
+    ...spec.questions.map((q) => ({ key: q.key, title: q.title, label: q.label, hint: q.hint, defaultValue: q.default, options: q.options, ...(q.scopeWhen ? { scopeWhen: q.scopeWhen } : {}) })),
     ...(spec.details ?? []).map((d) => ({ key: d.key, label: d.label, defaultValue: d.default, ...(d.number ? { type: 'number' as const } : {}) })),
   ]
   return {
@@ -218,7 +229,7 @@ export function buildPackDoc(spec: PackSpec): HubRadicalDoc {
       description: spec.description,
       tags: spec.tags,
       requiredMetamodel: 'c4-ddd-governance-builtin',
-      concern: { ...spec.concern, group: spec.group, ...(spec.fits ? { fits: spec.fits } : {}), ...(spec.profileAnswers?.length ? { profileAnswers: spec.profileAnswers } : {}) },
+      concern: { ...spec.concern, group: spec.group, ...scopeOf(spec), ...(spec.scopeAnswers?.length ? { scopeAnswers: spec.scopeAnswers } : {}) },
       sources: spec.sources,
       templateParams,
     },

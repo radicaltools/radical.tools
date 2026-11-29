@@ -16,7 +16,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "queue" AND external != true',
     why: 'messages pass through these queues, so how often each is delivered, in what order, and what happens to one that cannot be handled has to be decided.',
   },
-  fits: [{ SCALE: ['medium', 'large'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'Enterprise Integration Patterns, Dead Letter Channel', url: 'https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html' },
     { title: 'Enterprise Integration Patterns, Resequencer', url: 'https://www.enterpriseintegrationpatterns.com/patterns/messaging/Resequencer.html' },
@@ -55,7 +54,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'SCHEMA', title: 'Schemas', label: 'How do message schemas change safely?',
+      key: 'SCHEMA', scopeWhen: { TEAMS: ['several'] }, title: 'Schemas', label: 'How do message schemas change safely?',
       hint: 'Producers and consumers are released apart, and old messages wait in the queue while new code reads them: each schema change has to be readable both ways.',
       default: 'registry',
       options: [

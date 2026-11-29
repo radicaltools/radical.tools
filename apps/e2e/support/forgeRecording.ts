@@ -91,7 +91,13 @@ const signatureOf = (body: { messages?: Array<{ content?: unknown }> }): string 
 /** Passes each call to the model through, keeping what came back in `into` when given. */
 export async function passThrough(page: Page, into?: RecordedExchange[]): Promise<void> {
   await page.route('https://api.anthropic.com/v1/messages', async (route: Route) => {
-    const response = await route.fetch()
+    // route.fetch gives up after 30 s by default, and a handler that throws
+    // leaves the page's request unanswered for good: Studio, whose call to
+    // the model has no time limit, would then wait for ever. A long answer is
+    // waited for; a call that fails reaches Studio as the failed request it
+    // is, its Try again to follow.
+    const response = await route.fetch({ timeout: 10 * 60_000 }).catch(() => null)
+    if (!response) return route.abort('timedout')
     const text = await response.text()
     if (into && response.ok()) {
       try { into.push({ signature: signatureOf(route.request().postDataJSON() as never), response: JSON.parse(text) }) } catch { /* not JSON: not kept */ }
@@ -119,7 +125,8 @@ export async function replay(page: Page, recording: ForgeRecording, mismatches: 
 }
 
 /** Runs Forge in Studio on `brief` to its end as a person who skips the
- *  questions and accepts every proposal would. */
+ *  questions, accepts every proposal and brings in what each Hub check
+ *  starts with would. */
 export async function driveForge(page: Page, brief: string, opts: { timeoutMs?: number; log?: (line: string) => void } = {}): Promise<ForgeRunReport> {
   const log = opts.log ?? (() => {})
   const started = Date.now()
@@ -129,11 +136,12 @@ export async function driveForge(page: Page, brief: string, opts: { timeoutMs?: 
   await forge.locator('.forge-textarea').fill(brief)
   await forge.getByRole('button', { name: 'Start →' }).click()
   const errors = new Set<string>()
-  const buttons: Array<string | RegExp> = ['Skip questions', 'Confirm answers', /^Generate /, 'Add it', 'Not now', 'Try again', 'Continue →', 'Finish →']
+  // The Hub check after each stage: through its pack pages to Bring in, with the answers it starts at and the packs its rules pick.
+  const buttons: Array<string | RegExp> = ['Skip questions', 'Confirm answers', /^Generate /, 'Add it', 'Not now', 'Try again', 'Next pack →', 'Bring in', 'Continue →', 'Finish →']
   let lastStep = ''
   let settledSince = 0
   while (Date.now() - started < (opts.timeoutMs ?? 90 * 60_000)) {
-    const step = (await forge.locator('.forge-step.active .forge-step-name').textContent().catch(() => '')) ?? ''
+    const step = (await forge.locator('.forge-step.active .forge-step-name').textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
     if (step !== lastStep) { log(`step ${step}`); lastStep = step }
     for (const e of await forge.locator('.forge-progress-entry-error').allTextContents().catch(() => [])) errors.add(e.replace(/^⚠\s*/, '').trim())
     // The Finish step: done once its check, and the rounds it runs by itself, have settled.
@@ -146,8 +154,11 @@ export async function driveForge(page: Page, brief: string, opts: { timeoutMs?: 
       const candidates: Locator = forge.getByRole('button', { name, exact: typeof name === 'string' })
       for (const b of await candidates.all()) {
         if (!(await b.isVisible().catch(() => false)) || !(await b.isEnabled().catch(() => false))) continue
-        await b.click().catch(() => {})
-        log(`clicked ${typeof name === 'string' ? name : (await b.textContent())?.trim()} on ${step}`)
+        // The label is read before the click: a Generate button is gone once
+        // clicked, and reading it then waited for ever (live run 5 hung on Review).
+        const label = typeof name === 'string' ? name : (await b.textContent({ timeout: 5_000 }).catch(() => null))?.trim() ?? String(name)
+        await b.click({ timeout: 10_000 }).catch(() => {})
+        log(`clicked ${label} on ${step}`)
         clicked = true
         break
       }

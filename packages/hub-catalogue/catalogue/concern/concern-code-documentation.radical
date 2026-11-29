@@ -19,14 +19,60 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements, so what is written down about it, where, and how it is kept true has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "coding",
-      "fits": [
-        {
-          "TEAM": [
-            "team",
-            "teams"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "coding",
+        "questions": [
+          {
+            "key": "TEAM",
+            "label": "Who writes the code?",
+            "default": "small",
+            "hint": "Code others must read and change needs written conventions and documentation.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers who know all of it."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own, with people joining and leaving."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams working in the same codebase or in parts of it."
+              }
+            ]
+          },
+          {
+            "key": "LIFETIME",
+            "label": "How long must the code live?",
+            "default": "years",
+            "hint": "A prototype thrown away soon needs little; code kept for years needs its debt paid down.",
+            "options": [
+              {
+                "value": "short",
+                "label": "a prototype or a short-lived tool",
+                "description": "A trial, a demo or a tool for a few months, then thrown away."
+              },
+              {
+                "value": "years",
+                "label": "years",
+                "description": "It will be kept and changed for years."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -126,7 +172,13 @@
             "label": "no public API; internal types documented in code only",
             "description": "Nothing outside the team calls the element; its exported types and functions carry doc comments and nothing is published. Pick it for a web app or a batch job with no callers, so that no one builds a reference nobody reads."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "READMES",
@@ -145,7 +197,13 @@
             "label": "one README at the repository root",
             "description": "One README at the root explains how to run and test the whole repository and holds a table of its modules with a line of purpose and an owner each. Pick it for a single-purpose repository where per-module READMEs would repeat the same text."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "DOCS_SITE",
@@ -164,7 +222,13 @@
             "label": "kept and published outside the repository",
             "description": "Documentation lives in Confluence, Notion, GitBook or a help-centre product, written by people who do not work in the repository, with a link from the README and the release it describes on each page. Pick it when technical writers or support own the documentation, or the readers are end users."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "DIAGRAMS",
@@ -183,7 +247,13 @@
             "label": "hand-drawn images, dated, in the docs folder",
             "description": "Diagrams are drawn in draw.io or Excalidraw and kept as images in docs/diagrams, each with its editable source file next to it and a caption with its date and author on the page that shows it. Pick it for a small system with one or two diagrams, or sketches whose value is the conversation, not the record."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "ADR_DAYS",
@@ -346,7 +416,15 @@
       "y": 910,
       "ears_type": "ubiquitous",
       "action": "carry a doc comment with a one-line summary on at least {{DOC_COMMENT_COVERAGE_PCT}}% of the exported or public symbols of the element, measured on every pull request, with the undocumented ones listed",
-      "rationale": "Whether or not a reference is published, a symbol without a comment is a blank page for the next reader; a threshold on the whole keeps the gate from blocking every typo while the number is brought up (Google developer documentation style guide on API reference comments; ISO 25010 analysability)."
+      "rationale": "Whether or not a reference is published, a symbol without a comment is a blank page for the next reader; a threshold on the whole keeps the gate from blocking every typo while the number is brought up (Google developer documentation style guide on API reference comments; ISO 25010 analysability).",
+      "hubWhen": {
+        "API_DOCS": [
+          "generated",
+          "reference",
+          "written",
+          "none"
+        ]
+      }
     },
     {
       "id": "req-examples-run",
@@ -433,7 +511,15 @@
       "ears_type": "state-driven",
       "precondition": "a page of the documentation (in the docs folder, or in the external space) has no owner, no review date, or a review date older than {{MAX_DOC_AGE_DAYS}} days",
       "action": "fail the stale-page check naming the page and its owner, so that the page is re-dated after a review or removed",
-      "rationale": "A page nobody owns is a page nobody updates; a review date makes \"is this still true?\" a question with an answer instead of a guess (Google developer documentation style guide; Write the Docs on documentation maintenance)."
+      "rationale": "A page nobody owns is a page nobody updates; a review date makes \"is this still true?\" a question with an answer instead of a guess (Google developer documentation style guide; Write the Docs on documentation maintenance).",
+      "hubWhen": {
+        "API_DOCS": [
+          "generated",
+          "reference",
+          "written",
+          "none"
+        ]
+      }
     },
     {
       "id": "req-diagram-same-pr",
@@ -570,7 +656,15 @@
       "y": 910,
       "given": "a pull request exporting a new function without a doc comment that takes coverage below {{DOC_COMMENT_COVERAGE_PCT}}%",
       "when": "the doc-comment test runs",
-      "then": "it fails with the coverage and names the function"
+      "then": "it fails with the coverage and names the function",
+      "hubWhen": {
+        "API_DOCS": [
+          "generated",
+          "reference",
+          "written",
+          "none"
+        ]
+      }
     },
     {
       "id": "sc-examples-run",
@@ -655,7 +749,15 @@
       "y": 1690,
       "given": "a page whose review date is {{MAX_DOC_AGE_DAYS}} days old plus one",
       "when": "the stale-page check runs",
-      "then": "it fails naming the page and its owner, and passes once the page is re-dated or removed"
+      "then": "it fails naming the page and its owner, and passes once the page is re-dated or removed",
+      "hubWhen": {
+        "API_DOCS": [
+          "generated",
+          "reference",
+          "written",
+          "none"
+        ]
+      }
     },
     {
       "id": "sc-diagram-same-pr",
@@ -697,7 +799,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and will be read, changed and operated by people who were not there when it was written, and by the same people a year later. The forces: a decision that is not written down is re-argued at every change, or quietly reversed; documentation kept away from the code is not updated when the code is, and a page that was true once reads as if it still were; generated reference is always current but says what, never why; a wiki reaches readers who never open a repository, at the price of living where no review and no build can check it; a diagram drawn once drifts from the system it shows the moment the next pull request merges; and every page costs time to keep, so the set has to be small enough that it is kept. The snippets assume one repository layout: source in src/, tests in test/, documentation in docs/ (diagrams in docs/diagrams/), and in a monorepo one directory per workspace under packages/.",
-      "decision": "Every architecturally significant decision is one Markdown file in {{ADR_DIR}}, numbered and named NNNN-title.md, copied from the template in the same directory in the MADR format: YAML front matter with status, date and decision-makers (and superseded-by on a superseded record), then the sections Context and Problem Statement, Considered Options, Decision Outcome and Consequences. A record leaves status proposed within {{ADR_DAYS}} days. The record is changed in the pull request of the first code that implements it, reviewed by the same reviewers; a superseding record sets the old one's status to superseded with a link, and old records are never rewritten. A test over the front matter runs in CI. API reference: {{API_DOCS}}. READMEs: {{READMES}}. Documentation: {{DOCS_SITE}}. Diagrams: {{DIAGRAMS}}.",
+      "decision": "Every architecturally significant decision is one Markdown file in {{ADR_DIR}}, numbered and named NNNN-title.md, copied from the template in the same directory in the MADR format: YAML front matter with status, date and decision-makers (and superseded-by on a superseded record), then the sections Context and Problem Statement, Considered Options, Decision Outcome and Consequences. A record leaves status proposed within {{ADR_DAYS}} days. The record is changed in the pull request of the first code that implements it, reviewed by the same reviewers; a superseding record sets the old one's status to superseded with a link, and old records are never rewritten. A test over the front matter runs in CI. ",
       "consequences": "• Decisions are versioned, reviewed and searched like code, and travel with the repository when it is forked or archived.\n• Readers who do not open the repository (product, operations, auditors) need a published copy: the docs site renders the folder.\n• The template guarantees fields, not quality: a record with a one-line context passes the test and still explains nothing; reviewers have to read it.\n• Decisions spanning several repositories live in one of them or in a shared one, and the others link to it.",
       "alternatives": "1. Decisions in an architecture model next to the code: links each decision to the elements it constrains and lets CI check them together, but needs the model to exist and be kept.\n2. A decision log in a wiki: reaches readers outside the repository, but no review with the code and only a scheduled job checks it.\n3. Decisions in commit messages or pull request descriptions: already written, but unsearchable by topic, and commit messages are folded when the branch is squashed.",
       "hubWhen": {
@@ -716,7 +818,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and will be read, changed and operated by people who were not there when it was written, and by the same people a year later. The forces: a decision that is not written down is re-argued at every change, or quietly reversed; documentation kept away from the code is not updated when the code is, and a page that was true once reads as if it still were; generated reference is always current but says what, never why; a wiki reaches readers who never open a repository, at the price of living where no review and no build can check it; a diagram drawn once drifts from the system it shows the moment the next pull request merges; and every page costs time to keep, so the set has to be small enough that it is kept. The snippets assume one repository layout: source in src/, tests in test/, documentation in docs/ (diagrams in docs/diagrams/), and in a monorepo one directory per workspace under packages/.",
-      "decision": "Decisions are elements of the architecture model kept in {{MODEL_DIR}} in the repository: with radical.tools, ADR nodes in the Markdown folder with status, date, context, decision, consequences and alternatives, linked with constrains to the containers and components they bind, with derives to the requirements behind them and with implements from the fitness functions that enforce them; `radical check {{MODEL_DIR}}` runs in CI with the rules adr-incomplete and concern-unbound raised to errors in check.json, and a script fails a decision left proposed for more than {{ADR_DAYS}} days. With Structurizr, ADRs in the workspace's decisions folder shown in its ADR view, validated by the CLI. A decision is changed in the same pull request as the first code that implements it; a superseding decision links the old one (radical check reports a superseded decision nothing supersedes) and leaves it in place. API reference: {{API_DOCS}}. READMEs: {{READMES}}. Documentation: {{DOCS_SITE}}. Diagrams: {{DIAGRAMS}}.",
+      "decision": "Decisions are elements of the architecture model kept in {{MODEL_DIR}} in the repository: with radical.tools, ADR nodes in the Markdown folder with status, date, context, decision, consequences and alternatives, linked with constrains to the containers and components they bind, with derives to the requirements behind them and with implements from the fitness functions that enforce them; `radical check {{MODEL_DIR}}` runs in CI with the rules adr-incomplete and concern-unbound raised to errors in check.json, and a script fails a decision left proposed for more than {{ADR_DAYS}} days. With Structurizr, ADRs in the workspace's decisions folder shown in its ADR view, validated by the CLI. A decision is changed in the same pull request as the first code that implements it; a superseding decision links the old one (radical check reports a superseded decision nothing supersedes) and leaves it in place. ",
       "consequences": "• A reader of an element reaches its decisions, requirements and checks from the element, and a decision without a subject is an error, not a forgotten file.\n• The model has to be kept: a team that stops updating it has stale decisions and stale diagrams at once.\n• The model folder is reviewable as text, but the tool is one more thing to install for reading and editing (CLI, Studio or an editor for the DSL).\n• Decisions are published as part of the model, not as a page on their own; readers outside the repository need the rendered site or a viewer.",
       "alternatives": "1. Decision records as plain files in {{ADR_DIR}}: no tool to learn, but the link from a decision to what it constrains is prose and nothing checks it.\n2. A decision log in a wiki: reaches readers outside the repository, but no review with the code and only a scheduled job checks it.\n3. Decisions both in the model and in a wiki: two copies drift; keep one and link to it.",
       "hubWhen": {
@@ -735,7 +837,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and will be read, changed and operated by people who were not there when it was written, and by the same people a year later. The forces: a decision that is not written down is re-argued at every change, or quietly reversed; documentation kept away from the code is not updated when the code is, and a page that was true once reads as if it still were; generated reference is always current but says what, never why; a wiki reaches readers who never open a repository, at the price of living where no review and no build can check it; a diagram drawn once drifts from the system it shows the moment the next pull request merges; and every page costs time to keep, so the set has to be small enough that it is kept. The snippets assume one repository layout: source in src/, tests in test/, documentation in docs/ (diagrams in docs/diagrams/), and in a monorepo one directory per workspace under packages/. Here most readers never open the repository: decisions have to be found, read and commented on in the space where those readers already work.",
-      "decision": "Decisions are pages in the team's space (Confluence with the Decision template, or a Notion database with the same fields), labelled decision, with the content properties status (proposed, accepted, superseded) and date and, on a superseded page, superseded-by: title, decision-makers, context, decision, consequences, options considered. One decision log index page per system links every decision page; the repository README links the index. A page leaves proposed within {{ADR_DAYS}} days; superseding sets the old page's status and the superseded-by property, and old pages are not edited. A weekly job over the space's REST API fails on a page missing a property, a page left proposed too long, and a decision not linked from the index. API reference: {{API_DOCS}}. READMEs: {{READMES}}. Documentation: {{DOCS_SITE}}. Diagrams: {{DIAGRAMS}}.",
+      "decision": "Decisions are pages in the team's space (Confluence with the Decision template, or a Notion database with the same fields), labelled decision, with the content properties status (proposed, accepted, superseded) and date and, on a superseded page, superseded-by: title, decision-makers, context, decision, consequences, options considered. One decision log index page per system links every decision page; the repository README links the index. A page leaves proposed within {{ADR_DAYS}} days; superseding sets the old page's status and the superseded-by property, and old pages are not edited. A weekly job over the space's REST API fails on a page missing a property, a page left proposed too long, and a decision not linked from the index. ",
       "consequences": "• Product, operations and an architecture board read and comment where they already are, with the space's search and notifications.\n• The decision is not reviewed with the code: the reviewer of the pull request has to open the page, and a code change that contradicts a decision is caught by people, not by a check.\n• The space is outside version control: history is the page history, and an export is needed when the space is moved or shut.\n• Links from code to pages break when pages move; the job catches missing pages, not moved ones.",
       "alternatives": "1. Decision records as files in {{ADR_DIR}}: reviewed with the code and versioned, but invisible to readers who do not open repositories unless published.\n2. Decisions in an architecture model next to the code: connected and checked, but the furthest from readers who live in the wiki.\n3. Files in the repository published to the wiki by a job: one source and both audiences, at the cost of a job to keep and comments that land on the copy.",
       "hubWhen": {
@@ -845,7 +947,15 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "A test opens the TypeScript program from tsconfig.json, walks the exported declarations of every file under src, counts the ones with a JSDoc comment and fails below the threshold, printing the undocumented symbols with their file. For Python, interrogate measures docstring coverage of the public API and fails under the same number; for Java, the javadoc doclint run of the build reports undocumented public members. Where the Code quality gate decision enforces a linter, eslint-plugin-jsdoc's require-jsdoc rule also refuses a new export without a comment on the changed lines.\n\nThreshold: At least {{DOC_COMMENT_COVERAGE_PCT}}% of the exported functions, classes, interfaces, type aliases and variables under src carry a doc comment; the test lists the ones that do not\n\nTool: Vitest with the TypeScript compiler API; interrogate for Python; javadoc -Xdoclint for Java\n\n```ts\n// test/doc-comments.test.ts\nimport ts from 'typescript'\nimport { expect, it } from 'vitest'\n\nconst MIN_PCT = {{DOC_COMMENT_COVERAGE_PCT}}\nconst { config } = ts.readConfigFile('tsconfig.json', ts.sys.readFile)\nconst { fileNames, options } = ts.parseJsonConfigFileContent(config, ts.sys, '.')\nconst program = ts.createProgram(fileNames.filter((f) => f.startsWith('src/') || f.includes('/src/')), options)\nconst checker = program.getTypeChecker()\n\nit(`at least ${MIN_PCT}% of the exported symbols carry a doc comment`, () => {\n  const missing: string[] = []\n  let total = 0\n  for (const file of program.getSourceFiles()) {\n    if (file.isDeclarationFile || !program.getRootFileNames().includes(file.fileName)) continue\n    const module = checker.getSymbolAtLocation(file)\n    for (const symbol of module ? checker.getExportsOfModule(module) : []) {\n      const decl = symbol.declarations?.[0]\n      if (!decl) continue\n      total++\n      if (!ts.getJSDocCommentsAndTags(decl).length) missing.push(`${file.fileName}: ${symbol.name}`)\n    }\n  }\n  const pct = total ? ((total - missing.length) * 100) / total : 100\n  expect(pct, `${pct.toFixed(1)}% documented; without a comment:\\n${missing.join('\\n')}`).toBeGreaterThanOrEqual(MIN_PCT)\n})\n// Python: interrogate --fail-under {{DOC_COMMENT_COVERAGE_PCT}} src\n```"
+      "description": "A test opens the TypeScript program from tsconfig.json, walks the exported declarations of every file under src, counts the ones with a JSDoc comment and fails below the threshold, printing the undocumented symbols with their file. For Python, interrogate measures docstring coverage of the public API and fails under the same number; for Java, the javadoc doclint run of the build reports undocumented public members. Where the Code quality gate decision enforces a linter, eslint-plugin-jsdoc's require-jsdoc rule also refuses a new export without a comment on the changed lines.\n\nThreshold: At least {{DOC_COMMENT_COVERAGE_PCT}}% of the exported functions, classes, interfaces, type aliases and variables under src carry a doc comment; the test lists the ones that do not\n\nTool: Vitest with the TypeScript compiler API; interrogate for Python; javadoc -Xdoclint for Java\n\n```ts\n// test/doc-comments.test.ts\nimport ts from 'typescript'\nimport { expect, it } from 'vitest'\n\nconst MIN_PCT = {{DOC_COMMENT_COVERAGE_PCT}}\nconst { config } = ts.readConfigFile('tsconfig.json', ts.sys.readFile)\nconst { fileNames, options } = ts.parseJsonConfigFileContent(config, ts.sys, '.')\nconst program = ts.createProgram(fileNames.filter((f) => f.startsWith('src/') || f.includes('/src/')), options)\nconst checker = program.getTypeChecker()\n\nit(`at least ${MIN_PCT}% of the exported symbols carry a doc comment`, () => {\n  const missing: string[] = []\n  let total = 0\n  for (const file of program.getSourceFiles()) {\n    if (file.isDeclarationFile || !program.getRootFileNames().includes(file.fileName)) continue\n    const module = checker.getSymbolAtLocation(file)\n    for (const symbol of module ? checker.getExportsOfModule(module) : []) {\n      const decl = symbol.declarations?.[0]\n      if (!decl) continue\n      total++\n      if (!ts.getJSDocCommentsAndTags(decl).length) missing.push(`${file.fileName}: ${symbol.name}`)\n    }\n  }\n  const pct = total ? ((total - missing.length) * 100) / total : 100\n  expect(pct, `${pct.toFixed(1)}% documented; without a comment:\\n${missing.join('\\n')}`).toBeGreaterThanOrEqual(MIN_PCT)\n})\n// Python: interrogate --fail-under {{DOC_COMMENT_COVERAGE_PCT}} src\n```",
+      "hubWhen": {
+        "API_DOCS": [
+          "generated",
+          "reference",
+          "written",
+          "none"
+        ]
+      }
     },
     {
       "id": "ff-reference-build",

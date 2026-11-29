@@ -50,7 +50,7 @@
     "./ai/systemPrompt": "./src/ai/systemPrompt.ts",
     "./ai/tools": "./src/ai/tools/index.ts",
     "./ai/forge": "./src/ai/forge/index.ts",
-    "./systemProfile": "./src/systemProfile.ts"
+    "./concernScope": "./src/concernScope.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

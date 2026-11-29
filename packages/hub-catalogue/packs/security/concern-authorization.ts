@@ -16,7 +16,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or other systems use these elements, so what each of them may see and do has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'OWASP ASVS 4.0.3, V4 Access Control', url: 'https://owasp.org/www-project-application-security-verification-standard/' },
     { title: 'OWASP Authorization Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html' },
@@ -49,7 +48,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'ADMIN', title: 'Privileged access', label: 'How do administrators and support reach production?',
+      key: 'ADMIN', scopeWhen: { CAPACITY: ['ig2', 'ig3'] }, title: 'Privileged access', label: 'How do administrators and support reach production?',
       hint: 'Standing administrator rights are what attackers look for after a phishing mail; every way to more access needs its own decision and its own trail.',
       default: 'jit',
       options: [
@@ -59,7 +58,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'REVIEW', title: 'Taking back', label: 'How are permissions taken back?',
+      key: 'REVIEW', scopeWhen: { CAPACITY: ['ig2', 'ig3'] }, title: 'Taking back', label: 'How are permissions taken back?',
       hint: 'People change jobs and keep what they had; without a mechanism to take permissions back, every account ends up with more than it needs. Only when permissions are given (not with one level of access for every caller).',
       default: 'periodic',
       options: [
@@ -99,7 +98,7 @@ const pack: PackSpec = {
       scenario: { label: 'Another user\'s record', given: 'two users, each with an order only they may see', when: 'the first asks for the second\'s order by id, and lists and searches orders', then: 'the detail is refused and neither the list nor the search shows the second\'s order' },
     },
     {
-      id: 'req-sod', label: 'Conflicting roles kept apart', when: { MODEL: ['roles'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-sod', label: 'Conflicting roles kept apart', when: { MODEL: ['roles'], REVIEW: ['periodic', 'directory'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a grant would give an account two roles on the separation-of-duties list, such as creating a payee and approving a payment',
       action: 'refuse the grant and record the attempt, unless a documented exception approved by a second person exists',
       rationale: 'Static separation of duty is part of the NIST RBAC standard (ANSI INCITS 359); one account holding both halves of a control defeats it.',
@@ -196,26 +195,26 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-roles', label: 'Permissions by role', when: { MODEL: ['roles'] },
-      decision: 'Users get roles and roles get permissions (NIST core RBAC with static separation of duty), kept in one permission matrix: operation × role, versioned with the code. Every operation checks its permission on the server, on the record it touches as well as its type; anything without a rule is refused. Permissions are decided {{ENFORCE}}; they are taken back through {{REVIEW}}. Keep the roles under about 20: when an exception would become a role, it is a sign that relationships or attributes are needed. Production access: {{ADMIN}}.',
+      decision: 'Users get roles and roles get permissions (NIST core RBAC with static separation of duty), kept in one permission matrix: operation × role, versioned with the code. Every operation checks its permission on the server, on the record it touches as well as its type; anything without a rule is refused. Permissions are decided {{ENFORCE}}. Keep the roles under about 20: when an exception would become a role, it is a sign that relationships or attributes are needed.',
       consequences: '• One matrix to read, review and test: a test can call every operation as every role.\n• Rules that depend on the record (only the owner may edit) do not fit roles and need an explicit check per operation.\n• Role explosion when every exception becomes a role.\n• Separation of duties can be checked when roles are granted.',
       alternatives: '1. Relationships (ReBAC): expresses ownership and sharing, harder to review as a whole.\n2. Attribute policies (ABAC): precise, but the attributes have to be kept fresh.\n3. One level of access for every caller: only right while nothing is meant for some users.',
     },
     {
       id: 'adr-relations', label: 'Permissions by relationship', when: { MODEL: ['relations'] },
-      decision: 'Access follows from relationships between callers and records (owner, editor, viewer, member of the team or parent folder), modelled as a Zanzibar-style authorization model: object types, relations and the rules that derive one relation from another. Permissions are decided {{ENFORCE}}: with a policy engine, OpenFGA (CNCF, simple to run) or SpiceDB (stronger consistency options, Postgres or Spanner backends) holds the relationship tuples, chosen by the consistency and scale needed; in code, a relationship table queried by one authorization module. Every check names the record; lists ask for the records the caller may see (ListObjects or a filtered query). A removed relationship takes effect within 10 seconds, and a caller\'s own change is never evaluated against an older snapshot (a consistency token from the write is passed to the check). Permissions are taken back through {{REVIEW}}. Production access: {{ADMIN}}.',
+      decision: 'Access follows from relationships between callers and records (owner, editor, viewer, member of the team or parent folder), modelled as a Zanzibar-style authorization model: object types, relations and the rules that derive one relation from another. Permissions are decided {{ENFORCE}}: with a policy engine, OpenFGA (CNCF, simple to run) or SpiceDB (stronger consistency options, Postgres or Spanner backends) holds the relationship tuples, chosen by the consistency and scale needed; in code, a relationship table queried by one authorization module. Every check names the record; lists ask for the records the caller may see (ListObjects or a filtered query). A removed relationship takes effect within 10 seconds, and a caller\'s own change is never evaluated against an older snapshot (a consistency token from the write is passed to the check).',
       consequences: '• Sharing, ownership and nested folders or teams are expressed directly, without a role per case.\n• Relationship tuples are a second source of truth beside the domain data and must be written in the same change as it (outbox or transactional write).\n• Lists of what a caller may see are expensive on large graphs and need their own design.\n• A stale read can grant just-removed access: consistency tokens are needed.',
       alternatives: '1. Roles (RBAC): simpler to review, cannot express "shared with me".\n2. Attribute policies (ABAC): good for rules over data, awkward for sharing and nesting.\n3. Access control lists per record: simple, but hard to change for a whole team or folder.',
     },
     {
       id: 'adr-attributes', label: 'Permissions by attribute policy', when: { MODEL: ['attributes'] },
-      decision: 'Permissions are policies over attributes of the caller (department, region, clearance), the record (owner, classification, region) and the request (time, network, assurance level), written as policy as code. Permissions are decided {{ENFORCE}}: with a policy engine, Open Policy Agent (Rego, general purpose, sidecar or library) or Cedar with Amazon Verified Permissions (typed, analysable policies, managed on AWS), chosen by the platform and whether policies must be provably analysable; in code, Casbin or CASL. Attributes come from named sources with a freshness limit of 15 minutes, and a missing or stale attribute denies. Permissions are taken back through {{REVIEW}}. Production access: {{ADMIN}}.',
+      decision: 'Permissions are policies over attributes of the caller (department, region, clearance), the record (owner, classification, region) and the request (time, network, assurance level), written as policy as code. Permissions are decided {{ENFORCE}}: with a policy engine, Open Policy Agent (Rego, general purpose, sidecar or library) or Cedar with Amazon Verified Permissions (typed, analysable policies, managed on AWS), chosen by the platform and whether policies must be provably analysable; in code, Casbin or CASL. Attributes come from named sources with a freshness limit of 15 minutes, and a missing or stale attribute denies.',
       consequences: '• Rules such as "own region, working hours only" are written once, not as roles per region.\n• Every attribute is an input to keep correct and fresh: a wrong department is a wrong decision.\n• Policies are code: they need tests and review of their own.\n• Who may see what is harder to answer for an auditor than with a role matrix.',
       alternatives: '1. Roles (RBAC): easy to review, but a role per region or classification explodes.\n2. Relationships (ReBAC): better for sharing, weaker for rules over data.\n3. One level of access for every caller: only right while nothing is meant for some users.',
     },
     {
       id: 'adr-flat', label: 'One level of access', when: { MODEL: ['flat'] },
       context: `${FORCES} Here nobody needs more than anyone else: the element offers the same to every signed-in caller.`,
-      decision: 'Every signed-in caller may do everything the element offers; there are no roles or permissions in the application, so no decision point and no review of grants are needed. Anything meant for some callers only stays out of it until this decision is superseded. Production access: {{ADMIN}}.',
+      decision: 'Every signed-in caller may do everything the element offers; there are no roles or permissions in the application, so no decision point and no review of grants are needed. Anything meant for some callers only stays out of it until this decision is superseded.',
       consequences: '• Nothing to manage, test or review in the application.\n• The first feature for some callers only needs this decision superseded first.\n• Who signs in is the only boundary: authentication carries all the weight.',
       alternatives: '1. Roles, added when the first restricted feature comes.\n2. Two roles (user, administrator) from the start: little cost now, but an untested boundary until something needs it.',
     },
@@ -397,7 +396,7 @@ tests:
         assertions: { can_view: false }`,
     },
     {
-      id: 'ff-sod', label: 'Conflicting roles refused', when: { MODEL: ['roles'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-roles'], checks: ['req-sod'],
+      id: 'ff-sod', label: 'Conflicting roles refused', when: { MODEL: ['roles'], REVIEW: ['periodic', 'directory'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-roles'], checks: ['req-sod'],
       threshold: 'Every pair on the separation-of-duties list is refused when granted to one account, and the attempt is recorded; 0 pairs granted',
       description: 'A test reads the separation-of-duties pairs from the code, grants the first role of each pair to a fresh account, tries to grant the second, and expects a refusal and a recorded attempt.',
       tool: 'Vitest with supertest (or the test runner and HTTP client of your stack)',

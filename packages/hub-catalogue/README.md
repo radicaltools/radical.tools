@@ -7,6 +7,14 @@ The Architecture Hub's catalogue of concern packs and the tooling around it.
   questions, the need, the requirements with the scenario that verifies each,
   the decisions per answer, and the fitness functions with their tool, their
   snippet and the requirements they check.
+- `scopes/<group>.ts`: each group's scope (type `GroupScope` in
+  `scopes/types.ts`): two to four plain questions of its own (SDLC: is it
+  for one's own use, a system an organisation runs, or a product?) and, for
+  every pack of the group, the rule that says whether a system needs to
+  consider it at all (`'always'`, `[]`, or conditions on the answers). The
+  build copies both into each pack's `hub.concern.scope`; a pack's
+  `scopeAnswers` propose answers to its own questions from them. Radical
+  Forge asks the questions of the groups whose packs the model raises.
 - `catalogue/concern/<id>.radical`: the Radical Studio document each spec
   builds, with a `hub` metadata block (format in `@radical/common/hubFormat`).
   `npm run build:packs -w @radical/hub-catalogue` builds every spec (or the

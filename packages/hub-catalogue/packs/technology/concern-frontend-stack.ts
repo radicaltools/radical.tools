@@ -43,7 +43,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "webapp" AND external != true',
     why: 'these are web front ends, so what they are built with, how they render, how much JavaScript they may ship, and which browsers they support has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'web.dev: Performance budgets 101', url: 'https://web.dev/articles/performance-budgets-101' },
     { title: 'web.dev: Rendering on the web', url: 'https://web.dev/articles/rendering-on-the-web' },
@@ -70,7 +69,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'RENDERING', title: 'Rendering', label: 'Where are pages rendered?',
+      key: 'RENDERING', scopeWhen: { STANDARDS: ['yes'] }, title: 'Rendering', label: 'Where are pages rendered?',
       hint: 'Rendering decides what the first response holds: an empty shell, the content, or a file built in advance. It sets first-load speed, search visibility and what the server must do. Only when the framework is not htmx, which renders every page on the server: answer SSR there.',
       default: 'ssr',
       options: [
@@ -150,31 +149,31 @@ const pack: PackSpec = {
       scenario: { label: 'Change live within 15 minutes', given: 'a published page', when: 'its content is changed', then: 'the publish run completes within 15 minutes and the CDN serves the rebuilt page from its cache' },
     },
     {
-      id: 'req-design-own', label: 'Screens use our design system', when: { DESIGN: ['own'] }, ears_type: 'ubiquitous',
+      id: 'req-design-own', label: 'Screens use our design system', when: { DESIGN: ['own'], RENDERING: ['spa', 'ssr', 'static'] }, ears_type: 'ubiquitous',
       action: 'build every screen from the design system\'s components and tokens, document each component with its states in Storybook, and use 0 hard-coded colours, font sizes or spacing outside the tokens',
       rationale: 'A design system pays off only when used everywhere; tokens make a brand or contrast change one edit instead of a search (W3C Design Tokens Format Module).',
       scenario: { label: 'Hard-coded colour refused', given: 'a stylesheet change', when: 'it sets a colour as a hex value instead of a token', then: 'the style lint fails' },
     },
     {
-      id: 'req-design-library', label: 'Library used through its theme', when: { DESIGN: ['library'] }, ears_type: 'ubiquitous',
+      id: 'req-design-library', label: 'Library used through its theme', when: { DESIGN: ['library'], RENDERING: ['spa', 'ssr', 'static'] }, ears_type: 'ubiquitous',
       action: 'style the component library only through its theme and public props, with 0 overrides of its internal class names, so that it can be upgraded to each new major within 6 months',
       rationale: 'Overrides of a library\'s internals break on its next major and pin the front end to an old version (the library\'s own theming guides).',
       scenario: { label: 'Internal override refused', given: 'a stylesheet change', when: 'it targets one of the library\'s internal class names', then: 'the style lint fails' },
     },
     {
-      id: 'req-design-utility', label: 'Utilities use the tokens', when: { DESIGN: ['utility'] }, ears_type: 'ubiquitous',
+      id: 'req-design-utility', label: 'Utilities use the tokens', when: { DESIGN: ['utility'], RENDERING: ['spa', 'ssr', 'static'] }, ears_type: 'ubiquitous',
       action: 'take colours, spacing and type sizes only from the tokens in the Tailwind theme, with 0 arbitrary values in class names',
       rationale: 'Arbitrary values bypass the theme and turn the design system back into one-off styles (Tailwind CSS documentation, theme variables).',
       scenario: { label: 'Arbitrary value refused', given: 'a component or template change', when: 'it uses a class with an arbitrary value such as a hex colour in brackets', then: 'the lint fails' },
     },
     {
-      id: 'req-browsers', label: 'Supported browsers work', ears_type: 'ubiquitous',
+      id: 'req-browsers', label: 'Supported browsers work', when: { RENDERING: ['spa', 'ssr', 'static'] }, ears_type: 'ubiquitous',
       action: 'work in every browser of {{BROWSERS}}, with the main journeys tested in Chromium, Firefox and WebKit on every pull request and 0 unsupported language or web features shipped without a polyfill',
       rationale: 'An explicit browser list lets the build ship only the transpilation and polyfills needed, and the lint catch a feature the list does not have (Browserslist).',
       scenario: { label: 'Unsupported feature caught', given: 'the browser list', when: 'a change uses a web feature a listed browser lacks', then: 'the compatibility lint fails unless a polyfill is configured' },
     },
     {
-      id: 'req-unsupported', label: 'Old browsers told', when: { BROWSERS: ['modern'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-unsupported', label: 'Old browsers told', when: { BROWSERS: ['modern'], RENDERING: ['spa', 'ssr', 'static'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'the front end is opened in a browser outside the supported list',
       action: 'show a notice naming the supported browsers instead of a broken page',
       rationale: 'A short browser list is acceptable only if users outside it learn why the page fails (Browserslist).',
@@ -192,25 +191,25 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-react', label: 'Built with React', when: { FRAMEWORK: ['react'] },
-      decision: `The front end is built with React in TypeScript (strict). Rendering: {{RENDERING}}: Next.js (App Router, server components) for server rendering and static generation, Vite with React Router for a single-page app. Data fetching with TanStack Query; forms with React Hook Form. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. ${BUDGET} Choosing Next.js or React Router (framework mode): Next.js for the widest ecosystem and hosting on Vercel or Node; React Router when you want web-standard loaders and fewer conventions. Versions tracked through endoflife.date (react, nextjs), each major replaced at least {{EOL_DAYS}} days before its end of support.`,
+      decision: `The front end is built with React in TypeScript (strict). Rendering: Next.js (App Router, server components) for server rendering and static generation, Vite with React Router for a single-page app. Data fetching with TanStack Query; forms with React Hook Form. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. ${BUDGET} Choosing Next.js or React Router (framework mode): Next.js for the widest ecosystem and hosting on Vercel or Node; React Router when you want web-standard loaders and fewer conventions. Versions tracked through endoflife.date (react, nextjs), each major replaced at least {{EOL_DAYS}} days before its end of support.`,
       consequences: '• The largest ecosystem of components and libraries, and the largest hiring pool.\n• React itself is only the view: routing, data, forms and state are choices to make and keep current.\n• Server components cut the JavaScript sent, but add a server and a new mental model.\n• Next.js majors arrive roughly yearly and change conventions; upgrades are planned work.',
       alternatives: '1. Angular: everything included and one way of doing it, heavier.\n2. Vue with Nuxt: similar capabilities, gentler learning curve, smaller ecosystem.\n3. Svelte with SvelteKit: smaller bundles, smaller ecosystem.',
     },
     {
       id: 'adr-angular', label: 'Built with Angular', when: { FRAMEWORK: ['angular'] },
-      decision: `The front end is built with Angular in TypeScript (strict), with standalone components, signals and the Angular CLI (esbuild). Rendering: {{RENDERING}}: Angular SSR with hydration for server rendering, prerendering for static pages, the default build for a single-page app. Design system: {{DESIGN}} (Angular Material and the CDK when adopting a library). Browsers: {{BROWSERS}}. ${BUDGET} The JavaScript budget is also set in angular.json budgets. Each major is supported for 18 months (6 active, 12 LTS), so the front end moves one major at a time with ng update, at least {{EOL_DAYS}} days before the end of support tracked on endoflife.date (angular).`,
+      decision: `The front end is built with Angular in TypeScript (strict), with standalone components, signals and the Angular CLI (esbuild). Rendering: Angular SSR with hydration for server rendering, prerendering for static pages, the default build for a single-page app. Design system: {{DESIGN}} (Angular Material and the CDK when adopting a library). Browsers: {{BROWSERS}}. ${BUDGET} The JavaScript budget is also set in angular.json budgets. Each major is supported for 18 months (6 active, 12 LTS), so the front end moves one major at a time with ng update, at least {{EOL_DAYS}} days before the end of support tracked on endoflife.date (angular).`,
       consequences: '• Routing, forms, HTTP, testing and i18n come with the framework: one way of doing things across teams.\n• Larger initial bundles than Svelte or Vue unless routes are lazy-loaded and deferrable views used.\n• A predictable release and support schedule makes the version policy easy to plan.\n• A steeper learning curve (dependency injection, RxJS) for people new to it.',
       alternatives: '1. React with Next.js: larger ecosystem, more choices to make.\n2. Vue with Nuxt: lighter, less prescriptive.\n3. Server-rendered HTML with htmx: far less JavaScript for forms-and-tables applications.',
     },
     {
       id: 'adr-vue', label: 'Built with Vue', when: { FRAMEWORK: ['vue'] },
-      decision: `The front end is built with Vue 3 in TypeScript, using the Composition API and single-file components. Rendering: {{RENDERING}}: Nuxt for server rendering and static generation, Vite with Vue Router for a single-page app. State in Pinia. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. ${BUDGET} Versions tracked through endoflife.date (vue, nuxt), each major replaced at least {{EOL_DAYS}} days before its end of support.`,
+      decision: `The front end is built with Vue 3 in TypeScript, using the Composition API and single-file components. Rendering: Nuxt for server rendering and static generation, Vite with Vue Router for a single-page app. State in Pinia. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. ${BUDGET} Versions tracked through endoflife.date (vue, nuxt), each major replaced at least {{EOL_DAYS}} days before its end of support.`,
       consequences: '• Gentle learning curve and good performance out of the box.\n• Can be adopted gradually inside existing server-rendered pages.\n• A smaller ecosystem and hiring pool than React.\n• Nuxt majors bring migration work; plan them like framework upgrades.',
       alternatives: '1. React with Next.js: the largest ecosystem.\n2. Svelte with SvelteKit: smaller bundles.\n3. Angular: more included, more prescriptive.',
     },
     {
       id: 'adr-svelte', label: 'Built with Svelte', when: { FRAMEWORK: ['svelte'] },
-      decision: `The front end is built with Svelte 5 (runes) in TypeScript and SvelteKit, whose adapters cover every rendering mode. Rendering: {{RENDERING}}: adapter-node or a platform adapter for server rendering, adapter-static for static pages and single-page apps. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. ${BUDGET} Versions tracked through endoflife.date (svelte), each major replaced at least {{EOL_DAYS}} days before its end of support.`,
+      decision: `The front end is built with Svelte 5 (runes) in TypeScript and SvelteKit, whose adapters cover every rendering mode. Rendering: adapter-node or a platform adapter for server rendering, adapter-static for static pages and single-page apps. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. ${BUDGET} Versions tracked through endoflife.date (svelte), each major replaced at least {{EOL_DAYS}} days before its end of support.`,
       consequences: '• Compiled components ship little JavaScript, which makes the budget easy to keep.\n• Simple syntax, quick to learn.\n• A smaller ecosystem: fewer ready-made components and integrations, more built in-house.\n• A smaller hiring pool than React, Angular or Vue.',
       alternatives: '1. React with Next.js: the largest ecosystem, more JavaScript.\n2. Vue with Nuxt: similar simplicity, larger ecosystem.\n3. Server-rendered HTML with htmx: even less JavaScript, less interactivity.',
     },
@@ -252,7 +251,7 @@ module.exports = {
 //   npx radical check --metrics reports/metrics`,
     },
     {
-      id: 'ff-compat', label: 'Features match browser list', characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-browsers'],
+      id: 'ff-compat', when: { RENDERING: ['spa', 'ssr', 'static'] }, label: 'Features match browser list', characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-browsers'],
       threshold: '0 uses of web features missing from a browser on the list without a configured polyfill',
       description: 'The browser list lives in package.json and drives the build\'s transpilation; eslint-plugin-compat fails on a web API one of the listed browsers lacks. Playwright runs the journeys in Chromium, Firefox and WebKit.',
       tool: 'browserslist with eslint-plugin-compat',
@@ -347,7 +346,7 @@ took=$(( $(date -d "$(jq -r .updatedAt <<<"$run")" +%s) - $(date -d "$(jq -r .cr
 exit $fail`,
     },
     {
-      id: 'ff-tokens', label: 'Only design tokens', when: { DESIGN: ['own'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-design-own'],
+      id: 'ff-tokens', label: 'Only design tokens', when: { DESIGN: ['own'], RENDERING: ['spa', 'ssr', 'static'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-design-own'],
       threshold: '0 hard-coded colours, font sizes or spacing in stylesheets outside the token files',
       description: 'Stylelint requires design-token variables for colour, font size and spacing properties; the token files themselves are exempt.',
       tool: 'Stylelint (stylelint-declaration-strict-value)',
@@ -365,7 +364,7 @@ exit $fail`,
 }`,
     },
     {
-      id: 'ff-no-overrides', label: 'No library internals styled', when: { DESIGN: ['library'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-design-library'],
+      id: 'ff-no-overrides', label: 'No library internals styled', when: { DESIGN: ['library'], RENDERING: ['spa', 'ssr', 'static'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-design-library'],
       threshold: '0 selectors targeting the component library\'s internal class names',
       description: 'Stylelint refuses selectors with the library\'s internal class prefixes, so styling goes through the theme. Adjust the patterns to the library used (MUI: .Mui, Angular Material: .mat-mdc / .mdc-, PrimeNG: .p-, Bootstrap with htmx: its component classes stay, only its internal state classes are listed).',
       tool: 'Stylelint (selector-disallowed-list)',
@@ -380,7 +379,7 @@ exit $fail`,
 }`,
     },
     {
-      id: 'ff-tailwind', label: 'No arbitrary utility values', when: { DESIGN: ['utility'], FRAMEWORK: BUILT }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-react', 'adr-angular', 'adr-vue', 'adr-svelte'], checks: ['req-design-utility'],
+      id: 'ff-tailwind', label: 'No arbitrary utility values', when: { DESIGN: ['utility'], FRAMEWORK: BUILT, RENDERING: ['spa', 'ssr', 'static'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-react', 'adr-angular', 'adr-vue', 'adr-svelte'], checks: ['req-design-utility'],
       threshold: '0 arbitrary values (such as bg-[#1da1f2]) in class names of components',
       description: 'The Tailwind ESLint plugin refuses arbitrary values in class names of JS, TS, JSX, Vue and Svelte files, so colours, spacing and type sizes come from the theme\'s tokens. Pin the plugin to the Tailwind major: eslint-plugin-tailwindcss 4.x for Tailwind CSS 4 (what shadcn/ui targets), 3.x for Tailwind CSS 3.',
       tool: 'ESLint (eslint-plugin-tailwindcss)',
@@ -406,7 +405,7 @@ hits=$(grep -rnE 'class="[^"]*[a-z0-9:-]+-\\[[^]]+\\]' \\
 [ -z "$hits" ] || { echo "$hits"; echo "arbitrary utility values: take colours, spacing and sizes from the theme (ADR Frontend stack)"; exit 1; }`,
     },
     {
-      id: 'ff-browser-notice', label: 'Old browsers get the notice', when: { BROWSERS: ['modern'] }, characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-unsupported'],
+      id: 'ff-browser-notice', label: 'Old browsers get the notice', when: { BROWSERS: ['modern'], RENDERING: ['spa', 'ssr', 'static'] }, characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: FRAMEWORKS, checks: ['req-unsupported'],
       threshold: 'The support detection returns false for a browser lacking a feature every listed browser has and true for a current one; the notice renders on false',
       description: 'The page runs a small feature detection before the application (a plain script, so it runs in old browsers too) and renders the notice with the supported browsers when a feature every browser on the list has is missing. A unit test checks the detection both ways, so a change to the browser list is paired with a change to the detection.',
       tool: 'Vitest',

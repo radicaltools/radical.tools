@@ -19,9 +19,70 @@
       "applyTo": "target",
       "why": "other elements and systems call these elements' APIs to change things, so how a retried request is kept from acting twice, and how concurrent changes are kept from overwriting each other, has to be decided.",
       "group": "api",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "api",
+        "questions": [
+          {
+            "key": "CALLERS",
+            "label": "Who calls its APIs?",
+            "default": "own",
+            "hint": "An API only our own front end calls can change with it; partners and the public hold us to what we published.",
+            "options": [
+              {
+                "value": "own",
+                "label": "only our own front ends",
+                "description": "Our own web or mobile app is the only caller, released together with the API."
+              },
+              {
+                "value": "partners",
+                "label": "partners we know",
+                "description": "Systems of partners or other departments call it, under an agreement."
+              },
+              {
+                "value": "public",
+                "label": "anyone",
+                "description": "A public API that anyone may sign up for and call."
+              }
+            ]
+          },
+          {
+            "key": "LIFETIME",
+            "label": "Do callers move to a new version with us?",
+            "default": "together",
+            "hint": "Callers that stay on an old version need versioning and deprecation rules.",
+            "options": [
+              {
+                "value": "together",
+                "label": "yes, together",
+                "description": "Every caller is updated when the API changes."
+              },
+              {
+                "value": "old",
+                "label": "no, some stay on old versions",
+                "description": "Some callers (apps people do not update, partners) keep calling an older version for months."
+              }
+            ]
+          },
+          {
+            "key": "TEAMS",
+            "label": "How many teams build its APIs?",
+            "default": "one",
+            "hint": "Several teams need a shared style guide so the APIs look like one.",
+            "options": [
+              {
+                "value": "one",
+                "label": "one team",
+                "description": "One team designs every API."
+              },
+              {
+                "value": "several",
+                "label": "several teams",
+                "description": "Several teams each design some of the APIs."
+              }
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -103,7 +164,13 @@
             "label": "a shared Redis with an expiry on every key",
             "description": "The key is claimed in Redis before the change runs and replaced by the response after it, each with an expiry, so Redis removes old keys itself. Pick it when the changes do not land in one relational database (a document store, several stores) or several services share one key store."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "CALLERS": [
+            "partners",
+            "public"
+          ]
+        }
       },
       {
         "key": "CONCURRENCY",
@@ -183,6 +250,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -199,6 +270,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -215,6 +290,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -230,6 +309,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -344,6 +427,10 @@
       "hubWhen": {
         "CONCURRENCY": [
           "etag"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -405,6 +492,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -420,6 +511,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -435,6 +530,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -450,6 +549,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -561,6 +664,10 @@
       "hubWhen": {
         "CONCURRENCY": [
           "etag"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -604,7 +711,7 @@
       "status": "accepted",
       "date": "",
       "context": "Other elements, partners and browsers call this element's HTTP API to change things, over networks that drop connections. The forces: a timeout does not tell the caller whether the change happened, and gateways, SDKs, mobile apps and impatient users try again, so an order, a payment or a message is made twice; POST and PATCH are not idempotent in HTTP, while PUT and DELETE are; remembering requests costs a store, an expiry and a write on every call; two clients that read the same resource and write it back overwrite each other without either knowing (the lost update); and preventing that asks every client to keep and send a version. Retries of the calls this element makes to others are decided in the Integration resilience pack, duplicate messages in the Messaging pack, transactions and isolation in the Data consistency pack, and the body of every error answer in the Errors pack of the API Guidelines.",
-      "decision": "Every POST and PATCH the API offers takes an Idempotency-Key request header as the IETF httpapi working group's Internet-Draft \"The Idempotency-Key HTTP Header Field\" defines it (a draft, not an RFC: pin the draft version the API follows in its documentation). The value is a Structured Field String, a UUID v4 the client generates once per intended change and sends again on every retry of it. The header is required: a request without it is refused with 400. One middleware in front of every POST and PATCH handler, not code in each handler, keeps per calling client (its authenticated identity or API key) the key, a fingerprint of the request (method, path and the SHA-256 of the body) and the response of every request that completed, for {{KEY_HOURS}} hours. A repeat with the same key and fingerprint gets the stored response before any precondition is evaluated; the same key with another fingerprint gets 422; a repeat while the first is still running never runs: it waits at most {{LOCK_SECONDS}} seconds for the first, or gets 409. Keys and responses are kept in {{STORE}}. The OpenAPI document declares the header on every POST and PATCH and states the retention. GET, HEAD, OPTIONS, PUT and DELETE take no key: they are idempotent by definition (RFC 9110, 9.2.2). The bodies of the 400, 409 and 422 answers follow the Errors pack.",
+      "decision": "Every POST and PATCH the API offers takes an Idempotency-Key request header as the IETF httpapi working group's Internet-Draft \"The Idempotency-Key HTTP Header Field\" defines it (a draft, not an RFC: pin the draft version the API follows in its documentation). The value is a Structured Field String, a UUID v4 the client generates once per intended change and sends again on every retry of it. The header is required: a request without it is refused with 400. One middleware in front of every POST and PATCH handler, not code in each handler, keeps per calling client (its authenticated identity or API key) the key, a fingerprint of the request (method, path and the SHA-256 of the body) and the response of every request that completed, for {{KEY_HOURS}} hours. A repeat with the same key and fingerprint gets the stored response before any precondition is evaluated; the same key with another fingerprint gets 422; a repeat while the first is still running never runs: it waits at most {{LOCK_SECONDS}} seconds for the first, or gets 409. The OpenAPI document declares the header on every POST and PATCH and states the retention. GET, HEAD, OPTIONS, PUT and DELETE take no key: they are idempotent by definition (RFC 9110, 9.2.2). The bodies of the 400, 409 and 422 answers follow the Errors pack.",
       "consequences": "• A client may retry any request after a timeout or a dropped connection without doing it twice; SDKs and gateways can retry POST safely.\n• Every POST and PATCH costs a write and a read of the key store, and the stored responses take space.\n• After {{KEY_HOURS}} hours a key is gone and a retry runs again: clients must stop retrying before then.\n• The client must keep the key across its own restarts; a client that makes a new key per attempt gets no protection.\n• The draft may still change (status codes, syntax); following a pinned version keeps callers' expectations stable.",
       "alternatives": "1. Client-chosen ids with PUT: nothing to store, but every operation must be expressed as a PUT to a known URI.\n2. A secondary key in the body with a unique constraint (Zalando rule 231): a duplicate creation fails with 409 instead of replaying the first answer, and it covers creations only.\n3. The Repeatability-Request-ID and Repeatability-First-Sent headers of the Microsoft REST API Guidelines: the same idea, rarely seen outside Azure.\n4. No protection: simpler, and every timeout becomes a question for a person.",
       "hubWhen": {
@@ -785,6 +892,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },
@@ -803,6 +914,10 @@
       "hubWhen": {
         "IDEMPOTENCY": [
           "key"
+        ],
+        "STORE": [
+          "database",
+          "redis"
         ]
       }
     },

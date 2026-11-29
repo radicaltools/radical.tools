@@ -16,11 +16,10 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or other systems reach these elements, so how much downtime they may have, and what it takes to stay within it, has to be decided.',
   },
-  fits: [{}],
-  profileAnswers: [
-    { when: { IMPACT: ['workaround'] }, answers: { TIER: '99.0', BUDGET: 'review', MAINTENANCE: 'window' } },
-    { when: { IMPACT: ['customers'] }, answers: { TIER: '99.9' } },
-    { when: { IMPACT: ['critical'] }, answers: { TIER: '99.95' } },
+  scopeAnswers: [
+    { when: { DOWNTIME: ['workaround'] }, answers: { TIER: '99.0', BUDGET: 'review', MAINTENANCE: 'window' } },
+    { when: { DOWNTIME: ['hours'] }, answers: { TIER: '99.9' } },
+    { when: { DOWNTIME: ['critical'] }, answers: { TIER: '99.95' } },
   ],
   sources: [
     { title: 'Google SRE book, chapter 3: Embracing Risk', url: 'https://sre.google/sre-book/embracing-risk/' },
@@ -44,7 +43,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'BUDGET', title: 'Error budget', label: 'What happens when the error budget is spent?',
+      key: 'BUDGET', scopeWhen: { DOWNTIME: ['critical'] }, title: 'Error budget', label: 'What happens when the error budget is spent?',
       hint: 'The error budget is the downtime the target allows. Without a policy agreed in advance, a missed target changes nothing.',
       default: 'freeze',
       options: [
@@ -53,7 +52,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DEPENDENCIES', title: 'Dependencies', label: 'How do the dependencies it calls fit the target?',
+      key: 'DEPENDENCIES', scopeWhen: { DOWNTIME: ['critical'] }, title: 'Dependencies', label: 'How do the dependencies it calls fit the target?',
       hint: 'Availability multiplies along synchronous calls: two hard dependencies at 99.9 % leave at most 99.8 % for the caller.',
       default: 'stronger',
       options: [
@@ -94,14 +93,14 @@ const pack: PackSpec = {
       scenario: { label: 'Instance restarted', given: 'the element running on one instance', when: 'the instance is killed', then: 'a new one serves requests within 15 minutes and nobody was paged to start it' },
     },
     {
-      id: 'req-zones', label: 'Survives a zone loss', when: ZONES, ears_type: 'unwanted-behaviour',
+      id: 'req-zones', label: 'Survives a zone loss', when: { ...ZONES, BUDGET: ['freeze', 'review'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'one availability zone becomes unreachable',
       action: 'keep answering from the remaining zones within 5 minutes, with at least two instances in two zones (three zones for 99.95 %) and enough capacity left to carry the peak',
       rationale: 'A zone loss is a routine event at cloud scale; 43 minutes a month (99.9 %) or 21 (99.95 %) is gone in one outage if serving depends on a single zone (AWS Well-Architected Reliability Pillar, REL 10: use fault isolation).',
       scenario: { label: 'Zone lost', given: 'the element serving peak traffic across its zones', when: 'every instance in one zone is stopped', then: 'within 5 minutes the error rate is back below 0.1 % without a person acting' },
     },
     {
-      id: 'req-region', label: 'Survives a region loss', when: { TIER: ['99.99'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-region', label: 'Survives a region loss', when: { TIER: ['99.99'], BUDGET: ['freeze', 'review'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'the region serving it fails or is cut off',
       action: 'serve every request from the other region within 60 seconds, by automated health-based routing with no person in the loop',
       rationale: 'At 99.99 % the month allows 4 min 19 s; one regional incident or a person deciding to fail over would use it all (Google SRE book, chapter 3).',
@@ -152,19 +151,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-one-zone', label: 'One zone, restarted by the platform', when: { TIER: ['99.0'] },
-      decision: 'The element targets {{TIER}} % per 30 days (7 h 12 min of downtime). It runs in one availability zone on a platform that restarts failed instances by itself: a Kubernetes Deployment with liveness probes, or a managed runtime (Azure App Service, Google Cloud Run, AWS App Runner). Its database is a managed single instance with automated backups. Dependencies: {{DEPENDENCIES}}. Planned work: {{MAINTENANCE}}. When the budget is spent: {{BUDGET}}. Choose the runtime by what the team already operates; a managed runtime unless the element needs Kubernetes features.',
+      decision: 'The element targets {{TIER}} % per 30 days (7 h 12 min of downtime). It runs in one availability zone on a platform that restarts failed instances by itself: a Kubernetes Deployment with liveness probes, or a managed runtime (Azure App Service, Google Cloud Run, AWS App Runner). Its database is a managed single instance with automated backups. Planned work: {{MAINTENANCE}}. Choose the runtime by what the team already operates; a managed runtime unless the element needs Kubernetes features.',
       consequences: '• The cheapest setup: one copy of everything.\n• A zone outage takes the element down until the zone returns; that is accepted at 99.0 %.\n• An outage can wait as long as the month\'s budget allows; whether anyone is paged at night is decided in the Observability pack.\n• Moving to 99.9 % later means a second zone and a database that fails over, which this decision does not prepare.',
       alternatives: '1. Two zones from the start: buys 99.9 % but doubles the cost for users who do not need it.\n2. A single virtual machine restarted by hand: cheaper, but a restart waits for someone to notice.',
     },
     {
-      id: 'adr-multi-zone', label: 'Redundant across zones', when: ZONES,
-      decision: 'The element targets {{TIER}} % per 30 days. It runs at least two instances in two availability zones (for 99.95 %: three zones, with enough instances that two zones carry the peak), spread with Kubernetes topology spread constraints or zone-redundant platform settings, behind a load balancer that health-checks each instance. Its database fails over to a synchronous standby in another zone by itself: Amazon RDS Multi-AZ, Azure SQL zone-redundant, Cloud SQL high availability or a Patroni cluster. Dependencies: {{DEPENDENCIES}}. Planned work: {{MAINTENANCE}}. When the budget is spent: {{BUDGET}}. 43 minutes a month (21 for 99.95 %) do not wait for the morning; who is alerted, and when, is decided in the Observability pack.',
+      id: 'adr-multi-zone', label: 'Redundant across zones', when: { ...ZONES, BUDGET: ['freeze', 'review'] },
+      decision: 'The element targets {{TIER}} % per 30 days. It runs at least two instances in two availability zones (for 99.95 %: three zones, with enough instances that two zones carry the peak), spread with Kubernetes topology spread constraints or zone-redundant platform settings, behind a load balancer that health-checks each instance. Its database fails over to a synchronous standby in another zone by itself: Amazon RDS Multi-AZ, Azure SQL zone-redundant, Cloud SQL high availability or a Patroni cluster. Planned work: {{MAINTENANCE}}. 43 minutes a month (21 for 99.95 %) do not wait for the morning; who is alerted, and when, is decided in the Observability pack.',
       consequences: '• A zone loss costs minutes of errors, not hours.\n• Roughly twice the compute of one zone (three zones for 99.95 %), and cross-zone traffic is billed.\n• Every instance must be stateless or share state through the database or a cache: sessions and uploads cannot live on one instance.\n• The database failover is a few dozen seconds of errors, which counts against the budget; it is tested, not assumed.',
       alternatives: '1. One zone and fast restarts: cheaper, but one zone outage uses the whole month\'s budget.\n2. Two regions active-active: survives a region, at roughly twice the cost and with the hard problem of data replicated across regions.',
     },
     {
-      id: 'adr-multi-region', label: 'Active-active in two regions', when: { TIER: ['99.99'] },
-      decision: 'The element targets {{TIER}} % per 30 days (4 min 19 s). It runs active-active in two regions, each in at least two zones and each able to carry the whole peak. A global load balancer routes by health and moves traffic without a person: Amazon Route 53 with health checks and Application Recovery Controller, Azure Front Door, or Google Cloud global load balancing. Data is replicated across regions by a store built for it: Amazon Aurora Global Database or DynamoDB global tables, Azure Cosmos DB, Google Cloud Spanner, or CockroachDB; choose by the consistency the data needs (strong across regions: Spanner or CockroachDB; per-region writes with replication lag: Aurora Global Database, DynamoDB global tables). Dependencies: {{DEPENDENCIES}}. Planned work: {{MAINTENANCE}}. When the budget is spent: {{BUDGET}}.',
+      id: 'adr-multi-region', label: 'Active-active in two regions', when: { TIER: ['99.99'], BUDGET: ['freeze', 'review'] },
+      decision: 'The element targets {{TIER}} % per 30 days (4 min 19 s). It runs active-active in two regions, each in at least two zones and each able to carry the whole peak. A global load balancer routes by health and moves traffic without a person: Amazon Route 53 with health checks and Application Recovery Controller, Azure Front Door, or Google Cloud global load balancing. Data is replicated across regions by a store built for it: Amazon Aurora Global Database or DynamoDB global tables, Azure Cosmos DB, Google Cloud Spanner, or CockroachDB; choose by the consistency the data needs (strong across regions: Spanner or CockroachDB; per-region writes with replication lag: Aurora Global Database, DynamoDB global tables). Planned work: {{MAINTENANCE}}. ',
       consequences: '• A region outage costs a minute, not the month.\n• Roughly double the infrastructure, plus cross-region data transfer.\n• Writes across regions are slower or eventually consistent; the data model has to be designed for it.\n• Failover is exercised regularly, or it will not work when needed.\n• Every hard dependency, the identity provider included, must also be multi-region.',
       alternatives: '1. Active-passive with a warm standby region: cheaper, but failover takes minutes and is rarely tested.\n2. Three zones in one region (99.95 %): far simpler, and enough unless a contract demands four nines.',
     },
@@ -332,7 +331,7 @@ groups:
           summary: "Order API has not answered its probe for 15 minutes (instance not replaced by the platform)"`,
     },
     {
-      id: 'ff-zone-loss', label: 'Zone loss tolerated', when: ZONES, characteristic: 'reliability', scope: 'holistic', cadence: 'temporal', every: '30d', invocation: 'automated', implements: ['adr-multi-zone'],
+      id: 'ff-zone-loss', label: 'Zone loss tolerated', when: { ...ZONES, BUDGET: ['freeze', 'review'] }, characteristic: 'reliability', scope: 'holistic', cadence: 'temporal', every: '30d', invocation: 'automated', implements: ['adr-multi-zone'],
       checks: ['req-zones'],
       threshold: 'With every instance in one zone killed at production-like load, the failure rate from 5 minutes after the kill to the end of the run is below 0.1 %',
       description: 'A chaos experiment kills every pod of the element on the nodes of one zone at the start of a load test at the expected peak; the load test tags requests by phase and fails when the failure rate after the first 5 minutes is 0.1 % or more. Run it every month and after every change to the deployment, and once a quarter fail over the database as well. Chaos Mesh is Kubernetes-bound; on a managed platform, stop the zone\'s instances with the cloud CLI at the same moment.',
@@ -359,7 +358,7 @@ export default function () {
 }`,
     },
     {
-      id: 'ff-region-failover', label: 'Region failover drilled', when: { TIER: ['99.99'] }, characteristic: 'reliability', scope: 'holistic', cadence: 'temporal', every: '90d', invocation: 'automated', implements: ['adr-multi-region'],
+      id: 'ff-region-failover', label: 'Region failover drilled', when: { TIER: ['99.99'], BUDGET: ['freeze', 'review'] }, characteristic: 'reliability', scope: 'holistic', cadence: 'temporal', every: '90d', invocation: 'automated', implements: ['adr-multi-region'],
       checks: ['req-region'],
       threshold: 'With one region cut off, every request is answered from the other region within 60 seconds; 0 % errors after that',
       description: 'A quarterly failover drill cuts the application subnets of one region off the network while a k6 probe calls the global endpoint every second from outside; the probe fails if any request fails more than 60 seconds after the cut. The stop condition ends the experiment when the global error alarm fires. The experiment shown is AWS-bound (Fault Injection Service); on Azure, Chaos Studio\'s network disconnect fault on the region\'s virtual network does the same, and on Google Cloud a firewall rule that drops the region\'s ingress, applied by the drill script.',

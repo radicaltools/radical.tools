@@ -17,7 +17,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'other elements and systems call these elements\' APIs to change things, so how a retried request is kept from acting twice, and how concurrent changes are kept from overwriting each other, has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'IETF httpapi Internet-Draft, The Idempotency-Key HTTP Header Field (draft-ietf-httpapi-idempotency-key-header, not an RFC)', url: 'https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/' },
     { title: 'RFC 9110, HTTP Semantics (9.2.2 idempotent methods, 8.8.3 ETag, 13.1.1 If-Match, 15.5 client error status codes)', url: 'https://www.rfc-editor.org/rfc/rfc9110' },
@@ -41,7 +40,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'STORE', title: 'Key store', label: 'Where are the idempotency keys and their responses kept?',
+      key: 'STORE', scopeWhen: { CALLERS: ['partners', 'public'] }, title: 'Key store', label: 'Where are the idempotency keys and their responses kept?',
       hint: 'Only when idempotency keys are used (an Idempotency-Key header on POST and PATCH); with the other answers nothing is stored. Kept in the change\'s own transaction, a key cannot be lost while the change is kept; kept apart, a crash between the two leaves a gap.',
       default: 'database',
       options: [
@@ -78,28 +77,28 @@ const pack: PackSpec = {
       scenario: { label: 'Repeated order', given: 'an order created with POST /orders and Idempotency-Key K', when: 'the same request with K is sent again', then: 'the second answer has the first one\'s status and body, and one order exists' },
     },
     {
-      id: 'req-key-required', label: 'Unsafe requests carry a key', when: KEY, ears_type: 'unwanted-behaviour',
+      id: 'req-key-required', label: 'Unsafe requests carry a key', when: { IDEMPOTENCY: ['key'], STORE: ['database', 'redis'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a POST or PATCH arrives without an Idempotency-Key',
       action: 'refuse it with 400 Bad Request before any part of it runs, and declare the header as required, with the 400 and 422 answers, on every POST and PATCH in the OpenAPI document',
       rationale: 'An optional key protects only the careful callers; the draft asks a resource that requires the header to answer its absence with 400 and to publish its idempotency rules (IETF Idempotency-Key draft, 2.5.2 and 2.7).',
       scenario: { label: 'Order without a key', given: 'the orders API', when: 'POST /orders is sent without an Idempotency-Key', then: 'it is refused with 400, no order is created, and the OpenAPI document lists the header as required' },
     },
     {
-      id: 'req-key-mismatch', label: 'A key is not reused for another request', when: KEY, ears_type: 'unwanted-behaviour',
+      id: 'req-key-mismatch', label: 'A key is not reused for another request', when: { IDEMPOTENCY: ['key'], STORE: ['database', 'redis'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a request reuses an Idempotency-Key of the same client with a different method, path or body',
       action: 'refuse it with 422 Unprocessable Content and perform nothing',
       rationale: 'A key reused for another request is a client bug; replaying the first answer would hide it and running the request would break the key\'s promise (IETF Idempotency-Key draft, 2.2 and 2.7; Zalando rule 230 answers 400 instead, the draft\'s 422 is used here).',
       scenario: { label: 'Key reused with another body', given: 'an order created with Idempotency-Key K and quantity 2', when: 'POST /orders is sent with K and quantity 3', then: 'it is refused with 422 and the first order is unchanged' },
     },
     {
-      id: 'req-key-concurrent', label: 'Overlapping repeats run once', when: KEY, ears_type: 'unwanted-behaviour',
+      id: 'req-key-concurrent', label: 'Overlapping repeats run once', when: { IDEMPOTENCY: ['key'], STORE: ['database', 'redis'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a request arrives with an Idempotency-Key whose first request is still running',
       action: 'never run it a second time: wait at most {{LOCK_SECONDS}} seconds for the first and return its response, or refuse it with 409 Conflict',
       rationale: 'A client that times out quickly retries while the first attempt is still running; without a claim on the key both run (IETF Idempotency-Key draft, 2.6 and 2.7: a concurrent request gets a conflict).',
       scenario: { label: 'Two overlapping attempts', given: 'an order request that takes 500 ms', when: 'the same request with the same key is sent twice at once', then: 'one order exists, and the second answer is either the first one\'s or 409' },
     },
     {
-      id: 'req-key-expiry', label: 'Keys are kept, then removed', when: KEY, ears_type: 'ubiquitous',
+      id: 'req-key-expiry', label: 'Keys are kept, then removed', when: { IDEMPOTENCY: ['key'], STORE: ['database', 'redis'] }, ears_type: 'ubiquitous',
       action: 'keep each Idempotency-Key with its response for at least {{KEY_HOURS}} hours and remove it within one hour after that',
       rationale: 'Clients retry for minutes or hours, not forever; a bounded retention keeps the store small and must be published (IETF Idempotency-Key draft, 2.3; Stripe and Zalando rule 230 keep keys for 24 hours).',
       scenario: { label: 'Old keys removed', given: 'keys stored over the last two days', when: 'the clean-up has run', then: 'no key older than {{KEY_HOURS}} hours plus one is left, and every younger key is still there' },
@@ -143,7 +142,7 @@ const pack: PackSpec = {
       scenario: { label: 'Stale If-Match refused', given: 'an order read with ETag E and changed since by another client', when: 'a PUT with If-Match E is sent', then: 'it is refused with 412 and the order keeps the other client\'s change' },
     },
     {
-      id: 'req-etag-required', label: 'Changes must be conditional', when: { CONCURRENCY: ['etag'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-etag-required', label: 'Changes must be conditional', when: { CONCURRENCY: ['etag'], STORE: ['database', 'redis'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a PUT, PATCH or DELETE that would change an existing resource carries no If-Match',
       action: 'refuse it with 428 Precondition Required and change nothing',
       rationale: 'An optional If-Match protects only the clients that send it; 428 tells the others to read first (RFC 6585, 3).',
@@ -166,7 +165,7 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-key', label: 'Idempotency keys on unsafe requests', when: KEY,
-      decision: 'Every POST and PATCH the API offers takes an Idempotency-Key request header as the IETF httpapi working group\'s Internet-Draft "The Idempotency-Key HTTP Header Field" defines it (a draft, not an RFC: pin the draft version the API follows in its documentation). The value is a Structured Field String, a UUID v4 the client generates once per intended change and sends again on every retry of it. The header is required: a request without it is refused with 400. One middleware in front of every POST and PATCH handler, not code in each handler, keeps per calling client (its authenticated identity or API key) the key, a fingerprint of the request (method, path and the SHA-256 of the body) and the response of every request that completed, for {{KEY_HOURS}} hours. A repeat with the same key and fingerprint gets the stored response before any precondition is evaluated; the same key with another fingerprint gets 422; a repeat while the first is still running never runs: it waits at most {{LOCK_SECONDS}} seconds for the first, or gets 409. Keys and responses are kept in {{STORE}}. The OpenAPI document declares the header on every POST and PATCH and states the retention. GET, HEAD, OPTIONS, PUT and DELETE take no key: they are idempotent by definition (RFC 9110, 9.2.2). The bodies of the 400, 409 and 422 answers follow the Errors pack.',
+      decision: 'Every POST and PATCH the API offers takes an Idempotency-Key request header as the IETF httpapi working group\'s Internet-Draft "The Idempotency-Key HTTP Header Field" defines it (a draft, not an RFC: pin the draft version the API follows in its documentation). The value is a Structured Field String, a UUID v4 the client generates once per intended change and sends again on every retry of it. The header is required: a request without it is refused with 400. One middleware in front of every POST and PATCH handler, not code in each handler, keeps per calling client (its authenticated identity or API key) the key, a fingerprint of the request (method, path and the SHA-256 of the body) and the response of every request that completed, for {{KEY_HOURS}} hours. A repeat with the same key and fingerprint gets the stored response before any precondition is evaluated; the same key with another fingerprint gets 422; a repeat while the first is still running never runs: it waits at most {{LOCK_SECONDS}} seconds for the first, or gets 409. The OpenAPI document declares the header on every POST and PATCH and states the retention. GET, HEAD, OPTIONS, PUT and DELETE take no key: they are idempotent by definition (RFC 9110, 9.2.2). The bodies of the 400, 409 and 422 answers follow the Errors pack.',
       consequences: '• A client may retry any request after a timeout or a dropped connection without doing it twice; SDKs and gateways can retry POST safely.\n• Every POST and PATCH costs a write and a read of the key store, and the stored responses take space.\n• After {{KEY_HOURS}} hours a key is gone and a retry runs again: clients must stop retrying before then.\n• The client must keep the key across its own restarts; a client that makes a new key per attempt gets no protection.\n• The draft may still change (status codes, syntax); following a pinned version keeps callers\' expectations stable.',
       alternatives: '1. Client-chosen ids with PUT: nothing to store, but every operation must be expressed as a PUT to a known URI.\n2. A secondary key in the body with a unique constraint (Zalando rule 231): a duplicate creation fails with 409 instead of replaying the first answer, and it covers creations only.\n3. The Repeatability-Request-ID and Repeatability-First-Sent headers of the Microsoft REST API Guidelines: the same idea, rarely seen outside Azure.\n4. No protection: simpler, and every timeout becomes a question for a person.',
     },
@@ -249,7 +248,7 @@ it('refuses a reused key with another body (422) and a missing key (400)', async
 })`,
     },
     {
-      id: 'ff-key-concurrent', label: 'Overlapping repeats run once', when: KEY, characteristic: 'reliability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-key'], checks: ['req-key-concurrent'],
+      id: 'ff-key-concurrent', label: 'Overlapping repeats run once', when: { IDEMPOTENCY: ['key'], STORE: ['database', 'redis'] }, characteristic: 'reliability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-key'], checks: ['req-key-concurrent'],
       threshold: 'In 10 runs of two overlapping requests with one key, each run stores 1 order, and the second answer is the first one\'s or 409',
       description: 'The test app holds every order change for 500 ms through a test hook, so the two requests overlap; whether the second waits for the first or is refused with 409 depends on the key store, and the test accepts either, but never a second order.',
       tool: 'Vitest with supertest, the app built by a test fixture with a 500 ms hold in the order handler (on the JVM: JUnit with REST Assured and a CompletableFuture pair)',
@@ -270,7 +269,7 @@ it.each([...Array(10).keys()])('never runs two overlapping requests with one key
 })`,
     },
     {
-      id: 'ff-key-contract', label: 'The contract requires the key', when: KEY, characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-key'], checks: ['req-key-required'],
+      id: 'ff-key-contract', label: 'The contract requires the key', when: { IDEMPOTENCY: ['key'], STORE: ['database', 'redis'] }, characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-key'], checks: ['req-key-required'],
       threshold: '0 POST or PATCH operations in openapi.yaml without a required Idempotency-Key header parameter and documented 400 and 422 answers',
       description: 'A Spectral rule over the OpenAPI document fails the build when a POST or PATCH does not declare the Idempotency-Key header as required or does not document the 400 and 422 answers; references to shared parameters are resolved. A new operation fails until it takes the key. Add the rule to the ruleset the API style guide keeps.',
       tool: 'Spectral (npx @stoplight/spectral-cli lint openapi.yaml --ruleset .spectral.yaml --fail-severity error); for a Java build the same CLI runs in the pipeline',

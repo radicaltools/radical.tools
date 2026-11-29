@@ -2,7 +2,7 @@ import type { PackSpec, When } from '../../src/packSpec'
 
 const PIPELINE_ADRS = ['adr-build-once', 'adr-rebuild-reproducible']
 const GITHUB: When = { PLATFORM: ['github'] }
-const PIPELINE_SENTENCES = 'The pipeline is code: every workflow lives under .github/workflows in the element\'s repository and changes through pull requests like any other code, nothing is configured by hand in the web UI, and steps that more than one workflow or repository needs live in reusable workflows (on: workflow_call) instead of being copied; actionlint checks every workflow on every pull request. The pull-request workflow ci.yml ends in a gate job named ci that needs every other job of the workflow and fails unless all of them succeeded, because GitHub reports a skipped job as a success. The main branch\'s ruleset, which the Code review and branching pack keeps, requires ci beside the checks the Code quality gate and Test strategy packs name, so the gate always runs on the CI platform\'s runners, whatever ran before on a developer\'s machine. Where the pipeline first runs: {{LOCAL}}. A pull request\'s runs are cancelled when a newer commit is pushed to it (concurrency with cancel-in-progress), while deploys to one environment queue in a concurrency group of that environment and are never cancelled halfway. Dependencies are cached by their lockfile (setup-node\'s npm cache, BuildKit\'s GitHub Actions cache for image layers), and jobs that do not depend on each other run in parallel. The pipeline is held to targets over the last 30 days: all the checks of a pull-request commit finish within {{PR_MINUTES}} minutes at the 90th percentile, the runs of at least {{MAIN_SUCCESS_PCT}} % of the commits on main succeed, and at most {{RERUN_PCT}} % of runs need a second attempt. CI platform: {{PLATFORM}}. On GitHub Actions radical sense github-actions measures those figures every night; on another platform a job of the team\'s own writes the same figures for radical sense json, until an adapter for the platform is contributed to radical sense by pull request. Cloud credentials: {{CLOUD}}.'
+const PIPELINE_SENTENCES = 'The pipeline is code: every workflow lives under .github/workflows in the element\'s repository and changes through pull requests like any other code, nothing is configured by hand in the web UI, and steps that more than one workflow or repository needs live in reusable workflows (on: workflow_call) instead of being copied; actionlint checks every workflow on every pull request. The pull-request workflow ci.yml ends in a gate job named ci that needs every other job of the workflow and fails unless all of them succeeded, because GitHub reports a skipped job as a success. The main branch\'s ruleset, which the Code review and branching pack keeps, requires ci beside the checks the Code quality gate and Test strategy packs name, so the gate always runs on the CI platform\'s runners, whatever ran before on a developer\'s machine. A pull request\'s runs are cancelled when a newer commit is pushed to it (concurrency with cancel-in-progress), while deploys to one environment queue in a concurrency group of that environment and are never cancelled halfway. Dependencies are cached by their lockfile (setup-node\'s npm cache, BuildKit\'s GitHub Actions cache for image layers), and jobs that do not depend on each other run in parallel. The pipeline is held to targets over the last 30 days: all the checks of a pull-request commit finish within {{PR_MINUTES}} minutes at the 90th percentile, the runs of at least {{MAIN_SUCCESS_PCT}} % of the commits on main succeed, and at most {{RERUN_PCT}} % of runs need a second attempt. CI platform: {{PLATFORM}}. On GitHub Actions radical sense github-actions measures those figures every night; on another platform a job of the team\'s own writes the same figures for radical sense json, until an adapter for the platform is contributed to radical sense by pull request. Cloud credentials: {{CLOUD}}.'
 const FORCES = 'This element is built, checked and deployed by machine many times a day, and the pipeline that does it is code with failures of its own. The forces: a pipeline clicked together in a web UI cannot be reviewed, versioned or rebuilt; a check that runs only on a developer\'s machine is skipped the day it matters, while one that runs only in CI is slow to learn from; a rebuild for each environment ships something other than what was tested, as dependencies, base images and tools move between builds; long-lived cloud keys in CI secrets are among the credentials most often stolen from pipelines, readable by every workflow that may use them and valid from anywhere once leaked; a slow pipeline is worked around (changes batched, merges made without waiting), and one that fails at random teaches everyone to press Re-run; caches and parallel jobs buy time but go stale or race; and two deploys to one environment at once leave it in neither version. Neighbouring packs own the rest: the main branch\'s ruleset (no direct pushes, no force pushes, the approvals) in the Code review and branching pack; the test run and its own time limit in the Test strategy pack, the static checks and theirs in the Code quality gate pack; rollout, rollback and how often the element is released in the Deployment and rollback pack; which environments exist, and the gate that production gets the digest staging tested, in the Infrastructure pack; version numbers and who approves a release in the Release and versioning pack; pinning actions by commit SHA, provenance and SBOMs in the Software supply chain pack; the running element\'s own credentials in the Secrets pack; and the DORA delivery metrics in the Delivery metrics pack.'
 
 const pack: PackSpec = {
@@ -16,7 +16,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are built, checked and deployed by a pipeline, so how that pipeline is defined, what it gates, what it deploys and how fast and reliable it is has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'Jez Humble, David Farley: Continuous Delivery (the deployment pipeline; only build your binaries once)', url: 'https://www.oreilly.com/library/view/continuous-delivery-reliable/9780321670250/' },
     { title: 'Martin Fowler: Continuous Integration', url: 'https://martinfowler.com/articles/continuousIntegration.html' },
@@ -66,7 +65,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'LOCAL', title: 'First run', label: 'Where does the pipeline first run?',
+      key: 'LOCAL', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'First run', label: 'Where does the pipeline first run?',
       hint: 'Either way the gate on the CI platform decides the merge; this is about whether a developer can run the same checks before pushing.',
       default: 'mirrored',
       options: [
@@ -94,31 +93,31 @@ const pack: PackSpec = {
       scenario: { label: 'Broken workflow refused', given: 'a pull request that adds a job whose needs names a job that does not exist', when: 'the pull-request checks run', then: 'actionlint fails naming the file and line, and the gate job ci fails with it' },
     },
     {
-      id: 'req-server-gate', label: 'Gate runs on the server', ears_type: 'ubiquitous',
+      id: 'req-server-gate', label: 'Gate runs on the server', when: { LOCAL: ['mirrored', 'ci-only'] }, ears_type: 'ubiquitous',
       action: 'run its pull-request checks on the CI platform\'s runners for every pull request, and refuse the merge until the gate job ci, which needs every other job of the pull-request workflow, has succeeded, counting a skipped or cancelled job as a failure',
       rationale: 'A green run on a developer\'s machine is evidence nobody else can see; a required check on the server is the gate nobody can skip, and GitHub reports a skipped job as a success unless a gate counts it (Fowler, Continuous Integration; GitHub Docs: Using conditions to control job execution).',
       scenario: { label: 'Skipped job does not pass', given: 'a pull request whose test job fails, so that the job after it is skipped', when: 'the pipeline finishes', then: 'the gate job ci fails and the pull request cannot be merged, although the skipped job shows as passed' },
     },
     {
-      id: 'req-pr-time', label: 'Pull-request pipeline in time', ears_type: 'ubiquitous',
+      id: 'req-pr-time', label: 'Pull-request pipeline in time', when: { LOCAL: ['mirrored', 'ci-only'] }, ears_type: 'ubiquitous',
       action: 'finish all the pipeline runs of a pull-request commit, from the start of the first to the end of the last, within {{PR_MINUTES}} minutes for at least 90 % of the commits of the last 30 days',
       rationale: 'Feedback that people wait for keeps changes small and integrated; a slow pipeline is worked around by batching changes and merging without waiting (Fowler, Continuous Integration: keep the build fast; DORA: continuous integration).',
       scenario: { label: 'Slow pipeline found', given: 'the pull-request commits of the last 30 days', when: 'the nightly measurement runs', then: 'the 90th percentile of their pipeline time is at most {{PR_MINUTES}} minutes, and the check fails on the night it is not' },
     },
     {
-      id: 'req-main-green', label: 'Main stays green', ears_type: 'ubiquitous',
+      id: 'req-main-green', label: 'Main stays green', when: { LOCAL: ['mirrored', 'ci-only'] }, ears_type: 'ubiquitous',
       action: 'complete every run of at least {{MAIN_SUCCESS_PCT}} % of the commits pushed to main successfully, over the last 30 days, with cancelled and skipped runs left out',
       rationale: 'A main branch that is often red cannot be released from, and a red build everyone is used to hides the next real failure (Fowler, Continuous Integration: fix broken builds immediately).',
       scenario: { label: 'Red main counted', given: 'the commits pushed to main in the last 30 days, some with a failed run', when: 'the nightly measurement runs', then: 'the share of commits whose runs all succeeded is at least {{MAIN_SUCCESS_PCT}} %, and the check fails below it' },
     },
     {
-      id: 'req-reruns', label: 'Few runs need a rerun', ears_type: 'ubiquitous',
+      id: 'req-reruns', label: 'Few runs need a rerun', when: { LOCAL: ['mirrored', 'ci-only'] }, ears_type: 'ubiquitous',
       action: 'need a second attempt for at most {{RERUN_PCT}} % of its completed runs over the last 30 days',
       rationale: 'A run that passes on a second attempt teaches everyone to press Re-run, and then real failures are rerun too; the rerun rate shows the pipeline\'s own flakiness, while flaky tests are handled as the Test strategy pack decides (Fowler, Eradicating Non-Determinism in Tests).',
       scenario: { label: 'Reruns counted', given: 'the completed runs of the last 30 days', when: 'the nightly measurement runs', then: 'at most {{RERUN_PCT}} % of them have a run attempt above 1, and the check fails above it' },
     },
     {
-      id: 'req-concurrency', label: 'Superseded runs cancelled, deploys queued', ears_type: 'ubiquitous',
+      id: 'req-concurrency', label: 'Superseded runs cancelled, deploys queued', when: { LOCAL: ['mirrored', 'ci-only'] }, ears_type: 'ubiquitous',
       action: 'cancel the running pipeline of a pull request when a newer commit is pushed to it, and run the deploys to one environment one at a time, never cancelling one that has started',
       rationale: 'Runs of a superseded commit only take runners from the current one, while a deploy cut off halfway leaves an environment in neither version (GitHub Docs: Control the concurrency of workflows and jobs).',
       scenario: { label: 'Superseded run cancelled', given: 'a pull request whose pipeline is running, and a deploy to staging in progress', when: 'a new commit is pushed to the pull request and a second merge starts another deploy to staging', then: 'the old pull-request run is cancelled, and the second deploy waits until the first has finished' },
@@ -238,7 +237,7 @@ jobs:
         run: echo "$RESULTS" | jq -e 'all(. == "success")'`,
     },
     {
-      id: 'ff-pipeline-health', label: 'Pipeline fast and reliable', when: GITHUB, characteristic: 'performance-efficiency', scope: 'holistic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: PIPELINE_ADRS, checks: ['req-pr-time', 'req-main-green', 'req-reruns'],
+      id: 'ff-pipeline-health', label: 'Pipeline fast and reliable', when: { ...GITHUB, LOCAL: ['mirrored', 'ci-only'] }, characteristic: 'performance-efficiency', scope: 'holistic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: PIPELINE_ADRS, checks: ['req-pr-time', 'req-main-green', 'req-reruns'],
       measure: 'github-actions',
       metrics: `ci.pr.duration.p90 <= {{PR_MINUTES}} min
 ci.main.success.rate >= {{MAIN_SUCCESS_PCT}} %
@@ -272,7 +271,7 @@ jobs:
         run: npx --yes "$RADICAL" check .radical/model --metrics reports/metrics`,
     },
     {
-      id: 'ff-pipeline-figures', label: 'Pipeline figures from our own job', when: { PLATFORM: ['other'] }, characteristic: 'performance-efficiency', scope: 'holistic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: PIPELINE_ADRS, checks: ['req-server-gate', 'req-pr-time', 'req-main-green', 'req-reruns'],
+      id: 'ff-pipeline-figures', label: 'Pipeline figures from our own job', when: { PLATFORM: ['other'], LOCAL: ['mirrored', 'ci-only'] }, characteristic: 'performance-efficiency', scope: 'holistic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: PIPELINE_ADRS, checks: ['req-server-gate', 'req-pr-time', 'req-main-green', 'req-reruns'],
       threshold: 'Over the last 30 days: the 90th percentile of a merge request commit\'s pipeline time at most {{PR_MINUTES}} minutes, at least {{MAIN_SUCCESS_PCT}} % of the commits on main with every pipeline successful, at most {{RERUN_PCT}} % of pipelines with a retried job, and merges allowed only after a successful pipeline (1 required check)',
       description: 'A nightly job reads the platform\'s API and writes the figures radical sense github-actions would measure, under the same names, into a JSON file that radical sense json reads; the team adds these conditions to the fitness function\'s metrics once the job runs: ci.pr.duration.p90 <= {{PR_MINUTES}} min, ci.main.success.rate >= {{MAIN_SUCCESS_PCT}} %, ci.rerun.rate <= {{RERUN_PCT}} %, ci.required-checks >= 1. The example is for GitLab CI: a merge request pipeline stands for a pull request\'s runs, a pipeline with a retried job counts as rerun (the Jobs API lists more jobs with include_retried than without), and the project setting that merges only after a successful pipeline is the required check. An adapter for the platform, contributed to radical sense by pull request, replaces the job.',
       tool: 'Node.js 20 over the GitLab REST API, read with radical sense json',
@@ -326,7 +325,7 @@ const required_checks = (await get('')).body.only_allow_merge_if_pipeline_succee
 console.log(JSON.stringify({ pr_p90, main_success, rerun, required_checks, pipelines: mr.length + main.length }))`,
     },
     {
-      id: 'ff-concurrency', label: 'Superseded runs cancelled, deploys never', characteristic: 'reliability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: PIPELINE_ADRS, checks: ['req-concurrency'],
+      id: 'ff-concurrency', when: { LOCAL: ['mirrored', 'ci-only'] }, label: 'Superseded runs cancelled, deploys never', characteristic: 'reliability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: PIPELINE_ADRS, checks: ['req-concurrency'],
       threshold: '0 workflows triggered by pull requests without concurrency.cancel-in-progress: true; 0 jobs with an environment outside a concurrency group, or in one that cancels in progress',
       description: 'A check on every pull request reads each workflow file as JSON and fails when a workflow that runs on pull requests does not cancel its superseded runs, or when a job that deploys to an environment has no concurrency group (its own, or the workflow\'s) or has one that would cancel a deploy in progress.',
       tool: 'yq and jq (both on GitHub\'s Ubuntu runners), run as npm run check:concurrency in ci.yml',

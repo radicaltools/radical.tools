@@ -6,9 +6,10 @@ import { CHECK_RULES, FOLDER_RULES } from '@radical/common/check'
 import { deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
 
 // Radical Forge asks for the view structure first: the Radical one (views of
-// the viewpoints in folders, made as they fill) or the layer canvases. In the
-// Requirements stage it asks the questions of the concern packs the model
-// picked and imports them whole; with
+// the viewpoints in folders, made as they fill) or the layer canvases. After
+// each stage its Hub check asks what the model needs from the Hub's concern
+// packs (those the model raises, those the AI proposes, as each group's scope
+// rules pick them) and brings in what the user keeps; with
 // layer canvases it files what each stage generates into the views
 // Conceptual, Logical & physical and Governance, places it beside what the
 // view already shows, and after the stage offers to keep it in a row, column
@@ -24,13 +25,32 @@ interface ScriptedStage {
   followUps?: Array<(conversation: string) => ToolUse[]>
 }
 
+/** What the scripted AI answers a Hub check with (hubCheck.ts): scope
+ *  answers, packs it proposes, answers to the packs' questions. */
+interface HubReply { scope?: unknown[]; packs?: unknown[]; answers?: unknown[] }
+
+interface ScriptOptions {
+  /** The Hub check's answer, by the prompt (which names the stage just
+   *  finished). Without it the Hub's catalogue is empty for the run: no
+   *  Hub check finds anything, and a test about something else goes from
+   *  stage to stage as it did. */
+  hub?: (prompt: string) => HubReply
+  /** The clarify answer of the Requirements stage (none by default). */
+  clarify?: unknown[]
+}
+
 /** Answers Anthropic Messages calls: no clarifying questions, and per stage
  *  one round of tool calls (or calls made from the stage's prompt), its
- *  follow-up rounds, then a summary. `pickConcern` names a concern pack the
- *  clarify reply picks, with the answers it takes from the description. */
-async function scriptAnthropic(page: Page, stages: ScriptedStage[], pickConcern?: string | { name: string; answers: unknown[] }): Promise<string[]> {
-  const concern = typeof pickConcern === 'string' ? { name: pickConcern, answers: undefined } : pickConcern
+ *  follow-up rounds, then a summary; the Hub check as `options.hub` says. */
+async function scriptAnthropic(page: Page, stages: ScriptedStage[], options: ScriptOptions = {}): Promise<string[]> {
   const stagePrompts: string[] = []
+  // The Hub's catalogue, bundled with this build: none unless the test asks for the Hub check.
+  if (!options.hub) await page.route(/\/hub\/index\.json$/, (route) => route.fulfill({ contentType: 'application/json', body: '[]' }))
+  // The Hub's packs, from this build's Hub instead of hub.radical.tools.
+  else await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
+    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
+  })
   await page.addInitScript(() => {
     localStorage.setItem('radical-ai-settings', JSON.stringify({
       enabled: true,
@@ -48,11 +68,14 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], pickConcern?
       const prompt = JSON.stringify(body.messages)
       // A wireframe: a small SVG.
       if (prompt.includes('wireframe')) return reply([{ type: 'text', text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect x="10" y="10" width="380" height="280" fill="none" stroke="#333"/></svg>' }], 'end_turn')
-      // Clarify: pick the concern pack asked for when the requirements stage offers the packs.
-      const pick = concern && prompt.includes('\\"Requirements\\" stage') && prompt.includes('Concern packs of the Hub')
-        ? [{ id: 'concerns', question: 'Settle these concerns?', kind: 'select', multiSelect: true, options: [concern.name], answers: concern.answers }]
-        : []
-      return reply([{ type: 'text', text: JSON.stringify(pick) }], 'end_turn')
+      // The Hub check after a stage.
+      if (prompt.includes('Check what the model needs from the Hub')) {
+        stagePrompts.push(prompt)
+        return reply([{ type: 'text', text: JSON.stringify({ scope: [], packs: [], answers: [], ...(options.hub?.(prompt) ?? {}) }) }], 'end_turn')
+      }
+      // Clarify.
+      const questions = options.clarify && prompt.includes('\\"Requirements\\" stage') ? options.clarify : []
+      return reply([{ type: 'text', text: JSON.stringify(questions) }], 'end_turn')
     }
     const all = JSON.stringify(body.messages)
     if (all.includes('tool_result')) {
@@ -72,37 +95,28 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], pickConcern?
   return stagePrompts
 }
 
-/** Generates the stage without any Hub pack, for a test about something
- *  else: unchecks the packs its questions propose and confirms, which
- *  generates it at once; with no questions, Generate. */
+/** Generates the stage once Forge has its questions (none: Generate). */
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
-  // Forge asks once it has the questions; with none, Generate is enabled.
-  const question = scope.locator('.forge-clarify-q', { hasText: /Hub concern packs to bring in|Concerns the model raises/ })
-  const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate / })
-  await expect(question.or(ready).first()).toBeVisible()
-  if (!(await question.count())) { await ready.click(); return }
-  for (const box of await question.getByRole('checkbox').all()) await box.uncheck()
-  await scope.getByRole('button', { name: 'Confirm answers' }).click()
+  await scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate / }).click()
 }
 
-/** On to the page of the questions of the pack named (the packs' questions
- *  are asked one pack a page, after the choice of packs). */
-async function packPage(page: Page, name: string): Promise<Locator> {
-  const pack = page.getByTestId('forge-pack-page')
+/** On to the Hub check's page of the questions of the pack named (one pack a
+ *  page, after the scope questions and the packs). */
+async function hubPackPage(page: Page, name: string): Promise<Locator> {
+  const hub = page.getByTestId('forge-hub')
   const next = page.getByRole('button', { name: 'Next pack →' })
-  await expect(next).toBeVisible()
-  for (let i = 0; i < 12; i++) {
-    if (await pack.locator('.forge-card-title', { hasText: name }).count()) return pack
+  for (let i = 0; i < 40; i++) {
+    if (await hub.locator('.forge-card-title', { hasText: `From the Hub — ${name}` }).count()) return hub
     await next.click()
   }
   throw new Error(`no page for the pack ${name}`)
 }
 
-/** On through the pack pages left, then Confirm answers. */
-async function confirmPacks(page: Page): Promise<void> {
+/** On through the Hub check's pack pages left, then Bring in. */
+async function bringIn(page: Page): Promise<void> {
   const next = page.getByRole('button', { name: 'Next pack →' })
   while (await next.count()) await next.click()
-  await page.getByRole('button', { name: 'Confirm answers' }).click()
+  await page.getByRole('button', { name: 'Bring in' }).click()
 }
 
 const requirement = (i: number): ToolUse => ({
@@ -443,95 +457,151 @@ test('without an AI provider Radical Forge is offered disabled, with how to set 
   expect(asked).toEqual([])
 })
 
-test('Forge proposes a concern pack\'s answers from the description and imports them once accepted', async ({ page, studio }) => {
+/** The bookstore with nothing in it but its views: a model Forge builds from scratch. */
+const emptyRadical = async (studio: { seedDocument(json: string): Promise<void> }): Promise<void> => {
   const doc = JSON.parse(fixture('bookstore'))
   doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
+  doc.nodes = []
+  doc.relations = []
+  for (const v of doc.views ?? []) { v.nodeIds = []; v.positions = {} }
   await studio.seedDocument(JSON.stringify(doc))
-  await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
-    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
-    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
-  })
-  await scriptAnthropic(page, [
-    { task: /extract its functional requirements/, calls: [requirement(1)] },
-  ], {
-    name: 'Authentication',
-    answers: [
-      { pack: 'concern-authentication', key: 'IDENTITY', answer: 'none', because: 'nobody needs an account' },
-      { pack: 'concern-authentication', key: 'MACHINE', answer: 'carrier pigeon' },
-    ],
-  })
-  await studio.open('v-context')
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
-  await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue; nobody needs an account.')
-  await page.getByRole('button', { name: 'Start →' }).click()
+}
 
-  // The packs first, then one pack a page: on Authentication's, the answer
-  // from the description proposed with its words; the one that is no option
-  // is asked like the rest.
-  const auth = await packPage(page, 'Authentication')
-  await expect(auth.locator('.forge-card-meta')).toHaveText(/^pack \d+ of \d+$/)
-  const sign = auth.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
-  await expect(sign).toHaveClass(/forge-clarify-proposal/)
-  await expect(sign.getByLabel('nobody signs in')).toBeChecked()
-  await expect(sign.locator('.forge-clarify-quote')).toHaveText('nobody needs an account')
-  const machine = auth.locator('.forge-clarify-q', { hasText: 'How do other systems call it?' })
-  await expect(machine).not.toHaveClass(/forge-clarify-proposal/)
-  await expect(machine.getByLabel('OAuth 2.0 client credentials')).toBeChecked()
+/** The C4 stage of a one-shop bookshop: readers use its storefront, which keeps the orders in a database. */
+const bookshopC4: ToolUse[] = [
+  { name: 'add_node', input: { tempId: 'reader', type: 'person', label: 'Reader' } },
+  { name: 'add_node', input: { tempId: 'shop', type: 'system', label: 'Shop' } },
+  { name: 'add_node', input: { tempId: 'web', type: 'webapp', label: 'Storefront', parentId: 'shop' } },
+  { name: 'add_node', input: { tempId: 'db', type: 'database', label: 'Orders DB', parentId: 'shop' } },
+  { name: 'add_relation', input: { sourceId: 'reader', targetId: 'web', relationType: 'interacts' } },
+]
 
-  // On only once accepted.
-  const onward = page.getByRole('button', { name: /^(Next pack →|Confirm answers)$/ })
-  await expect(onward).toBeDisabled()
-  await machine.getByLabel('none', { exact: true }).check()
-  const proposed = auth.getByRole('group', { name: 'Answered from your description' })
-  await proposed.getByRole('button', { name: 'Accept these answers' }).click()
-  await expect(proposed.getByRole('button', { name: 'Accepted ✓' })).toBeVisible()
-  await expect(onward).toBeEnabled()
-  await confirmPacks(page)
-  await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
+/** Through the stages to the one named, generating each and going on (the Hub checks between them find nothing). */
+async function stagesTo(page: Page, last: string, first = 'domain model'): Promise<void> {
+  const titles = ['domain model', 'fitness functions', 'Gherkin scenarios', 'state machines', 'processes', 'mockups', 'C4 model']
+  for (const title of titles.slice(titles.indexOf(first))) {
+    await page.getByRole('button', { name: 'Continue →' }).click()
+    await page.getByRole('button', { name: `Generate ${title}` }).click()
+    await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible({ timeout: 30_000 })
+    if (title === last) return
+  }
+}
 
-  await expect.poll(async () => (await studio.storedDoc()).nodes.some((n) => (n as { type?: string }).type === 'adr')).toBe(true)
-  const stored = await studio.storedDoc() as unknown as { nodes: Array<{ type: string; label: string; concern?: string }> }
-  expect(stored.nodes.find((n) => n.type === 'adr')).toMatchObject({ label: 'Nobody signs in', concern: 'authentication' })
-})
-
-test('Forge asks a concern pack\'s questions and imports it whole', async ({ page, studio }) => {
-  const doc = JSON.parse(fixture('bookstore'))
-  doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
-  await studio.seedDocument(JSON.stringify(doc))
-  // The Hub's packs, from this build's Hub instead of hub.radical.tools.
-  await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
-    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
-    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
-  })
+test('the Hub check after Requirements brings in a pack the AI proposes, with its answers from the description, unbound; the next stages build on it and C4 binds it (Hub check after every stage)', async ({ page, studio }) => {
+  await emptyRadical(studio)
   const stagePrompts = await scriptAnthropic(page, [
     { task: /extract its functional requirements/, calls: [requirement(1)] },
-  ], 'Authentication')
+    { task: /derive the C4/, calls: bookshopC4 },
+  ], {
+    hub: (prompt) => prompt.includes('finished the \\"Requirements\\" stage') ? {
+      scope: [{ group: 'security', key: 'EXPOSURE', answer: 'customers', because: 'Readers browse the catalogue' }],
+      packs: [{ id: 'concern-authentication', because: 'readers reserve books, so who they are must be known' }],
+      answers: [
+        { pack: 'concern-authentication', key: 'IDENTITY', answer: 'none', because: 'nobody needs an account' },
+        { pack: 'concern-authentication', key: 'MACHINE', answer: 'none', because: 'nobody needs an account' },
+      ],
+    } : {},
+  })
   await studio.open('v-context')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
-  await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue; nobody needs an account.')
+  await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue and reserve books; nobody needs an account.')
+  await page.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
   await page.getByRole('button', { name: 'Start →' }).click()
+  // Requirements asks no pack: its own questions only.
+  await expect(page.locator('.forge-clarify-q', { hasText: /concern pack/i })).toHaveCount(0)
+  await dropProposedPacks(page)
+  await page.getByRole('button', { name: 'Continue →' }).click()
 
-  // The pack's questions, at their defaults, on a page of their own.
-  const auth = await packPage(page, 'Authentication')
-  const sign = auth.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
-  await expect(sign.getByLabel('an external identity provider (OpenID Connect)')).toBeChecked()
-  await sign.getByLabel('nobody signs in').check()
-  await auth.locator('.forge-clarify-q', { hasText: 'How do other systems call it?' }).getByLabel('none', { exact: true }).check()
-  await confirmPacks(page)
-  await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  // The Hub check: nothing in the model raises a pack yet; the AI proposes Authentication, with its reason.
+  const hub = page.getByTestId('forge-hub')
+  await expect(hub).toBeVisible()
+  const auth = hub.locator('li[data-pack="concern-authentication"]')
+  await expect(auth).toContainText('proposed: readers reserve books, so who they are must be known')
+  // Its group asks its scope questions, the AI's answer marked with the description's words; its rule checks it.
+  const exposure = hub.locator('.forge-clarify-q', { hasText: 'Who can reach it?' })
+  await expect(exposure.getByLabel('our customers and staff')).toBeChecked()
+  await expect(exposure.locator('.forge-clarify-quote')).toHaveText('Readers browse the catalogue')
+  await expect(auth.getByRole('checkbox')).toBeChecked()
+  // Its own questions on a page of their own, the answers the description gives proposed.
+  const page2 = await hubPackPage(page, 'Authentication')
+  const sign = page2.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
+  await expect(sign.getByLabel('nobody signs in')).toBeChecked()
+  await expect(sign.locator('.forge-clarify-quote')).toHaveText('nobody needs an account')
+  await page.locator('.forge-panel').screenshot({ path: test.info().outputPath('hub-check.png') })
+  await bringIn(page)
+  await expect(page.locator('.forge-step.active')).toHaveText('Domain')
 
-  // In the model, whole and unbound; the stage was told it is decided.
-  await expect.poll(async () => (await studio.storedDoc()).nodes.some((n) => (n as { type?: string }).type === 'adr')).toBe(true)
-  const stored = await studio.storedDoc() as unknown as { nodes: Array<{ id: string; type: string; label: string; concern?: string }>; relations: Array<{ sourceId: string; relationType?: string }> }
-  const adr = stored.nodes.find((n) => n.type === 'adr')!
+  // In the model whole and unbound; the next stage is told it is decided.
+  const stored = async () => await studio.storedDoc() as unknown as { nodes: Array<{ id: string; type: string; label: string; concern?: string }>; relations: Array<{ sourceId: string; targetId: string; relationType?: string }> }
+  await expect.poll(async () => (await stored()).nodes.some((n) => n.type === 'adr')).toBe(true)
+  const adr = (await stored()).nodes.find((n) => n.type === 'adr')!
   expect(adr).toMatchObject({ label: 'Nobody signs in', concern: 'authentication' })
-  expect(stored.nodes.some((n) => n.label === 'Public by design')).toBe(true)
-  expect(stored.relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(false)
-  // (The prompt is kept as JSON: its quotes are escaped.)
-  expect(stagePrompts[0]).toContain('Concerns already decided by Hub concern packs')
-  expect(stagePrompts[0]).toContain(`- Authentication: ${adr.id} `)
+  expect((await stored()).relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(false)
+  await page.getByRole('button', { name: 'Generate domain model' }).click()
+  await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  const domainPrompt = stagePrompts.find((p) => p.includes('ubiquitous language'))!
+  expect(domainPrompt).toContain('Concerns already decided by Hub concern packs')
+  expect(domainPrompt).toContain(`- Authentication: ${adr.id} `)
+  // C4 makes what it is about, and binds it there.
+  await stagesTo(page, 'C4 model', 'fitness functions')
+  await expect.poll(async () => (await stored()).relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(true)
+})
+
+test('after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check after every stage)', async ({ page, studio }) => {
+  await emptyRadical(studio)
+  await scriptAnthropic(page, [
+    { task: /extract its functional requirements/, calls: [requirement(1)] },
+    { task: /derive the C4/, calls: bookshopC4 },
+  ], {
+    hub: (prompt) => prompt.includes('finished the \\"C4 model\\" stage')
+      ? { scope: [{ group: 'security', key: 'TENANCY', answer: 'one', because: 'one shop' }] }
+      : {},
+  })
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  await stagesTo(page, 'C4 model')
+  await page.getByRole('button', { name: 'Continue →' }).click()
+
+  // The packs the model raises, each with what it is open for.
+  const hub = page.getByTestId('forge-hub')
+  await expect(hub).toBeVisible({ timeout: 30_000 })
+  const auth = hub.locator('li[data-pack="concern-authentication"]')
+  const tenants = hub.locator('li[data-pack="concern-tenant-isolation"]')
+  await expect(auth).toContainText('open for')
+  await expect(tenants).toContainText('open for Orders DB')
+  // Authentication is in scope for any system; tenant isolation only for several customer organisations.
+  await expect(auth.getByRole('checkbox')).toBeChecked()
+  await expect(tenants.getByRole('checkbox')).not.toBeChecked()
+  const tenancy = hub.locator('.forge-clarify-q', { hasText: 'How many customer organisations does one running copy serve?' })
+  await expect(tenancy.getByLabel('one organisation')).toBeChecked()
+  await expect(tenancy.locator('.forge-clarify-quote')).toHaveText('one shop')
+  // Another answer: its group's rules check it; back, unchecked again.
+  await tenancy.getByLabel('several, sharing').check()
+  await expect(tenants.getByRole('checkbox')).toBeChecked()
+  await tenancy.getByLabel('one organisation').check()
+  await expect(tenants.getByRole('checkbox')).not.toBeChecked()
+  const raised = await hub.locator('li[data-pack]').count()
+  const kept = await hub.locator('li[data-pack] input:checked').count()
+  expect(kept).toBeGreaterThan(0)
+  expect(kept).toBeLessThan(raised)
+  await bringIn(page)
+  await expect(page.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
+
+  // What was kept came in bound where it applies; what was left out is one ADR, marked with each.
+  type Saved = { nodes: Array<Record<string, unknown>>; relations: Array<Record<string, unknown>> }
+  await expect.poll(async () => (await studio.storedDoc() as unknown as Saved).nodes.some((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')).toBe(true)
+  const saved = await studio.storedDoc() as unknown as Saved
+  const web = saved.nodes.find((n) => n.label === 'Storefront')!
+  const authAdrs = saved.nodes.filter((n) => n.type === 'adr' && n.concern === 'authentication')
+  expect(authAdrs.length).toBeGreaterThan(0)
+  const constrained = (id: unknown) => saved.relations.filter((r) => r.sourceId === id && r.relationType === 'constrains').map((r) => r.targetId)
+  expect(authAdrs.some((a) => constrained(a.id).some((t) => t === web.id || t === web.parentId))).toBe(true)
+  const notNeeded = saved.nodes.filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')
+  expect(notNeeded).toHaveLength(1)
+  expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
+  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toContain('tenant-isolation')
+  expect(String(notNeeded[0].concern).split(',')).toHaveLength(raised - kept)
 })
 
 /** Whether every button of `dialog` is the one a click at its centre hits. */
@@ -713,16 +783,13 @@ const seedRadical = async (studio: { seedDocument(json: string): Promise<void> }
 
 test('skipped questions bring in no concern pack, and the stage is told the languages, as over MCP', async ({ page, studio }) => {
   await seedRadical(studio)
-  const stagePrompts = await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)] }])
+  const stagePrompts = await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)] }], {
+    clarify: [{ id: 'cancel', question: 'Can a reader cancel?', kind: 'select', options: ['Yes', 'No'] }],
+  })
   await startForge(page, studio)
-  // The baseline packs are proposed unchecked: the description calls for none of them.
-  const question = page.locator('.forge-clarify-q', { hasText: 'Hub concern packs to bring in' })
-  await expect(question).toBeVisible()
-  await expect(question.getByRole('checkbox')).toHaveCount(4)
-  for (const box of await question.getByRole('checkbox').all()) await expect(box).not.toBeChecked()
-  // One checked, and the questions skipped: none comes in.
-  await question.getByText('Test strategy').click()
-  await expect(question.getByRole('checkbox', { name: 'Test strategy' })).toBeChecked()
+  // The stage's own question, and no concern pack: the Hub check after the stage brings those in.
+  await expect(page.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' })).toBeVisible()
+  await expect(page.locator('.forge-clarify-q', { hasText: /concern pack/i })).toHaveCount(0)
   await page.getByRole('button', { name: 'Skip questions' }).click()
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
   const nodes = async () => (await studio.storedDoc() as unknown as Doc).nodes
@@ -1014,43 +1081,31 @@ test('a requirement rests on the words of the need: the answers go into the need
   await expect(restsOn.locator('.pp-rests-quote')).toHaveText('Yes, until it is ready')
 })
 
-folderTest('a run ends with the model passing its check.json: Review proposes the security and operability concerns checked, records one left out as not needed, and what is left failing goes to the AI, the implementation left out', async ({ page, studio }) => {
+folderTest('a run ends with the model passing its check.json: the Hub check brings in the packs kept, records those left out as not needed, and at Finish what is left failing goes to the AI, the implementation left out', async ({ page, studio }) => {
   const folder = new ModelFolder(page)
   await folder.install()
   const doc = JSON.parse(fixture('bookstore'))
   doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
   await studio.seedDocument(JSON.stringify(doc))
-  // The Hub's packs, from this build's Hub instead of hub.radical.tools.
-  await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
-    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
-    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
-  })
   const unescape = (prompt: string) => prompt.replace(/\\"/g, '"')
   const stagePrompts = await scriptAnthropic(page, [
-    // The round of the check: the AI satisfies each requirement it names,
-    // settles the first open concern quoting the description, and tries the
-    // others with words the description does not have (refused).
+    // The round of the check: the AI satisfies each requirement it names.
     { task: /fails the model's check\.json/, calls: (prompt) => {
       const text = unescape(prompt).replace(/\\n/g, '\n')
       const container = (doc.nodes as Array<{ id: string; type: string }>).find((n) => n.type === 'container')!.id
-      return [
-        ...[...text.matchAll(/- requirement-unsatisfied: [^\n]*?\(node ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } })),
-        ...[...text.matchAll(/- concern-unaddressed \[([a-z0-9-]+)\]/g)].map((m, i) => ({ name: 'settle_concern', input: { packId: m[1], quote: i === 0 ? 'pick it up in the shop' : 'must be usable by everyone' } })),
-      ]
+      return [...text.matchAll(/- requirement-unsatisfied: [^\n]*?\(node ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } }))
     } },
     { task: /extract its functional requirements/, calls: [requirement(1)] },
     // A scenario without tests: they come with the code, so the check leaves it out.
-    { task: /Gherkin/, calls: (prompt) => {
-      // Only the scenarios stage: a later prompt that names Gherkin (Review, with a pack's scenarios) does nothing.
+    { task: /write 1-3 Gherkin/, calls: (prompt) => {
       const found = /"id":"([^"]+)","type":"requirement","label":"Requirement 1"/.exec(unescape(prompt))
-      if (!found || prompt.includes('Concerns the model raises')) return []
-      const req = found[1]
+      if (!found) return []
       return [
         { name: 'add_node', input: { tempId: 's1', type: 'scenario', label: 'Do thing 1', properties: { given: 'a shopper', when: 'they do thing 1', then: 'it is done' } } },
-        { name: 'add_relation', input: { sourceId: 's1', targetId: req, relationType: 'verifies' } },
+        { name: 'add_relation', input: { sourceId: 's1', targetId: found[1], relationType: 'verifies' } },
       ]
     } },
-  ])
+  ], { hub: () => ({}) })
   await studio.open('v-context')
   await page.getByRole('button', { name: 'Models', exact: true }).click()
   await page.getByRole('menuitem', { name: /Manage models/ }).click()
@@ -1068,57 +1123,49 @@ folderTest('a run ends with the model passing its check.json: Review proposes th
   await forge.locator('.forge-textarea').fill('# Click & collect\n\nReaders reserve a book online and pick it up in the shop.')
   await forge.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
   await forge.getByRole('button', { name: 'Start →' }).click()
-  for (const title of ['Requirements', 'Domain model', 'Fitness functions', 'Gherkin scenarios', 'State machines', 'Processes', 'Mockups', 'C4 model']) {
-    await expect(forge.locator('.forge-step.active')).toHaveText(title === 'Gherkin scenarios' ? 'Scenarios' : title === 'Domain model' ? 'Domain' : title === 'Fitness functions' ? 'Fitness' : title === 'State machines' ? 'States' : title === 'C4 model' ? 'C4' : title)
-    await dropProposedPacks(forge)
-    await forge.getByRole('button', { name: 'Continue →' }).click({ timeout: 30_000 })
-  }
-  // Review asks about the open concerns: those of security and operability
-  // checked, the others not. Keep one checked concern, leave out the rest.
-  const concerns = forge.locator('.forge-clarify-q', { hasText: 'Concerns the model raises' })
-  await expect(concerns).toBeVisible({ timeout: 30_000 })
-  await expect(concerns).toContainText('those of security and operability your system profile fits; those left unchecked are recorded as not needed')
-  const boxes = await concerns.getByRole('checkbox').all()
-  const checked: string[] = []
-  const all: string[] = []
-  for (const box of boxes) {
-    const name = (await box.locator('xpath=..').innerText()).trim()
-    all.push(name)
-    if (await box.isChecked()) checked.push(name)
-  }
-  expect(checked.length).toBeGreaterThan(0)
-  expect(checked.length).toBeLessThan(all.length)
-  // Tenant isolation, which the system profile (its defaults: one organisation) does not fit, is shown unchecked.
-  if (all.includes('Tenant isolation')) expect(checked).not.toContain('Tenant isolation')
-  // Keep the first checked concern; uncheck the other checked ones.
+  await dropProposedPacks(forge)
+  // The bookstore's C4 model raises packs at once: the Hub check after Requirements asks about them.
+  await forge.getByRole('button', { name: 'Continue →' }).click()
+  const hub = forge.getByTestId('forge-hub')
+  await expect(hub).toBeVisible({ timeout: 30_000 })
+  const boxes = await hub.locator('li[data-pack] input[type="checkbox"]').all()
+  const raised = boxes.length
+  expect(await hub.locator('li[data-pack] input:checked').count()).toBeGreaterThan(0)
+  // Keep the first checked pack; uncheck the other checked ones.
   let kept = false
   for (const box of boxes) {
     if (!(await box.isChecked())) continue
     if (!kept) { kept = true; continue }
-    // A chip at the panel's foot is under its buttons: click the box itself.
     await box.evaluate((el) => (el as HTMLInputElement).click())
     await expect(box).not.toBeChecked()
   }
-  await confirmPacks(page)
+  await bringIn(page)
+  // The packs decided are not asked about again: the stages go on to Review.
+  for (const title of ['Domain', 'Fitness', 'Scenarios', 'States', 'Processes', 'Mockups', 'C4']) {
+    await expect(forge.locator('.forge-step.active')).toHaveText(title, { timeout: 30_000 })
+    await dropProposedPacks(forge)
+    await forge.getByRole('button', { name: 'Continue →' }).click({ timeout: 30_000 })
+  }
+  await expect(forge.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
+  await dropProposedPacks(forge)
+  await forge.getByRole('button', { name: 'Finish →' }).click({ timeout: 30_000 })
+  // At Finish the model's check, and the rounds that fix what fails.
   const check = forge.getByTestId('forge-check')
   await expect(check).toContainText('The model passes its check.json', { timeout: 60_000 })
   await expect(check).not.toContainText('Open concerns')
-  // The concerns left out are one accepted ADR saying they are not needed, marked with each, bound where they were open.
+  // The packs left out are one accepted ADR saying they are not needed, marked with each, bound where they were open.
   await expect.poll(async () => Object.values(deserializeFromMdFolder(await folder.files()).data.nodes as unknown as Record<string, Record<string, unknown>>)
     .filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed').length).toBe(1)
   const saved = deserializeFromMdFolder(await folder.files()).data as unknown as { nodes: Record<string, Record<string, unknown>>; relations: Record<string, Record<string, unknown>> }
   const notNeeded = Object.values(saved.nodes).filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')
   expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
-  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(all.length - 1)
+  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(raised - 1)
   expect(Object.values(saved.relations).some((r) => r.sourceId === notNeeded[0].id && r.relationType === 'constrains')).toBe(true)
   const checkPrompt = stagePrompts.find((p) => p.includes('fails the model\'s check.json'))!
   expect(checkPrompt).toContain('requirement-unsatisfied: ')
   expect(checkPrompt).toContain('Requirement 1')
   expect(checkPrompt).not.toContain('scenario-without-metrics')
-  await expect(forge.getByTestId('forge-notes')).toContainText(/The model passes its check\.json \(\d+ findings? of it fixed\)\./)
-  // The Finish step says so too.
-  await forge.getByRole('button', { name: 'Finish →' }).click()
-  await expect(forge.getByTestId('forge-check')).toContainText('The model passes its check.json')
+  await expect(check).toContainText(/fixed \d+ on the way/)
 })
 
 folderTest('a Forge run in a new folder model writes each stage to the folder as it goes, and keeps it there to the end', async ({ page, studio }) => {

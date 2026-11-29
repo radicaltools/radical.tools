@@ -10,6 +10,7 @@
 import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 import { checkModel } from '@radical/common/check'
 import { buildConcernInsert, concernTargets, isConcernPack } from '@radical/common/concerns'
+import { scopeAnswersFor } from '@radical/common/concernScope'
 import { docToConcept, type HubRadicalDoc } from '@radical/common/hubFormat'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 
@@ -61,29 +62,41 @@ export function boundImportProblems(doc: HubRadicalDoc): string[] {
   if (!findings(before).some((f) => f.rule === 'concern-unaddressed' && f.code === meta.id)) return ['the shop model does not report its concern before the import']
   const baseline = new Set(findings(before).map((f) => `${f.rule} ${f.nodeId}`))
   const problems: string[] = []
-  for (const answers of answerCombinations(meta.templateParams ?? [])) {
+  // Every combination of its own answers, at the group's default scope; and,
+  // when its questions of the second level depend on the scope, every combination
+  // of the group's scope answers with the pack answers they propose.
+  const runs: Array<{ answers: Record<string, string>; scope?: Record<string, string> }> = answerCombinations(meta.templateParams ?? []).map((answers) => ({ answers }))
+  const scope = meta.concern.scope
+  if (scope && (meta.templateParams ?? []).some((p) => p.scopeWhen)) {
+    for (const sc of answerCombinations(scope.questions.map((q) => ({ key: q.key, options: q.options })))) {
+      const defaults = Object.fromEntries((meta.templateParams ?? []).filter((p) => p.defaultValue !== undefined).map((p) => [p.key, p.defaultValue!]))
+      runs.push({ answers: { ...defaults, ...scopeAnswersFor(meta.concern.scopeAnswers, scope.questions, sc) }, scope: sc })
+    }
+  }
+  for (const { answers, scope: sc } of runs) {
+    const label = sc ? `${JSON.stringify(answers)} at scope ${JSON.stringify(sc)}` : JSON.stringify(answers)
     const data = shopModel()
     let n = 0
     let insert
     try {
       insert = buildConcernInsert(concept, {
-        answers, elements: [data.nodes.find((x) => x.id === targets[0])!], metamodel: data.metamodel, today: '2026-10-22',
+        answers, ...(sc ? { scope: sc } : {}), elements: [data.nodes.find((x) => x.id === targets[0])!], metamodel: data.metamodel, today: '2026-10-22',
         newId: () => `new-${++n}`, place: () => ({ x: 0, y: 600 }),
       })
     } catch (error) {
-      problems.push(`${JSON.stringify(answers)}: ${(error as Error).message}`)
+      problems.push(`${label}: ${(error as Error).message}`)
       continue
     }
     data.nodes.push(...Object.values(insert.nodes))
     data.relations.push(...Object.values(insert.relations))
     const brought = findings(data).filter((f) => !baseline.has(`${f.rule} ${f.nodeId}`))
-    if (!Object.values(insert.nodes).some((x) => x.type === 'adr')) problems.push(`${JSON.stringify(answers)}: brings no decision`)
+    if (!Object.values(insert.nodes).some((x) => x.type === 'adr')) problems.push(`${label}: brings no decision`)
     for (const f of brought) {
       if (f.rule === 'concern-unaddressed' && f.nodeId !== targets[0]) continue
-      if (!LEFT_TO_THE_TEAM.has(f.rule)) problems.push(`${JSON.stringify(answers)}: ${f.rule}: ${f.message}`)
+      if (!LEFT_TO_THE_TEAM.has(f.rule)) problems.push(`${label}: ${f.rule}: ${f.message}`)
     }
     const left = JSON.stringify(insert.nodes).match(/\{\{[A-Z0-9_]+\}\}/)
-    if (left) problems.push(`${JSON.stringify(answers)}: ${left[0]} left in a text`)
+    if (left) problems.push(`${label}: ${left[0]} left in a text`)
   }
   return problems
 }

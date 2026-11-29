@@ -16,7 +16,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements and accumulates shortcuts, so where that debt is recorded, how it is repaid and how old code is retired has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'Ward Cunningham: Ward Explains Debt Metaphor (c2.com)', url: 'https://wiki.c2.com/?WardExplainsDebtMetaphor' },
     { title: 'Martin Fowler: TechnicalDebt', url: 'https://martinfowler.com/bliki/TechnicalDebt.html' },
@@ -44,7 +43,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'BUDGET', title: 'Budget', label: 'How much of the team\'s time does repayment get?',
+      key: 'BUDGET', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Budget', label: 'How much of the team\'s time does repayment get?',
       hint: 'Repayment that is not planned does not happen; a budget turns "we should" into a share of every iteration, a window on the calendar or a rule for every change.',
       default: 'fixed-share',
       options: [
@@ -54,7 +53,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DEPRECATION', title: 'Deprecation', label: 'What happens to deprecated code and endpoints?',
+      key: 'DEPRECATION', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Deprecation', label: 'What happens to deprecated code and endpoints?',
       hint: 'Deprecated code that stays costs a little in every change and a lot in the one that finally removes it; a date gives removal a sponsor. Feature flags are retired as the Deployment and rollback pack decides.',
       default: 'sunset',
       options: [
@@ -63,7 +62,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'REWRITE', title: 'Rewrite', label: 'How is a rewrite decided?',
+      key: 'REWRITE', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Rewrite', label: 'How is a rewrite decided?',
       hint: 'A full rewrite stops delivery for months and recreates the bugs the old code had already fixed; a piece-by-piece replacement keeps the old system in production until each piece is proven.',
       default: 'strangler',
       options: [
@@ -72,7 +71,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'AGE', title: 'Age limit', label: 'Is there a maximum age for a debt item?',
+      key: 'AGE', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Age limit', label: 'Is there a maximum age for a debt item?',
       hint: 'A register that only grows stops being read; an age limit forces a decision on every item: schedule it, or accept the debt in writing and close it.',
       default: 'max-age',
       options: [
@@ -107,7 +106,7 @@ const pack: PackSpec = {
       scenario: { label: 'Incomplete item flagged', given: 'a new debt item without an owner or a consequence', when: 'the weekly register check runs', then: 'it fails naming the item, and passes once owner, cost and consequence are filled in' },
     },
     {
-      id: 'req-share-reported', label: 'Repayment share is measured', ears_type: 'event-driven',
+      id: 'req-share-reported', label: 'Repayment share is measured', when: { BUDGET: ['fixed-share', 'windows', 'boy-scout'] }, ears_type: 'event-driven',
       trigger: 'an iteration ends',
       action: 'report the share of the pull requests merged in it that repaid debt (labelled tech-debt), with the register\'s size, where the team and its stakeholders see it',
       rationale: 'What is not measured is the first thing cut; Accelerate links sustained delivery performance to time deliberately spent on the system itself.',
@@ -135,7 +134,7 @@ const pack: PackSpec = {
       scenario: { label: 'Findings grew in a touched file', given: 'a file with 4 lint findings', when: 'a pull request changes it and leaves 5', then: 'the check fails naming the file, and passes once the count is 4 or fewer' },
     },
     {
-      id: 'req-deprecated-marked', label: 'Deprecated code says why and what instead', ears_type: 'ubiquitous',
+      id: 'req-deprecated-marked', label: 'Deprecated code says why and what instead', when: { DEPRECATION: ['sunset', 'tolerated'] }, ears_type: 'ubiquitous',
       action: 'mark every deprecated function, module and endpoint with the language\'s deprecation marker (@deprecated, [Obsolete], warnings.deprecated) whose text names the replacement and the register key, and answer deprecated endpoints with a Deprecation header',
       rationale: 'A deprecation without a replacement teaches nothing and is ignored; one with a key can be planned (RFC 9745; ISO 25010 analysability).',
       scenario: { label: 'Marker complete', given: 'a function deprecated in a pull request', when: 'the marker check runs', then: 'its @deprecated text names a replacement and a register key, and a marker without either fails the check' },
@@ -148,7 +147,7 @@ const pack: PackSpec = {
       scenario: { label: 'Build fails after sunset', given: 'a module marked deprecated with a sunset of 2027-01-31, and a pull request deprecating another with a sunset 10 days ahead', when: 'the build runs on 2027-02-01', then: 'it fails naming the first module and its sunset, and the pull request fails for a sunset inside the grace period' },
     },
     {
-      id: 'req-no-new-callers', label: 'No new callers of deprecated code', ears_type: 'unwanted-behaviour',
+      id: 'req-no-new-callers', label: 'No new callers of deprecated code', when: { DEPRECATION: ['sunset', 'tolerated'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'new or changed code calls or imports something marked deprecated',
       action: 'fail lint, unless the line carries a disable comment naming the register key under which the call is tolerated',
       rationale: 'Deprecated code can only be removed when its callers stop growing; a named exception keeps the debt visible instead of hidden in a blanket disable (Fowler, StranglerFigApplication: the old code shrinks only if nothing new depends on it).',
@@ -198,33 +197,33 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-issues', label: 'Debt is tracked as issues labelled tech-debt', when: { REGISTRY: ['issues'] },
-      decision: 'Every debt item is an issue in the tracker (GitHub Issues, Jira or Linear) with the label tech-debt, an assignee as owner, a Cost section with the estimate in days and a Consequence section; an issue form (.github/ISSUE_TEMPLATE/tech-debt.yml with required fields) makes cost and consequence mandatory, and a weekly check fails on an open item without them or without an assignee. Debt is triaged in the same weekly triage as bugs. Code points at an item with TODO (KEY-123): lint fails a TODO without a key and a CI script fails the build on a TODO whose issue is closed. A pull request that repays an item carries the label tech-debt. A feature flag past its rollout is an item like any other; its removal follows the Deployment and rollback pack. Repayment budget: {{BUDGET}}. Deprecated code and endpoints: {{DEPRECATION}}. Rewrites: {{REWRITE}}. Age: {{AGE}}. A shortcut taken knowingly in a pull request (a waived quality-gate condition, a suppressed warning, a skipped test) opens its issue in the same pull request.',
+      decision: 'Every debt item is an issue in the tracker (GitHub Issues, Jira or Linear) with the label tech-debt, an assignee as owner, a Cost section with the estimate in days and a Consequence section; an issue form (.github/ISSUE_TEMPLATE/tech-debt.yml with required fields) makes cost and consequence mandatory, and a weekly check fails on an open item without them or without an assignee. Debt is triaged in the same weekly triage as bugs. Code points at an item with TODO (KEY-123): lint fails a TODO without a key and a CI script fails the build on a TODO whose issue is closed. A pull request that repays an item carries the label tech-debt. A feature flag past its rollout is an item like any other; its removal follows the Deployment and rollback pack. A shortcut taken knowingly in a pull request (a waived quality-gate condition, a suppressed warning, a skipped test) opens its issue in the same pull request.',
       consequences: '• Debt competes for the same backlog as features and bugs, on the same board, with the same estimates.\n• The share of debt work per iteration falls out of the tracker and the labelled pull requests for free.\n• A tracker fills with small items quickly; triage must close duplicates and merge siblings or the label becomes noise.\n• Architectural debt gets a ticket-sized description; the reasoning behind it needs an ADR beside the issue.',
       alternatives: '1. Decision records in the repository: better for architectural debt with reasoning, but invisible to the planning board unless mirrored.\n2. A code-analysis platform as the register: free for debt in the code itself, blind to debt in design, process or missing tests.\n3. A wiki page or spreadsheet: easy to start, outside every workflow, and the first thing to go stale.',
     },
     {
       id: 'adr-adrs', label: 'Debt is recorded as decision records', when: { REGISTRY: ['adrs'] },
-      decision: 'Debt is recorded as decision records in the repository, docs/debt/NNNN-title.md, copied from docs/debt/template.md: YAML front matter with owner, cost_days, date, status (open, accepted, repaid) and, where one exists, sunset, then the sections Context, Decision and Consequences, reviewed in the pull request like code. Its number is its key: TODO (DEBT-0042) points at it from the code, lint fails a TODO without a key, a CI script fails the build on a TODO whose record is repaid, and a test over the records fails the build on a missing owner, cost or Consequences section or a sunset in the past. Items too small for a record are TODO comments pointing at the record of the debt they belong to. A pull request that repays a record carries the label tech-debt. A feature flag past its rollout is a record like any other; its removal follows the Deployment and rollback pack. Repayment budget: {{BUDGET}}. Deprecated code and endpoints: {{DEPRECATION}}. Rewrites: {{REWRITE}}. Age: {{AGE}}. A shortcut taken knowingly in a pull request adds or amends a record in the same pull request.',
+      decision: 'Debt is recorded as decision records in the repository, docs/debt/NNNN-title.md, copied from docs/debt/template.md: YAML front matter with owner, cost_days, date, status (open, accepted, repaid) and, where one exists, sunset, then the sections Context, Decision and Consequences, reviewed in the pull request like code. Its number is its key: TODO (DEBT-0042) points at it from the code, lint fails a TODO without a key, a CI script fails the build on a TODO whose record is repaid, and a test over the records fails the build on a missing owner, cost or Consequences section or a sunset in the past. Items too small for a record are TODO comments pointing at the record of the debt they belong to. A pull request that repays a record carries the label tech-debt. A feature flag past its rollout is a record like any other; its removal follows the Deployment and rollback pack. A shortcut taken knowingly in a pull request adds or amends a record in the same pull request.',
       consequences: '• The reasoning travels with the code: a record says why the debt was taken and what repaying it means, which a ticket never does.\n• Records are reviewed, versioned and searchable with the code; no second system.\n• Planning does not see docs/debt unless the team mirrors items into the tracker or reads the register at every planning.\n• Small items are expensive to record, so some go unrecorded; the TODO rule catches those that reach the code.',
       alternatives: '1. Issues labelled tech-debt: visible in planning, cheaper per item, poorer at reasoning.\n2. A code-analysis platform as the register: measures debt in the code, says nothing about why it is there.\n3. Debt sections inside the architecture ADRs themselves: fewer files, but the debt disappears into decisions nobody reopens.',
     },
     {
       id: 'adr-tool', label: 'Debt is tracked in the code-analysis platform', when: { REGISTRY: ['tool'] },
-      decision: 'SonarQube (or SonarCloud) is the register: each open issue carries its remediation effort, the sum is the technical debt, and the debt ratio (remediation effort over development cost, SQALE) is a quality-gate condition, at most {{MAX_DEBT_RATIO_PCT}}% on new code; the project dashboard shows the overall ratio and effort and is the report. Every open issue is assigned to an owner, which a weekly check over the issues API enforces; an issue is accepted (won\'t fix) only with a comment giving the reason, and accepted issues are the tolerated debt. TODO comments are flagged by rule S1135 and counted as debt. A pull request that repays issues carries the label tech-debt. There is no separate list; debt outside the code (a design to change, a missing test suite, a feature flag past its rollout, whose removal follows the Deployment and rollback pack) gets a ticket or ADR only by exception and is linked from a Sonar issue where one exists. Repayment budget: {{BUDGET}}. Deprecated code and endpoints: {{DEPRECATION}}. Rewrites: {{REWRITE}}. Age: {{AGE}}.',
+      decision: 'SonarQube (or SonarCloud) is the register: each open issue carries its remediation effort, the sum is the technical debt, and the debt ratio (remediation effort over development cost, SQALE) is a quality-gate condition, at most {{MAX_DEBT_RATIO_PCT}}% on new code; the project dashboard shows the overall ratio and effort and is the report. Every open issue is assigned to an owner, which a weekly check over the issues API enforces; an issue is accepted (won\'t fix) only with a comment giving the reason, and accepted issues are the tolerated debt. TODO comments are flagged by rule S1135 and counted as debt. A pull request that repays issues carries the label tech-debt. There is no separate list; debt outside the code (a design to change, a missing test suite, a feature flag past its rollout, whose removal follows the Deployment and rollback pack) gets a ticket or ADR only by exception and is linked from a Sonar issue where one exists. ',
       consequences: '• Debt in the code is measured without anyone keeping a list, with one number everyone understands.\n• The gate stops new debt from entering while the overall ratio is worked down (Clean as You Code).\n• Design, process and test debt are not code smells; the platform does not see them, so they go unrecorded unless someone makes an exception.\n• Remediation effort is the rule\'s estimate, not the team\'s; the ratio is a trend to watch, not a budget to spend.',
       alternatives: '1. Issues labelled tech-debt: sees every kind of debt, but each item is written by hand.\n2. Decision records in the repository: best for architectural debt, worst for the hundreds of small smells the platform finds.\n3. Both the platform and a tracker: complete, until the two disagree and neither is maintained.',
     },
     {
       id: 'adr-strangler', label: 'Rewrites follow the strangler fig', when: { REWRITE: ['strangler'] },
       context: `${FORCES} Here the element must keep serving while any part of it is rewritten.`,
-      decision: 'A rewrite replaces one piece at a time behind a facade: a reverse proxy, API gateway or an in-process routing module that sends each piece\'s calls to the old or the new implementation (Envoy, NGINX, Spring Cloud Gateway or a feature flag per piece in the code). Old and new run side by side; each piece has a cut-over, a comparison period (shadow traffic or a diff of both answers where the piece allows it) and a way back by routing. New code reaches the old module only through the facade; a dependency rule fails the build on a direct import of src/legacy. A piece is done when the old implementation is deleted. Big-bang rewrites are not done; a proposal for one is an ADR that supersedes this decision.',
+      decision: 'A rewrite replaces one piece at a time behind a facade: a reverse proxy, API gateway or an in-process routing module that sends each piece\'s calls to the old or the new implementation (Envoy, NGINX, Spring Cloud Gateway or a feature flag per piece in the code). Old and new run side by side; each piece has a cut-over, a comparison period (shadow traffic or a diff of both answers where the piece allows it) and a way back by routing. New code reaches the old module only through the facade; a dependency rule fails the build on a direct import of src/legacy. A piece is done when the old implementation is deleted. Big-bang rewrites are not done; a proposal for one is an ADR that supersedes this decision. Age limit on recorded debt: {{AGE}}.',
       consequences: '• Delivery continues during the rewrite and every piece is proven in production before the next starts.\n• A failed piece is routed back in minutes; nothing is bet on a single cut-over day.\n• The facade and two implementations cost running and reasoning effort until the last piece is gone; a strangler that stops halfway is the worst of both.\n• Pieces must be found along seams (a bounded context, a route, a table); an element without seams needs them cut first.',
       alternatives: '1. A full rewrite with a written case: one cut-over, months without delivery, and the old code\'s undocumented behaviour rediscovered in production.\n2. Refactoring in place without a facade: cheaper when the technology stays; not a rewrite.\n3. Running the new system for new customers only: a strangler by tenant, viable when data need not move.',
     },
     {
       id: 'adr-big-bang', label: 'A full rewrite is allowed with an accepted case', when: { REWRITE: ['big-bang-allowed'] },
       context: `${FORCES} Here the element is small or leaving a platform, so a full rewrite is on the table.`,
-      decision: 'A full rewrite of the element or of a module may be started only after a case written as an ADR with kind: rewrite in its front matter is accepted in writing by at least two owners (accepted_by): cost in person-months, risks, parity criteria (the tests and behaviours the new code must match, run against both), what the old code handles that no document describes, a data migration and a cut-over plan with a rollback. Until the ADR is accepted no rewrite code is merged: a pull request labelled rewrite must link an accepted rewrite ADR. Where the element serves users during the rewrite, the strangler-fig approach is preferred and the case must say why it does not apply.',
+      decision: 'A full rewrite of the element or of a module may be started only after a case written as an ADR with kind: rewrite in its front matter is accepted in writing by at least two owners (accepted_by): cost in person-months, risks, parity criteria (the tests and behaviours the new code must match, run against both), what the old code handles that no document describes, a data migration and a cut-over plan with a rollback. Until the ADR is accepted no rewrite code is merged: a pull request labelled rewrite must link an accepted rewrite ADR. Where the element serves users during the rewrite, the strangler-fig approach is preferred and the case must say why it does not apply. Age limit on recorded debt: {{AGE}}.',
       consequences: '• A rewrite becomes a decision with a price instead of a mood; most proposals do not survive writing the case.\n• When one is accepted, the parity criteria make "done" testable.\n• The old system still has to be maintained while the new one is built; the case has to budget for both.\n• Months of a rewrite are months without visible features; stakeholders accept that in the ADR, not after.',
       alternatives: '1. Strangler fig only: no rewrite stops delivery, but a small element or one leaving its platform pays for a facade it does not need.\n2. No rule: rewrites start on enthusiasm and end on budget.\n3. Rewrite only within fixed windows: bounds the cost but rarely the risk.',
     },
@@ -248,7 +247,7 @@ if [ -n "$bad" ]; then
 fi`,
     },
     {
-      id: 'ff-todo-closed', label: 'No TODO points at a closed item', when: KEYED, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-issues', 'adr-adrs'],
+      id: 'ff-todo-closed', label: 'No TODO points at a closed item', when: { ...KEYED, BUDGET: ['fixed-share', 'windows', 'boy-scout'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-issues', 'adr-adrs'],
       checks: ['req-todo-key'],
       threshold: '0 TODO comments whose issue is closed or whose debt record is marked repaid; the build fails on the first',
       description: 'A CI step collects every key from TODO comments and asks the register for the item\'s state: a DEBT-NNNN key is looked up as docs/debt/NNNN-*.md and its front-matter status must not be repaid; any other key is an issue of the repository (SHOP-123 is issue 123) read with gh and must be open. For Jira, the issue lookup is GET /rest/api/3/issue/KEY?fields=status with curl, as the commented line shows.',
@@ -335,7 +334,7 @@ unassigned=$(curl -sf -u "$SONAR_TOKEN:" "$SONAR_URL/api/issues/search?component
 [ "$unassigned" -eq 0 ] || { echo "$unassigned open issues without an owner"; exit 1; }`,
     },
     {
-      id: 'ff-debt-share', label: 'Repayment share reported', characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '14d', invocation: 'automated', implements: REGISTRIES,
+      id: 'ff-debt-share', when: { BUDGET: ['fixed-share', 'windows', 'boy-scout'] }, label: 'Repayment share reported', characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '14d', invocation: 'automated', implements: REGISTRIES,
       checks: ['req-share-reported', 'req-fixed-share'],
       threshold: 'The share of pull requests merged in the iteration that carry the label tech-debt is reported with the register\'s size; with a fixed share, it is at least {{DEBT_SHARE_PCT}}%',
       description: 'A scheduled job at the end of each iteration counts the pull requests merged since the iteration started and those among them labelled tech-debt (the label every register variant puts on a repayment), prints the share with the number of open items (issues labelled tech-debt, open records in docs/debt, or unresolved Sonar issues, one line each), and, where a fixed share is agreed, fails below it so that the retrospective sees it. With Jira as the tracker the open count comes from JQL: labels = tech-debt AND resolution = Unresolved.',
@@ -406,7 +405,7 @@ echo "findings in touched files: $before -> $after"
 [ "$after" -le "$before" ] || { echo 'touched files got worse; leave them at least as clean'; exit 1; }`,
     },
     {
-      id: 'ff-deprecated-marker', label: 'Every deprecation names a replacement and a key', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: REGISTRIES,
+      id: 'ff-deprecated-marker', when: { DEPRECATION: ['sunset', 'tolerated'] }, label: 'Every deprecation names a replacement and a key', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: REGISTRIES,
       checks: ['req-deprecated-marked', 'req-tolerated'],
       threshold: '0 @deprecated, [Obsolete( or warnings.deprecated( markers whose text lacks a register key (KEY-123) or the word "use" naming the replacement',
       description: 'A script run in lint greps the tracked source files for deprecation markers and fails on one whose text (the rest of the line) does not name a register key and a replacement ("use OrdersV2Client"); endpoints are covered by the Deprecation header test of the sunset variant and by the handler that writes it.',
@@ -493,7 +492,7 @@ it.each(DEPRECATED_ROUTES)('$path announces its deprecation and sunset', async (
 })`,
     },
     {
-      id: 'ff-no-deprecated', label: 'No new calls to deprecated code', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: REGISTRIES,
+      id: 'ff-no-deprecated', when: { DEPRECATION: ['sunset', 'tolerated'] }, label: 'No new calls to deprecated code', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: REGISTRIES,
       checks: ['req-no-new-callers', 'req-tolerated'],
       threshold: '0 calls to code marked @deprecated without a line-level disable naming a register key',
       description: 'Lint fails on a call to or import of anything marked @deprecated, using type information so that re-exports and overloads count too; an existing call is tolerated only with a line disable whose description names the register key (the Code quality gate\'s require-description rule makes the description mandatory). On the JVM the same is javac -Xlint:deprecation -Werror; in .NET, CS0618 as an error in the project file.',

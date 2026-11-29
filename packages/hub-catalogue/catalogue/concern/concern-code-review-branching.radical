@@ -19,14 +19,65 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements and several people change it, so how a change is branched, reviewed and merged has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "sdlc",
-      "fits": [
-        {
-          "TEAM": [
-            "team",
-            "teams"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "sdlc",
+        "questions": [
+          {
+            "key": "USE",
+            "label": "What is the software for?",
+            "default": "business",
+            "hint": "Software for one's own use can be built by hand; an organisation that runs or ships it needs a repeatable way to build, release and deploy.",
+            "options": [
+              {
+                "value": "personal",
+                "label": "our own or home use",
+                "description": "A hobby project or a tool for oneself or a household; nobody else depends on it."
+              },
+              {
+                "value": "business",
+                "label": "a system an organisation runs",
+                "description": "A company or public body runs it for its staff or customers (an internal tool, an online shop, a booking system)."
+              },
+              {
+                "value": "product",
+                "label": "a product we ship to others",
+                "description": "Software sold or handed to customers who install or run it themselves, or offered to many organisations."
+              }
+            ]
+          },
+          {
+            "key": "TEAM",
+            "label": "Who builds it?",
+            "default": "small",
+            "hint": "Review, a Definition of Done and delivery metrics need more than one or two people.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams contributing to it."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -132,7 +183,13 @@
             "label": "collective ownership with rotating reviewers",
             "description": "Anyone may change and review anything; a reviewer is assigned round-robin from the team so that reviews spread and knowledge does too. Pick it for one team of up to about eight on one codebase, where naming owners per directory would create bottlenecks."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "SIZE",
@@ -151,7 +208,13 @@
             "label": "no limit, with the size reported",
             "description": "The changed-line count is posted on every pull request but nothing blocks; a reviewer may send a large change back. Pick it for a small, disciplined team where large changes are rare and already questioned."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "COMMITS",
@@ -170,7 +233,13 @@
             "label": "free-form subjects, squash-merged",
             "description": "A subject line under 72 characters in the imperative, a body that says why; pull requests are squash-merged so the integration branch holds one commit per change with its pull request number. Pick it when nothing is derived from the messages and the pull request, not the commit, is the unit of history."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "MAX_PR_LINES",
@@ -263,6 +332,10 @@
       "hubWhen": {
         "REVIEW": [
           "two-critical"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -279,6 +352,10 @@
       "hubWhen": {
         "REVIEW": [
           "pairing"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -291,7 +368,13 @@
       "ears_type": "event-driven",
       "trigger": "a pull request is marked ready for review",
       "action": "give it a first review, review comment or comment from someone other than the author within {{REVIEW_HOURS}} working hours, with the median over the pull requests merged in the last 30 days under {{REVIEW_HOURS}} working hours and the 90th percentile under one working day (8 hours)",
-      "rationale": "A review that waits a day stalls the change, grows it while it waits, and pushes the author to start another branch; Google asks for a reply within one business day at most and prefers hours (Google, Speed of Code Reviews; DORA, lead time for changes)."
+      "rationale": "A review that waits a day stalls the change, grows it while it waits, and pushes the author to start another branch; Google asks for a reply within one business day at most and prefers hours (Google, Speed of Code Reviews; DORA, lead time for changes).",
+      "hubWhen": {
+        "SIZE": [
+          "limit",
+          "none"
+        ]
+      }
     },
     {
       "id": "req-owner-approval",
@@ -366,7 +449,13 @@
       "ears_type": "unwanted-behaviour",
       "unwanted_condition": "a branch other than main, develop or a release or hotfix branch has not been merged {{MAX_BRANCH_DAYS}} days after its first commit",
       "action": "flag it in the daily report with its last author, so that it is merged, split or deleted; bot branches (renovate/, dependabot/) are listed apart and not counted",
-      "rationale": "The cost of a merge grows with the time apart; a branch older than a few days is already a merge nobody wants to do (Hammant, Trunk Based Development: short-lived feature branches; DORA: lead time)."
+      "rationale": "The cost of a merge grows with the time apart; a branch older than a few days is already a merge nobody wants to do (Hammant, Trunk Based Development: short-lived feature branches; DORA: lead time).",
+      "hubWhen": {
+        "SIZE": [
+          "limit",
+          "none"
+        ]
+      }
     },
     {
       "id": "req-conventional",
@@ -410,6 +499,10 @@
       "hubWhen": {
         "BRANCHING": [
           "trunk"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -441,6 +534,10 @@
       "hubWhen": {
         "BRANCHING": [
           "gitflow"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -497,6 +594,10 @@
       "hubWhen": {
         "REVIEW": [
           "two-critical"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -512,6 +613,10 @@
       "hubWhen": {
         "REVIEW": [
           "pairing"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -523,7 +628,13 @@
       "y": 650,
       "given": "the pull requests merged in the last 30 days",
       "when": "the working hours from ready-for-review to the first review or comment by someone else are computed from each timeline",
-      "then": "the median is under {{REVIEW_HOURS}} working hours and the 90th percentile under 8"
+      "then": "the median is under {{REVIEW_HOURS}} working hours and the 90th percentile under 8",
+      "hubWhen": {
+        "SIZE": [
+          "limit",
+          "none"
+        ]
+      }
     },
     {
       "id": "sc-owner-approval",
@@ -593,7 +704,13 @@
       "y": 1300,
       "given": "a branch whose first commit is {{MAX_BRANCH_DAYS}} + 1 days old and unmerged",
       "when": "the daily branch report runs",
-      "then": "the branch is listed with its author and age, and renovate/ and dependabot/ branches appear in a separate list"
+      "then": "the branch is listed with its author and age, and renovate/ and dependabot/ branches appear in a separate list",
+      "hubWhen": {
+        "SIZE": [
+          "limit",
+          "none"
+        ]
+      }
     },
     {
       "id": "sc-conventional",
@@ -637,6 +754,10 @@
       "hubWhen": {
         "BRANCHING": [
           "trunk"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -667,6 +788,10 @@
       "hubWhen": {
         "BRANCHING": [
           "gitflow"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -680,7 +805,7 @@
       "status": "accepted",
       "date": "",
       "context": "Several people change the code of this element every day, and every change travels from one machine to the main branch through a branch, a review and a merge. The forces: a branch that lives long drifts from main and merges with pain, but one merged within hours needs a way to hide unfinished work; a review catches the mistakes tests do not describe, but a review that waits a day stalls every change behind it and a review of 2,000 lines catches almost nothing (SmartBear: defect density falls off past about 400 lines); the people who know a directory best are not always free to review it; the history of main is what the next incident is debugged from, so what a commit message says and whether history is linear matters a year later; and products shipped in numbered versions to customers who install them need branches for versions in support, which a service deployed continuously never does. The snippets assume GitHub (rulesets, the GitHub CLI and GraphQL API, GitHub Actions) and one repository layout with source in src/ and the workflow files under .github/workflows/.",
-      "decision": "The element is developed trunk-based on GitHub: a change is a branch of at most {{MAX_BRANCH_DAYS}} days merged to main through a short pull request, and unfinished work ships behind a feature flag (OpenFeature with the provider the Deployment decision names) or a branch by abstraction. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history by squash merge. Review: {{REVIEW}}. Ownership: {{OWNERSHIP}}. Size: {{SIZE}}. Commits: {{COMMITS}}. A first review is due within {{REVIEW_HOURS}} working hours; a daily job lists branches older than {{MAX_BRANCH_DAYS}} days.",
+      "decision": "The element is developed trunk-based on GitHub: a change is a branch of at most {{MAX_BRANCH_DAYS}} days merged to main through a short pull request, and unfinished work ships behind a feature flag (OpenFeature with the provider the Deployment decision names) or a branch by abstraction. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history by squash merge. Review: {{REVIEW}}. A first review is due within {{REVIEW_HOURS}} working hours; a daily job lists branches older than {{MAX_BRANCH_DAYS}} days.",
       "consequences": "• Merges are small and conflicts rare, because nobody is more than two days away from main; lead time for a change is hours.\n• Unfinished work needs flags or abstraction seams, and flags need clean-up (the Deployment pack's stale-flag check).\n• Every developer must split work into steps that each leave main releasable, which is a skill the team has to build.\n• There is no branch to stabilise a release on: the test suite and the rollout checks are the only safety net.",
       "alternatives": "1. Feature branches with a pull request each: no flags needed for unfinished work, but branches live longer and merges hurt more.\n2. GitFlow: a branch per release, right for installed products, needless ceremony for a service deployed continuously.\n3. Direct commits to main without pull requests: faster still, but the review and the checks have nowhere to run before the code lands.",
       "hubWhen": {
@@ -699,7 +824,7 @@
       "status": "accepted",
       "date": "",
       "context": "Several people change the code of this element every day, and every change travels from one machine to the main branch through a branch, a review and a merge. The forces: a branch that lives long drifts from main and merges with pain, but one merged within hours needs a way to hide unfinished work; a review catches the mistakes tests do not describe, but a review that waits a day stalls every change behind it and a review of 2,000 lines catches almost nothing (SmartBear: defect density falls off past about 400 lines); the people who know a directory best are not always free to review it; the history of main is what the next incident is debugged from, so what a commit message says and whether history is linear matters a year later; and products shipped in numbered versions to customers who install them need branches for versions in support, which a service deployed continuously never does. The snippets assume GitHub (rulesets, the GitHub CLI and GraphQL API, GitHub Actions) and one repository layout with source in src/ and the workflow files under .github/workflows/.",
-      "decision": "Every change to the element is a branch from main and a pull request on GitHub, rebased on main before merge and merged by squash when reviewed and green; main is always releasable and nothing reaches it any other way. Branches stay under {{MAX_BRANCH_DAYS}} days, and a daily job flags the ones that do not. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history. Review: {{REVIEW}}. Ownership: {{OWNERSHIP}}. Size: {{SIZE}}. Commits: {{COMMITS}}. A first review is due within {{REVIEW_HOURS}} working hours.",
+      "decision": "Every change to the element is a branch from main and a pull request on GitHub, rebased on main before merge and merged by squash when reviewed and green; main is always releasable and nothing reaches it any other way. Branches stay under {{MAX_BRANCH_DAYS}} days, and a daily job flags the ones that do not. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history. Review: {{REVIEW}}. A first review is due within {{REVIEW_HOURS}} working hours.",
       "consequences": "• Every change gets its review and its checks before it lands; main is releasable at any commit.\n• Unfinished work can stay on its branch, so no feature flags are needed for it, but a branch past a week drifts and merges with pain: the age check is what keeps this model honest.\n• Two branches that touch the same files find out at merge time, later than trunk-based development would.\n• Pull requests are the unit of history and discussion; the squash commit links to it.",
       "alternatives": "1. Trunk-based development: shorter lead time and fewer merge conflicts, at the price of feature flags and smaller steps.\n2. GitFlow: adds develop, release and hotfix branches that a continuously deployed service does not need.\n3. Long-lived feature branches merged when the feature is done: the merges become projects of their own and main stops reflecting the team's work.",
       "hubWhen": {
@@ -718,7 +843,7 @@
       "status": "accepted",
       "date": "",
       "context": "Several people change the code of this element every day, and every change travels from one machine to the main branch through a branch, a review and a merge. The forces: a branch that lives long drifts from main and merges with pain, but one merged within hours needs a way to hide unfinished work; a review catches the mistakes tests do not describe, but a review that waits a day stalls every change behind it and a review of 2,000 lines catches almost nothing (SmartBear: defect density falls off past about 400 lines); the people who know a directory best are not always free to review it; the history of main is what the next incident is debugged from, so what a commit message says and whether history is linear matters a year later; and products shipped in numbered versions to customers who install them need branches for versions in support, which a service deployed continuously never does. The snippets assume GitHub (rulesets, the GitHub CLI and GraphQL API, GitHub Actions) and one repository layout with source in src/ and the workflow files under .github/workflows/. Here the element ships in numbered versions that customers install and keep running, so a version in support needs a branch of its own to be fixed on.",
-      "decision": "The element follows GitFlow on GitHub: feature branches merge to develop through pull requests; a release/x.y branch is cut from develop for each version, takes fixes only, and is merged to main with a merge commit and an annotated tag vX.Y.Z and back into develop; a hotfix/x.y.z branch is cut from the tag on main and merged to both. Main and develop are protected by rulesets (no direct or force push, a pull request with an approval, required checks from the Code quality gate and Test strategy decisions); main accepts merges from release/* and hotfix/* only, so its history holds merge commits and is not linear. Review: {{REVIEW}}. Ownership: {{OWNERSHIP}}. Size: {{SIZE}}. Commits: {{COMMITS}}. Feature branches stay under {{MAX_BRANCH_DAYS}} days; a first review is due within {{REVIEW_HOURS}} working hours. The git-flow AVH command-line extension does the branching; a GitHub Actions job checks main's history and develop's protection.",
+      "decision": "The element follows GitFlow on GitHub: feature branches merge to develop through pull requests; a release/x.y branch is cut from develop for each version, takes fixes only, and is merged to main with a merge commit and an annotated tag vX.Y.Z and back into develop; a hotfix/x.y.z branch is cut from the tag on main and merged to both. Main and develop are protected by rulesets (no direct or force push, a pull request with an approval, required checks from the Code quality gate and Test strategy decisions); main accepts merges from release/* and hotfix/* only, so its history holds merge commits and is not linear. Review: {{REVIEW}}. Feature branches stay under {{MAX_BRANCH_DAYS}} days; a first review is due within {{REVIEW_HOURS}} working hours. The git-flow AVH command-line extension does the branching; a GitHub Actions job checks main's history and develop's protection.",
       "consequences": "• Each supported version has a branch to fix on; customers on 2.3 get 2.3.1 without 2.4's features.\n• Two long-lived branches (main, develop) and a release branch per version mean double merges and the occasional fix forgotten on one side; the back-merge is checked, not trusted.\n• Integration happens on develop, later than on a trunk; the age limit on feature branches keeps it from drifting further.\n• The model's own author advises against it for software deployed continuously; if the element ever becomes a service, this decision is superseded by trunk-based development.",
       "alternatives": "1. Trunk-based development with release branches cut from main and fixes cherry-picked back: fewer long-lived branches, enough for most versioned products (Hammant: branch for release).\n2. Feature branches with pull requests and tags on main only: no place to fix a version in support once main has moved on.\n3. One branch per customer version kept forever: unbounded maintenance.",
       "hubWhen": {
@@ -880,7 +1005,13 @@
       "cadence": "triggered",
       "trigger": "nightly",
       "invocation": "automated",
-      "description": "A daily job lists every branch, computes the age of its first commit not on main, and fails naming the branches over the limit and their last authors; Renovate and Dependabot branches are listed separately so a stale dependency update does not hide a stale feature branch, and the other way round.\n\nThreshold: 0 branches older than {{MAX_BRANCH_DAYS}} days (first commit not on main) other than main, develop, release/* and hotfix/*; bot branches (renovate/, dependabot/) reported apart and not counted\n\nTool: git in a scheduled GitHub Actions job\n\n```bash\n#!/usr/bin/env bash\n# daily: flags branches whose first own commit is older than the limit\nset -euo pipefail\nMAX={{MAX_BRANCH_DAYS}}\ngit fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'\nnow=$(date +%s); stale=0\nfor b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -Ev '/(main|develop|HEAD)$|/(release|hotfix)/'); do\n  first=$(git log --format=%ct origin/main..\"$b\" | tail -1); [ -z \"$first\" ] && continue   # oldest commit not on main\n  age=$(( (now - first) / 86400 )); author=$(git log -1 --format=%an \"$b\")\n  case \"$b\" in\n    origin/renovate/*|origin/dependabot/*) echo \"bot: $b $age d\";;\n    *) if [ \"$age\" -gt \"$MAX\" ]; then echo \"::error::$b is $age days old (last: $author); merge, split or delete it\"; stale=$((stale+1)); fi;;\n  esac\ndone\n[ \"$stale\" -eq 0 ]\n```"
+      "description": "A daily job lists every branch, computes the age of its first commit not on main, and fails naming the branches over the limit and their last authors; Renovate and Dependabot branches are listed separately so a stale dependency update does not hide a stale feature branch, and the other way round.\n\nThreshold: 0 branches older than {{MAX_BRANCH_DAYS}} days (first commit not on main) other than main, develop, release/* and hotfix/*; bot branches (renovate/, dependabot/) reported apart and not counted\n\nTool: git in a scheduled GitHub Actions job\n\n```bash\n#!/usr/bin/env bash\n# daily: flags branches whose first own commit is older than the limit\nset -euo pipefail\nMAX={{MAX_BRANCH_DAYS}}\ngit fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'\nnow=$(date +%s); stale=0\nfor b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -Ev '/(main|develop|HEAD)$|/(release|hotfix)/'); do\n  first=$(git log --format=%ct origin/main..\"$b\" | tail -1); [ -z \"$first\" ] && continue   # oldest commit not on main\n  age=$(( (now - first) / 86400 )); author=$(git log -1 --format=%an \"$b\")\n  case \"$b\" in\n    origin/renovate/*|origin/dependabot/*) echo \"bot: $b $age d\";;\n    *) if [ \"$age\" -gt \"$MAX\" ]; then echo \"::error::$b is $age days old (last: $author); merge, split or delete it\"; stale=$((stale+1)); fi;;\n  esac\ndone\n[ \"$stale\" -eq 0 ]\n```",
+      "hubWhen": {
+        "SIZE": [
+          "limit",
+          "none"
+        ]
+      }
     },
     {
       "id": "ff-commitlint",
@@ -954,7 +1085,13 @@
       "cadence": "triggered",
       "trigger": "weekly",
       "invocation": "automated",
-      "description": "A weekly job reads the last 100 merged pull requests through the GraphQL API, keeps the ones merged in the last 30 days, takes the later of each one's creation and its last ready-for-review event as the start and the first review (which also covers review comments) or conversation comment by someone other than the author as the end, counts working hours (Mon–Fri, 9–17 in the runner's TZ) between them, and fails on the percentiles; the numbers go to the team's dashboard beside the DORA lead time.\n\nThreshold: Over the pull requests merged in the last 30 days, working hours from ready-for-review to the first review, review comment or comment by someone else: median under {{REVIEW_HOURS}}, 90th percentile under 8\n\nTool: GitHub GraphQL API (gh api graphql) with a Node script\n\n```ts\n// scripts/review-turnaround.ts  (weekly; TZ=Europe/Warsaw)\nimport { execFileSync } from 'node:child_process'\nconst REVIEW_HOURS = {{REVIEW_HOURS}}\nconst q = `query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){\n  pullRequests(first:100, states:MERGED, orderBy:{field:UPDATED_AT,direction:DESC}){ nodes{ number createdAt mergedAt author{login}\n    timelineItems(itemTypes:[READY_FOR_REVIEW_EVENT,PULL_REQUEST_REVIEW,ISSUE_COMMENT], first:50){ nodes{ __typename\n      ... on ReadyForReviewEvent{ createdAt } ... on PullRequestReview{ createdAt author{login} } ... on IssueComment{ createdAt author{login} } } } } } } }`\nconst [owner, name] = process.env.GITHUB_REPOSITORY!.split('/')\nconst data = JSON.parse(execFileSync('gh', ['api', 'graphql', '-f', `query=${q}`, '-F', `owner=${owner}`, '-F', `name=${name}`]).toString())\nconst workingHours = (from: Date, to: Date): number => {   // Mon–Fri 9–17, hour by hour\n  let h = 0\n  for (const t = new Date(from); t < to; t.setHours(t.getHours() + 1)) if (t.getDay() >= 1 && t.getDay() <= 5 && t.getHours() >= 9 && t.getHours() < 17) h++\n  return h\n}\nconst hours = data.data.repository.pullRequests.nodes\n  .filter((pr: any) => Date.parse(pr.mergedAt) > Date.now() - 30 * 86_400_000)\n  .flatMap((pr: any) => {\n    const items = pr.timelineItems.nodes\n    const ready = items.filter((i: any) => i.__typename === 'ReadyForReviewEvent').map((i: any) => i.createdAt).sort().pop() ?? pr.createdAt\n    const first = items.find((i: any) => i.__typename !== 'ReadyForReviewEvent' && i.author?.login !== pr.author?.login && i.createdAt > ready)\n    return first ? [workingHours(new Date(ready), new Date(first.createdAt))] : []\n  }).sort((a: number, b: number) => a - b)\nconst p = (n: number) => hours[Math.floor(hours.length * n)] ?? 0\nconsole.log({ prs: hours.length, p50: p(0.5), p90: p(0.9) })\nif (p(0.5) > REVIEW_HOURS || p(0.9) > 8) process.exit(1)\n```"
+      "description": "A weekly job reads the last 100 merged pull requests through the GraphQL API, keeps the ones merged in the last 30 days, takes the later of each one's creation and its last ready-for-review event as the start and the first review (which also covers review comments) or conversation comment by someone other than the author as the end, counts working hours (Mon–Fri, 9–17 in the runner's TZ) between them, and fails on the percentiles; the numbers go to the team's dashboard beside the DORA lead time.\n\nThreshold: Over the pull requests merged in the last 30 days, working hours from ready-for-review to the first review, review comment or comment by someone else: median under {{REVIEW_HOURS}}, 90th percentile under 8\n\nTool: GitHub GraphQL API (gh api graphql) with a Node script\n\n```ts\n// scripts/review-turnaround.ts  (weekly; TZ=Europe/Warsaw)\nimport { execFileSync } from 'node:child_process'\nconst REVIEW_HOURS = {{REVIEW_HOURS}}\nconst q = `query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){\n  pullRequests(first:100, states:MERGED, orderBy:{field:UPDATED_AT,direction:DESC}){ nodes{ number createdAt mergedAt author{login}\n    timelineItems(itemTypes:[READY_FOR_REVIEW_EVENT,PULL_REQUEST_REVIEW,ISSUE_COMMENT], first:50){ nodes{ __typename\n      ... on ReadyForReviewEvent{ createdAt } ... on PullRequestReview{ createdAt author{login} } ... on IssueComment{ createdAt author{login} } } } } } } }`\nconst [owner, name] = process.env.GITHUB_REPOSITORY!.split('/')\nconst data = JSON.parse(execFileSync('gh', ['api', 'graphql', '-f', `query=${q}`, '-F', `owner=${owner}`, '-F', `name=${name}`]).toString())\nconst workingHours = (from: Date, to: Date): number => {   // Mon–Fri 9–17, hour by hour\n  let h = 0\n  for (const t = new Date(from); t < to; t.setHours(t.getHours() + 1)) if (t.getDay() >= 1 && t.getDay() <= 5 && t.getHours() >= 9 && t.getHours() < 17) h++\n  return h\n}\nconst hours = data.data.repository.pullRequests.nodes\n  .filter((pr: any) => Date.parse(pr.mergedAt) > Date.now() - 30 * 86_400_000)\n  .flatMap((pr: any) => {\n    const items = pr.timelineItems.nodes\n    const ready = items.filter((i: any) => i.__typename === 'ReadyForReviewEvent').map((i: any) => i.createdAt).sort().pop() ?? pr.createdAt\n    const first = items.find((i: any) => i.__typename !== 'ReadyForReviewEvent' && i.author?.login !== pr.author?.login && i.createdAt > ready)\n    return first ? [workingHours(new Date(ready), new Date(first.createdAt))] : []\n  }).sort((a: number, b: number) => a - b)\nconst p = (n: number) => hours[Math.floor(hours.length * n)] ?? 0\nconsole.log({ prs: hours.length, p50: p(0.5), p90: p(0.9) })\nif (p(0.5) > REVIEW_HOURS || p(0.9) > 8) process.exit(1)\n```",
+      "hubWhen": {
+        "SIZE": [
+          "limit",
+          "none"
+        ]
+      }
     },
     {
       "id": "ff-critical-two-approvals",
@@ -971,6 +1108,10 @@
       "hubWhen": {
         "REVIEW": [
           "two-critical"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -989,6 +1130,10 @@
       "hubWhen": {
         "REVIEW": [
           "pairing"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -1007,6 +1152,10 @@
       "hubWhen": {
         "BRANCHING": [
           "gitflow"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     },
@@ -1025,6 +1174,10 @@
       "hubWhen": {
         "BRANCHING": [
           "trunk"
+        ],
+        "SIZE": [
+          "limit",
+          "none"
         ]
       }
     }

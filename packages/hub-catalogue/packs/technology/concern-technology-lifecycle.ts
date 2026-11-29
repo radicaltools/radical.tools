@@ -17,7 +17,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "system" AND external != true',
     why: 'these systems are built on technologies the organisation chooses, tries and retires, so how a technology moves between rings and what Hold means for them has to be decided.',
   },
-  fits: [{ TEAM: ['teams'] }],
   sources: [
     { title: 'Thoughtworks Technology Radar: FAQ (rings, quadrants, the Technology Advisory Board)', url: 'https://www.thoughtworks.com/radar/faq' },
     { title: 'Neal Ford: Build your own Technology Radar (Thoughtworks Insights)', url: 'https://www.thoughtworks.com/insights/blog/build-your-own-technology-radar' },
@@ -39,7 +38,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'HOLD', title: 'Hold', label: 'What does Hold mean for the systems that still use a technology?',
+      key: 'HOLD', scopeWhen: { TEAMS: ['several'] }, title: 'Hold', label: 'What does Hold mean for the systems that still use a technology?',
       hint: 'Hold always means no new use. The question is whether the systems already on it must move off, and by when.',
       default: 'migrate',
       options: [
@@ -48,7 +47,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'TRIAL', title: 'Trial', label: 'How does a technology enter Trial?',
+      key: 'TRIAL', scopeWhen: { TEAMS: ['several'] }, title: 'Trial', label: 'How does a technology enter Trial?',
       hint: 'The ADR statuses cannot tell Trial from Assess, so Trial is set in the overrides file. Without an end, a trial becomes a second technology nobody chose.',
       default: 'timebox',
       options: [
@@ -57,7 +56,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'PUBLISH', title: 'Publishing', label: 'Where do people read the radar?',
+      key: 'PUBLISH', scopeWhen: { TEAMS: ['several'] }, title: 'Publishing', label: 'Where do people read the radar?',
       hint: 'The radar is generated either way; this decides whether it is also shown as the familiar radar picture.',
       default: 'file',
       options: [
@@ -101,7 +100,7 @@ const pack: PackSpec = {
       scenario: { label: 'Stale radar fails the check', given: 'a pull request that deprecates an ADR on the radar without regenerating radar/radar.json', when: 'the radar workflow runs', then: 'the check fails and names radar/radar.json' },
     },
     {
-      id: 'req-review', label: 'Radar reviewed on a cadence', ears_type: 'ubiquitous',
+      id: 'req-review', label: 'Radar reviewed on a cadence', when: { PUBLISH: ['byor', 'file'] }, ears_type: 'ubiquitous',
       action: 'have the whole radar reviewed at least every {{REVIEW_MONTHS}} months, every entry kept, moved or removed, and the date of the review recorded as reviewed in radar/overrides.json',
       rationale: 'Technology changes fast enough that a radar should be refreshed at least once a year, and twice is better (Ford, Build your own Technology Radar); the Thoughtworks radar itself is published twice a year (FAQ).',
       scenario: { label: 'Overdue review fails', given: 'radar/overrides.json whose reviewed date is more than {{REVIEW_MONTHS}} months old', when: 'the weekly radar check runs', then: 'it fails, naming the date of the last review and the date the next was due' },
@@ -127,14 +126,14 @@ const pack: PackSpec = {
       scenario: { label: 'Unowned ADR flagged', given: 'an ADR file under architecture/nodes that no CODEOWNERS pattern matches', when: 'the radar workflow runs', then: 'it fails and names the file' },
     },
     {
-      id: 'req-hold-no-new-use', label: 'No new use of a technology on Hold', ears_type: 'unwanted-behaviour',
+      id: 'req-hold-no-new-use', label: 'No new use of a technology on Hold', when: { HOLD: ['migrate', 'freeze'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a package manifest, lockfile or container image file of the repository uses a package of a technology on Hold and is not among that technology\'s known uses in radar/overrides.json',
       action: 'fail the pull request, naming the file, the package, the technology and what to use instead',
       rationale: 'Hold means "don\'t start anything new with this technology" (Ford, Build your own Technology Radar), "not recommended to be used for new projects" (Zalando Tech Radar); without a check the next pull request adds it again.',
       scenario: { label: 'New use refused', given: 'a technology on Hold whose known uses list one manifest', when: 'a pull request adds its package to another package.json', then: 'the check fails naming that package.json, the package and the technology to use instead' },
     },
     {
-      id: 'req-hold-instead', label: 'Hold names its replacement', ears_type: 'ubiquitous',
+      id: 'req-hold-instead', label: 'Hold names its replacement', when: { HOLD: ['migrate', 'freeze'] }, ears_type: 'ubiquitous',
       action: 'name, for every technology on Hold, what to use in its place and the package names under which it appears in manifests, lockfiles and container images, in its entry of radar/overrides.json',
       rationale: 'A Hold that says only no leaves every team to find its own way out; naming the successor, as a superseding ADR does (Nygard, Documenting Architecture Decisions), gives the migrations one direction, and the package names are what the no-new-use check looks for.',
       scenario: { label: 'Hold without a successor refused', given: 'an ADR deprecated today whose entry in radar/overrides.json names no packages or nothing to use instead', when: 'the radar workflow runs', then: 'it fails and names the technology' },
@@ -147,7 +146,7 @@ const pack: PackSpec = {
       scenario: { label: 'Migration past its deadline', given: 'a technology on Hold since more than {{HOLD_MONTHS}} months ago with one known use left', when: 'the weekly radar check runs', then: 'it fails, naming the file, the technology and the deadline that passed' },
     },
     {
-      id: 'req-trial-recorded', label: 'Trials recorded', ears_type: 'ubiquitous',
+      id: 'req-trial-recorded', label: 'Trials recorded', when: { TRIAL: ['timebox', 'open'] }, ears_type: 'ubiquitous',
       action: 'record every technology in Trial in radar/overrides.json with the systems trying it, an owner and the date the trial started, on an ADR whose status is still proposed',
       rationale: 'The ADR statuses cannot tell Trial from Assess, so Trial is recorded beside them; a technology moves into Trial only once it is used in production somewhere (Thoughtworks Technology Radar FAQ), so the record names where.',
       scenario: { label: 'Incomplete trial refused', given: 'an entry with "ring": "Trial" but no owner, and another on an ADR already accepted', when: 'the radar workflow runs', then: 'it fails and names both technologies' },
@@ -169,19 +168,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-board', label: 'A technology board moves technologies between rings', when: { BOARD: ['board'] },
-      decision: `${DERIVED} A technology board of {{BOARD_MEMBERS}} decides every ring move. It meets at least every {{REVIEW_MONTHS}} months and walks through the whole radar, recording the date of the meeting as reviewed. Between meetings a ring move (the ADR's status changed, or its entry in the overrides) is a pull request, labelled radar by the check that sees it, which waits for the next meeting and is merged with at least {{RING_APPROVALS}} approvals from the board members listed as approvers in radar/overrides.json. Hold: {{HOLD}}. Trial: {{TRIAL}}. Where it is read: {{PUBLISH}}.`,
+      decision: `${DERIVED} A technology board of {{BOARD_MEMBERS}} decides every ring move. It meets at least every {{REVIEW_MONTHS}} months and walks through the whole radar, recording the date of the meeting as reviewed. Between meetings a ring move (the ADR's status changed, or its entry in the overrides) is a pull request, labelled radar by the check that sees it, which waits for the next meeting and is merged with at least {{RING_APPROVALS}} approvals from the board members listed as approvers in radar/overrides.json. `,
       consequences: '• Ring moves are weighed across teams by people who see the whole estate, as the Thoughtworks Technology Advisory Board does.\n• A proposal can wait up to {{REVIEW_MONTHS}} months for a meeting; urgent Holds (a security record, an abandoned project) need the board to approve between meetings.\n• The board is a handful of people\'s time, twice a year at the least; its decisions are only as good as the proposals teams bring.\n• Every move is still a pull request, so the radar\'s history is the repository\'s.',
       alternatives: '1. Each team for its own systems: fast, but nobody weighs one team\'s choice against the others.\n2. Pull requests approved by named reviewers without meetings: quicker answers, but no moment where the whole radar is looked at together.\n3. A radar kept on slides by the board: familiar, and out of step with the ADRs within months.',
     },
     {
       id: 'adr-teams', label: 'Each team moves the technologies of its own systems', when: { BOARD: ['teams'] },
-      decision: `${DERIVED} Each team moves the technologies of the systems it owns by changing the status of the ADRs that constrain them; CODEOWNERS gives every ADR file under architecture/nodes to the owning team, and the main branch requires a code owner's review. The organisation's radar is the union, published as it comes out: where two teams' ADRs put one technology in different rings, the most recent ADR sets its ring. At least every {{REVIEW_MONTHS}} months the teams' tech leads walk through the radar together, settle conflicts and record the date as reviewed. Hold: {{HOLD}}. Trial: {{TRIAL}}. Where it is read: {{PUBLISH}}.`,
+      decision: `${DERIVED} Each team moves the technologies of the systems it owns by changing the status of the ADRs that constrain them; CODEOWNERS gives every ADR file under architecture/nodes to the owning team, and the main branch requires a code owner's review. The organisation's radar is the union, published as it comes out: where two teams' ADRs put one technology in different rings, the most recent ADR sets its ring. At least every {{REVIEW_MONTHS}} months the teams' tech leads walk through the radar together, settle conflicts and record the date as reviewed. `,
       consequences: '• No approval outside the team: a ring move is as fast as a pull request.\n• The radar shows what teams decided, not what the organisation recommends; two teams can pull in opposite directions until the review settles it.\n• A technology one team puts on Hold stays open to another; Hold is binding only within the systems of the team that set it.\n• Every ADR needs an owning team in CODEOWNERS, kept current as teams change.',
       alternatives: '1. A technology board: decisions weighed across teams, at the price of waiting for meetings.\n2. Pull requests approved by named reviewers: a light central check without meetings.',
     },
     {
       id: 'adr-rfc', label: 'Ring moves are pull requests approved by named reviewers', when: { BOARD: ['rfc'] },
-      decision: `${DERIVED} Anyone may propose a ring move as a pull request: the ADR's status changed, or its entry in the overrides, with the reasons in the ADR's context and alternatives. The check that sees a move labels the pull request radar; it is merged with at least {{RING_APPROVALS}} approvals from the reviewers listed as approvers in radar/overrides.json (as the main branch has them), and it is answered, merged or closed, within {{RFC_DAYS}} days. At least every {{REVIEW_MONTHS}} months the approvers walk through the whole radar and record the date as reviewed. Hold: {{HOLD}}. Trial: {{TRIAL}}. Where it is read: {{PUBLISH}}.`,
+      decision: `${DERIVED} Anyone may propose a ring move as a pull request: the ADR's status changed, or its entry in the overrides, with the reasons in the ADR's context and alternatives. The check that sees a move labels the pull request radar; it is merged with at least {{RING_APPROVALS}} approvals from the reviewers listed as approvers in radar/overrides.json (as the main branch has them), and it is answered, merged or closed, within {{RFC_DAYS}} days. At least every {{REVIEW_MONTHS}} months the approvers walk through the whole radar and record the date as reviewed. `,
       consequences: '• Teams propose without waiting for a meeting, and every proposal has a written reason and an answer within {{RFC_DAYS}} days.\n• The approvers carry a steady trickle of reviews instead of two long meetings; the list in the overrides must name people who actually answer.\n• Proposals are judged one at a time; the periodic walk through the whole radar is what catches two moves that pull against each other.\n• A pull request cannot add its own approver: the list is read from the main branch.',
       alternatives: '1. A technology board meeting on a cadence: the whole radar weighed at once, but proposals wait for the meeting.\n2. Each team for its own systems: no approval at all, and no common recommendation.',
     },
@@ -269,7 +268,7 @@ jobs:
       - run: node scripts/radar-trials.mjs`,
     },
     {
-      id: 'ff-hold-uses', label: 'No new use of a technology on Hold', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: [...MAIN, 'adr-hold-migrate', 'adr-hold-freeze'], checks: ['req-hold-no-new-use', 'req-hold-instead'],
+      id: 'ff-hold-uses', when: { HOLD: ['migrate', 'freeze'] }, label: 'No new use of a technology on Hold', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: [...MAIN, 'adr-hold-migrate', 'adr-hold-freeze'], checks: ['req-hold-no-new-use', 'req-hold-instead'],
       threshold: '0 package manifests, lockfiles or container image files using a package of a technology on Hold outside its known uses; 0 technologies on Hold without packages and a replacement in the overrides',
       description: 'A Node script lists the repository\'s manifests, lockfiles and Dockerfiles with git ls-files, and for each technology in Hold searches them for the package names its entry in radar/overrides.json gives (as whole names, so moment does not match moment-timezone or @types/moment, and a transitive use is found in the lockfile); a file that uses one and is not among the entry\'s uses fails the check. Package names should be distinctive: a runtime such as node is better held by the version policy of its stack pack than by a name search.',
       tool: 'Node.js 20 or later (a step of the radar workflow)',
@@ -319,7 +318,7 @@ done < <(jq -r --slurpfile radar radar/radar.json '.entries | to_entries[]
 exit $fail`,
     },
     {
-      id: 'ff-trial-entries', label: 'Trials recorded', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: [...MAIN, 'adr-trial-timebox', 'adr-trial-open'], checks: ['req-trial-recorded'],
+      id: 'ff-trial-entries', when: { TRIAL: ['timebox', 'open'] }, label: 'Trials recorded', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: [...MAIN, 'adr-trial-timebox', 'adr-trial-open'], checks: ['req-trial-recorded'],
       threshold: 'Every technology in Trial has systems, an owner and a start date in radar/overrides.json, and its ADR is proposed',
       description: 'A Node script over the generated radar and the overrides fails for a technology in Trial whose record lacks its systems, owner or start date, or whose ADR is no longer proposed (the decision was taken and the Trial ring left behind).',
       tool: 'Node.js 20 or later (a step of the radar workflow)',
@@ -364,7 +363,7 @@ for (const blip of radar.filter((b) => b.ring === 'Trial')) {
 if (errors.length) { console.error(errors.join('\\n')); process.exit(1) }`,
     },
     {
-      id: 'ff-review-cadence', label: 'Radar reviewed on a cadence', characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '180d', invocation: 'manual', implements: MAIN, checks: ['req-review'],
+      id: 'ff-review-cadence', when: { PUBLISH: ['byor', 'file'] }, label: 'Radar reviewed on a cadence', characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '180d', invocation: 'manual', implements: MAIN, checks: ['req-review'],
       threshold: 'The reviewed date in radar/overrides.json is no more than {{REVIEW_MONTHS}} months old',
       description: 'A weekly step of the radar workflow reads the date of the last review from the overrides and fails once the next review is overdue, so the red build is the reminder. The review itself is a pull request that moves what it decides and sets reviewed.',
       tool: 'jq and GNU date (a step of the radar workflow)',

@@ -3,7 +3,7 @@ import type { PackSpec } from '../../src/packSpec'
 const APPROVALS = ['adr-peer-approval', 'adr-cab', 'adr-release-approver']
 const FORCES = 'Every change to this element travels from a pull request to production, and somewhere on the way someone decides that it is done and may go. The forces: a Definition of Done kept in people\'s heads is applied unevenly, and one that repeats the rules of other packs drifts away from them; approval by people outside the team feels safe, but DORA\'s research (dora.dev) finds that it slows delivery and leads to larger, riskier batches without lowering the change failure rate; regulators and auditors still ask that no one can put a change into production alone, and that every change is recorded and approved; an incident is exactly when a slow path gets skipped, so the emergency path has to be designed rather than improvised; and a change nobody can trace back to its reason costs hours in the next incident. The snippets assume GitHub: rulesets on main (kept by the Code review and branching pack), a deployment environment for production, GitHub Actions workflows under .github/workflows/ and the GitHub CLI with jq in scheduled jobs; GitLab\'s protected environments with deployment approvals do the same.'
 /** What every main decision says about the Definition of Done and the other answers. */
-const DOD_AND_ANSWERS = 'The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written "(check: <status check name>)" and is a required status check on main. Segregation of duties: {{SEGREGATION}}. Emergency fixes: {{EMERGENCY}}. Traceability: {{TRACE}}.'
+const DOD_AND_ANSWERS = 'The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written "(check: <status check name>)" and is a required status check on main. '
 
 const pack: PackSpec = {
   id: 'concern-definition-of-done',
@@ -16,7 +16,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code in these elements changes and reaches production, so what a change must carry before it counts as done, and who or what approves it going to production, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'DORA: Streamlining change approval', url: 'https://dora.dev/capabilities/streamlining-change-approval/' },
     { title: 'DORA: Accelerate State of DevOps Report 2019', url: 'https://dora.dev/research/2019/dora-report/' },
@@ -42,7 +41,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'SEGREGATION', title: 'Segregation', label: 'Can one person put a change into production alone?',
+      key: 'SEGREGATION', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Segregation', label: 'Can one person put a change into production alone?',
       hint: 'Segregation of duties means that whoever writes a change does not approve it, whoever starts a deployment does not approve it, and nobody can skip the approval. PCI DSS (Requirement 6.5.4) and the technical standard under the EU Digital Operational Resilience Act (Delegated Regulation (EU) 2024/1774, Article 17) ask for it; peer review covers most of it, and the rest is closing the bypasses.',
       default: 'none',
       options: [
@@ -51,7 +50,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'EMERGENCY', title: 'Emergency', label: 'How does an emergency fix reach production?',
+      key: 'EMERGENCY', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Emergency', label: 'How does an emergency fix reach production?',
       hint: 'An incident is when a slow path is most tempting to skip. Either the normal path is fast enough to use, or there is a recorded way around it that is reviewed afterwards; the technical standard under the EU Digital Operational Resilience Act asks that emergency changes have safeguards and be documented, assessed and approved after they are made.',
       default: 'same-path',
       options: [
@@ -60,7 +59,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'TRACE', title: 'Traceability', label: 'Must every change name the ticket or requirement it serves?',
+      key: 'TRACE', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Traceability', label: 'Must every change name the ticket or requirement it serves?',
       hint: 'An id in every pull request links requirement, commit and release, so that an auditor or the next incident can find why a line changed and which release carried it.',
       default: 'ticket',
       options: [
@@ -106,13 +105,13 @@ const pack: PackSpec = {
       scenario: { label: 'Open item blocks merge', given: 'a pull request whose description leaves "Documentation updated" unticked', when: 'the definition-of-done check runs', then: 'it fails naming the item; ticking it, or writing "N/A: no public behaviour changed", makes it pass' },
     },
     {
-      id: 'req-dod-agreement', label: 'Team agreement reviewed', when: { DOD: ['agreement'] }, ears_type: 'ubiquitous',
+      id: 'req-dod-agreement', label: 'Team agreement reviewed', when: { DOD: ['agreement'], TRACE: ['ticket', 'none'] }, ears_type: 'ubiquitous',
       action: 'keep the Definition of Done in docs/definition-of-done.md with a "Last reviewed:" date that the team moves forward at each review and that is never more than {{DOD_REVIEW_DAYS}} days old',
       rationale: 'The Scrum Team creates and keeps its own Definition of Done (Scrum Guide 2020); an agreement nobody revisits drifts from what the team does, and a dated review makes the drift visible.',
       scenario: { label: 'Stale agreement flagged', given: 'docs/definition-of-done.md last reviewed more than {{DOD_REVIEW_DAYS}} days ago', when: 'the weekly check runs', then: 'it fails until the team reviews the page and moves the date' },
     },
     {
-      id: 'req-change-record', label: 'Every deployment traces to an approved change', ears_type: 'ubiquitous',
+      id: 'req-change-record', label: 'Every deployment traces to an approved change', when: { TRACE: ['ticket', 'none'] }, ears_type: 'ubiquitous',
       action: 'link every production deployment to the commit it deployed, the merged pull request that commit belongs to, at least one approving review by someone other than that pull request\'s author, and the pipeline run that deployed it, in the platform\'s deployment history',
       rationale: 'An approval that leaves no record can be shown neither to an auditor nor to the next incident. The EU Digital Operational Resilience Act (DORA, Regulation (EU) 2022/2554), Article 9(4)(e), asks that changes to ICT systems be recorded, tested, assessed, approved, implemented and verified in a controlled manner; DORA\'s capability guidance recommends recording peer review in the development platform (DORA: Streamlining change approval).',
       scenario: { label: 'Unapproved deployment found', given: 'the production deployments of the last 30 days, one of them from a pull request approved only by its author', when: 'the daily change-record job runs', then: 'it fails naming that deployment\'s commit and pull request, and passes for the others' },
@@ -124,21 +123,21 @@ const pack: PackSpec = {
       scenario: { label: 'No sign-off after review', given: 'a pull request that is approved and green', when: 'it is merged', then: 'its deployment to {{PROD_ENV}} starts without waiting for a person, and the {{PROD_ENV}} environment has no required reviewers and no wait timer' },
     },
     {
-      id: 'req-cab', label: 'High-risk changes wait for the board', when: { APPROVAL: ['cab'] }, ears_type: 'state-driven',
+      id: 'req-cab', label: 'High-risk changes wait for the board', when: { APPROVAL: ['cab'], TRACE: ['ticket', 'none'] }, ears_type: 'state-driven',
       precondition: 'a merged pull request changes a file under {{HIGH_RISK_PATHS}}',
       action: 'label it change:high-risk and deploy it only through the {{PROD_ENV}}-high-risk environment, whose required reviewers are the change advisory board, while every other change deploys through {{PROD_ENV}} on its reviews and green pipeline',
       rationale: 'Approval from outside the team pays only where review keeps missing what goes wrong; DORA recommends finding high-risk changes early so they get extra scrutiny, and keeping the share of changes that need manual approval low (DORA: Streamlining change approval).',
       scenario: { label: 'Board sees only high-risk', given: 'one pull request changing a file under {{HIGH_RISK_PATHS}} and another changing only other files', when: 'both are merged', then: 'the first is labelled change:high-risk and waits for a board member in {{PROD_ENV}}-high-risk; the second deploys through {{PROD_ENV}} without waiting' },
     },
     {
-      id: 'req-cab-calibrate', label: 'High-risk list kept short', when: { APPROVAL: ['cab'] }, ears_type: 'ubiquitous',
+      id: 'req-cab-calibrate', label: 'High-risk list kept short', when: { APPROVAL: ['cab'], TRACE: ['ticket', 'none'] }, ears_type: 'ubiquitous',
       action: 'compare every quarter the change failure rate of the changes the board approved with that of the other changes, and remove a path from {{HIGH_RISK_PATHS}} whose changes failed no more often than the rest',
       rationale: 'DORA suggests measuring how many changes at each risk level need manual approval; a board that never sheds a class of changes only grows, and the batches waiting for it grow with it (DORA: Streamlining change approval).',
       scenario: { label: 'Quarterly comparison recorded', given: 'a quarter of production deployments, split into high-risk and other', when: 'the board meets at the start of the next quarter', then: 'its minutes record both change failure rates and, for each path, whether it stays on the list and why' },
       unchecked: 'the change advisory board, at its first meeting of each quarter, with the change failure rate the Delivery metrics pack measures, split by the change:high-risk label',
     },
     {
-      id: 'req-release-approver', label: 'A named approver releases', when: { APPROVAL: ['release-approver'] }, ears_type: 'event-driven',
+      id: 'req-release-approver', label: 'A named approver releases', when: { APPROVAL: ['release-approver'], TRACE: ['ticket', 'none'] }, ears_type: 'event-driven',
       trigger: 'a deployment to {{PROD_ENV}} starts',
       action: 'hold it until one of the named release approvers, listed as required reviewers of the {{PROD_ENV}} environment, approves it, and keep who approved it on the run',
       rationale: 'Where a contract or a regulator asks for a named sign-off on every release, the environment\'s required reviewers make it part of the pipeline rather than a document beside it (GitHub Docs: Managing environments for deployment; GitLab Docs: Deployment approvals).',
@@ -201,7 +200,7 @@ const pack: PackSpec = {
       id: 'adr-segregation', label: 'No one puts a change into production alone', when: { SEGREGATION: ['enforced'] },
       context: `${FORCES} Here segregation of duties is asked for, by an auditor, a regulator or the team's own view of the risk.`,
       decision: 'No person can put a change into production alone. The author of a change never approves it: the rulesets on main require an approval from someone else (the Code review and branching decision) and list no bypass actors, so neither repository nor organisation administrators can merge past them. No one approves a deployment they started: every GitHub environment with required reviewers has Prevent self-review on (on GitLab, "Allow pipeline triggerer to approve deployment" stays off), and "Allow administrators to bypass configured protection rules" is off for {{PROD_ENV}}. No person holds credentials that deploy to production outside the pipeline, which deploys with its own short-lived OpenID Connect identity. This is the separation PCI DSS Requirement 6.5.4 and the technical standard under the EU Digital Operational Resilience Act (Delegated Regulation (EU) 2024/1774, Article 17(1)(b)) ask for, met with peer review recorded in the platform as DORA\'s capability guidance recommends.',
-      consequences: '• An administrator cannot fix a broken ruleset or a stuck deployment alone; that takes a second person, at night too, so the emergency path ({{EMERGENCY}}) must not depend on a bypass.\n• A team of one or two cannot ship while one of them is away; segregation needs at least three people who can review and approve.\n• Bypassing is impossible rather than reported, so a mistake in the rules blocks everyone until two people fix it.\n• The daily check needs a token with write access to the rulesets, a secret to guard in its own right.',
+      consequences: '• An administrator cannot fix a broken ruleset or a stuck deployment alone; that takes a second person, at night too, so the emergency path must not depend on a bypass.\n• A team of one or two cannot ship while one of them is away; segregation needs at least three people who can review and approve.\n• Bypassing is impossible rather than reported, so a mistake in the rules blocks everyone until two people fix it.\n• The daily check needs a token with write access to the rulesets, a secret to guard in its own right.',
       alternatives: '1. No separation beyond the peer review, with every bypass reported: simpler for a small team, and not what a regulator accepts.\n2. A quarterly manual review of who can bypass: finds a bypass months after it was used.',
     },
     {
@@ -257,7 +256,7 @@ jobs:
           [ -z "$open" ] || { echo "::error::unticked Definition of Done items:"; echo "$open"; exit 1; }`,
     },
     {
-      id: 'ff-dod-reviewed', label: 'Team agreement reviewed on time', when: { DOD: ['agreement'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '{{DOD_REVIEW_DAYS}}d', invocation: 'manual', implements: APPROVALS, checks: ['req-dod-agreement'],
+      id: 'ff-dod-reviewed', label: 'Team agreement reviewed on time', when: { DOD: ['agreement'], TRACE: ['ticket', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '{{DOD_REVIEW_DAYS}}d', invocation: 'manual', implements: APPROVALS, checks: ['req-dod-agreement'],
       threshold: 'The "Last reviewed:" date in docs/definition-of-done.md is at most {{DOD_REVIEW_DAYS}} days old, and the page names at least 1 required check',
       description: 'A weekly job reads the review date that the team moves forward at each review (in its retrospective, through a pull request like any change) and fails when it is older than the limit, so a forgotten agreement shows as a red job rather than as drift.',
       tool: 'Bash with GNU date in a scheduled GitHub Actions job',
@@ -274,7 +273,7 @@ grep -qE '\\(check: [^)]+\\)' "$page" || { echo "$page names no required check";
 echo "Definition of Done reviewed $age days ago"`,
     },
     {
-      id: 'ff-change-record', label: 'Every deployment traces to an approved change', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: APPROVALS, checks: ['req-change-record', 'req-segregation'],
+      id: 'ff-change-record', when: { TRACE: ['ticket', 'none'] }, label: 'Every deployment traces to an approved change', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: APPROVALS, checks: ['req-change-record', 'req-segregation'],
       threshold: 'Every deployment to {{PROD_ENV}} of the last 30 days and older than {{BREAK_GLASS_HOURS}} hours belongs to a merged pull request with at least 1 approving review by someone other than its author; 0 without',
       description: 'A daily job lists the deployments to {{PROD_ENV}} through the deployments API (GitHub Actions creates one for every job that names the environment), finds the merged pull request of each deployed commit and its reviews, and fails naming every deployment without an approval from someone other than the author. Deployments younger than {{BREAK_GLASS_HOURS}} hours are left to a later run, so that a break-glass change has its time to be reviewed and merged. The deployment, its run and its pull request together are the change record.',
       tool: 'GitHub CLI (gh api) and jq in a scheduled GitHub Actions job (GNU date)',
@@ -314,7 +313,7 @@ jq -e 'map(select((.wait_timer // 0) > 0)) | length == 0' <<< "$rules" > /dev/nu
 echo "{{PROD_ENV}} deploys on the review and the green pipeline alone"`,
     },
     {
-      id: 'ff-high-risk', label: 'High-risk changes wait for the board', when: { APPROVAL: ['cab'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'deploy', invocation: 'manual', implements: ['adr-cab'], checks: ['req-cab'],
+      id: 'ff-high-risk', label: 'High-risk changes wait for the board', when: { APPROVAL: ['cab'], TRACE: ['ticket', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'deploy', invocation: 'manual', implements: ['adr-cab'], checks: ['req-cab'],
       threshold: 'Every merged change touching {{HIGH_RISK_PATHS}} is labelled change:high-risk and deploys through {{PROD_ENV}}-high-risk; every other change deploys through {{PROD_ENV}}',
       description: 'The deploy workflow, .github/workflows/deploy.yml, classifies the merged pull request by the paths it changed, labels it, and picks the environment of the deployment job with an expression over the needs context, which GitHub Actions allows for a job\'s environment; the board\'s environment holds the job until a board member approves.',
       tool: 'GitHub Actions (the environment chosen by an expression) with the GitHub CLI',
@@ -346,7 +345,7 @@ jobs:
       - run: ./scripts/deploy.sh   # the rollout decided in the Deployment and rollback pack`,
     },
     {
-      id: 'ff-approvers-set', label: 'Approvers named in the environment', when: { APPROVAL: ['cab', 'release-approver'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: ['adr-cab', 'adr-release-approver'], checks: ['req-cab', 'req-release-approver'],
+      id: 'ff-approvers-set', label: 'Approvers named in the environment', when: { APPROVAL: ['cab', 'release-approver'], TRACE: ['ticket', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: ['adr-cab', 'adr-release-approver'], checks: ['req-cab', 'req-release-approver'],
       threshold: 'The approving environment ({{PROD_ENV}} for a release approver, {{PROD_ENV}}-high-risk for the board) has a required_reviewers rule with at least 1 reviewer',
       description: 'A daily job reads the protection rules of the approving environment and fails when it has no required reviewers, which would let deployments through without the approval the decision names; it prints the approvers, so a change to the list shows in the job log.',
       tool: 'GitHub CLI (gh api) and jq in a scheduled GitHub Actions job',

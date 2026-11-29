@@ -17,7 +17,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'other parts and systems call these elements, so how their APIs return lists has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'Google AIP-158, Pagination', url: 'https://google.aip.dev/158' },
     { title: 'Google AIP-160, Filtering', url: 'https://google.aip.dev/160' },

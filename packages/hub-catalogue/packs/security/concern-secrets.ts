@@ -16,7 +16,10 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these elements use credentials for databases, queues or outside systems, so where those are kept, who sees them and how they change has to be decided.',
   },
-  fits: [{}],
+  scopeAnswers: [
+    // Without people who run IT, leaks are caught in the pipeline every change already runs.
+    { when: { CAPACITY: ['ig1'] }, answers: { SCANNING: 'ci' } },
+  ],
   sources: [
     { title: 'OWASP Secrets Management Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html' },
     { title: 'OWASP ASVS 4.0.3, V2.10 Service Authentication, V6.4 Secret Management, V7.1 Log Content', url: 'https://owasp.org/www-project-application-security-verification-standard/' },
@@ -36,7 +39,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'ROTATION', title: 'Rotation', label: 'How are stored credentials rotated?',
+      key: 'ROTATION', scopeWhen: { CAPACITY: ['ig2', 'ig3'] }, title: 'Rotation', label: 'How are stored credentials rotated?',
       hint: 'A credential nobody can rotate without an outage is never rotated; the same goes for the leak response, which is a rotation under pressure.',
       default: 'automatic',
       options: [
@@ -45,7 +48,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'ACCESS', title: 'Who may read', label: 'Who may read production secrets?',
+      key: 'ACCESS', scopeWhen: { CAPACITY: ['ig2', 'ig3'] }, title: 'Who may read', label: 'Who may read production secrets?',
       hint: 'Every person who can read a secret is a way to leak it; the fewer standing readers, the less a stolen laptop or a departure costs.',
       default: 'breakglass',
       options: [
@@ -82,13 +85,13 @@ const pack: PackSpec = {
       scenario: { label: 'Repository clean', given: 'the repository with its full history, the built images and the last day of CI logs', when: 'they are scanned with the secret scanner', then: '0 secrets are found outside the scanner\'s allow-list of test fixtures' },
     },
     {
-      id: 'req-own', label: 'Own credentials per element', ears_type: 'ubiquitous',
+      id: 'req-own', when: { ACCESS: ['breakglass', 'jit', 'team'] }, label: 'Own credentials per element', ears_type: 'ubiquitous',
       action: 'use credentials of its own in each environment, with only the rights it needs, shared with no other element and no person',
       rationale: 'A leak then reaches one element in one environment, with only what it may do; a shared credential cannot be revoked without stopping everyone who uses it (ASVS 1.2.1, 2.10.1; OWASP Secrets Management Cheat Sheet: Access Control).',
       scenario: { label: 'Nothing shared', given: 'the secrets every workload of the system may read', when: 'they are listed per workload', then: 'no secret is readable by two workloads, and none by a wildcard' },
     },
     {
-      id: 'req-leak', label: 'Leaks revoked fast', ears_type: 'event-driven',
+      id: 'req-leak', when: { ROTATION: ['automatic', 'runbook'] }, label: 'Leaks revoked fast', ears_type: 'event-driven',
       trigger: 'a credential is found exposed (a scanner finding, a provider\'s leak notice, a report or a lost device)',
       action: 'revoke it within {{REVOKE_MINUTES}} minutes, put a new one in place without downtime, rotate the credentials kept beside it, and review every use of it since the exposure in the store\'s and the target\'s logs',
       rationale: 'Exposed credentials are found and used by automated scanners soon after they appear; a practised revocation is the only bound on the damage (OWASP Secrets Management Cheat Sheet: Incident Response, Revocation).',
@@ -96,7 +99,7 @@ const pack: PackSpec = {
       unchecked: 'a leak drill the element\'s owner runs once a quarter on a staging credential, timed against {{REVOKE_MINUTES}} minutes and recorded; no tool can run it.',
     },
     {
-      id: 'req-audit', label: 'Secret access audited', ears_type: 'ubiquitous',
+      id: 'req-audit', when: { ACCESS: ['breakglass', 'jit', 'team'] }, label: 'Secret access audited', ears_type: 'ubiquitous',
       action: 'record every read and change of a production secret by a person, with who, when, which secret and the approval, keep the records for at least 12 months, and never record the secret\'s value',
       rationale: 'After a leak, the record of who could and did read the secret decides what has to be rotated and who has to be asked (ASVS 6.4.1, 7.1.1).',
       scenario: { label: 'Read leaves a record', given: 'a production secret', when: 'a person reads it and changes it', then: 'the audit log holds both events with person, time, secret name and approval, and not the value' },
@@ -188,19 +191,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-manager', label: 'Credentials in a secrets manager', when: { STORE: ['manager'] },
-      decision: 'Credentials are kept in a secrets manager and read at run time with the element\'s own platform identity; each element has its own in each environment, with only the rights it needs. Rotation: {{ROTATION}}, at least every {{ROTATE_DAYS}} days; an exposed credential stops working within {{REVOKE_MINUTES}} minutes. Production secrets may be read by {{ACCESS}}. Leaked credentials are caught {{SCANNING}}. Choosing the manager: the one the platform offers (AWS Secrets Manager, Azure Key Vault, Google Secret Manager) when the system runs on one cloud; HashiCorp Vault or OpenBao when it spans clouds or on-premises, or needs dynamic database credentials; judge by rotation support for the databases used, audit log export and cost per secret and per call.',
+      decision: 'Credentials are kept in a secrets manager and read at run time with the element\'s own platform identity; each element has its own in each environment, with only the rights it needs. Stored credentials are rotated at least every {{ROTATE_DAYS}} days; an exposed credential stops working within {{REVOKE_MINUTES}} minutes. Leaked credentials are caught {{SCANNING}}. Choosing the manager: the one the platform offers (AWS Secrets Manager, Azure Key Vault, Google Secret Manager) when the system runs on one cloud; HashiCorp Vault or OpenBao when it spans clouds or on-premises, or needs dynamic database credentials; judge by rotation support for the databases used, audit log export and cost per secret and per call.',
       consequences: '• One place to audit reads, rotate and revoke.\n• The secrets manager is on the start path: elements cache credentials in memory and survive its short outages.\n• Rotation needs elements that pick up a new credential without restarting, or rolling restarts.\n• Local development needs its own secrets, never copies of production ones.',
       alternatives: '1. Workload identity: nothing stored at all, but every database and service used must accept it.\n2. Environment variables from the deployment: no extra service, but values leak into dumps and change only with a redeploy.\n3. Encrypted files in the repository (SOPS, git-crypt): versioned with the code, but every reader of the key reads every secret and history keeps old values.',
     },
     {
       id: 'adr-identity', label: 'Workload identity, no stored secrets', when: { STORE: ['identity'] },
-      decision: 'Elements authenticate with the platform\'s workload identity (IAM roles for service accounts, Azure managed identities, GCP workload identity federation, or SPIFFE/SPIRE across platforms) and get tokens that expire within an hour; no password or key is stored for databases and cloud services. Each identity has only the rights its element needs. Outside systems that need a static key are the exception: those keys live in the platform\'s secrets manager, on an allow-list, rotated at least every {{ROTATE_DAYS}} days ({{ROTATION}}, where the issuer allows it; a key a partner issues by hand follows its runbook). Exposed keys stop working within {{REVOKE_MINUTES}} minutes. Production secrets may be read by {{ACCESS}}. Leaked credentials are caught {{SCANNING}}.',
+      decision: 'Elements authenticate with the platform\'s workload identity (IAM roles for service accounts, Azure managed identities, GCP workload identity federation, or SPIFFE/SPIRE across platforms) and get tokens that expire within an hour; no password or key is stored for databases and cloud services. Each identity has only the rights its element needs. Outside systems that need a static key are the exception: those keys live in the platform\'s secrets manager, on an allow-list, rotated at least every {{ROTATE_DAYS}} days (automatically where the issuer allows it; a key a partner issues by hand follows its runbook). Exposed keys stop working within {{REVOKE_MINUTES}} minutes. Leaked credentials are caught {{SCANNING}}.',
       consequences: '• Nothing long-lived to leak or rotate for databases and cloud services.\n• Needs support in the platform and in every database and service used; some (older drivers, third-party SaaS) do not have it.\n• Local development needs identities of its own, for example per developer through the cloud CLI.\n• Rights are reviewed in the platform\'s policies, which become as important as the code.',
       alternatives: '1. A secrets manager for every credential: works with anything, but every credential is a stored secret to rotate.\n2. Environment variables from the deployment: simplest, and the weakest.',
     },
     {
       id: 'adr-env', label: 'Credentials in the deployment', when: { STORE: ['env'] },
-      decision: 'Credentials are kept encrypted in the deployment\'s store (Kubernetes Secrets with encryption at rest, Sealed Secrets or SOPS-encrypted manifests, or the CI system\'s encrypted variables) and set as environment variables at start; each element has its own, with only the rights it needs, and masks them in logs, crash reports and diagnostics. Rotation: {{ROTATION}}, at least every {{ROTATE_DAYS}} days, with a rolling redeploy that records the rotation on the Secret; an exposed credential stops working within {{REVOKE_MINUTES}} minutes. Production secrets may be read by {{ACCESS}}. Leaked credentials are caught {{SCANNING}}. Move to a secrets manager when there are more than a handful of credentials or rotation by redeploy becomes a burden.',
+      decision: 'Credentials are kept encrypted in the deployment\'s store (Kubernetes Secrets with encryption at rest, Sealed Secrets or SOPS-encrypted manifests, or the CI system\'s encrypted variables) and set as environment variables at start; each element has its own, with only the rights it needs, and masks them in logs, crash reports and diagnostics. Stored credentials are rotated at least every {{ROTATE_DAYS}} days, with a rolling redeploy that records the rotation on the Secret; an exposed credential stops working within {{REVOKE_MINUTES}} minutes. Leaked credentials are caught {{SCANNING}}. Move to a secrets manager when there are more than a handful of credentials or rotation by redeploy becomes a burden.',
       consequences: '• No extra service to run or pay for.\n• Values show in process listings, crash dumps and to anyone who can describe the deployment.\n• Rotation means a redeploy, and there is no central log of who read what beyond the platform\'s audit log.',
       alternatives: '1. A secrets manager: central audit and rotation, one more service on the start path.\n2. Workload identity: nothing stored, needs platform and database support.',
     },
@@ -276,7 +279,7 @@ jobs:
         run: docker run --rm trufflesecurity/trufflehog:3.99.7 docker --image "$IMAGE" --only-verified --fail`,
     },
     {
-      id: 'ff-age-manager', label: 'No secret past its rotation period', when: STORED, characteristic: 'security', scope: 'atomic', cadence: 'continual', invocation: 'automated', implements: ['adr-manager', 'adr-identity'], checks: ['req-rotate-runbook'],
+      id: 'ff-age-manager', label: 'No secret past its rotation period', when: { ...STORED, ROTATION: ['automatic', 'runbook'] }, characteristic: 'security', scope: 'atomic', cadence: 'continual', invocation: 'automated', implements: ['adr-manager', 'adr-identity'], checks: ['req-rotate-runbook'],
       threshold: '0 secrets in the secrets manager last rotated more than {{ROTATE_DAYS}} days ago',
       description: 'AWS Config evaluates every secret in AWS Secrets Manager and reports one not rotated within {{ROTATE_DAYS}} days, whether the store or a person rotates it; the non-compliant list is the daily alert to the owners.',
       tool: 'AWS Config managed rule SECRETSMANAGER_SECRET_PERIODIC_ROTATION (for Vault: a scheduled job over the secrets\' metadata updated_time; for Key Vault: the secrets\' attributes.updated)',
@@ -358,7 +361,7 @@ deny contains msg if {
 }`,
     },
     {
-      id: 'ff-age-env', label: 'Deployment secrets rotated', when: { STORE: ['env'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: ['adr-env'], checks: ['req-rotate-auto', 'req-rotate-runbook'],
+      id: 'ff-age-env', label: 'Deployment secrets rotated', when: { STORE: ['env'], ROTATION: ['automatic', 'runbook'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: ['adr-env'], checks: ['req-rotate-auto', 'req-rotate-runbook'],
       threshold: '0 Secrets in the production namespace rotated (or, never rotated, created) more than {{ROTATE_DAYS}} days ago',
       description: 'A scheduled job lists the Kubernetes Secrets the elements read and fails on any whose rotation annotation (written by the rotation runbook or pipeline on every rotation; the creation time counts when there is none) is older than {{ROTATE_DAYS}} days; the list is the daily alert to the owners.',
       tool: 'kubectl and jq',
@@ -445,7 +448,7 @@ resource "aws_cloudwatch_metric_alarm" "daily_secret_reads" {
 }`,
     },
     {
-      id: 'ff-own-manager', label: 'No secret shared between workloads', when: STORED, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-manager', 'adr-identity'], checks: ['req-own'],
+      id: 'ff-own-manager', label: 'No secret shared between workloads', when: { ...STORED, ACCESS: ['breakglass', 'jit', 'team'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-manager', 'adr-identity'], checks: ['req-own'],
       threshold: '0 secrets readable by two IAM policies in the plan; 0 policies that may read secrets by wildcard',
       description: 'A Conftest policy over the Terraform plan parses every IAM policy document, collects the secret ARNs each may GetSecretValue on, and fails when one ARN appears in two policies (two workloads sharing a credential) or when a policy reads by wildcard.',
       tool: 'Conftest (Open Policy Agent) over terraform show -json (AWS; for Vault: the policies\' path grants, for Key Vault: RBAC assignments, checked the same way)',
@@ -487,7 +490,7 @@ deny contains msg if {
 }`,
     },
     {
-      id: 'ff-own-env', label: 'No Secret shared between workloads', when: { STORE: ['env'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-env'], checks: ['req-own'],
+      id: 'ff-own-env', label: 'No Secret shared between workloads', when: { STORE: ['env'], ACCESS: ['breakglass', 'jit', 'team'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-env'], checks: ['req-own'],
       threshold: '0 Kubernetes Secrets referenced (env, envFrom or volume) by two workloads in the rendered manifests',
       description: 'A Conftest policy over all rendered manifests at once collects the Secrets each workload references and fails when two workloads reference the same one, which is a credential shared between elements.',
       tool: 'Conftest (Open Policy Agent)',

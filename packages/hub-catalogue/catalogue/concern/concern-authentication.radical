@@ -19,9 +19,108 @@
       "applyTo": "target",
       "why": "people or external systems reach these elements, so who is calling has to be decided.",
       "group": "security",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "security",
+        "questions": [
+          {
+            "key": "EXPOSURE",
+            "label": "Who can reach it?",
+            "default": "customers",
+            "hint": "The more strangers can reach it, the more attacks it meets that need no inside knowledge (Microsoft SDL asks this first).",
+            "options": [
+              {
+                "value": "staff",
+                "label": "only our own staff",
+                "description": "An internal system: everyone who reaches it works for the organisation that runs it, from its network or with its accounts."
+              },
+              {
+                "value": "customers",
+                "label": "our customers and staff",
+                "description": "People who come to us for a service (to book, order, pay, look something up) and our staff; there is no open sign-up, community or API for strangers."
+              },
+              {
+                "value": "public",
+                "label": "anyone, at scale",
+                "description": "Open sign-up, a public API, content anyone can post, or so many users that bots and automated abuse come with them."
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "label": "What would a leak of its data harm?",
+            "default": "ordinary",
+            "hint": "The most sensitive data it keeps decides (FIPS 199 confidentiality; GDPR Art. 9 for special categories).",
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing: nothing private",
+                "description": "Public information only, and staff sign-in."
+              },
+              {
+                "value": "ordinary",
+                "label": "little: ordinary personal or business data",
+                "description": "Names, e-mail addresses, orders, ordinary business documents: a leak is unpleasant, not ruinous."
+              },
+              {
+                "value": "confidential",
+                "label": "a lot: confidential data",
+                "description": "Financial or account data, identity numbers, location, private messages, trade secrets or customer lists: a leak seriously harms people or the business."
+              },
+              {
+                "value": "special",
+                "label": "people deeply: special categories",
+                "description": "Health, biometrics, genetic data, religion, politics, sexual orientation, union membership, criminal records, or children's data (GDPR Art. 9 and 10)."
+              }
+            ]
+          },
+          {
+            "key": "TENANCY",
+            "label": "How many customer organisations does one running copy serve?",
+            "default": "one",
+            "hint": "Several organisations in one deployment means one missed filter shows one customer another's data (AWS SaaS Lens).",
+            "options": [
+              {
+                "value": "one",
+                "label": "one organisation",
+                "description": "It serves one organisation (a shop, a company, a public body), however many people use it."
+              },
+              {
+                "value": "shared",
+                "label": "several, sharing",
+                "description": "Several customer organisations (tenants) share the same deployment and data stores, kept apart by the software."
+              },
+              {
+                "value": "separate",
+                "label": "several, each its own",
+                "description": "Several customer organisations, each with its own database or its own copy of the system."
+              }
+            ]
+          },
+          {
+            "key": "CAPACITY",
+            "label": "Who looks after its IT and security?",
+            "default": "ig1",
+            "hint": "What an organisation can run decides how much security practice it can keep up (CIS Controls Implementation Groups 1 to 3).",
+            "options": [
+              {
+                "value": "ig1",
+                "label": "the people who build it",
+                "description": "A few people who build it; nobody works on IT or security full time (CIS IG1)."
+              },
+              {
+                "value": "ig2",
+                "label": "people who run IT",
+                "description": "There are people whose job includes running and protecting the infrastructure; several departments rely on it (CIS IG2)."
+              },
+              {
+                "value": "ig3",
+                "label": "security specialists",
+                "description": "A security team or specialists of their own (security operations, penetration testers), under regulators' eyes (CIS IG3)."
+              }
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -97,7 +196,13 @@
             "label": "none",
             "description": "No other system calls it; only people reach it. Pick it when the model shows no other system calling."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "CAPACITY": [
+            "ig2",
+            "ig3"
+          ]
+        }
       },
       {
         "key": "STEP_UP",
@@ -116,7 +221,13 @@
             "label": "the session alone",
             "description": "A signed-in session may do everything its account may. Pick it only when no operation is worth more than the session itself."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "DATA": [
+            "confidential",
+            "special"
+          ]
+        }
       },
       {
         "key": "SESSION_MINUTES",
@@ -212,6 +323,10 @@
         "IDENTITY": [
           "idp",
           "own"
+        ],
+        "STEP_UP": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -285,11 +400,27 @@
       }
     },
     {
+      "id": "req-no-machines",
+      "type": "requirement",
+      "label": "No system calls it",
+      "x": 260,
+      "y": 1040,
+      "ears_type": "ubiquitous",
+      "action": "accept no call from another system: every operation it offers answers a person, as {{IDENTITY}} decides",
+      "rationale": "The team said no other system calls it; a requirement keeps a machine credential from being added on the quiet.",
+      "unchecked": "The reviewer of a pull request that adds a machine credential or a calling system asks for the decision of the second-level Other systems question first; whether a caller is a person is read in the review, not measured.",
+      "hubWhen": {
+        "MACHINE": [
+          "none"
+        ]
+      }
+    },
+    {
       "id": "req-public",
       "type": "requirement",
       "label": "Public by design",
       "x": 260,
-      "y": 1040,
+      "y": 1170,
       "ears_type": "ubiquitous",
       "action": "offer people no sign-in and no session, keep no person's credential, and run for anyone who reaches it only operations that are safe for anyone",
       "rationale": "Nobody signs in, so nothing may depend on knowing which person is calling; this makes that a requirement instead of an accident.",
@@ -360,6 +491,10 @@
         "IDENTITY": [
           "idp",
           "own"
+        ],
+        "STEP_UP": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -430,11 +565,26 @@
       }
     },
     {
+      "id": "sc-no-machines",
+      "type": "scenario",
+      "label": "No machine caller",
+      "x": 520,
+      "y": 1040,
+      "given": "the element as deployed",
+      "when": "every caller of its operations is listed",
+      "then": "each is a person, and no machine credential is accepted",
+      "hubWhen": {
+        "MACHINE": [
+          "none"
+        ]
+      }
+    },
+    {
       "id": "sc-public",
       "type": "scenario",
       "label": "No sign-in surface",
       "x": 520,
-      "y": 1040,
+      "y": 1170,
       "given": "the element as deployed",
       "when": "every route or command it offers is listed",
       "then": "none signs a person in, keeps a session or stores a person's credential",
@@ -454,7 +604,7 @@
       "status": "accepted",
       "date": "",
       "context": "People or other systems reach this element from outside, so it must know who is calling before it acts for them. The forces: credentials leak and get guessed (credential stuffing tries billions of leaked pairs); sessions outlive the person on a shared or lost device; self-contained tokens stay valid until they expire unless revocation is designed in; other systems call too, and a call from inside the network is not a call from a known system; and after an incident the record of who did what has to hold.",
-      "decision": "Users sign in through an external identity provider with OpenID Connect (authorization code flow with PKCE); we store no password. Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds. Revocation is a server-side check on every instance (a shared session or revocation store, or token introspection), not the token's lifetime: providers keep the shortest access-token lifetime at minutes, not seconds (Entra ID 10 minutes at the least), so access tokens live 5 to 10 minutes and refresh tokens are rotated on use. Calls from other systems: {{MACHINE}}. Step-up: {{STEP_UP}}. Operations open without sign-in are on a public list kept in the code. Choosing the provider: the one the users' organisation already runs (Entra ID, Okta, Google Workspace) for business users; Auth0, Cognito or Keycloak for consumers, by cost per active user and where the data may be kept.",
+      "decision": "Users sign in through an external identity provider with OpenID Connect (authorization code flow with PKCE); we store no password. Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds. Revocation is a server-side check on every instance (a shared session or revocation store, or token introspection), not the token's lifetime: providers keep the shortest access-token lifetime at minutes, not seconds (Entra ID 10 minutes at the least), so access tokens live 5 to 10 minutes and refresh tokens are rotated on use. Operations open without sign-in are on a public list kept in the code. Choosing the provider: the one the users' organisation already runs (Entra ID, Okta, Google Workspace) for business users; Auth0, Cognito or Keycloak for consumers, by cost per active user and where the data may be kept.",
       "consequences": "• No passwords to store, reset or leak; MFA, lockout and breached-password checks come from the provider.\n• The provider is on the sign-in path: when it is down nobody new signs in, sessions already open keep working until they expire.\n• Revocation within {{REVOKE_SECONDS}} s means a revocation store or introspection call on every request, a little latency and one more thing every instance must reach.\n• Who may do what (authorisation) is still yours to design: a valid token says who, not what.",
       "alternatives": "1. Our own user store: full control of the experience, but you own password storage, lockout, MFA and breach response.\n2. Server-side sessions only (cookies): simple for one web app, awkward for APIs called by other systems and mobile clients.\n3. Long-lived tokens without revocation: fewer calls to the provider, but a stolen token works until it expires.",
       "hubWhen": {
@@ -473,7 +623,7 @@
       "status": "accepted",
       "date": "",
       "context": "People or other systems reach this element from outside, so it must know who is calling before it acts for them. The forces: credentials leak and get guessed (credential stuffing tries billions of leaked pairs); sessions outlive the person on a shared or lost device; self-contained tokens stay valid until they expire unless revocation is designed in; other systems call too, and a call from inside the network is not a call from a known system; and after an incident the record of who did what has to hold.",
-      "decision": "Users sign in with an account in our own user store: passwords kept as Argon2id hashes, failed attempts slowed per account and per address, breached passwords refused (Have I Been Pwned range API). Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds; session state lives on the server, so revoking is deleting it. Calls from other systems: {{MACHINE}}. Step-up: {{STEP_UP}}. Operations open without sign-in are on a public list kept in the code. Use the framework's maintained identity library (ASP.NET Core Identity, Spring Security, Devise, Better Auth) rather than code of our own.",
+      "decision": "Users sign in with an account in our own user store: passwords kept as Argon2id hashes, failed attempts slowed per account and per address, breached passwords refused (Have I Been Pwned range API). Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds; session state lives on the server, so revoking is deleting it. Operations open without sign-in are on a public list kept in the code. Use the framework's maintained identity library (ASP.NET Core Identity, Spring Security, Devise, Better Auth) rather than code of our own.",
       "consequences": "• We own the whole of sign-in: password storage, resets, lockout, MFA and the response to a breach.\n• No third party on the sign-in path, and no per-user cost of a provider.\n• Server-side sessions make revocation immediate, but every instance needs the session store.\n• Single sign-on with customers' own identity providers is a later project.",
       "alternatives": "1. An external identity provider (OpenID Connect): no passwords to keep, MFA and lockout included, but a dependency on the sign-in path and a cost per user.\n2. Passwordless sign-in by e-mail link or passkeys only: nothing to guess, but sign-in is as safe as the mailbox or needs passkey support everywhere.",
       "hubWhen": {
@@ -492,7 +642,7 @@
       "status": "accepted",
       "date": "",
       "context": "People or other systems reach this element from outside, so it must know who is calling before it acts for them. The forces: credentials leak and get guessed (credential stuffing tries billions of leaked pairs); sessions outlive the person on a shared or lost device; self-contained tokens stay valid until they expire unless revocation is designed in; other systems call too, and a call from inside the network is not a call from a known system; and after an incident the record of who did what has to hold. Here no person needs to be told apart: the element serves the same to everyone who reaches it.",
-      "decision": "No person signs in: the element has no sign-in and no session for people and keeps no person's credential; everything people reach is public and safe for anyone. Other systems: {{MACHINE}}. Any credential the element checks belongs to a calling system, never to a person. Anything that would need to know which person is calling is out of scope until this decision is superseded.",
+      "decision": "No person signs in: the element has no sign-in and no session for people and keeps no person's credential; everything people reach is public and safe for anyone. Any credential the element checks belongs to a calling system, never to a person. Anything that would need to know which person is calling is out of scope until this decision is superseded.",
       "consequences": "• Nothing to steal at sign-in and nothing to revoke for people.\n• Any feature that depends on who the user is (their own data, rights, an audit of who did what) needs this decision superseded first.\n• Abuse is limited by what the element offers, not by who asks: rate limits and the shape of the operations matter more.",
       "alternatives": "1. Sign-in through an external identity provider, kept for later.\n2. A shared secret for everyone: no real identity, and a secret everyone knows is not one.",
       "hubWhen": {
@@ -601,6 +751,10 @@
         "IDENTITY": [
           "idp",
           "own"
+        ],
+        "STEP_UP": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -759,6 +913,13 @@
       "quote": "People and other systems reach this element from outside. Whatever it does on their behalf rests on knowing who they are: a stolen or guessed credential, a session that outlives its user, a token that cannot be taken back, or a call from a system nobody vouched for each turns into data read or changed by the wrong party. Sign-in also has to stay usable, and the evidence of who did what has to hold up after an incident. The snippets assume the application under src/ (src/app exports the router's table, src/auth the sign-in code, src/audit the audit store) and the tests under tests/ with their fixtures in tests/auth."
     },
     {
+      "id": "req-no-machines--derives--need",
+      "sourceId": "req-no-machines",
+      "targetId": "need",
+      "relationType": "derives",
+      "quote": "People and other systems reach this element from outside. Whatever it does on their behalf rests on knowing who they are: a stolen or guessed credential, a session that outlives its user, a token that cannot be taken back, or a call from a system nobody vouched for each turns into data read or changed by the wrong party. Sign-in also has to stay usable, and the evidence of who did what has to hold up after an incident. The snippets assume the application under src/ (src/app exports the router's table, src/auth the sign-in code, src/audit the audit store) and the tests under tests/ with their fixtures in tests/auth."
+    },
+    {
       "id": "req-public--derives--need",
       "sourceId": "req-public",
       "targetId": "need",
@@ -811,6 +972,12 @@
       "id": "sc-machine--verifies--req-machine",
       "sourceId": "sc-machine",
       "targetId": "req-machine",
+      "relationType": "verifies"
+    },
+    {
+      "id": "sc-no-machines--verifies--req-no-machines",
+      "sourceId": "sc-no-machines",
+      "targetId": "req-no-machines",
       "relationType": "verifies"
     },
     {

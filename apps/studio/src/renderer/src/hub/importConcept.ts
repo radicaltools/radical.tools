@@ -24,7 +24,8 @@ export interface ImportHubConceptResult {
  *  another perspective (editAsDesigner), where the view Designer has open is
  *  none the user chose. Throws when the answers or an element do not fit
  *  the pack, or an element is not in the model. */
-export function importConcernPackIntoDiagram(concept: HubConcept, answers: Record<string, string>, elementIds: string[], intoOpenView = true): ImportHubConceptResult & { insert: ConceptInsert } {
+/** `scope`: the pack's group's scope answers, which leave out what a smaller system does not need. */
+export function importConcernPackIntoDiagram(concept: HubConcept, answers: Record<string, string>, elementIds: string[], intoOpenView = true, scope?: Record<string, string>): ImportHubConceptResult & { insert: ConceptInsert } {
   const store = useDiagramStore.getState()
   // As forge_import_hub_concept: an element the model does not have is refused, not dropped.
   const missing = elementIds.find((id) => !store.c4Nodes[id])
@@ -40,6 +41,7 @@ export function importConcernPackIntoDiagram(concept: HubConcept, answers: Recor
 
   const insert = buildConcernInsert(concept, {
     answers,
+    ...(scope ? { scope } : {}),
     elements: elementIds.map((id) => store.c4Nodes[id]),
     nodes: store.c4Nodes,
     metamodel: store.metamodel,

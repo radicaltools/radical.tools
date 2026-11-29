@@ -18,12 +18,85 @@
       "trigger": "LIST NODES WHERE type = \"database\" AND external != true",
       "why": "these stores keep data, and whether any of it is about people decides on what basis it is kept, for how long, where it may go and how it is erased.",
       "group": "compliance",
-      "fits": [
+      "scope": {
+        "group": "compliance",
+        "questions": [
+          {
+            "key": "PERSONAL",
+            "label": "What does it keep about people?",
+            "default": "ordinary",
+            "hint": "Any personal data brings the GDPR's duties; special categories or children bring more (Art. 9, WP248).",
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing about people",
+                "description": "No personal data beyond staff sign-in."
+              },
+              {
+                "value": "ordinary",
+                "label": "ordinary personal data",
+                "description": "Names, e-mail addresses, phone numbers, orders, accounts."
+              },
+              {
+                "value": "special",
+                "label": "special categories or children",
+                "description": "Health, biometrics, genetic data, religion, politics, sexual orientation, union membership, criminal records, or data about children (GDPR Art. 9 and 10)."
+              }
+            ]
+          },
+          {
+            "key": "REGULATION",
+            "label": "Which law or standard binds it most?",
+            "default": "none",
+            "hint": "Pick the most binding one; a lawyer settles the exceptions. This only says which packs to consider.",
+            "options": [
+              {
+                "value": "none",
+                "label": "none beyond the GDPR",
+                "description": "No sector law or payment standard applies."
+              },
+              {
+                "value": "cards",
+                "label": "card numbers on our own pages",
+                "description": "Card numbers are typed into pages we serve (PCI DSS beyond SAQ A); with a payment provider's hosted page or iframe, pick none."
+              },
+              {
+                "value": "finance",
+                "label": "EU financial services",
+                "description": "A bank, payment or e-money institution, investment firm, crypto-asset provider, insurer or pension fund in the EU, or an ICT supplier to one (DORA)."
+              },
+              {
+                "value": "health",
+                "label": "health records",
+                "description": "Patient or health records, or a supplier to a health provider or plan (HIPAA in the US)."
+              },
+              {
+                "value": "essential",
+                "label": "an essential sector",
+                "description": "Energy, transport, water, health, digital infrastructure, managed IT or security services, public administration, manufacturing, food and the like, with 50+ staff or €10M+ turnover (NIS2)."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "PERSONAL": [
+              "ordinary",
+              "special"
+            ]
+          }
+        ]
+      },
+      "scopeAnswers": [
         {
-          "PERSONAL_DATA": [
-            "contact",
-            "sensitive"
-          ]
+          "when": {
+            "PERSONAL": [
+              "special"
+            ]
+          },
+          "answers": {
+            "SPECIAL": "yes"
+          }
         }
       ]
     },
@@ -90,7 +163,12 @@
             "label": "special-category data",
             "description": "Health or fitness readings, diagnoses, biometrics used to identify, genetic data, beliefs, ethnicity or sexual orientation, even inferred. Pick it whenever such a field exists or can be derived; it adds field-level encryption, read logging and an impact assessment."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "PERSONAL": [
+            "special"
+          ]
+        }
       },
       {
         "key": "REGION",
@@ -114,7 +192,12 @@
             "label": "any country under standard contractual clauses",
             "description": "Transfers to any country with the Commission's standard contractual clauses and a transfer impact assessment per processor (Art. 46, EDPB Recommendations 01/2020); adequate countries need neither. Pick it when global processors or follow-the-sun support are needed and someone owns the assessments."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "PERSONAL": [
+            "special"
+          ]
+        }
       },
       {
         "key": "ERASURE",
@@ -162,7 +245,36 @@
             "label": "legitimate interests",
             "description": "Processing the person would reasonably expect, such as fraud prevention or analytics on their use, after a balancing test (Art. 6(1)(f)). Pick it when consent does not fit and you have documented the test; objections (Art. 21) must be honoured."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "PERSONAL": [
+            "special"
+          ]
+        }
+      },
+      {
+        "key": "BREACH",
+        "title": "Breaches",
+        "label": "Who leads the response to a personal data breach?",
+        "hint": "Special categories of data or children's data raise the stakes of a breach: someone has to assess it, notify the authority within 72 hours and tell the people affected when the risk is high (GDPR Art. 33 and 34).",
+        "defaultValue": "dpo",
+        "options": [
+          {
+            "value": "dpo",
+            "label": "a data protection officer",
+            "description": "A named data protection officer or privacy office leads the assessment and the notifications; the team supplies the facts. Pick it when the organisation has one, as it must when it processes special categories on a large scale (GDPR Art. 37)."
+          },
+          {
+            "value": "team",
+            "label": "the team that runs the system",
+            "description": "The team that runs the system leads the assessment and the notifications with the runbook, and asks legal advice when unsure. Pick it for a small organisation without a privacy office."
+          }
+        ],
+        "scopeWhen": {
+          "PERSONAL": [
+            "special"
+          ]
+        }
       },
       {
         "key": "RETENTION_MONTHS",
@@ -213,6 +325,11 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BASIS": [
+          "contract",
+          "consent",
+          "legitimate"
         ]
       }
     },
@@ -281,6 +398,10 @@
         "ERASURE": [
           "delete",
           "anonymise"
+        ],
+        "SPECIAL": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -333,6 +454,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "SPECIAL": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -349,6 +474,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -364,6 +493,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -380,6 +513,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -395,6 +532,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -574,6 +715,11 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BASIS": [
+          "contract",
+          "consent",
+          "legitimate"
         ]
       }
     },
@@ -638,6 +784,10 @@
         "ERASURE": [
           "delete",
           "anonymise"
+        ],
+        "SPECIAL": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -689,6 +839,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "SPECIAL": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -704,6 +858,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -719,6 +877,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -734,6 +896,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -749,6 +915,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -921,7 +1091,7 @@
       "status": "accepted",
       "date": "",
       "context": "This store keeps data, and some of it may be about people. The forces: data protection law (GDPR) limits why personal data may be processed, for how long it is kept and where it may go, and gives people the rights to get, take away and erase it, each within one month; copies multiply (replicas, backups, logs, exports, analytics, processors) and every one of them has to follow; health, biometric and other special categories carry a higher bar; a breach has to be assessed, and most often notified to the authority, within 72 hours of becoming aware of it, when the facts are still unclear; erasing must not break the records others still need (invoices, the audit trail); and the controller has to be able to prove all of it (accountability, Art. 5(2)).",
-      "decision": "Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Lawful basis: {{BASIS}}. Location: {{REGION}}. Special categories: {{SPECIAL}}. Erasure is deletion: one erasure routine knows every store; it publishes a PersonErased event that each owning service handles by deleting the person's rows (ON DELETE CASCADE where the schema allows), replacing them with a tombstone where invoices must stay. Logs carry user ids rather than names or addresses and are kept no longer than {{REQUEST_DAYS}} days in the log store (Loki or OpenSearch retention), so that logs expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is erased after {{RETENTION_MONTHS}} months by a daily job. Choose deletion over crypto-shredding when the copies are few and known and backups are short-lived. A breach of personal data is assessed and notified as this decision says, whatever incident it arrives through: the breach lead named in docs/breaches/runbook.md decides, on the data protection officer's advice, whether it is unlikely to result in a risk to people; unless it is, the supervisory authority named in the runbook is notified without undue delay and within 72 hours of becoming aware of it, with the content of GDPR Art. 33(3), in phases when facts are still missing; the people affected are told without undue delay when the risk is high, unless an exception of Art. 34(3) applies; and every breach, notified or not, is documented in docs/breaches/register.json with its facts, effects, remedy and the reason for each decision. Every processor is bound by contract to tell the controller of a breach within {{PROCESSOR_NOTICE_HOURS}} hours, as processors.yaml records.",
+      "decision": "Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Erasure is deletion: one erasure routine knows every store; it publishes a PersonErased event that each owning service handles by deleting the person's rows (ON DELETE CASCADE where the schema allows), replacing them with a tombstone where invoices must stay. Logs carry user ids rather than names or addresses and are kept no longer than {{REQUEST_DAYS}} days in the log store (Loki or OpenSearch retention), so that logs expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is erased after {{RETENTION_MONTHS}} months by a daily job. Choose deletion over crypto-shredding when the copies are few and known and backups are short-lived. A breach of personal data is assessed and notified as this decision says, whatever incident it arrives through: the breach lead named in docs/breaches/runbook.md decides, on the data protection officer's advice, whether it is unlikely to result in a risk to people; unless it is, the supervisory authority named in the runbook is notified without undue delay and within 72 hours of becoming aware of it, with the content of GDPR Art. 33(3), in phases when facts are still missing; the people affected are told without undue delay when the risk is high, unless an exception of Art. 34(3) applies; and every breach, notified or not, is documented in docs/breaches/register.json with its facts, effects, remedy and the reason for each decision. Every processor is bound by contract to tell the controller of a breach within {{PROCESSOR_NOTICE_HOURS}} hours, as processors.yaml records.",
       "consequences": "• Erasure is simple to understand and to prove: the rows are gone.\n• Every new store, cache or export must join the erasure routine, or it leaks the people erased.\n• Erased people live on in backups for up to {{BACKUP_DAYS}} days; the erasure ledger is what keeps them from coming back on a restore.\n• Records the business needs later (revenue per month) must be aggregated before the deletion.",
       "alternatives": "1. Anonymisation in place: keeps the history for statistics, but anonymisation must hold against re-identification.\n2. Crypto-shredding: reaches backups and streams at once, at the cost of a key per person and a key service on every read.\n3. Handling requests by hand: slow, error-prone and hard to prove.",
       "hubWhen": {
@@ -943,7 +1113,7 @@
       "status": "accepted",
       "date": "",
       "context": "This store keeps data, and some of it may be about people. The forces: data protection law (GDPR) limits why personal data may be processed, for how long it is kept and where it may go, and gives people the rights to get, take away and erase it, each within one month; copies multiply (replicas, backups, logs, exports, analytics, processors) and every one of them has to follow; health, biometric and other special categories carry a higher bar; a breach has to be assessed, and most often notified to the authority, within 72 hours of becoming aware of it, when the facts are still unclear; erasing must not break the records others still need (invoices, the audit trail); and the controller has to be able to prove all of it (accountability, Art. 5(2)).",
-      "decision": "Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Lawful basis: {{BASIS}}. Location: {{REGION}}. Special categories: {{SPECIAL}}. Erasure is anonymisation in place: direct identifiers (name, e-mail, phone, address, IP, external ids) are overwritten with random values and no mapping is kept, the row keeps its internal id and an anonymised_at timestamp; quasi-identifiers are generalised (birth date to year, postcode to its first two characters) until every combination occurs at least 5 times, which a dbt test checks; free-text fields are cleared. Logs carry user ids only and are kept no longer than {{REQUEST_DAYS}} days, so that they expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is anonymised after {{RETENTION_MONTHS}} months by a daily job. Use ARX or sdcMicro to measure re-identification risk when the quasi-identifiers change. Choose anonymisation when orders, revenue or usage history must outlive the person. A breach of personal data is assessed and notified as this decision says, whatever incident it arrives through: the breach lead named in docs/breaches/runbook.md decides, on the data protection officer's advice, whether it is unlikely to result in a risk to people; unless it is, the supervisory authority named in the runbook is notified without undue delay and within 72 hours of becoming aware of it, with the content of GDPR Art. 33(3), in phases when facts are still missing; the people affected are told without undue delay when the risk is high, unless an exception of Art. 34(3) applies; and every breach, notified or not, is documented in docs/breaches/register.json with its facts, effects, remedy and the reason for each decision. Every processor is bound by contract to tell the controller of a breach within {{PROCESSOR_NOTICE_HOURS}} hours, as processors.yaml records.",
+      "decision": "Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Erasure is anonymisation in place: direct identifiers (name, e-mail, phone, address, IP, external ids) are overwritten with random values and no mapping is kept, the row keeps its internal id and an anonymised_at timestamp; quasi-identifiers are generalised (birth date to year, postcode to its first two characters) until every combination occurs at least 5 times, which a dbt test checks; free-text fields are cleared. Logs carry user ids only and are kept no longer than {{REQUEST_DAYS}} days, so that they expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is anonymised after {{RETENTION_MONTHS}} months by a daily job. Use ARX or sdcMicro to measure re-identification risk when the quasi-identifiers change. Choose anonymisation when orders, revenue or usage history must outlive the person. A breach of personal data is assessed and notified as this decision says, whatever incident it arrives through: the breach lead named in docs/breaches/runbook.md decides, on the data protection officer's advice, whether it is unlikely to result in a risk to people; unless it is, the supervisory authority named in the runbook is notified without undue delay and within 72 hours of becoming aware of it, with the content of GDPR Art. 33(3), in phases when facts are still missing; the people affected are told without undue delay when the risk is high, unless an exception of Art. 34(3) applies; and every breach, notified or not, is documented in docs/breaches/register.json with its facts, effects, remedy and the reason for each decision. Every processor is bound by contract to tell the controller of a breach within {{PROCESSOR_NOTICE_HOURS}} hours, as processors.yaml records.",
       "consequences": "• History stays usable for reporting and accounting without anyone in it.\n• Anonymisation that can be undone is pseudonymisation and still personal data: the k-anonymity check and the removal of free text are not optional.\n• Each new column must be classified as identifier, quasi-identifier or neither, or anonymisation misses it.\n• Backups still hold the original records until they expire after {{BACKUP_DAYS}} days.",
       "alternatives": "1. Deletion in every store: simplest to prove, loses the history.\n2. Crypto-shredding: reaches backups at once, but the records become unreadable rather than anonymous.\n3. Pseudonymisation with a kept key: reversible, so it erases nothing (GDPR Art. 4(5)).",
       "hubWhen": {
@@ -965,7 +1135,7 @@
       "status": "accepted",
       "date": "",
       "context": "This store keeps data, and some of it may be about people. The forces: data protection law (GDPR) limits why personal data may be processed, for how long it is kept and where it may go, and gives people the rights to get, take away and erase it, each within one month; copies multiply (replicas, backups, logs, exports, analytics, processors) and every one of them has to follow; health, biometric and other special categories carry a higher bar; a breach has to be assessed, and most often notified to the authority, within 72 hours of becoming aware of it, when the facts are still unclear; erasing must not break the records others still need (invoices, the audit trail); and the controller has to be able to prove all of it (accountability, Art. 5(2)).",
-      "decision": "Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema. Lawful basis: {{BASIS}}. Location: {{REGION}}. Special categories: {{SPECIAL}}. Every personal field is encrypted in the application with a data key of its own per person (envelope encryption, AES-256-GCM), the data keys kept wrapped in a key table and wrapped by one key in a key management service: AWS KMS, Google Cloud KMS or Azure Key Vault on that cloud, HashiCorp Vault (Transit) on premises or across clouds; libraries such as AWS Encryption SDK or Google Tink do the envelope work. Erasure deletes the person's wrapped data key from the key table within 24 hours, which makes their fields in every store, event, log and backup unreadable; backups of the key table expire after {{BACKUP_DAYS}} days. Unused data is shredded the same way after {{RETENTION_MONTHS}} months. Searchable fields (e-mail for sign-in) are kept as keyed hashes (HMAC) next to the ciphertext. A breach of personal data is assessed and notified as this decision says, whatever incident it arrives through: the breach lead named in docs/breaches/runbook.md decides, on the data protection officer's advice, whether it is unlikely to result in a risk to people; unless it is, the supervisory authority named in the runbook is notified without undue delay and within 72 hours of becoming aware of it, with the content of GDPR Art. 33(3), in phases when facts are still missing; the people affected are told without undue delay when the risk is high, unless an exception of Art. 34(3) applies; and every breach, notified or not, is documented in docs/breaches/register.json with its facts, effects, remedy and the reason for each decision. Every processor is bound by contract to tell the controller of a breach within {{PROCESSOR_NOTICE_HOURS}} hours, as processors.yaml records.",
+      "decision": "Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema. Every personal field is encrypted in the application with a data key of its own per person (envelope encryption, AES-256-GCM), the data keys kept wrapped in a key table and wrapped by one key in a key management service: AWS KMS, Google Cloud KMS or Azure Key Vault on that cloud, HashiCorp Vault (Transit) on premises or across clouds; libraries such as AWS Encryption SDK or Google Tink do the envelope work. Erasure deletes the person's wrapped data key from the key table within 24 hours, which makes their fields in every store, event, log and backup unreadable; backups of the key table expire after {{BACKUP_DAYS}} days. Unused data is shredded the same way after {{RETENTION_MONTHS}} months. Searchable fields (e-mail for sign-in) are kept as keyed hashes (HMAC) next to the ciphertext. A breach of personal data is assessed and notified as this decision says, whatever incident it arrives through: the breach lead named in docs/breaches/runbook.md decides, on the data protection officer's advice, whether it is unlikely to result in a risk to people; unless it is, the supervisory authority named in the runbook is notified without undue delay and within 72 hours of becoming aware of it, with the content of GDPR Art. 33(3), in phases when facts are still missing; the people affected are told without undue delay when the risk is high, unless an exception of Art. 34(3) applies; and every breach, notified or not, is documented in docs/breaches/register.json with its facts, effects, remedy and the reason for each decision. Every processor is bound by contract to tell the controller of a breach within {{PROCESSOR_NOTICE_HOURS}} hours, as processors.yaml records.",
       "consequences": "• One key deletion erases a person everywhere, immutable backups and event streams included.\n• Every read of a personal field decrypts: a key cache and the key service's availability are on the hot path.\n• Searching, sorting and joining on encrypted fields is not possible; keyed hashes cover exact matches only.\n• A lost key table loses everyone's data: it needs its own backup and recovery, and its backups must expire within {{BACKUP_DAYS}} days for the erasure to hold.",
       "alternatives": "1. Deletion in every store: no key service, but backups and streams keep the person until they expire.\n2. Anonymisation in place: keeps readable history, but must hold against re-identification.\n3. One key per store (transparent disk encryption): protects against stolen disks, erases no one.",
       "hubWhen": {
@@ -1205,6 +1375,11 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BASIS": [
+          "contract",
+          "consent",
+          "legitimate"
         ]
       }
     },
@@ -1240,6 +1415,10 @@
         "ERASURE": [
           "delete",
           "anonymise"
+        ],
+        "SPECIAL": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -1300,6 +1479,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "SPECIAL": [
+          "yes",
+          "no"
         ]
       }
     },
@@ -1318,6 +1501,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },
@@ -1336,6 +1523,10 @@
       "hubWhen": {
         "PERSONAL": [
           "yes"
+        ],
+        "BREACH": [
+          "team",
+          "dpo"
         ]
       }
     },

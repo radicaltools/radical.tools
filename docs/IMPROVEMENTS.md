@@ -368,6 +368,16 @@ runs alone (`boundingBox()` null while the list re-renders, line 123); then
 8 of 8 passed, as 8 of 8 did on main. ~~Fixed on fix/round-211-220 (2026-11-15), where it failed in
 both full runs: the poll now asks again when a box is missing instead of failing.~~
 
+### Forge live runs (2026-11-29)
+
+- **A call to the model in Studio has no time limit.** The Claude adapter (`ai/providers/claude.ts`) fetches
+  without a timeout and without streaming, so an answer that never comes leaves the Forge step busy for ever, with
+  no error and no Try again; only closing the run helps. Seen while looking into why live run 5 hung (that was the
+  harness: it read a Generate button's text after clicking it away; fixed), and the harness's `route.fetch`, which
+  gives up at 30 s and leaves the request unanswered, would have done it (fixed too). Open: a time
+  limit per call (minutes, longer for a large `max_tokens`), its failure shown like any other, or streaming with
+  a limit on silence.
+
 ### Dogfooding (2026-11-28): Studio's Forge as over MCP
 
 - **The stdio client a seventh time**, for the worktree of fix/ai-runner-context-growth (14 lists of calls). Twice

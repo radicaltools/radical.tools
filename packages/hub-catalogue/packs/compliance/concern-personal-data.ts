@@ -16,7 +16,9 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these stores keep data, and whether any of it is about people decides on what basis it is kept, for how long, where it may go and how it is erased.',
   },
-  fits: [{ PERSONAL_DATA: ['contact', 'sensitive'] }],
+  scopeAnswers: [
+    { when: { PERSONAL: ['special'] }, answers: { SPECIAL: 'yes' } },
+  ],
   sources: [
     { title: 'Regulation (EU) 2016/679, General Data Protection Regulation (GDPR)', url: 'https://eur-lex.europa.eu/eli/reg/2016/679/oj' },
     { title: 'EDPB guidelines, recommendations and best practices (consent, data subject rights, transfers)', url: 'https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en' },
@@ -36,7 +38,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'SPECIAL', title: 'Special categories', label: 'Does it keep health, biometric or other special-category data?',
+      key: 'SPECIAL', scopeWhen: { PERSONAL: ['special'] }, title: 'Special categories', label: 'Does it keep health, biometric or other special-category data?',
       hint: 'GDPR Art. 9 forbids processing health, genetic, biometric, ethnic, religious, political, trade-union and sex-life data unless one of its exceptions applies, and a large-scale use needs a data protection impact assessment (Art. 35). Only when it keeps data about people.',
       default: 'no',
       options: [
@@ -45,7 +47,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'REGION', title: 'Location', label: 'Where may the personal data be kept and processed?',
+      key: 'REGION', scopeWhen: { PERSONAL: ['special'] }, title: 'Location', label: 'Where may the personal data be kept and processed?',
       hint: 'Chapter V of the GDPR allows a transfer outside the EU/EEA only to a country with an adequacy decision or under safeguards such as standard contractual clauses; backups, logs, support tools and every processor count. Only when it keeps data about people.',
       default: 'eu',
       options: [
@@ -65,13 +67,22 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'BASIS', title: 'Lawful basis', label: 'On what lawful basis is most of it processed?',
+      key: 'BASIS', scopeWhen: { PERSONAL: ['special'] }, title: 'Lawful basis', label: 'On what lawful basis is most of it processed?',
       hint: 'Every purpose needs one of the six bases of Art. 6(1), and the basis decides which rights apply and what has to be recorded: consent must be provable and as easy to withdraw as to give; legitimate interests can be objected to. Only when it keeps data about people.',
       default: 'contract',
       options: [
         { value: 'contract', label: 'contract or legal obligation', description: 'Data needed to deliver what the person signed up for, or that the law requires you to keep (Art. 6(1)(b), (c)). Pick it for accounts, orders, invoices; purpose limitation is what must be enforced.' },
         { value: 'consent', label: 'consent recorded per purpose', description: 'The person opted in to a purpose such as marketing or personalisation (Art. 6(1)(a), Art. 7). Pick it when the processing is optional for the service; each consent is recorded and its withdrawal stops the processing.' },
         { value: 'legitimate', label: 'legitimate interests', description: 'Processing the person would reasonably expect, such as fraud prevention or analytics on their use, after a balancing test (Art. 6(1)(f)). Pick it when consent does not fit and you have documented the test; objections (Art. 21) must be honoured.' },
+      ],
+    },
+    {
+      key: 'BREACH', scopeWhen: { PERSONAL: ['special'] }, title: 'Breaches', label: 'Who leads the response to a personal data breach?',
+      hint: 'Special categories of data or children\'s data raise the stakes of a breach: someone has to assess it, notify the authority within 72 hours and tell the people affected when the risk is high (GDPR Art. 33 and 34).',
+      default: 'dpo',
+      options: [
+        { value: 'dpo', label: 'a data protection officer', description: 'A named data protection officer or privacy office leads the assessment and the notifications; the team supplies the facts. Pick it when the organisation has one, as it must when it processes special categories on a large scale (GDPR Art. 37).' },
+        { value: 'team', label: 'the team that runs the system', description: 'The team that runs the system leads the assessment and the notifications with the runbook, and asks legal advice when unsure. Pick it for a small organisation without a privacy office.' },
       ],
     },
   ],
@@ -88,7 +99,7 @@ const pack: PackSpec = {
   forces: FORCES,
   requirements: [
     {
-      id: 'req-record', label: 'Record of processing', when: PERSONAL, ears_type: 'ubiquitous',
+      id: 'req-record', label: 'Record of processing', when: { ...PERSONAL, BASIS: ['contract', 'consent', 'legitimate'] }, ears_type: 'ubiquitous',
       action: 'keep a record of processing that names, for every store and field holding personal data, its purpose, lawful basis, retention period, recipients and location, and update it in the same change that adds or alters such a field',
       rationale: 'The controller has to keep a record of processing activities (GDPR Art. 30) and be able to show compliance (Art. 5(2)); a record updated in the same change cannot drift from the schema.',
       scenario: { label: 'New field recorded', given: 'a migration that adds a column with personal data', when: 'the change is built', then: 'it fails unless the record of processing names the column with purpose, basis, retention, recipients and location' },
@@ -115,7 +126,7 @@ const pack: PackSpec = {
       scenario: { label: 'Person erased', given: 'a person with an account, orders, log entries and a copy at a processor', when: 'their erasure request is accepted', then: 'within {{REQUEST_DAYS}} days nothing identifies them in any store, log or export, the processor is told, invoices remain, and the person is told' },
     },
     {
-      id: 'req-backups', label: 'Erasures survive restores', when: { ...PERSONAL, ERASURE: ['delete', 'anonymise'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-backups', label: 'Erasures survive restores', when: { ...PERSONAL, ERASURE: ['delete', 'anonymise'], SPECIAL: ['yes', 'no'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a backup taken before an erasure is restored',
       action: 're-apply every erasure recorded since the backup was taken before the restored store serves a request, and let backups expire after {{BACKUP_DAYS}} days',
       rationale: 'Backups cannot be edited, so they are put "beyond use" until they expire (ICO, right to erasure); a restore must not bring erased people back (GDPR Art. 17).',
@@ -135,33 +146,33 @@ const pack: PackSpec = {
       scenario: { label: 'Key destroyed', given: 'a person whose fields are in the store, an event stream and last night\'s backup', when: 'their erasure is accepted and 24 hours pass', then: 'their key is gone and decrypting any of those copies fails' },
     },
     {
-      id: 'req-protect', label: 'Protected in transit and by role', when: PERSONAL, ears_type: 'ubiquitous',
+      id: 'req-protect', label: 'Protected in transit and by role', when: { ...PERSONAL, SPECIAL: ['yes', 'no'] }, ears_type: 'ubiquitous',
       action: 'accept connections carrying personal data only with TLS 1.2 or later, encrypt it at rest with the keys decided in the Encryption pack, give staff access to it only through roles that need it, and review those roles every 6 months',
       rationale: 'Security of processing (GDPR Art. 32(1)(a), (b)) and integrity and confidentiality (Art. 5(1)(f)); encryption also decides whether a breach must be told to the people affected (Art. 34(3)(a)).',
       scenario: { label: 'Guarded everywhere', given: 'the store and the roles with read access to personal tables', when: 'its connection settings and the role reviews are listed', then: 'connections below TLS 1.2 are refused, and every role with access was reviewed in the last 6 months' },
     },
     {
-      id: 'req-breach', label: 'Breaches notified in time', when: PERSONAL, ears_type: 'event-driven',
+      id: 'req-breach', label: 'Breaches notified in time', when: { ...PERSONAL, BREACH: ['team', 'dpo'] }, ears_type: 'event-driven',
       trigger: 'the organisation becomes aware of a breach of personal data',
       action: 'assess whether it is unlikely to result in a risk to people and, unless it is, notify the supervisory authority named in the breach runbook without undue delay and within 72 hours of becoming aware of it, or with the reasons for the delay when that is not feasible, describing the nature of the breach with the categories and approximate numbers of people and records, the data protection officer\'s contact, the likely consequences and the measures taken or proposed, and sending what is not yet known in later phases',
       rationale: 'GDPR Art. 33(1) sets the deadline, its exception for a breach unlikely to result in a risk, and the reasons a later notification must carry; Art. 33(3) the content; Art. 33(4) allows the content in phases without undue further delay.',
       scenario: { label: 'Breach notified in time', given: 'a log export with the e-mail addresses of 4,000 customers found on a public bucket at 09:00 on Monday and assessed as a risk to people', when: 'the breach lead follows the runbook', then: 'the authority is notified by 09:00 on Thursday with the nature, the numbers, the data protection officer\'s contact, the consequences and the measures, a missing fact follows in a later phase, and the register holds the times' },
     },
     {
-      id: 'req-breach-register', label: 'Every breach documented', when: PERSONAL, ears_type: 'ubiquitous',
+      id: 'req-breach-register', label: 'Every breach documented', when: { ...PERSONAL, BREACH: ['team', 'dpo'] }, ears_type: 'ubiquitous',
       action: 'document every breach of personal data in the breach register, notified or not, with the time of becoming aware of it, the facts, the effects, the remedial action, the risk assessment and the decision on notifying with its reason, and reconcile the register with the security incidents at least every 3 months',
       rationale: 'GDPR Art. 33(5): the controller documents any breach, with its facts, effects and remedial action, so that the supervisory authority can verify compliance with Art. 33; a breach that was not notified is the one whose reasoning it will ask for.',
       scenario: { label: 'Unnotified breach documented', given: 'an e-mail with one customer\'s order sent to the wrong customer and assessed as unlikely to result in a risk', when: 'the register is checked', then: 'it holds the breach with its facts, effects, remedy, the assessment and the reason it was not notified, and its last reconciliation is less than 3 months old' },
     },
     {
-      id: 'req-breach-people', label: 'People told of a high-risk breach', when: PERSONAL, ears_type: 'event-driven',
+      id: 'req-breach-people', label: 'People told of a high-risk breach', when: { ...PERSONAL, BREACH: ['team', 'dpo'] }, ears_type: 'event-driven',
       trigger: 'a breach of personal data is assessed as likely to result in a high risk to people',
       action: 'tell the people affected without undue delay, in clear and plain language, the nature of the breach, the data protection officer\'s contact, the likely consequences and the measures taken or proposed, and record the time in the breach register, unless the register records the exception of GDPR Art. 34(3) that applies: the data was unintelligible to anyone not authorised, later measures make the high risk no longer likely, or telling each person would take disproportionate effort and a public notice is made instead',
       rationale: 'GDPR Art. 34(1) and (2) require telling the people affected by a high-risk breach, with the content of Art. 33(3)(b) to (d); Art. 34(3) lists the three exceptions, and Art. 34(4) lets the authority require it later, so the exception relied on is written down.',
       scenario: { label: 'Customers told', given: 'a breach exposing customers\' passwords hashed with a broken algorithm, assessed as high risk', when: 'the assessment is made', then: 'the affected customers are told by e-mail in plain language what happened, whom to contact, what may follow and what to do, and the register holds the time they were told' },
     },
     {
-      id: 'req-breach-processor', label: 'Processors report breaches', when: PERSONAL, ears_type: 'ubiquitous',
+      id: 'req-breach-processor', label: 'Processors report breaches', when: { ...PERSONAL, BREACH: ['team', 'dpo'] }, ears_type: 'ubiquitous',
       action: 'bind every processor in the processor register by contract to tell the controller of a breach of personal data within {{PROCESSOR_NOTICE_HOURS}} hours of becoming aware of it, with what it knows of the content of GDPR Art. 33(3), and record that time in the register',
       rationale: 'A processor must notify the controller without undue delay after becoming aware of a breach (GDPR Art. 33(2)) and assist it with its own notifications (Art. 28(3)(f)); EDPB Guidelines 9/2022 hold the controller aware once its processor has told it, so a fixed time in the contract keeps most of the 72 hours for the controller.',
       scenario: { label: 'Slow processor found', given: 'the processor register with a mail provider whose contract allows 72 hours to report a breach', when: 'the breach readiness check runs', then: 'it fails and names the mail provider, since its notice exceeds {{PROCESSOR_NOTICE_HOURS}} hours' },
@@ -229,19 +240,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-delete', label: 'Personal data erased by deletion', when: { ...PERSONAL, ERASURE: ['delete'] },
-      decision: 'Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Lawful basis: {{BASIS}}. Location: {{REGION}}. Special categories: {{SPECIAL}}. Erasure is deletion: one erasure routine knows every store; it publishes a PersonErased event that each owning service handles by deleting the person\'s rows (ON DELETE CASCADE where the schema allows), replacing them with a tombstone where invoices must stay. Logs carry user ids rather than names or addresses and are kept no longer than {{REQUEST_DAYS}} days in the log store (Loki or OpenSearch retention), so that logs expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is erased after {{RETENTION_MONTHS}} months by a daily job. Choose deletion over crypto-shredding when the copies are few and known and backups are short-lived. ' + BREACH,
+      decision: 'Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Erasure is deletion: one erasure routine knows every store; it publishes a PersonErased event that each owning service handles by deleting the person\'s rows (ON DELETE CASCADE where the schema allows), replacing them with a tombstone where invoices must stay. Logs carry user ids rather than names or addresses and are kept no longer than {{REQUEST_DAYS}} days in the log store (Loki or OpenSearch retention), so that logs expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is erased after {{RETENTION_MONTHS}} months by a daily job. Choose deletion over crypto-shredding when the copies are few and known and backups are short-lived. ' + BREACH,
       consequences: '• Erasure is simple to understand and to prove: the rows are gone.\n• Every new store, cache or export must join the erasure routine, or it leaks the people erased.\n• Erased people live on in backups for up to {{BACKUP_DAYS}} days; the erasure ledger is what keeps them from coming back on a restore.\n• Records the business needs later (revenue per month) must be aggregated before the deletion.',
       alternatives: '1. Anonymisation in place: keeps the history for statistics, but anonymisation must hold against re-identification.\n2. Crypto-shredding: reaches backups and streams at once, at the cost of a key per person and a key service on every read.\n3. Handling requests by hand: slow, error-prone and hard to prove.',
     },
     {
       id: 'adr-anonymise', label: 'Personal data erased by anonymisation', when: { ...PERSONAL, ERASURE: ['anonymise'] },
-      decision: 'Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Lawful basis: {{BASIS}}. Location: {{REGION}}. Special categories: {{SPECIAL}}. Erasure is anonymisation in place: direct identifiers (name, e-mail, phone, address, IP, external ids) are overwritten with random values and no mapping is kept, the row keeps its internal id and an anonymised_at timestamp; quasi-identifiers are generalised (birth date to year, postcode to its first two characters) until every combination occurs at least 5 times, which a dbt test checks; free-text fields are cleared. Logs carry user ids only and are kept no longer than {{REQUEST_DAYS}} days, so that they expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is anonymised after {{RETENTION_MONTHS}} months by a daily job. Use ARX or sdcMicro to measure re-identification risk when the quasi-identifiers change. Choose anonymisation when orders, revenue or usage history must outlive the person. ' + BREACH,
+      decision: 'Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema (a column comment or a data-catalogue tag in OpenMetadata or DataHub). Erasure is anonymisation in place: direct identifiers (name, e-mail, phone, address, IP, external ids) are overwritten with random values and no mapping is kept, the row keeps its internal id and an anonymised_at timestamp; quasi-identifiers are generalised (birth date to year, postcode to its first two characters) until every combination occurs at least 5 times, which a dbt test checks; free-text fields are cleared. Logs carry user ids only and are kept no longer than {{REQUEST_DAYS}} days, so that they expire before any erasure deadline and need no editing. Backups expire after {{BACKUP_DAYS}} days and a restore replays the erasure ledger before serving. Unused data is anonymised after {{RETENTION_MONTHS}} months by a daily job. Use ARX or sdcMicro to measure re-identification risk when the quasi-identifiers change. Choose anonymisation when orders, revenue or usage history must outlive the person. ' + BREACH,
       consequences: '• History stays usable for reporting and accounting without anyone in it.\n• Anonymisation that can be undone is pseudonymisation and still personal data: the k-anonymity check and the removal of free text are not optional.\n• Each new column must be classified as identifier, quasi-identifier or neither, or anonymisation misses it.\n• Backups still hold the original records until they expire after {{BACKUP_DAYS}} days.',
       alternatives: '1. Deletion in every store: simplest to prove, loses the history.\n2. Crypto-shredding: reaches backups at once, but the records become unreadable rather than anonymous.\n3. Pseudonymisation with a kept key: reversible, so it erases nothing (GDPR Art. 4(5)).',
     },
     {
       id: 'adr-crypto', label: 'Personal data erased by crypto-shredding', when: { ...PERSONAL, ERASURE: ['crypto'] },
-      decision: 'Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema. Lawful basis: {{BASIS}}. Location: {{REGION}}. Special categories: {{SPECIAL}}. Every personal field is encrypted in the application with a data key of its own per person (envelope encryption, AES-256-GCM), the data keys kept wrapped in a key table and wrapped by one key in a key management service: AWS KMS, Google Cloud KMS or Azure Key Vault on that cloud, HashiCorp Vault (Transit) on premises or across clouds; libraries such as AWS Encryption SDK or Google Tink do the envelope work. Erasure deletes the person\'s wrapped data key from the key table within 24 hours, which makes their fields in every store, event, log and backup unreadable; backups of the key table expire after {{BACKUP_DAYS}} days. Unused data is shredded the same way after {{RETENTION_MONTHS}} months. Searchable fields (e-mail for sign-in) are kept as keyed hashes (HMAC) next to the ciphertext. ' + BREACH,
+      decision: 'Personal data is kept only in the stores and fields the record of processing names, each field classified in the schema. Every personal field is encrypted in the application with a data key of its own per person (envelope encryption, AES-256-GCM), the data keys kept wrapped in a key table and wrapped by one key in a key management service: AWS KMS, Google Cloud KMS or Azure Key Vault on that cloud, HashiCorp Vault (Transit) on premises or across clouds; libraries such as AWS Encryption SDK or Google Tink do the envelope work. Erasure deletes the person\'s wrapped data key from the key table within 24 hours, which makes their fields in every store, event, log and backup unreadable; backups of the key table expire after {{BACKUP_DAYS}} days. Unused data is shredded the same way after {{RETENTION_MONTHS}} months. Searchable fields (e-mail for sign-in) are kept as keyed hashes (HMAC) next to the ciphertext. ' + BREACH,
       consequences: '• One key deletion erases a person everywhere, immutable backups and event streams included.\n• Every read of a personal field decrypts: a key cache and the key service\'s availability are on the hot path.\n• Searching, sorting and joining on encrypted fields is not possible; keyed hashes cover exact matches only.\n• A lost key table loses everyone\'s data: it needs its own backup and recovery, and its backups must expire within {{BACKUP_DAYS}} days for the erasure to hold.',
       alternatives: '1. Deletion in every store: no key service, but backups and streams keep the person until they expire.\n2. Anonymisation in place: keeps readable history, but must hold against re-identification.\n3. One key per store (transparent disk encryption): protects against stolen disks, erases no one.',
     },
@@ -327,7 +338,7 @@ where delivered_at is null
   and verified_at < now() - interval '{{REQUEST_DAYS}} days'`,
     },
     {
-      id: 'ff-record', label: 'Every field classified and recorded', when: PERSONAL, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: [...ERASURE_ADRS, 'adr-no-special'], checks: ['req-record'],
+      id: 'ff-record', label: 'Every field classified and recorded', when: { ...PERSONAL, BASIS: ['contract', 'consent', 'legitimate'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: [...ERASURE_ADRS, 'adr-no-special'], checks: ['req-record'],
       threshold: '0 columns in the migrated schema without a classification (personal, special or not-personal) in their comment; 0 personal or special columns absent from the record of processing or without purpose, basis, retention, recipients and location there',
       description: 'In CI, after the migrations run against an empty database, a script lists the columns without a classification and checks every personal or special column against docs/record-of-processing.json; a new column fails the build until it is classified, and a personal one until the record names it with all five facts.',
       tool: 'psql and jq in the CI pipeline, against the migrated schema',
@@ -377,7 +388,7 @@ with open(sys.argv[1], encoding="utf-8") as f:
 sys.exit(1 if found else 0)`,
     },
     {
-      id: 'ff-erasure', label: 'Erasure reaches every store', when: { ...PERSONAL, ERASURE: ['delete', 'anonymise'] }, characteristic: 'functional-suitability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-delete', 'adr-anonymise'], checks: ['req-erase', 'req-backups'],
+      id: 'ff-erasure', label: 'Erasure reaches every store', when: { ...PERSONAL, ERASURE: ['delete', 'anonymise'], SPECIAL: ['yes', 'no'] }, characteristic: 'functional-suitability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-delete', 'adr-anonymise'], checks: ['req-erase', 'req-backups'],
       threshold: '0 stores where an erased person\'s identifiers (e-mail, name, phone) are found after the erasure routine, 0 identifiers left on the person\'s row by id, and 0 after a restore of an older backup',
       description: 'An integration test seeds one person with unique identifiers across every store the record of processing names, runs the erasure routine, searches each store by the identifiers and reads the row by its internal id (gone under deletion; present with every identifier overwritten under anonymisation, so identifiersOf returns [] in both cases); it then restores a backup taken before the erasure and checks again after the ledger replay.',
       tool: 'Vitest with Testcontainers (PostgreSQL and the other stores of the deployment)',
@@ -443,7 +454,7 @@ it('makes every copy of an erased person unreadable', async () => {
 })`,
     },
     {
-      id: 'ff-protect', label: 'TLS floor and reviewed roles', when: PERSONAL, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ERASURE_ADRS, checks: ['req-protect'],
+      id: 'ff-protect', label: 'TLS floor and reviewed roles', when: { ...PERSONAL, SPECIAL: ['yes', 'no'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ERASURE_ADRS, checks: ['req-protect'],
       threshold: 'The database refuses TLS below 1.2 (ssl_min_protocol_version TLSv1.2 or higher); 0 roles with SELECT on a table holding personal data whose last review is older than 6 months',
       description: 'A database test run in CI against the migrated database checks the server\'s minimum TLS version, and joins the roles with SELECT on personal tables (the ones with a column commented personal or special) with the role_reviews table the access owner fills in; any role not reviewed in 6 months fails it.',
       tool: 'pgTAP (run with pg_prove); for a managed database the TLS floor is a parameter-group check with the provider\'s CLI',
@@ -470,7 +481,7 @@ SELECT * FROM finish();
 ROLLBACK;`,
     },
     {
-      id: 'ff-breach-register', label: 'Every breach documented and notified in time', when: PERSONAL, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: ERASURE_ADRS, checks: ['req-breach', 'req-breach-register', 'req-breach-people'],
+      id: 'ff-breach-register', label: 'Every breach documented and notified in time', when: { ...PERSONAL, BREACH: ['team', 'dpo'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: ERASURE_ADRS, checks: ['req-breach', 'req-breach-register', 'req-breach-people'],
       threshold: '0 breaches in the register without an awareness time, facts, effects, remedy and a risk assessment; 0 assessed unlikely without the reason not to notify; 0 others not notified 72 hours after awareness, or first notified later without the reasons for the delay, or whose notification phases together lack the nature, the data protection officer\'s contact, the consequences or the measures; 0 high-risk ones without the time people were told or an Art. 34(3) exception; the last reconciliation with the security incidents at most 92 days old',
       description: 'A daily CI job reads docs/breaches/register.json, the breach register kept in the repository (categories and numbers, never the people\'s data): reconciled_at, and per breach id, aware_at, facts, effects, remedy, risk (unlikely, risk or high), not_notified_reason, notifications (one entry per phase: at, nature, dpo_contact, consequences, measures), delay_reason, people_told_at and art34_exception; times are in UTC (2026-09-07T09:00:00Z). When the breaches are kept as incidents in the incident tool the Incident management pack decides, the job first exports them to this shape. It fails on any gap and prints the breach ids, never their contents.',
       tool: 'jq 1.7 in a daily CI job (bash)',
@@ -494,7 +505,7 @@ problems=$(jq -r --argjson now "$(date -u +%s)" '
 [ -z "$problems" ] || { echo "$problems"; exit 1; }`,
     },
     {
-      id: 'ff-breach-runbook', label: 'Breach runbook and processor notice ready', when: PERSONAL, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ERASURE_ADRS, checks: ['req-breach', 'req-breach-processor'],
+      id: 'ff-breach-runbook', label: 'Breach runbook and processor notice ready', when: { ...PERSONAL, BREACH: ['team', 'dpo'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ERASURE_ADRS, checks: ['req-breach', 'req-breach-processor'],
       threshold: 'docs/breaches/runbook.md has the lines Supervisory authority: (with a link) and Decides:, and names the 72 hours, the nature of the breach, the data protection officer, the likely consequences and the measures; 0 processors in processors.yaml without breach_notice_hours or with more than {{PROCESSOR_NOTICE_HOURS}} hours',
       description: 'A CI step on every change fails when the breach runbook stops naming the supervisory authority with its notification link, the person who decides whether to notify, the 72 hours or any of the four parts of the notification of GDPR Art. 33(3), or when a processor in processors.yaml, the processor register, has no breach_notice_hours from its contract or a longer one than allowed.',
       tool: 'bash with grep and yq (mikefarah yq v4) in a CI step',

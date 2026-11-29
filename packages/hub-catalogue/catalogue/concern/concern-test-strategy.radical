@@ -18,9 +18,57 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements, so how it is tested before a change is released has to be decided.",
       "group": "sdlc",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "sdlc",
+        "questions": [
+          {
+            "key": "USE",
+            "label": "What is the software for?",
+            "default": "business",
+            "hint": "Software for one's own use can be built by hand; an organisation that runs or ships it needs a repeatable way to build, release and deploy.",
+            "options": [
+              {
+                "value": "personal",
+                "label": "our own or home use",
+                "description": "A hobby project or a tool for oneself or a household; nobody else depends on it."
+              },
+              {
+                "value": "business",
+                "label": "a system an organisation runs",
+                "description": "A company or public body runs it for its staff or customers (an internal tool, an online shop, a booking system)."
+              },
+              {
+                "value": "product",
+                "label": "a product we ship to others",
+                "description": "Software sold or handed to customers who install or run it themselves, or offered to many organisations."
+              }
+            ]
+          },
+          {
+            "key": "TEAM",
+            "label": "Who builds it?",
+            "default": "small",
+            "hint": "Review, a Definition of Done and delivery metrics need more than one or two people.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams contributing to it."
+              }
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -133,7 +181,13 @@
             "label": "masked copies of production",
             "description": "Production data, with personal data masked or replaced, is copied into test environments. Pick it only when realistic volume and distribution matter (performance, migrations, reports) and synthetic data cannot reproduce them."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "E2E",
@@ -157,7 +211,13 @@
             "label": "production, as synthetic checks",
             "description": "No end-to-end gate before release; the journeys run against production after each deploy and on a schedule, and a failure rolls back. Pick it when you deploy many times a day behind feature flags with fast, automated rollback."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "FLAKY",
@@ -176,7 +236,13 @@
             "label": "a failure like any other",
             "description": "No automatic retries: a test that fails and then passes fails the build, and is fixed before anything else merges. Pick it for a small suite and one team, where flakes are rare and fixed at once."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "PIPELINE_MINUTES",
@@ -607,7 +673,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and changes every week; the tests decide whether a change can be released with confidence or only with hope. The forces: fast tests give feedback in minutes but exercise little of the wiring, while end-to-end tests exercise everything but are slow, brittle and late; coverage shows what was run, not what was checked; tests that share data or depend on order fail at random, and a suite that fails at random is soon ignored; copies of production data make realistic tests but carry personal data; and a test that fails only sometimes teaches everyone to rerun until green. Contract tests between the system's parts and with outside callers are decided in the Communication style and API evolution packs.",
-      "decision": "Tests follow the pyramid: most are unit tests of the domain logic under test/unit, run with Vitest without network or database (JUnit 5 on the JVM); integration tests under test/integration cover each adapter against the real dependency in a container (Testcontainers); a few end-to-end tests cover {{JOURNEYS}} (Playwright). Every pull request runs unit and integration tests within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, measured in the SonarQube quality gate on new code; mutation testing with Stryker (PIT on the JVM). Test data: {{DATA}}. End-to-end tests run in {{E2E}}. Flaky tests: {{FLAKY}}.",
+      "decision": "Tests follow the pyramid: most are unit tests of the domain logic under test/unit, run with Vitest without network or database (JUnit 5 on the JVM); integration tests under test/integration cover each adapter against the real dependency in a container (Testcontainers); a few end-to-end tests cover {{JOURNEYS}} (Playwright). Every pull request runs unit and integration tests within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, measured in the SonarQube quality gate on new code; mutation testing with Stryker (PIT on the JVM). ",
       "consequences": "• Fast, precise feedback: a failing unit test names the rule that broke.\n• Refactoring that changes internal interfaces rewrites many unit tests; test behaviour, not methods, to limit it.\n• Wiring bugs (configuration, queries, serialisation) are caught only by the thinner integration layer.\n• Requires code where the logic can be called without infrastructure.\n• The gate costs build time in proportion to what it proves: coverage is free, a mutation score adds minutes.\n• Where the end-to-end tests run decides what they can stop: before the merge, before production, or only after.",
       "alternatives": "1. A testing trophy: mostly integration tests, better for glue code, slower feedback.\n2. An ice-cream cone of manual and end-to-end tests: slow, brittle and late; the shape to move away from.",
       "hubWhen": {
@@ -626,7 +692,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and changes every week; the tests decide whether a change can be released with confidence or only with hope. The forces: fast tests give feedback in minutes but exercise little of the wiring, while end-to-end tests exercise everything but are slow, brittle and late; coverage shows what was run, not what was checked; tests that share data or depend on order fail at random, and a suite that fails at random is soon ignored; copies of production data make realistic tests but carry personal data; and a test that fails only sometimes teaches everyone to rerun until green. Contract tests between the system's parts and with outside callers are decided in the Communication style and API evolution packs.",
-      "decision": "Most tests are integration tests under test/integration that run the element through its public interface (HTTP or the UI component tree) with its real database and broker started by Testcontainers, faking only systems outside it (MSW or WireMock); static analysis (TypeScript strict, ESLint and SonarQube) and a few unit tests under test/unit for pure logic sit below; a few end-to-end tests cover {{JOURNEYS}} with Playwright. Every pull request runs them within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, in the SonarQube quality gate on new code. Test data: {{DATA}}. End-to-end tests run in {{E2E}}. Flaky tests: {{FLAKY}}. In-memory substitutes for the database (pg-mem, SQLite for PostgreSQL, H2) are not used.",
+      "decision": "Most tests are integration tests under test/integration that run the element through its public interface (HTTP or the UI component tree) with its real database and broker started by Testcontainers, faking only systems outside it (MSW or WireMock); static analysis (TypeScript strict, ESLint and SonarQube) and a few unit tests under test/unit for pure logic sit below; a few end-to-end tests cover {{JOURNEYS}} with Playwright. Every pull request runs them within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, in the SonarQube quality gate on new code. In-memory substitutes for the database (pg-mem, SQLite for PostgreSQL, H2) are not used.",
       "consequences": "• Tests survive refactoring because they use the element as its callers do.\n• Wiring, queries and serialisation are tested for real.\n• Slower than unit tests: containers start once per run and tests must clean up; keeping the run under {{PIPELINE_MINUTES}} minutes needs parallel workers.\n• A failing test says which behaviour broke, not which line; debugging takes longer.\n• The gate costs build time in proportion to what it proves: coverage is free, a mutation score adds minutes.\n• Where the end-to-end tests run decides what they can stop: before the merge, before production, or only after.",
       "alternatives": "1. A test pyramid: faster and more precise where there is real domain logic.\n2. In-memory database substitutes: faster, but they differ from the real engine exactly where bugs hide.",
       "hubWhen": {
@@ -799,7 +865,14 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "A test lists the journeys the decision names and expects a spec file e2e/<journey>.spec.ts for each (spaces in a journey's name become dashes); a journey without a spec fails the test, so the list and the suite cannot drift apart.\n\nThreshold: 100% of the journeys {{JOURNEYS}} have a Playwright spec under e2e\n\nTool: Vitest over the e2e directory; for the JVM: the same test with JUnit 5 over src/e2e\n\n```ts\nimport { existsSync } from 'node:fs'\nimport { expect, it } from 'vitest'\n\nconst JOURNEYS = '{{JOURNEYS}}'.split(/,\\s*/).map((j) => j.trim().toLowerCase().replace(/\\s+/g, '-'))\n\nit.each(JOURNEYS)('journey %s has an end-to-end spec', (journey) => {\n  expect(existsSync(`e2e/${journey}.spec.ts`), `e2e/${journey}.spec.ts is missing`).toBe(true)\n})\n```"
+      "description": "A test lists the journeys the decision names and expects a spec file e2e/<journey>.spec.ts for each (spaces in a journey's name become dashes); a journey without a spec fails the test, so the list and the suite cannot drift apart.\n\nThreshold: 100% of the journeys {{JOURNEYS}} have a Playwright spec under e2e\n\nTool: Vitest over the e2e directory; for the JVM: the same test with JUnit 5 over src/e2e\n\n```ts\nimport { existsSync } from 'node:fs'\nimport { expect, it } from 'vitest'\n\nconst JOURNEYS = '{{JOURNEYS}}'.split(/,\\s*/).map((j) => j.trim().toLowerCase().replace(/\\s+/g, '-'))\n\nit.each(JOURNEYS)('journey %s has an end-to-end spec', (journey) => {\n  expect(existsSync(`e2e/${journey}.spec.ts`), `e2e/${journey}.spec.ts is missing`).toBe(true)\n})\n```",
+      "hubWhen": {
+        "E2E": [
+          "pipeline",
+          "staging",
+          "production"
+        ]
+      }
     },
     {
       "id": "ff-e2e-gate",

@@ -14,7 +14,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so how it is tested before a change is released has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'Martin Fowler: TestPyramid', url: 'https://martinfowler.com/bliki/TestPyramid.html' },
     { title: 'Ham Vocke: The Practical Test Pyramid (martinfowler.com)', url: 'https://martinfowler.com/articles/practical-test-pyramid.html' },
@@ -49,7 +48,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DATA', title: 'Test data', label: 'Where does test data come from?',
+      key: 'DATA', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Test data', label: 'Where does test data come from?',
       hint: 'Data shared between tests makes them depend on order; production copies carry personal data.',
       default: 'synthetic',
       options: [
@@ -59,7 +58,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'E2E', title: 'End-to-end', label: 'Where do the end-to-end tests run?',
+      key: 'E2E', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'End-to-end', label: 'Where do the end-to-end tests run?',
       hint: 'End-to-end tests are the slowest and most brittle; where they run decides what they can stop.',
       default: 'pipeline',
       options: [
@@ -69,7 +68,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'FLAKY', title: 'Flaky tests', label: 'What happens to a test that fails at random?',
+      key: 'FLAKY', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Flaky tests', label: 'What happens to a test that fails at random?',
       hint: 'A test that fails and passes on the same code teaches everyone to rerun until green, and then real failures are rerun too.',
       default: 'quarantine',
       options: [
@@ -180,13 +179,13 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-pyramid', label: 'A test pyramid', when: { SHAPE: ['pyramid'] },
-      decision: 'Tests follow the pyramid: most are unit tests of the domain logic under test/unit, run with Vitest without network or database (JUnit 5 on the JVM); integration tests under test/integration cover each adapter against the real dependency in a container (Testcontainers); a few end-to-end tests cover {{JOURNEYS}} (Playwright). Every pull request runs unit and integration tests within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, measured in the SonarQube quality gate on new code; mutation testing with Stryker (PIT on the JVM). Test data: {{DATA}}. End-to-end tests run in {{E2E}}. Flaky tests: {{FLAKY}}.',
+      decision: 'Tests follow the pyramid: most are unit tests of the domain logic under test/unit, run with Vitest without network or database (JUnit 5 on the JVM); integration tests under test/integration cover each adapter against the real dependency in a container (Testcontainers); a few end-to-end tests cover {{JOURNEYS}} (Playwright). Every pull request runs unit and integration tests within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, measured in the SonarQube quality gate on new code; mutation testing with Stryker (PIT on the JVM). ',
       consequences: '• Fast, precise feedback: a failing unit test names the rule that broke.\n• Refactoring that changes internal interfaces rewrites many unit tests; test behaviour, not methods, to limit it.\n• Wiring bugs (configuration, queries, serialisation) are caught only by the thinner integration layer.\n• Requires code where the logic can be called without infrastructure.\n• The gate costs build time in proportion to what it proves: coverage is free, a mutation score adds minutes.\n• Where the end-to-end tests run decides what they can stop: before the merge, before production, or only after.',
       alternatives: '1. A testing trophy: mostly integration tests, better for glue code, slower feedback.\n2. An ice-cream cone of manual and end-to-end tests: slow, brittle and late; the shape to move away from.',
     },
     {
       id: 'adr-trophy', label: 'A testing trophy', when: { SHAPE: ['trophy'] },
-      decision: 'Most tests are integration tests under test/integration that run the element through its public interface (HTTP or the UI component tree) with its real database and broker started by Testcontainers, faking only systems outside it (MSW or WireMock); static analysis (TypeScript strict, ESLint and SonarQube) and a few unit tests under test/unit for pure logic sit below; a few end-to-end tests cover {{JOURNEYS}} with Playwright. Every pull request runs them within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, in the SonarQube quality gate on new code. Test data: {{DATA}}. End-to-end tests run in {{E2E}}. Flaky tests: {{FLAKY}}. In-memory substitutes for the database (pg-mem, SQLite for PostgreSQL, H2) are not used.',
+      decision: 'Most tests are integration tests under test/integration that run the element through its public interface (HTTP or the UI component tree) with its real database and broker started by Testcontainers, faking only systems outside it (MSW or WireMock); static analysis (TypeScript strict, ESLint and SonarQube) and a few unit tests under test/unit for pure logic sit below; a few end-to-end tests cover {{JOURNEYS}} with Playwright. Every pull request runs them within {{PIPELINE_MINUTES}} minutes. Gate: {{GATE}}, in the SonarQube quality gate on new code. In-memory substitutes for the database (pg-mem, SQLite for PostgreSQL, H2) are not used.',
       consequences: '• Tests survive refactoring because they use the element as its callers do.\n• Wiring, queries and serialisation are tested for real.\n• Slower than unit tests: containers start once per run and tests must clean up; keeping the run under {{PIPELINE_MINUTES}} minutes needs parallel workers.\n• A failing test says which behaviour broke, not which line; debugging takes longer.\n• The gate costs build time in proportion to what it proves: coverage is free, a mutation score adds minutes.\n• Where the end-to-end tests run decides what they can stop: before the merge, before production, or only after.',
       alternatives: '1. A test pyramid: faster and more precise where there is real domain logic.\n2. In-memory database substitutes: faster, but they differ from the real engine exactly where bugs hide.',
     },
@@ -358,7 +357,7 @@ hits = list(findings(sample_rows(limit_per_table=10_000)))
 assert not hits, f"personal data in the test copy: {hits[:20]}"`,
     },
     {
-      id: 'ff-journeys-covered', label: 'Every journey has a test', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: SHAPES, checks: ['req-e2e-pr', 'req-e2e-staging', 'req-e2e-prod'],
+      id: 'ff-journeys-covered', when: { E2E: ['pipeline', 'staging', 'production'] }, label: 'Every journey has a test', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: SHAPES, checks: ['req-e2e-pr', 'req-e2e-staging', 'req-e2e-prod'],
       threshold: '100% of the journeys {{JOURNEYS}} have a Playwright spec under e2e',
       description: 'A test lists the journeys the decision names and expects a spec file e2e/<journey>.spec.ts for each (spaces in a journey\'s name become dashes); a journey without a spec fails the test, so the list and the suite cannot drift apart.',
       tool: 'Vitest over the e2e directory; for the JVM: the same test with JUnit 5 over src/e2e',

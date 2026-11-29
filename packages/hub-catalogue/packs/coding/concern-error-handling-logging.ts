@@ -16,7 +16,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements and fails in production, so how a failure is signalled, where it is handled and how it is recorded has to be decided once for everyone who writes in them; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{}],
   sources: [
     { title: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457' },
     { title: 'OWASP Logging Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html' },
@@ -44,7 +43,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'BOUNDARY', title: 'Where handled', label: 'Where are errors handled?',
+      key: 'BOUNDARY', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Where handled', label: 'Where are errors handled?',
       hint: 'Handling in one place keeps inner code honest and the log free of repeats; handling per layer keeps a layer\'s callers free of its dependencies\' error types.',
       default: 'edge',
       options: [
@@ -53,7 +52,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'LOGS', title: 'Log shape', label: 'How is a log line shaped?',
+      key: 'LOGS', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Log shape', label: 'How is a log line shaped?',
       hint: 'A line is read by machines first: parsed, indexed, counted, searched by request id. Fields it does not have cannot be searched. The Observability pack takes this shape as given.',
       default: 'structured',
       options: [
@@ -99,7 +98,7 @@ const pack: PackSpec = {
       scenario: { label: 'Dropped cause refused', given: 'a catch block that throws a new error without passing the caught one as its cause', when: 'the linter runs on the pull request', then: 'it fails naming the throw (preserve-caught-error in TypeScript, B904 in Python, S1166 on the JVM)' },
     },
     {
-      id: 'req-hierarchy', label: 'Expected failures typed', when: { STYLE: ['exceptions'] }, ears_type: 'ubiquitous',
+      id: 'req-hierarchy', label: 'Expected failures typed', when: { STYLE: ['exceptions'], LOGS: ['structured', 'text'] }, ears_type: 'ubiquitous',
       action: 'raise every expected failure as a subclass of {{BASE_ERROR}} that names the case (not found, validation, conflict, upstream unavailable) and carries a stable code, keep the hierarchy under ten classes, throw only Error instances, and let unexpected errors propagate untouched to the boundary',
       rationale: 'A small hierarchy lets the boundary map the expected cases without a chain of string matches, and treats what is not in it as a bug (Microsoft, Best practices for exceptions: derive from Exception, use the predefined types; Fowler, Notification: exceptions for the unexpected).',
       scenario: { label: 'Hierarchy holds', given: 'the error classes exported from src/errors', when: 'the hierarchy test runs', then: 'every class extends {{BASE_ERROR}} and carries a non-empty code, there are at most ten of them, and a thrown non-Error anywhere in src fails the lint' },
@@ -137,7 +136,7 @@ const pack: PackSpec = {
       scenario: { label: 'Log-and-rethrow refused', given: 'a catch block that logs the error and throws it on', when: 'the Semgrep rules run on the pull request', then: 'it fails naming the block (S2139 on the JVM)' },
     },
     {
-      id: 'req-correlation', label: 'Every line carries the request id', ears_type: 'ubiquitous',
+      id: 'req-correlation', label: 'Every line carries the request id', when: { LOGS: ['structured', 'text'] }, ears_type: 'ubiquitous',
       action: 'put the {{CORRELATION_FIELD}} of the current request, message or job in every log line, taken from the incoming trace context or request id or created at the edge, through the logger\'s context (async-local storage, MDC, contextvars), never by hand at each call',
       rationale: 'The id is how one request\'s lines are found among millions and joined across elements; a line without it is noise at the moment it is needed (OWASP Logging Cheat Sheet: event attributes; The Twelve-Factor App, XI).',
       scenario: { label: 'Every line correlated', given: 'the log output of a full test run', when: 'each line is read', then: 'every line carries a {{CORRELATION_FIELD}} of 16 to 36 hex characters (dashes allowed); one without fails the test' },
@@ -168,7 +167,7 @@ const pack: PackSpec = {
       scenario: { label: 'Unexpected error answered clean', given: 'a route and a CLI command that throw a TypeError, with the element configured as in production', when: 'each is called', then: 'the HTTP body and the CLI\'s output match no stack-trace pattern, exception class name, source path, SQL or internal address' },
     },
     {
-      id: 'req-levels', label: 'Levels mean something', ears_type: 'ubiquitous',
+      id: 'req-levels', label: 'Levels mean something', when: { LOGS: ['structured', 'text'] }, ears_type: 'ubiquitous',
       action: 'use the levels {{LEVELS}} by meaning: error only for a failure that lost work or needs a person to act, warn for a failure handled or degraded, info for business events and lifecycle, debug for diagnosis and off in production; a request answered with a 4xx status is logged at warn or info, never error',
       rationale: 'Alerts and dashboards count by level; a 404 logged at error buries the real failures and teaches everyone to ignore the level (Google SRE book, chapter 6: as simple as possible, no simpler; OWASP Logging Cheat Sheet).',
       scenario: { label: '4xx is not an error', given: 'the log output of a full test run, with requests answered 404 and a request that hit a database outage', when: 'the log-shape test reads the lines', then: 'no line with a 4xx status is at error level, and the outage line is' },
@@ -177,19 +176,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-exceptions', label: 'Exceptions with a small domain hierarchy', when: { STYLE: ['exceptions'] },
-      decision: 'Expected failures are thrown as subclasses of one base class {{BASE_ERROR}} in src/errors (NotFoundError, ValidationError, ConflictError, UpstreamUnavailableError, each with a stable code and an HTTP status hint; under ten classes in all); unexpected errors (TypeError, NullPointerException, driver errors nobody translated) are not caught below the boundary. Every wrap passes the original as the cause (Error.cause, inner exception, raise … from). Errors are handled by: {{BOUNDARY}}; the handler maps {{BASE_ERROR}} subclasses by their code, treats everything else as 500 and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host. Log lines are {{LOGS}} with the {{CORRELATION_FIELD}} from the logger\'s context (AsyncLocalStorage, MDC, contextvars), and {{REDACTED_FIELDS}} are kept out by {{REDACTION}} in the logger (pino redact or serializers, structlog processors, Serilog destructuring policies, logback masking). Conventions are held by the linters: ESLint (no-empty, preserve-caught-error, only-throw-error), Semgrep (log-and-continue, log-and-rethrow, whole objects), Ruff (BLE, TRY, LOG), Error Prone and Sonar on the JVM; in .NET the Roslyn analyzers CA1031 (do not catch general exceptions) and CA2200 (rethrow to preserve the stack), configured as errors in .editorconfig.',
+      decision: 'Expected failures are thrown as subclasses of one base class {{BASE_ERROR}} in src/errors (NotFoundError, ValidationError, ConflictError, UpstreamUnavailableError, each with a stable code and an HTTP status hint; under ten classes in all); unexpected errors (TypeError, NullPointerException, driver errors nobody translated) are not caught below the boundary. Every wrap passes the original as the cause (Error.cause, inner exception, raise … from). The handler maps {{BASE_ERROR}} subclasses by their code, treats everything else as 500 and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host. Conventions are held by the linters: ESLint (no-empty, preserve-caught-error, only-throw-error), Semgrep (log-and-continue, log-and-rethrow, whole objects), Ruff (BLE, TRY, LOG), Error Prone and Sonar on the JVM; in .NET the Roslyn analyzers CA1031 (do not catch general exceptions) and CA2200 (rethrow to preserve the stack), configured as errors in .editorconfig.',
       consequences: '• Little ceremony: the happy path reads straight, and the frameworks already map exceptions to responses.\n• A function\'s signature does not say what it can fail with; reviewers and the hierarchy carry that knowledge.\n• An exception used for an expected case that is frequent (a cache miss, a validation on every field) costs stack capture; batch validation is reported as a notification object, not thrown field by field.\n• The hierarchy must stay small (under ten classes, checked) or it becomes a second type system nobody keeps up.',
       alternatives: '1. Result types: failures in the signature, at the cost of handling at every call and fighting libraries that throw.\n2. Error codes from a catalogue: stable for clients, but codes compared by hand everywhere inside the code.\n3. Catch-all handlers per controller: the same mapping written many times, drifting apart.',
     },
     {
       id: 'adr-result', label: 'Result types for expected failures', when: { STYLE: ['result'] },
-      decision: 'A function that can fail in an expected way returns a Result: Result<T, E> and the ? operator in Rust (thiserror for error types, anyhow only at the binary\'s edge), error values with %w and errors.Is/As in Go, kotlin.Result or Arrow\'s Either in Kotlin, neverthrow (or fp-ts Either) in TypeScript. The error type of each module names its cases and carries a stable code; wraps keep the source. Exceptions and panics are for bugs and broken invariants only and are never caught except at the boundary. An ignored Result fails the build (unused_must_use, errcheck, neverthrow/must-use-result). Errors are handled by: {{BOUNDARY}}; the handler maps the error cases to responses and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host. Log lines are {{LOGS}} with the {{CORRELATION_FIELD}} from the logger\'s context, and {{REDACTED_FIELDS}} are kept out by {{REDACTION}} in the logger (zap or slog handlers, tracing layers, pino redact or serializers).',
+      decision: 'A function that can fail in an expected way returns a Result: Result<T, E> and the ? operator in Rust (thiserror for error types, anyhow only at the binary\'s edge), error values with %w and errors.Is/As in Go, kotlin.Result or Arrow\'s Either in Kotlin, neverthrow (or fp-ts Either) in TypeScript. The error type of each module names its cases and carries a stable code; wraps keep the source. Exceptions and panics are for bugs and broken invariants only and are never caught except at the boundary. An ignored Result fails the build (unused_must_use, errcheck, neverthrow/must-use-result). The handler maps the error cases to responses and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host.',
       consequences: '• Every expected failure is in the signature; forgetting one is a compile error, not an incident.\n• Every call that can fail is handled or passed on explicitly, which is more code and a style the whole team must share.\n• Libraries that throw (HTTP clients, ORMs, JSON parsers) are wrapped at the module boundary into Results, and that wrapping is where bugs hide.\n• Unexpected errors still need the boundary handler, so the element has two mechanisms, not one.',
       alternatives: '1. Exceptions with a hierarchy: less ceremony, failures invisible in signatures.\n2. Error codes from a catalogue: values too, but untyped; a Result\'s error type can carry the catalogue code.\n3. Results everywhere, bugs included: panics wrapped as values hide what should crash loudly.',
     },
     {
       id: 'adr-codes', label: 'Error codes from a catalogue', when: { STYLE: ['codes'] },
-      decision: 'One catalogue in the repository (src/errors/catalogue.ts, or a generated enum from it) defines every error: a stable upper-case code (ORDER_NOT_FOUND), the HTTP status or exit status, a message template with named placeholders and a type URI. Code signals an error by returning or raising an error value built from a catalogue entry (fail(\'ORDER_NOT_FOUND\', { orderId }) in TypeScript or Python, an error struct with the code in Go, an enum in C), never an ad-hoc string; a code that is not in the catalogue fails a test, and a renamed or removed code fails the catalogue snapshot (codes are added or deprecated, never changed). Errors are handled by: {{BOUNDARY}}; the handler maps the catalogue entry to the status and to the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), with the catalogue\'s code as the stable code wherever that pack gives callers codes (its api/errors/codes.yaml is generated from this catalogue, so there is one list), and logs each failure once at the level its meaning asks for ({{LEVELS}}), with the code as a field. Log lines are {{LOGS}} with the {{CORRELATION_FIELD}} from the logger\'s context, and {{REDACTED_FIELDS}} are kept out by {{REDACTION}} in the logger. Unexpected errors map to one catalogue entry (INTERNAL) and keep their cause in the log only.',
+      decision: 'One catalogue in the repository (src/errors/catalogue.ts, or a generated enum from it) defines every error: a stable upper-case code (ORDER_NOT_FOUND), the HTTP status or exit status, a message template with named placeholders and a type URI. Code signals an error by returning or raising an error value built from a catalogue entry (fail(\'ORDER_NOT_FOUND\', { orderId }) in TypeScript or Python, an error struct with the code in Go, an enum in C), never an ad-hoc string; a code that is not in the catalogue fails a test, and a renamed or removed code fails the catalogue snapshot (codes are added or deprecated, never changed). The handler maps the catalogue entry to the status and to the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), with the catalogue\'s code as the stable code wherever that pack gives callers codes (its api/errors/codes.yaml is generated from this catalogue, so there is one list), and logs each failure once at the level its meaning asks for ({{LEVELS}}), with the code as a field. Unexpected errors map to one catalogue entry (INTERNAL) and keep their cause in the log only.',
       consequences: '• Clients and support share one documented list; a code never changes meaning.\n• The catalogue is a shared file everyone edits; ownership and review of it must be clear or it fills with near-duplicates.\n• Codes are compared as values inside the code too, which is weaker than types; a generated enum limits typos.\n• Message templates in one place are easy to translate and easy to leave stale.',
       alternatives: '1. Exceptions with a hierarchy: the type is the code; works until a client needs the list.\n2. Result types with an error enum per module: typed, but there is no one list across the element.\n3. Codes invented at call sites: what a catalogue replaces; nobody can list them.',
     },
@@ -274,7 +273,7 @@ extend-select = [
      S112  generic exception thrown   S106 System.out used to log -->`,
     },
     {
-      id: 'ff-semgrep-logging', label: 'No console, print, whole objects, log-and-continue or log-and-rethrow', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: STYLES,
+      id: 'ff-semgrep-logging', when: { LOGS: ['structured', 'text'] }, label: 'No console, print, whole objects, log-and-continue or log-and-rethrow', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: STYLES,
       checks: ['req-no-swallow', 'req-log-once', 'req-no-secrets'],
       threshold: '0 Semgrep findings of the five logging rules in src on every pull request',
       description: 'Semgrep runs on src with five rules: console in TypeScript, print in Python, a log call passed a whole request, response, headers or body object (as a bare argument or as a property of the first object), a catch whose body is a single log call (the error is swallowed), and a catch that logs and rethrows (the error would be logged twice).',
@@ -384,7 +383,7 @@ it('writes only allowed fields, never a whole object', () => {
 })`,
     },
     {
-      id: 'ff-log-shape', label: 'Every log line well-formed, correlated and levelled', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: STYLES,
+      id: 'ff-log-shape', when: { LOGS: ['structured', 'text'] }, label: 'Every log line well-formed, correlated and levelled', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: STYLES,
       checks: ['req-correlation', 'req-structured', 'req-text', 'req-levels'],
       threshold: '100 % of the lines written during a full test run parse as {{LOGS}}, carry a level from {{LEVELS}}, a {{CORRELATION_FIELD}} of 16 to 36 hex characters and a message of at most {{MAX_MESSAGE_CHARS}} characters; 0 JSON lines with a 4xx status at level error',
       description: 'The test run writes its logs to a file; a test afterwards reads every line and asserts the shape: JSON lines must parse, hold the fields, carry a level word from the list and never pair a 4xx status with level error; text lines must match the fixed layout built from the same levels and limit. One malformed, uncorrelated or mislevelled line fails the build.',
@@ -439,7 +438,7 @@ it('an unexpected error reaches a CLI user as a clean message', () => {
 })`,
     },
     {
-      id: 'ff-error-hierarchy', label: 'Error classes extend the base and stay few', when: { STYLE: ['exceptions'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-exceptions'],
+      id: 'ff-error-hierarchy', label: 'Error classes extend the base and stay few', when: { STYLE: ['exceptions'], LOGS: ['structured', 'text'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-exceptions'],
       checks: ['req-hierarchy'],
       threshold: 'Every class exported from src/errors extends {{BASE_ERROR}} and carries a non-empty string code; at most 10 classes',
       description: 'A test imports every export of src/errors, instantiates each class and asserts that it is an instance of {{BASE_ERROR}} and of Error, that its code is a non-empty string, and that the module exports at most ten classes; only-throw-error in the lint keeps thrown values to Error instances. On the JVM the same is an ArchUnit rule over classes ending in Exception; in Python a test over the subclasses of the base.',

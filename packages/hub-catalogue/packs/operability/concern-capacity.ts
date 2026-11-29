@@ -16,9 +16,8 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp" OR type = "database" OR type = "queue") AND external != true',
     why: 'these elements run on capacity of their own (instances, connections, storage, throughput), so the load they must carry, how they scale and what they do when overloaded has to be decided.',
   },
-  fits: [{ SCALE: ['medium', 'large'] }],
-  profileAnswers: [
-    { when: { SCALE: ['medium'] }, answers: { LOADTEST: 'scheduled' } },
+  scopeAnswers: [
+    { when: { LOAD: ['peaks'] }, answers: { LOADTEST: 'scheduled' } },
   ],
   sources: [
     { title: 'Google SRE book, chapter 1: Introduction (capacity planning)', url: 'https://sre.google/sre-book/introduction/' },
@@ -44,7 +43,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'OVERLOAD', title: 'Overload', label: 'What does it do when more arrives than it can handle?',
+      key: 'OVERLOAD', scopeWhen: { LOAD: ['large'] }, title: 'Overload', label: 'What does it do when more arrives than it can handle?',
       hint: 'Scaling takes minutes and has a ceiling. Without a rule for overload, everything slows down until everything times out.',
       default: 'shed',
       options: [
@@ -103,7 +102,7 @@ const pack: PackSpec = {
       scenario: { label: 'Burst after idle', given: 'the element idle at its minimum instances', when: 'a burst of {{PEAK_FACTOR}} times {{EXPECTED_RPS}} requests per second arrives', then: 'every request is answered within 1 second' },
     },
     {
-      id: 'req-downstream', label: 'Dependencies not flooded', when: { SCALING: ['horizontal', 'serverless'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-downstream', label: 'Dependencies not flooded', when: { SCALING: ['horizontal', 'serverless'], OVERLOAD: ['shed', 'backpressure', 'both'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'it scales out faster than its database or another dependency accepts connections',
       action: 'keep its connections to the dependency at or below {{CONCURRENCY_CAP}}, the dependency\'s limit for this element, and reach the database through a connection pooler (Amazon RDS Proxy, PgBouncer)',
       rationale: 'An element that scales to a thousand instances opens a thousand connections; the database falls over first (Amazon Builders\' Library, load shedding; Google SRE book, chapter 22).',
@@ -141,19 +140,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-fixed', label: 'Fixed fleet sized for the peak', when: { SCALING: ['fixed'] },
-      decision: 'The element runs a fixed number of instances sized so that the peak ({{PEAK_FACTOR}} times {{EXPECTED_RPS}} requests per second) uses at most 70 % of CPU, memory and connection pools, and losing one instance still carries it (N+1). Capacity changes by a reviewed change in the infrastructure code (Terraform, Pulumi, Helm values), driven by a headroom alert on the weekly busiest hour that opens a ticket. Overload: {{OVERLOAD}}. Load tests: {{LOADTEST}}. Choose bigger instances over more of them only while the element keeps state that cannot be split; otherwise add instances.',
+      decision: 'The element runs a fixed number of instances sized so that the peak ({{PEAK_FACTOR}} times {{EXPECTED_RPS}} requests per second) uses at most 70 % of CPU, memory and connection pools, and losing one instance still carries it (N+1). Capacity changes by a reviewed change in the infrastructure code (Terraform, Pulumi, Helm values), driven by a headroom alert on the weekly busiest hour that opens a ticket. Load tests: {{LOADTEST}}. Choose bigger instances over more of them only while the element keeps state that cannot be split; otherwise add instances.',
       consequences: '• Predictable cost and behaviour; nothing scales by surprise.\n• Paying for the peak all the time: at a peak factor of {{PEAK_FACTOR}}, most of the capacity idles most of the day.\n• An unexpected peak above the headroom is handled only by the overload rule, until someone adds capacity.\n• Growing one instance has a ceiling: the largest instance type.',
       alternatives: '1. Horizontal autoscaling: follows the load and saves idle cost, but the element must be stateless and start fast.\n2. Serverless: no capacity to plan, but cold starts and per-request cost at steady high load.',
     },
     {
       id: 'adr-autoscale', label: 'Horizontal autoscaling', when: { SCALING: ['horizontal'] },
-      decision: 'The element runs stateless instances that the platform adds and removes: on Kubernetes, a HorizontalPodAutoscaler on CPU or on request rate (through KEDA or the Prometheus Adapter); elsewhere ECS Service Auto Scaling, Azure VM scale sets or Container Apps scale rules. Minimum replicas (at least 2) carry {{EXPECTED_RPS}} requests per second with one zone lost; maximum replicas carry 1.5 times the peak ({{PEAK_FACTOR}} times the normal load) and, times the pool size per instance, stay within the {{CONCURRENCY_CAP}} connections the database accepts; scale-in waits 15 minutes. Instances start serving within 60 seconds and hold no session or file of their own. Overload: {{OVERLOAD}}. Load tests: {{LOADTEST}}. Choose the metric that rises first with load: request rate or concurrency for APIs, queue length for workers, CPU only when the work is CPU-bound.',
+      decision: 'The element runs stateless instances that the platform adds and removes: on Kubernetes, a HorizontalPodAutoscaler on CPU or on request rate (through KEDA or the Prometheus Adapter); elsewhere ECS Service Auto Scaling, Azure VM scale sets or Container Apps scale rules. Minimum replicas (at least 2) carry {{EXPECTED_RPS}} requests per second with one zone lost; maximum replicas carry 1.5 times the peak ({{PEAK_FACTOR}} times the normal load) and, times the pool size per instance, stay within the {{CONCURRENCY_CAP}} connections the database accepts; scale-in waits 15 minutes. Instances start serving within 60 seconds and hold no session or file of their own. Load tests: {{LOADTEST}}. Choose the metric that rises first with load: request rate or concurrency for APIs, queue length for workers, CPU only when the work is CPU-bound.',
       consequences: '• Capacity follows the load; idle cost drops at night.\n• The element must be stateless and start fast; sessions and uploads live in shared stores.\n• Scaling takes minutes; a spike faster than that is met by the overload rule.\n• The maximum is a deliberate ceiling: at it, an alert asks whether to raise it or shed load.\n• Downstream limits (database connections) cap how far scaling helps; the pool size times the maximum replicas is that cap.',
       alternatives: '1. A fixed fleet sized for the peak: simpler, but pays for the peak all year.\n2. Serverless: scales per request to zero, at the cost of cold starts and platform limits.',
     },
     {
       id: 'adr-serverless', label: 'Serverless scaling', when: { SCALING: ['serverless'] },
-      decision: 'The element runs on a serverless platform that starts instances per demand: AWS Lambda, Google Cloud Run, Azure Functions (Flex Consumption) or Azure Container Apps. Warm capacity (provisioned concurrency or minimum instances) carries {{EXPECTED_RPS}} requests per second; maximum concurrency is capped at {{CONCURRENCY_CAP}}, what its database and other dependencies accept, with a connection pooler (Amazon RDS Proxy, PgBouncer) in front of the database; above the cap the platform throttles, which is the overload behaviour working. Overload: {{OVERLOAD}}. Load tests: {{LOADTEST}}. Choose the platform by request duration (Lambda up to 15 minutes; Cloud Run and Container Apps for containers and longer requests), cold start of the runtime, and cost at the steady load: above a few million requests a day, compare with containers on autoscaling.',
+      decision: 'The element runs on a serverless platform that starts instances per demand: AWS Lambda, Google Cloud Run, Azure Functions (Flex Consumption) or Azure Container Apps. Warm capacity (provisioned concurrency or minimum instances) carries {{EXPECTED_RPS}} requests per second; maximum concurrency is capped at {{CONCURRENCY_CAP}}, what its database and other dependencies accept, with a connection pooler (Amazon RDS Proxy, PgBouncer) in front of the database; above the cap the platform throttles, which is the overload behaviour working. Load tests: {{LOADTEST}}. Choose the platform by request duration (Lambda up to 15 minutes; Cloud Run and Container Apps for containers and longer requests), cold start of the runtime, and cost at the steady load: above a few million requests a day, compare with containers on autoscaling.',
       consequences: '• No capacity to plan or idle fleet to pay for; scaling is per request.\n• Cold starts add latency at the start of every burst; warm capacity costs money.\n• Account and regional concurrency limits apply and must be raised ahead of peaks; a throttle below our own cap means that limit was hit.\n• Scaling out can flood the database: the concurrency cap and the pooler are not optional.\n• Ties the element to the platform\'s runtime, limits and pricing.',
       alternatives: '1. Containers with horizontal autoscaling: no cold starts and cheaper at steady load, but capacity to manage.\n2. A fixed fleet: predictable, but sized for a peak that rarely comes.',
     },
@@ -349,7 +348,7 @@ deny contains msg if {
           summary: "Order API has been at its maximum replicas for 15 minutes"`,
     },
     {
-      id: 'ff-pool-cap', label: 'Replicas times pool size within the cap', when: { SCALING: ['horizontal'] }, characteristic: 'performance-efficiency', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-autoscale'],
+      id: 'ff-pool-cap', label: 'Replicas times pool size within the cap', when: { SCALING: ['horizontal'], OVERLOAD: ['shed', 'backpressure', 'both'] }, characteristic: 'performance-efficiency', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-autoscale'],
       checks: ['req-downstream'],
       threshold: 'maxReplicas of the autoscaler times the connection pool size per instance (DB_POOL_SIZE) is at most {{CONCURRENCY_CAP}}',
       description: 'A policy over the Kubernetes manifests, run with conftest --combine so that it sees the autoscaler and the Deployment together, fails the pipeline when the most instances the autoscaler may run, times the pool size each is configured with, exceeds what the database accepts from the element.',
@@ -374,7 +373,7 @@ deny contains msg if {
 }`,
     },
     {
-      id: 'ff-serverless-throttles', label: 'Throttled only at our cap', when: { SCALING: ['serverless'] }, characteristic: 'performance-efficiency', scope: 'atomic', cadence: 'continual', invocation: 'automated', implements: ['adr-serverless'],
+      id: 'ff-serverless-throttles', label: 'Throttled only at our cap', when: { SCALING: ['serverless'], OVERLOAD: ['shed', 'backpressure', 'both'] }, characteristic: 'performance-efficiency', scope: 'atomic', cadence: 'continual', invocation: 'automated', implements: ['adr-serverless'],
       checks: ['req-downstream'],
       threshold: '0 throttled invocations in any 5 minutes while concurrency is under 90 % of {{CONCURRENCY_CAP}}; concurrency under 80 % of {{CONCURRENCY_CAP}} for all but 5 minutes',
       description: 'The function\'s reserved concurrency is the cap; throttling at it is the overload rule working. Two CloudWatch alarms in Terraform: one on concurrent executions sustained above 80 % of the cap (raise the cap, or the database\'s limit), and one on throttles that happen while concurrency is still under 90 % of the cap, which means the account or region limit throttled first and must be raised. Cloud Run and Azure Functions expose the same two metrics in Cloud Monitoring and Azure Monitor.',

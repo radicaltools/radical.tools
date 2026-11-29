@@ -53,3 +53,31 @@ A: "In theory the questions in the Hub should settle it. But they are probably t
 Proposed: a system profile, six plain questions (who uses it, how many customer organisations share it, what an hour down costs, its scale, the data kept about people, who builds and runs it), the answers proposed from the description, a condition in each of the Hub's 58 packs checked by code, and the profile proposing some of the packs' answers.
 Q: Build the "system profile" and where?
 A: "Yes, in this PR"
+
+Then, on the research's proposal of standard-grounded questions: "ok ... I want it differently ... each category in the Hub ... has a dedicated series of questions, so as only to choose which concerns of that category need considering at all ... and which not ... Forge reads them and the category itself, at the Hub's level, chooses which come in ... e.g. for sdlc and ci/cd - is it software for home use or a system in a company etc????"
+Q: Ask the category scope questions in Forge for all 9 categories, or only for those whose packs concern the model at all (a trigger finds something: a database, an API, a screen)?
+A: "Only those concerning the model".
+Q: Triggers see a database, an API or a screen only after the C4 stage. When should Forge ask the category scope questions and choose concerns?
+A: "Requirements and Review". (no requirement: the Hub check after every stage, decided next, replaced it)
+Q: PR #403 already has the global profile, measured live at 253 elements instead of 536, judged 6/10. What about it, now that the questions are to be per category?
+A: "Rework #403 now". (no requirement)
+Then: "That matters, because sometimes the C4 model depends on which concerns there are. It has to work so that practically at every stage some concerns from the Hub may come in. As the model grows some Hub concern may be absorbed. So we are talking about an extra check after every stage, which checks whether, based on the current state of the model, some elements should be taken from the Hub; so there should most likely be some logic, best deterministic, which takes the model and chooses concepts from the Hub. Maybe there should also be an earlier non-deterministic one, in which AI looks through and chooses things from the Hub."
+Q: After each stage the Hub check finds the packs whose triggers just began to find something and that the category rules picked. How should they come into the model?
+A: "A Hub check card": between stages a "From the Hub" card with the scope questions of the categories that just woke and the packs the rules checked; Skip takes the proposals, one can uncheck; the same over MCP (forge_hub_check).
+Q: The AI part of the Hub check (it looks through the model and the Hub's index and proposes packs whose triggers have not fired yet): when should it run?
+A: "After every stage".
+Q: Where do we build the Hub check after every stage?
+A: "All in #403" (no requirement)
+
+Q: The questions and rules of the 9 categories (shown as a table). In api, architecture, coding, SDLC, technology and UX many packs have the rule "always", so the bookshop would get about 31 packs (7 of security and operability) and the model may grow again. What about the rule "always"?
+A: "Narrow the rules": "always" only where every system has to decide (authentication, secrets, backup, tests); the rest tied to the answers, e.g. API style and errors only with partners, the technology stack with several teams or a product.
+
+Then a live run with the Hub check after every stage: 15 packs came in for the bookshop, as the rules picked, but 446 elements (about 27 a pack), judged 2/10. (no requirement)
+Q: The category rules pick the right packs (15 for the bookshop), but each brings about 27 elements: 446 elements, judge 2/10. What do we do?
+A: "Slim the packs from the answers": a pack brings only what fits the category's scope answers, e.g. availability for "back within hours" one ADR and one or two fitness functions instead of four ADRs; the packs' elements get conditions on the category's answers, not only on their own questions.
+
+Asked how the questions shape the packs (element conditions on the category's answers beside the packs' own questions): "but that layer is already inside". Told that a pack's own questions choose which option of a decision, not whether the decision is needed at all; proposed a "not now" answer, or keeping the element conditions.
+Q: How to slim the packs, given that the packs' questions already choose the elements?
+A: "change the structure of the questions in the packs, as 2-level ..."
+Q: Is this how you mean two-level questions in the packs? Level 1 the category's questions (shared by its packs); level 2 the pack's questions, each with a condition on level 1, asked only when it makes sense. The elements depend only on the answers to the pack's questions. A question level 1 does not open is not asked and its elements do not come in. The separate condition on the elements goes.
+A: "Yes, that is how I mean it"

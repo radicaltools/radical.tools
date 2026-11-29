@@ -324,7 +324,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people use these web front ends, so how navigation, links, form errors and empty views behave, and how usability is reviewed, has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'ISO 9241-110:2020, Ergonomics of human-system interaction, Part 110: Interaction principles', url: 'https://www.iso.org/standard/75258.html' },
     { title: 'Nielsen Norman Group: 10 Usability Heuristics for User Interface Design', url: 'https://www.nngroup.com/articles/ten-usability-heuristics/' },
@@ -345,7 +344,7 @@ const pack: PackSpec = {
   ],
   questions: [
     {
-      key: 'NAVIGATION', title: 'Navigation', label: 'How do people move around the front end?',
+      key: 'NAVIGATION', scopeWhen: { ACCESSIBILITY_LAW: ['yes'] }, title: 'Navigation', label: 'How do people move around the front end?',
       hint: 'Navigation that stays the same from page to page is learned once; navigation that differs between pages is learned again on each (WCAG 3.2.3, Nielsen\'s consistency and standards).',
       default: 'shared',
       options: [
@@ -355,7 +354,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'LINK_REPEAT', title: 'Repeated links', label: 'How often may one link target appear in a page\'s main content, outside the navigation and the footer?',
+      key: 'LINK_REPEAT', scopeWhen: { ACCESSIBILITY_LAW: ['yes'] }, title: 'Repeated links', label: 'How often may one link target appear in a page\'s main content, outside the navigation and the footer?',
       hint: 'Every repeat is another tab stop and another announcement for screen-reader users, and readers wonder whether two links go to different places. The same page linked five times is the usual symptom.',
       default: 'once',
       options: [
@@ -364,7 +363,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'LINK_TEXT', title: 'Link names', label: 'How must a link\'s name say where it goes?',
+      key: 'LINK_TEXT', scopeWhen: { ACCESSIBILITY_LAW: ['yes'] }, title: 'Link names', label: 'How must a link\'s name say where it goes?',
       hint: 'Screen-reader users often list a page\'s links on their own, and everyone scans links: "Read more" five times says nothing (WCAG 2.4.4 and 2.4.9, GOV.UK link guidance).',
       default: 'unique',
       options: [
@@ -373,7 +372,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'ERRORS', title: 'Form errors', label: 'How do forms show what is wrong?',
+      key: 'ERRORS', scopeWhen: { ACCESSIBILITY_LAW: ['yes'] }, title: 'Form errors', label: 'How do forms show what is wrong?',
       hint: 'Forms are where people give up. An error shown late, vaguely or out of sight costs the whole form; one shown while people are still typing interrupts them (GOV.UK validation pattern, WCAG 3.3.1 and 3.3.3).',
       default: 'summary',
       options: [

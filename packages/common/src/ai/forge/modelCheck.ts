@@ -21,9 +21,9 @@ import { CHECK_DIMENSIONS, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, 
 import type { DiagramData } from '../../c4'
 import type { ToolDef } from '../tools'
 import type { ConcernPack } from '../../concerns'
-import { concernQuestionLines, NOT_NEEDED_LABEL, profileCheckedPacks } from './concerns'
-import { profileSummary } from './profile'
-import type { SystemProfile } from '../../systemProfile'
+import { concernQuestionLines, NOT_NEEDED_LABEL, quotesDescription } from './concerns'
+import { packInScope } from './hubCheck'
+import type { ScopeAnswers } from '../../concernScope'
 
 /** Rules of the model's dimensions that wait for the code: the
  *  repository's files are the implementation's. (A scenario's or fitness
@@ -109,17 +109,6 @@ export const SETTLE_CONCERN_TOOL: ToolDef = {
   },
 }
 
-const words = (text: string): string => text.toLowerCase().replace(/[\u2018\u2019\u201c\u201d"'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-
-/** Whether `quote` is words of `description`, as written (case, quotes and
- *  punctuation aside): a concern is settled only when the description
- *  calls for it, and that is checked without the AI's word for it. */
-export function quotesDescription(description: string, quote: unknown): boolean {
-  if (typeof quote !== 'string') return false
-  const q = words(quote)
-  return q.replace(/ /g, '').length >= 3 && ` ${words(description)} `.includes(` ${q} `)
-}
-
 /** At most this many findings are listed in a prompt of the check's round. */
 export const FORGE_CHECK_LIMIT = 40
 
@@ -139,13 +128,13 @@ export function formatForgeFinding(f: CheckFinding): string {
 }
 
 /** The task of a round of the check: what fails, rule by rule. */
-export function buildCheckFixPrompt(check: ForgeCheck, made: ReadonlySet<string> = new Set(), limit = FORGE_CHECK_LIMIT, packs: ConcernPack[] = [], profile?: SystemProfile | null): string {
+export function buildCheckFixPrompt(check: ForgeCheck, made: ReadonlySet<string> = new Set(), limit = FORGE_CHECK_LIMIT, packs: ConcernPack[] = [], scope: Record<string, ScopeAnswers> = {}): string {
   const listed = orderForgeFindings(check.toFix, made).slice(0, limit)
   const lines = listed.map((f) => `- ${formatForgeFinding(f)}`)
   if (check.toFix.length > limit) lines.push(`- … and ${check.toFix.length - limit} more`)
   const total = check.toFix.length
   const open = packs.filter((p) => check.toSettle.some((f) => f.code === p.id))
-  const fitting = profileCheckedPacks(open, profile)
+  const fitting = open.filter((p) => packInScope(p, scope))
   return [
     total
       ? `Radical Forge is done, but the model fails ${gateName(check.gate)} on ${total} finding${total === 1 ? '' : 's'} (radical check, the implementation left out). Fix every one, so the model passes:`
@@ -153,7 +142,7 @@ export function buildCheckFixPrompt(check: ForgeCheck, made: ReadonlySet<string>
     ...lines,
     ...(check.toSettle.length ? [
       '',
-      `Open concerns of the Hub's packs (${check.toSettle.length}). Settle with ${SETTLE_CONCERN} those the system profile fits (${profileSummary(profile)}): ${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}; and any other only when the description calls for what it covers (with the quote of the description's words that ask for it): the pack's id, its answers taken from the description (leave out a question it says nothing about: its default is taken) and bindTo the elements the finding names. Leave the others alone: they are the person's to decide.`,
+      `Open concerns of the Hub's packs (${check.toSettle.length}). Settle with ${SETTLE_CONCERN} those their groups' scope rules pick for this system: ${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}; and any other only when the description calls for what it covers (with the quote of the description's words that ask for it): the pack's id, its answers taken from the description (leave out a question it says nothing about: its default is taken) and bindTo the elements the finding names. Leave the others alone: they are the person's to decide.`,
       ...check.toSettle.slice(0, limit).map((f) => `- ${formatForgeFinding(f)}`),
       ...concernQuestionLines(open),
     ] : []),
@@ -164,10 +153,10 @@ export function buildCheckFixPrompt(check: ForgeCheck, made: ReadonlySet<string>
 
 /** What a report says of the check: whether the model passes, and what
  *  still fails (MCP's forge_complete_stage of Review and forge_finish). */
-export function formatForgeCheck(check: ForgeCheck, limit = FORGE_CHECK_LIMIT, packs: ConcernPack[] = [], profile?: SystemProfile | null): string[] {
-  const fitting = profileCheckedPacks(packs.filter((p) => check.toSettle.some((f) => f.code === p.id)), profile)
+export function formatForgeCheck(check: ForgeCheck, limit = FORGE_CHECK_LIMIT, packs: ConcernPack[] = [], scope: Record<string, ScopeAnswers> = {}): string[] {
+  const fitting = packs.filter((p) => check.toSettle.some((f) => f.code === p.id) && packInScope(p, scope))
   const concerns = (): string[] => check.toSettle.length ? [
-    `${check.toSettle.length} open concern${check.toSettle.length === 1 ? '' : 's'} of the Hub's packs: ask the person about them as in the Review stage, checked those the description calls for and those of the security and operability groups the system profile fits (${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}); settle each one kept with forge_import_hub_concept (its conceptId, the answers given or proposed, the defaults where nothing says, and bindTo the elements the finding names) and record those left out as not needed, all in the one accepted ADR labelled "${NOT_NEEDED_LABEL}" (concern: their concern ids, comma-separated; concern_outcome "not-needed"; constraining those elements; added to it when the model has it already); they do not fail the run:`,
+    `${check.toSettle.length} open concern${check.toSettle.length === 1 ? '' : 's'} of the Hub's packs: ask the person about them as in the Review stage, checked those the description calls for and those their groups' scope rules pick (${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}); settle each one kept with forge_import_hub_concept (its conceptId, the answers given or proposed, the defaults where nothing says, and bindTo the elements the finding names) and record those left out as not needed, all in the one accepted ADR labelled "${NOT_NEEDED_LABEL}" (concern: their concern ids, comma-separated; concern_outcome "not-needed"; constraining those elements; added to it when the model has it already); they do not fail the run:`,
     ...check.toSettle.slice(0, limit).map((f) => `- ${formatForgeFinding(f)}`),
   ] : []
   if (check.passes) return [`The model passes ${gateName(check.gate)} (radical check, the implementation left out${check.toSettle.length ? ', the open concerns the person\'s to decide' : ''}).`, ...concerns()]

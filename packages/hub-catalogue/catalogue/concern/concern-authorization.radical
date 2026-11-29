@@ -20,9 +20,108 @@
       "applyTo": "target",
       "why": "people or other systems use these elements, so what each of them may see and do has to be decided.",
       "group": "security",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "security",
+        "questions": [
+          {
+            "key": "EXPOSURE",
+            "label": "Who can reach it?",
+            "default": "customers",
+            "hint": "The more strangers can reach it, the more attacks it meets that need no inside knowledge (Microsoft SDL asks this first).",
+            "options": [
+              {
+                "value": "staff",
+                "label": "only our own staff",
+                "description": "An internal system: everyone who reaches it works for the organisation that runs it, from its network or with its accounts."
+              },
+              {
+                "value": "customers",
+                "label": "our customers and staff",
+                "description": "People who come to us for a service (to book, order, pay, look something up) and our staff; there is no open sign-up, community or API for strangers."
+              },
+              {
+                "value": "public",
+                "label": "anyone, at scale",
+                "description": "Open sign-up, a public API, content anyone can post, or so many users that bots and automated abuse come with them."
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "label": "What would a leak of its data harm?",
+            "default": "ordinary",
+            "hint": "The most sensitive data it keeps decides (FIPS 199 confidentiality; GDPR Art. 9 for special categories).",
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing: nothing private",
+                "description": "Public information only, and staff sign-in."
+              },
+              {
+                "value": "ordinary",
+                "label": "little: ordinary personal or business data",
+                "description": "Names, e-mail addresses, orders, ordinary business documents: a leak is unpleasant, not ruinous."
+              },
+              {
+                "value": "confidential",
+                "label": "a lot: confidential data",
+                "description": "Financial or account data, identity numbers, location, private messages, trade secrets or customer lists: a leak seriously harms people or the business."
+              },
+              {
+                "value": "special",
+                "label": "people deeply: special categories",
+                "description": "Health, biometrics, genetic data, religion, politics, sexual orientation, union membership, criminal records, or children's data (GDPR Art. 9 and 10)."
+              }
+            ]
+          },
+          {
+            "key": "TENANCY",
+            "label": "How many customer organisations does one running copy serve?",
+            "default": "one",
+            "hint": "Several organisations in one deployment means one missed filter shows one customer another's data (AWS SaaS Lens).",
+            "options": [
+              {
+                "value": "one",
+                "label": "one organisation",
+                "description": "It serves one organisation (a shop, a company, a public body), however many people use it."
+              },
+              {
+                "value": "shared",
+                "label": "several, sharing",
+                "description": "Several customer organisations (tenants) share the same deployment and data stores, kept apart by the software."
+              },
+              {
+                "value": "separate",
+                "label": "several, each its own",
+                "description": "Several customer organisations, each with its own database or its own copy of the system."
+              }
+            ]
+          },
+          {
+            "key": "CAPACITY",
+            "label": "Who looks after its IT and security?",
+            "default": "ig1",
+            "hint": "What an organisation can run decides how much security practice it can keep up (CIS Controls Implementation Groups 1 to 3).",
+            "options": [
+              {
+                "value": "ig1",
+                "label": "the people who build it",
+                "description": "A few people who build it; nobody works on IT or security full time (CIS IG1)."
+              },
+              {
+                "value": "ig2",
+                "label": "people who run IT",
+                "description": "There are people whose job includes running and protecting the infrastructure; several departments rely on it (CIS IG2)."
+              },
+              {
+                "value": "ig3",
+                "label": "security specialists",
+                "description": "A security team or specialists of their own (security operations, penetration testers), under regulators' eyes (CIS IG3)."
+              }
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -129,7 +228,13 @@
             "label": "no direct access",
             "description": "Nobody reaches production data except through the element's own operations, which are authorized and audited like any other. Pick it when support needs are covered by admin screens in the product and infrastructure is fully automated."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "CAPACITY": [
+            "ig2",
+            "ig3"
+          ]
+        }
       },
       {
         "key": "REVIEW",
@@ -148,7 +253,13 @@
             "label": "directory sync",
             "description": "Grants come only from groups in the identity provider (SCIM or group claims), so joiners, movers and leavers follow the HR system automatically. Pick it when every user is in a corporate directory that is kept up to date."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "CAPACITY": [
+            "ig2",
+            "ig3"
+          ]
+        }
       },
       {
         "key": "REVIEW_DAYS",
@@ -241,6 +352,10 @@
       "hubWhen": {
         "MODEL": [
           "roles"
+        ],
+        "REVIEW": [
+          "periodic",
+          "directory"
         ]
       }
     },
@@ -537,6 +652,10 @@
       "hubWhen": {
         "MODEL": [
           "roles"
+        ],
+        "REVIEW": [
+          "periodic",
+          "directory"
         ]
       }
     },
@@ -771,7 +890,7 @@
       "status": "accepted",
       "date": "",
       "context": "People and other systems use this element with different rights. The forces: most access-control flaws are not broken sign-ins but a check missing at one operation, or a check on the type of record and not on the record itself (OWASP API1:2023, broken object level authorization); anything the interface hides can still be called; checks scattered through the code drift apart, while a central policy adds a dependency on the request path; administrators and support staff need more than everyone else, and standing privileges are what attackers look for; and permissions accumulate as people change jobs and keep what they had.",
-      "decision": "Users get roles and roles get permissions (NIST core RBAC with static separation of duty), kept in one permission matrix: operation × role, versioned with the code. Every operation checks its permission on the server, on the record it touches as well as its type; anything without a rule is refused. Permissions are decided {{ENFORCE}}; they are taken back through {{REVIEW}}. Keep the roles under about 20: when an exception would become a role, it is a sign that relationships or attributes are needed. Production access: {{ADMIN}}.",
+      "decision": "Users get roles and roles get permissions (NIST core RBAC with static separation of duty), kept in one permission matrix: operation × role, versioned with the code. Every operation checks its permission on the server, on the record it touches as well as its type; anything without a rule is refused. Permissions are decided {{ENFORCE}}. Keep the roles under about 20: when an exception would become a role, it is a sign that relationships or attributes are needed.",
       "consequences": "• One matrix to read, review and test: a test can call every operation as every role.\n• Rules that depend on the record (only the owner may edit) do not fit roles and need an explicit check per operation.\n• Role explosion when every exception becomes a role.\n• Separation of duties can be checked when roles are granted.",
       "alternatives": "1. Relationships (ReBAC): expresses ownership and sharing, harder to review as a whole.\n2. Attribute policies (ABAC): precise, but the attributes have to be kept fresh.\n3. One level of access for every caller: only right while nothing is meant for some users.",
       "hubWhen": {
@@ -790,7 +909,7 @@
       "status": "accepted",
       "date": "",
       "context": "People and other systems use this element with different rights. The forces: most access-control flaws are not broken sign-ins but a check missing at one operation, or a check on the type of record and not on the record itself (OWASP API1:2023, broken object level authorization); anything the interface hides can still be called; checks scattered through the code drift apart, while a central policy adds a dependency on the request path; administrators and support staff need more than everyone else, and standing privileges are what attackers look for; and permissions accumulate as people change jobs and keep what they had.",
-      "decision": "Access follows from relationships between callers and records (owner, editor, viewer, member of the team or parent folder), modelled as a Zanzibar-style authorization model: object types, relations and the rules that derive one relation from another. Permissions are decided {{ENFORCE}}: with a policy engine, OpenFGA (CNCF, simple to run) or SpiceDB (stronger consistency options, Postgres or Spanner backends) holds the relationship tuples, chosen by the consistency and scale needed; in code, a relationship table queried by one authorization module. Every check names the record; lists ask for the records the caller may see (ListObjects or a filtered query). A removed relationship takes effect within 10 seconds, and a caller's own change is never evaluated against an older snapshot (a consistency token from the write is passed to the check). Permissions are taken back through {{REVIEW}}. Production access: {{ADMIN}}.",
+      "decision": "Access follows from relationships between callers and records (owner, editor, viewer, member of the team or parent folder), modelled as a Zanzibar-style authorization model: object types, relations and the rules that derive one relation from another. Permissions are decided {{ENFORCE}}: with a policy engine, OpenFGA (CNCF, simple to run) or SpiceDB (stronger consistency options, Postgres or Spanner backends) holds the relationship tuples, chosen by the consistency and scale needed; in code, a relationship table queried by one authorization module. Every check names the record; lists ask for the records the caller may see (ListObjects or a filtered query). A removed relationship takes effect within 10 seconds, and a caller's own change is never evaluated against an older snapshot (a consistency token from the write is passed to the check).",
       "consequences": "• Sharing, ownership and nested folders or teams are expressed directly, without a role per case.\n• Relationship tuples are a second source of truth beside the domain data and must be written in the same change as it (outbox or transactional write).\n• Lists of what a caller may see are expensive on large graphs and need their own design.\n• A stale read can grant just-removed access: consistency tokens are needed.",
       "alternatives": "1. Roles (RBAC): simpler to review, cannot express \"shared with me\".\n2. Attribute policies (ABAC): good for rules over data, awkward for sharing and nesting.\n3. Access control lists per record: simple, but hard to change for a whole team or folder.",
       "hubWhen": {
@@ -809,7 +928,7 @@
       "status": "accepted",
       "date": "",
       "context": "People and other systems use this element with different rights. The forces: most access-control flaws are not broken sign-ins but a check missing at one operation, or a check on the type of record and not on the record itself (OWASP API1:2023, broken object level authorization); anything the interface hides can still be called; checks scattered through the code drift apart, while a central policy adds a dependency on the request path; administrators and support staff need more than everyone else, and standing privileges are what attackers look for; and permissions accumulate as people change jobs and keep what they had.",
-      "decision": "Permissions are policies over attributes of the caller (department, region, clearance), the record (owner, classification, region) and the request (time, network, assurance level), written as policy as code. Permissions are decided {{ENFORCE}}: with a policy engine, Open Policy Agent (Rego, general purpose, sidecar or library) or Cedar with Amazon Verified Permissions (typed, analysable policies, managed on AWS), chosen by the platform and whether policies must be provably analysable; in code, Casbin or CASL. Attributes come from named sources with a freshness limit of 15 minutes, and a missing or stale attribute denies. Permissions are taken back through {{REVIEW}}. Production access: {{ADMIN}}.",
+      "decision": "Permissions are policies over attributes of the caller (department, region, clearance), the record (owner, classification, region) and the request (time, network, assurance level), written as policy as code. Permissions are decided {{ENFORCE}}: with a policy engine, Open Policy Agent (Rego, general purpose, sidecar or library) or Cedar with Amazon Verified Permissions (typed, analysable policies, managed on AWS), chosen by the platform and whether policies must be provably analysable; in code, Casbin or CASL. Attributes come from named sources with a freshness limit of 15 minutes, and a missing or stale attribute denies.",
       "consequences": "• Rules such as \"own region, working hours only\" are written once, not as roles per region.\n• Every attribute is an input to keep correct and fresh: a wrong department is a wrong decision.\n• Policies are code: they need tests and review of their own.\n• Who may see what is harder to answer for an auditor than with a role matrix.",
       "alternatives": "1. Roles (RBAC): easy to review, but a role per region or classification explodes.\n2. Relationships (ReBAC): better for sharing, weaker for rules over data.\n3. One level of access for every caller: only right while nothing is meant for some users.",
       "hubWhen": {
@@ -828,7 +947,7 @@
       "status": "accepted",
       "date": "",
       "context": "People and other systems use this element with different rights. The forces: most access-control flaws are not broken sign-ins but a check missing at one operation, or a check on the type of record and not on the record itself (OWASP API1:2023, broken object level authorization); anything the interface hides can still be called; checks scattered through the code drift apart, while a central policy adds a dependency on the request path; administrators and support staff need more than everyone else, and standing privileges are what attackers look for; and permissions accumulate as people change jobs and keep what they had. Here nobody needs more than anyone else: the element offers the same to every signed-in caller.",
-      "decision": "Every signed-in caller may do everything the element offers; there are no roles or permissions in the application, so no decision point and no review of grants are needed. Anything meant for some callers only stays out of it until this decision is superseded. Production access: {{ADMIN}}.",
+      "decision": "Every signed-in caller may do everything the element offers; there are no roles or permissions in the application, so no decision point and no review of grants are needed. Anything meant for some callers only stays out of it until this decision is superseded.",
       "consequences": "• Nothing to manage, test or review in the application.\n• The first feature for some callers only needs this decision superseded first.\n• Who signs in is the only boundary: authentication carries all the weight.",
       "alternatives": "1. Roles, added when the first restricted feature comes.\n2. Two roles (user, administrator) from the start: little cost now, but an untested boundary until something needs it.",
       "hubWhen": {
@@ -1114,6 +1233,10 @@
       "hubWhen": {
         "MODEL": [
           "roles"
+        ],
+        "REVIEW": [
+          "periodic",
+          "directory"
         ]
       }
     },

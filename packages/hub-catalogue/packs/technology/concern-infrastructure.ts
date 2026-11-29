@@ -171,7 +171,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are deployed and run somewhere, so the hosting, the cloud, how the infrastructure is built and what it may cost has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'The Twelve-Factor App: X. Dev/prod parity', url: 'https://12factor.net/dev-prod-parity' },
     { title: 'AWS Well-Architected Framework', url: 'https://aws.amazon.com/architecture/well-architected/' },

@@ -18,9 +18,83 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements, so which of its parts may depend on which, and how the build keeps it that way, has to be decided.",
       "group": "architecture",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "architecture",
+        "questions": [
+          {
+            "key": "TEAMS",
+            "label": "How many teams build it?",
+            "default": "one",
+            "hint": "Several teams need the system cut into parts each can own and change alone.",
+            "options": [
+              {
+                "value": "one",
+                "label": "one team or fewer",
+                "description": "One person or one team builds all of it."
+              },
+              {
+                "value": "several",
+                "label": "several teams",
+                "description": "Several teams each own parts of it."
+              }
+            ]
+          },
+          {
+            "key": "SCALE",
+            "label": "How large is it?",
+            "default": "small",
+            "hint": "Caches, queues and split services pay for themselves only at some scale.",
+            "options": [
+              {
+                "value": "small",
+                "label": "small",
+                "description": "One site or one team's users; up to some thousands of users or requests a day."
+              },
+              {
+                "value": "medium",
+                "label": "medium",
+                "description": "Several sites or a region; tens of thousands of users a day, or peaks it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large",
+                "description": "Hundreds of thousands of users or more, several regions, load that scales out and back."
+              }
+            ]
+          },
+          {
+            "key": "INTEGRATIONS",
+            "label": "How many other systems does it depend on?",
+            "default": "few",
+            "hint": "Every system it calls can be slow or down; many of them need resilience patterns.",
+            "options": [
+              {
+                "value": "few",
+                "label": "a few",
+                "description": "Up to two or three external systems (a payment provider, an e-mail service)."
+              },
+              {
+                "value": "many",
+                "label": "many",
+                "description": "Many external or internal systems it calls or exchanges data with."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SCALE": [
+              "medium",
+              "large"
+            ]
+          },
+          {
+            "TEAMS": [
+              "several"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -101,7 +175,12 @@
             "label": "existing violations frozen, new ones fail",
             "description": "Today's violations are recorded in a baseline; only new ones fail, and the baseline must shrink every quarter. Pick it for an existing codebase with more violations than can be fixed at once."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAMS": [
+            "several"
+          ]
+        }
       },
       {
         "key": "SHARED",
@@ -125,7 +204,12 @@
             "label": "nothing but third-party libraries",
             "description": "Parts share no code of their own; small helpers are duplicated and data crosses only through APIs or events. Pick it when teams must never wait for each other, accepting some duplication."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAMS": [
+            "several"
+          ]
+        }
       },
       {
         "key": "RATCHET_PERCENT",
@@ -415,7 +499,7 @@
       "status": "accepted",
       "date": "",
       "context": "The code in this element is cut into parts (modules, packages, libraries) and keeps changing. Without written and checked rules, every shortcut adds a dependency nobody decided on: one module reads another's internals, two packages import each other, and a \"common\" folder grows until every change touches everything. The forces: rules kept only in a wiki erode within months; a cycle makes two parts one, so neither can be tested, owned or released alone; sharing code saves typing but couples the teams that share it; a boundary nobody owns is crossed by whoever is in a hurry; and an old codebase cannot fix every violation at once. What the parts are (layers, rings, slices) is the Architecture style pack; who owns each part is the Code review and branching pack; this pack keeps the boundaries between the parts.",
-      "decision": "Each part (src/modules/<name>) declares in its module.json the parts it may depend on (\"uses\") and exposes a published API in its index.ts; any other dependency, any import of another part's file but its index, and any cycle through more than one part fails the dependency check, which runs in every build ({{ENFORCE}}). Shared code: {{SHARED}}. The checker is dependency-cruiser with rules generated from the module.json files; on Spring Boot the same is Spring Modulith (@ApplicationModule(allowedDependencies = …) with ApplicationModules.verify()), on other JVM code ArchUnit slices, in Python import-linter contracts, on .NET NetArchTest. Pick the one that runs in the existing build, so a violation shows up like any failing test.",
+      "decision": "Each part (src/modules/<name>) declares in its module.json the parts it may depend on (\"uses\") and exposes a published API in its index.ts; any other dependency, any import of another part's file but its index, and any cycle through more than one part fails the dependency check, which runs in every build. The checker is dependency-cruiser with rules generated from the module.json files; on Spring Boot the same is Spring Modulith (@ApplicationModule(allowedDependencies = …) with ApplicationModules.verify()), on other JVM code ArchUnit slices, in Python import-linter contracts, on .NET NetArchTest. Pick the one that runs in the existing build, so a violation shows up like any failing test.",
       "consequences": "• Every dependency between parts is a visible decision, reviewed when it is added.\n• The declarations are code to maintain: adding a dependency means changing one line in module.json and convincing a reviewer.\n• Boundaries hold only while the check runs in every build.\n• With many parts the lists become noise; levels scale better.",
       "alternatives": "1. Levels: one rule for many parts, but less precise between peers.\n2. Only forbidding known-bad dependencies: easy to start, but anything not foreseen is allowed.\n3. No checked rules: fastest to start, and boundaries erode within months.",
       "hubWhen": {
@@ -434,7 +518,7 @@
       "status": "accepted",
       "date": "",
       "context": "The code in this element is cut into parts (modules, packages, libraries) and keeps changing. Without written and checked rules, every shortcut adds a dependency nobody decided on: one module reads another's internals, two packages import each other, and a \"common\" folder grows until every change touches everything. The forces: rules kept only in a wiki erode within months; a cycle makes two parts one, so neither can be tested, owned or released alone; sharing code saves typing but couples the teams that share it; a boundary nobody owns is crossed by whoever is in a hurry; and an old codebase cannot fix every violation at once. What the parts are (layers, rings, slices) is the Architecture style pack; who owns each part is the Code review and branching pack; this pack keeps the boundaries between the parts.",
-      "decision": "Each part (src/modules/<name>) declares its level in its module.json (util, domain, data-access, feature, app; or the levels the codebase needs) and may depend only on parts of lower levels and only through their index.ts; cycles through more than one part are forbidden. The dependency check runs in every build ({{ENFORCE}}). Shared code: {{SHARED}}. The checker is dependency-cruiser with rules generated from the levels; in an Nx workspace the same is @nx/enforce-module-boundaries with type tags, on the JVM ArchUnit's layeredArchitecture() over module packages, in Python import-linter's layers contract.",
+      "decision": "Each part (src/modules/<name>) declares its level in its module.json (util, domain, data-access, feature, app; or the levels the codebase needs) and may depend only on parts of lower levels and only through their index.ts; cycles through more than one part are forbidden. The dependency check runs in every build. The checker is dependency-cruiser with rules generated from the levels; in an Nx workspace the same is @nx/enforce-module-boundaries with type tags, on the JVM ArchUnit's layeredArchitecture() over module packages, in Python import-linter's layers contract.",
       "consequences": "• One rule covers dozens of parts; a new part only needs its level.\n• Peers at the same level cannot use each other, which pushes shared code down a level.\n• Says nothing about which domain may use which; add scope tags or an allowlist when that matters.\n• Boundaries hold only while the check runs in every build.",
       "alternatives": "1. Per-part lists: precise, but unmaintainable for dozens of parts.\n2. Separate repositories per part: strong boundaries, slow cross-part changes.\n3. No checked rules: boundaries erode within months.",
       "hubWhen": {

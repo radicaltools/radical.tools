@@ -11,7 +11,7 @@
 // This module is imported by both the renderer and the node-side build
 // plugin, so it must stay free of browser / vite / store imports.
 
-import type { ProfileAnswers, ProfileFit } from './systemProfile'
+import type { ConcernScope, ScopeAnswerRule } from './concernScope'
 
 export type HubCategory = 'pattern' | 'fitness-function' | 'requirement' | 'adr' | 'blueprint' | 'concern'
 
@@ -29,6 +29,11 @@ export interface TemplateParam {
   options?: Array<{ value: string; label: string; description?: string }>
   /** A question's name in a word or two, for the step of a wizard. */
   title?: string
+  /** A concern pack's question of the second level: asked only when its
+   *  group's scope answers (the first level, concernScope.ts) hold this
+   *  condition, every key matching. Not asked, it has no answer, and the
+   *  elements whose hubWhen names it stay out. */
+  scopeWhen?: Record<string, string[]>
 }
 
 /** What makes a concept a concern pack (category `concern`): when the
@@ -47,12 +52,11 @@ export interface ConcernMeta {
   /** The group it belongs to (CONCERN_GROUPS in concerns.ts): the area of
    *  the architecture where its decision is made. */
   group: string
-  /** The system profiles it fits (systemProfile.ts): any condition, each
-   *  of every key it names. Absent: every system; []: none, only a
-   *  description that calls for it brings it in. */
-  fits?: ProfileFit[]
-  /** Answers to its questions the profile proposes, by condition. */
-  profileAnswers?: ProfileAnswers[]
+  /** Its group's scope questions and the group's rule for this pack
+   *  (concernScope.ts): whether a system needs to consider it at all. */
+  scope?: ConcernScope
+  /** Answers to its own questions the group's scope answers propose. */
+  scopeAnswers?: ScopeAnswerRule[]
 }
 
 /** A standard, law or reference a concern pack rests on. */

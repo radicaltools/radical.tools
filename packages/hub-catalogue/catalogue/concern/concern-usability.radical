@@ -22,9 +22,65 @@
       "applyTo": "target",
       "why": "people use these web front ends, so how navigation, links, form errors and empty views behave, and how usability is reviewed, has to be decided.",
       "group": "ux",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "ux",
+        "questions": [
+          {
+            "key": "USERS",
+            "label": "Who uses its screens?",
+            "default": "staff",
+            "hint": "Consumers include people with disabilities and older devices the organisation does not choose.",
+            "options": [
+              {
+                "value": "staff",
+                "label": "our staff",
+                "description": "Only people who work for the organisation."
+              },
+              {
+                "value": "consumers",
+                "label": "customers or the public",
+                "description": "Customers, citizens or anyone else outside the organisation."
+              }
+            ]
+          },
+          {
+            "key": "ACCESSIBILITY_LAW",
+            "label": "Does a law require it to be accessible?",
+            "default": "no",
+            "hint": "The European Accessibility Act covers consumer e-commerce and banking from June 2025; public bodies fall under the Web Accessibility Directive.",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "No accessibility law applies to it."
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "A public body, or a consumer service under the European Accessibility Act or a like law."
+              }
+            ]
+          },
+          {
+            "key": "MOBILE",
+            "label": "Is it used on phones?",
+            "default": "rarely",
+            "hint": "Phones on slow networks make load time and responsiveness felt.",
+            "options": [
+              {
+                "value": "rarely",
+                "label": "rarely",
+                "description": "Mostly on desktop computers."
+              },
+              {
+                "value": "phones",
+                "label": "often or mostly",
+                "description": "Many people use it on phones or tablets."
+              }
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -115,7 +171,12 @@
             "label": "no navigation: a linear journey with a Back link",
             "description": "A transactional service that takes people through one task a question at a time: the same header on every page, no site navigation, and a Back link to the previous page, as GOV.UK services do. Pick it for forms-based services such as applying, registering or paying."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "ACCESSIBILITY_LAW": [
+            "yes"
+          ]
+        }
       },
       {
         "key": "LINK_REPEAT",
@@ -134,7 +195,12 @@
             "label": "up to a set limit",
             "description": "A target may repeat up to the limit set below (for instance a call to action at the top and at the end of a long page). Links to different sections of one page count as links to that page. Pick it for long content or marketing pages, and keep the limit small."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "ACCESSIBILITY_LAW": [
+            "yes"
+          ]
+        }
       },
       {
         "key": "LINK_TEXT",
@@ -153,7 +219,12 @@
             "label": "a link name that says where it goes together with its context",
             "description": "A name may repeat when its list item, table row, paragraph or card tells the links apart, with the context in visually hidden text where the visible text repeats (\"Change\" in each row). The level of WCAG 2.4.4 (A). Pick it for dense tables and lists with an action per row."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "ACCESSIBILITY_LAW": [
+            "yes"
+          ]
+        }
       },
       {
         "key": "ERRORS",
@@ -177,7 +248,12 @@
             "label": "a message at each field once it is left, and a summary on submit",
             "description": "A field with a format to check (an IBAN, a password rule) is checked when the user leaves it, never while typing, and on submit the summary appears as well. GOV.UK advises against checking on leaving a field; pick it only where user research shows early feedback saves rework in long or complex forms."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "ACCESSIBILITY_LAW": [
+            "yes"
+          ]
+        }
       },
       {
         "key": "EMPTY",

@@ -20,9 +20,65 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements are built, checked and deployed by a pipeline, so how that pipeline is defined, what it gates, what it deploys and how fast and reliable it is has to be decided.",
       "group": "sdlc",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "sdlc",
+        "questions": [
+          {
+            "key": "USE",
+            "label": "What is the software for?",
+            "default": "business",
+            "hint": "Software for one's own use can be built by hand; an organisation that runs or ships it needs a repeatable way to build, release and deploy.",
+            "options": [
+              {
+                "value": "personal",
+                "label": "our own or home use",
+                "description": "A hobby project or a tool for oneself or a household; nobody else depends on it."
+              },
+              {
+                "value": "business",
+                "label": "a system an organisation runs",
+                "description": "A company or public body runs it for its staff or customers (an internal tool, an online shop, a booking system)."
+              },
+              {
+                "value": "product",
+                "label": "a product we ship to others",
+                "description": "Software sold or handed to customers who install or run it themselves, or offered to many organisations."
+              }
+            ]
+          },
+          {
+            "key": "TEAM",
+            "label": "Who builds it?",
+            "default": "small",
+            "hint": "Review, a Definition of Done and delivery metrics need more than one or two people.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams contributing to it."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "USE": [
+              "business",
+              "product"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -173,7 +229,13 @@
             "label": "in CI only",
             "description": "The checks are written for the CI runners, and developers push to learn the result. Pick it when the checks need what laptops lack (a GPU, cloud services, large data sets), or when the pipeline answers fast enough that a local run adds little."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "PR_MINUTES",
@@ -230,7 +292,13 @@
       "y": 130,
       "ears_type": "ubiquitous",
       "action": "run its pull-request checks on the CI platform's runners for every pull request, and refuse the merge until the gate job ci, which needs every other job of the pull-request workflow, has succeeded, counting a skipped or cancelled job as a failure",
-      "rationale": "A green run on a developer's machine is evidence nobody else can see; a required check on the server is the gate nobody can skip, and GitHub reports a skipped job as a success unless a gate counts it (Fowler, Continuous Integration; GitHub Docs: Using conditions to control job execution)."
+      "rationale": "A green run on a developer's machine is evidence nobody else can see; a required check on the server is the gate nobody can skip, and GitHub reports a skipped job as a success unless a gate counts it (Fowler, Continuous Integration; GitHub Docs: Using conditions to control job execution).",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "req-pr-time",
@@ -240,7 +308,13 @@
       "y": 260,
       "ears_type": "ubiquitous",
       "action": "finish all the pipeline runs of a pull-request commit, from the start of the first to the end of the last, within {{PR_MINUTES}} minutes for at least 90 % of the commits of the last 30 days",
-      "rationale": "Feedback that people wait for keeps changes small and integrated; a slow pipeline is worked around by batching changes and merging without waiting (Fowler, Continuous Integration: keep the build fast; DORA: continuous integration)."
+      "rationale": "Feedback that people wait for keeps changes small and integrated; a slow pipeline is worked around by batching changes and merging without waiting (Fowler, Continuous Integration: keep the build fast; DORA: continuous integration).",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "req-main-green",
@@ -250,7 +324,13 @@
       "y": 390,
       "ears_type": "ubiquitous",
       "action": "complete every run of at least {{MAIN_SUCCESS_PCT}} % of the commits pushed to main successfully, over the last 30 days, with cancelled and skipped runs left out",
-      "rationale": "A main branch that is often red cannot be released from, and a red build everyone is used to hides the next real failure (Fowler, Continuous Integration: fix broken builds immediately)."
+      "rationale": "A main branch that is often red cannot be released from, and a red build everyone is used to hides the next real failure (Fowler, Continuous Integration: fix broken builds immediately).",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "req-reruns",
@@ -260,7 +340,13 @@
       "y": 520,
       "ears_type": "ubiquitous",
       "action": "need a second attempt for at most {{RERUN_PCT}} % of its completed runs over the last 30 days",
-      "rationale": "A run that passes on a second attempt teaches everyone to press Re-run, and then real failures are rerun too; the rerun rate shows the pipeline's own flakiness, while flaky tests are handled as the Test strategy pack decides (Fowler, Eradicating Non-Determinism in Tests)."
+      "rationale": "A run that passes on a second attempt teaches everyone to press Re-run, and then real failures are rerun too; the rerun rate shows the pipeline's own flakiness, while flaky tests are handled as the Test strategy pack decides (Fowler, Eradicating Non-Determinism in Tests).",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "req-concurrency",
@@ -270,7 +356,13 @@
       "y": 650,
       "ears_type": "ubiquitous",
       "action": "cancel the running pipeline of a pull request when a newer commit is pushed to it, and run the deploys to one environment one at a time, never cancelling one that has started",
-      "rationale": "Runs of a superseded commit only take runners from the current one, while a deploy cut off halfway leaves an environment in neither version (GitHub Docs: Control the concurrency of workflows and jobs)."
+      "rationale": "Runs of a superseded commit only take runners from the current one, while a deploy cut off halfway leaves an environment in neither version (GitHub Docs: Control the concurrency of workflows and jobs).",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "req-build-once",
@@ -366,7 +458,13 @@
       "y": 130,
       "given": "a pull request whose test job fails, so that the job after it is skipped",
       "when": "the pipeline finishes",
-      "then": "the gate job ci fails and the pull request cannot be merged, although the skipped job shows as passed"
+      "then": "the gate job ci fails and the pull request cannot be merged, although the skipped job shows as passed",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "sc-pr-time",
@@ -376,7 +474,13 @@
       "y": 260,
       "given": "the pull-request commits of the last 30 days",
       "when": "the nightly measurement runs",
-      "then": "the 90th percentile of their pipeline time is at most {{PR_MINUTES}} minutes, and the check fails on the night it is not"
+      "then": "the 90th percentile of their pipeline time is at most {{PR_MINUTES}} minutes, and the check fails on the night it is not",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "sc-main-green",
@@ -386,7 +490,13 @@
       "y": 390,
       "given": "the commits pushed to main in the last 30 days, some with a failed run",
       "when": "the nightly measurement runs",
-      "then": "the share of commits whose runs all succeeded is at least {{MAIN_SUCCESS_PCT}} %, and the check fails below it"
+      "then": "the share of commits whose runs all succeeded is at least {{MAIN_SUCCESS_PCT}} %, and the check fails below it",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "sc-reruns",
@@ -396,7 +506,13 @@
       "y": 520,
       "given": "the completed runs of the last 30 days",
       "when": "the nightly measurement runs",
-      "then": "at most {{RERUN_PCT}} % of them have a run attempt above 1, and the check fails above it"
+      "then": "at most {{RERUN_PCT}} % of them have a run attempt above 1, and the check fails above it",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "sc-concurrency",
@@ -406,7 +522,13 @@
       "y": 650,
       "given": "a pull request whose pipeline is running, and a deploy to staging in progress",
       "when": "a new commit is pushed to the pull request and a second merge starts another deploy to staging",
-      "then": "the old pull-request run is cancelled, and the second deploy waits until the first has finished"
+      "then": "the old pull-request run is cancelled, and the second deploy waits until the first has finished",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "sc-build-once",
@@ -493,7 +615,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is built, checked and deployed by machine many times a day, and the pipeline that does it is code with failures of its own. The forces: a pipeline clicked together in a web UI cannot be reviewed, versioned or rebuilt; a check that runs only on a developer's machine is skipped the day it matters, while one that runs only in CI is slow to learn from; a rebuild for each environment ships something other than what was tested, as dependencies, base images and tools move between builds; long-lived cloud keys in CI secrets are among the credentials most often stolen from pipelines, readable by every workflow that may use them and valid from anywhere once leaked; a slow pipeline is worked around (changes batched, merges made without waiting), and one that fails at random teaches everyone to press Re-run; caches and parallel jobs buy time but go stale or race; and two deploys to one environment at once leave it in neither version. Neighbouring packs own the rest: the main branch's ruleset (no direct pushes, no force pushes, the approvals) in the Code review and branching pack; the test run and its own time limit in the Test strategy pack, the static checks and theirs in the Code quality gate pack; rollout, rollback and how often the element is released in the Deployment and rollback pack; which environments exist, and the gate that production gets the digest staging tested, in the Infrastructure pack; version numbers and who approves a release in the Release and versioning pack; pinning actions by commit SHA, provenance and SBOMs in the Software supply chain pack; the running element's own credentials in the Secrets pack; and the DORA delivery metrics in the Delivery metrics pack.",
-      "decision": "A change merged to main is built once: the job build of deliver.yml builds the image with docker/build-push-action, pushes it to ghcr.io/our-org/shop/order-api tagged with the commit SHA, and passes its sha256 digest on as a job output. Every deploy job, for staging and for production, calls the reusable workflow deploy.yml with that digest and deploys image@digest; no deploy job builds anything, and what differs between environments is configuration read at start, never the image. That production gets the digest staging tested is checked by the Infrastructure pack's promotion gate; signing, provenance and SBOMs of the image are the Software supply chain pack's. The pipeline is code: every workflow lives under .github/workflows in the element's repository and changes through pull requests like any other code, nothing is configured by hand in the web UI, and steps that more than one workflow or repository needs live in reusable workflows (on: workflow_call) instead of being copied; actionlint checks every workflow on every pull request. The pull-request workflow ci.yml ends in a gate job named ci that needs every other job of the workflow and fails unless all of them succeeded, because GitHub reports a skipped job as a success. The main branch's ruleset, which the Code review and branching pack keeps, requires ci beside the checks the Code quality gate and Test strategy packs name, so the gate always runs on the CI platform's runners, whatever ran before on a developer's machine. Where the pipeline first runs: {{LOCAL}}. A pull request's runs are cancelled when a newer commit is pushed to it (concurrency with cancel-in-progress), while deploys to one environment queue in a concurrency group of that environment and are never cancelled halfway. Dependencies are cached by their lockfile (setup-node's npm cache, BuildKit's GitHub Actions cache for image layers), and jobs that do not depend on each other run in parallel. The pipeline is held to targets over the last 30 days: all the checks of a pull-request commit finish within {{PR_MINUTES}} minutes at the 90th percentile, the runs of at least {{MAIN_SUCCESS_PCT}} % of the commits on main succeed, and at most {{RERUN_PCT}} % of runs need a second attempt. CI platform: {{PLATFORM}}. On GitHub Actions radical sense github-actions measures those figures every night; on another platform a job of the team's own writes the same figures for radical sense json, until an adapter for the platform is contributed to radical sense by pull request. Cloud credentials: {{CLOUD}}.",
+      "decision": "A change merged to main is built once: the job build of deliver.yml builds the image with docker/build-push-action, pushes it to ghcr.io/our-org/shop/order-api tagged with the commit SHA, and passes its sha256 digest on as a job output. Every deploy job, for staging and for production, calls the reusable workflow deploy.yml with that digest and deploys image@digest; no deploy job builds anything, and what differs between environments is configuration read at start, never the image. That production gets the digest staging tested is checked by the Infrastructure pack's promotion gate; signing, provenance and SBOMs of the image are the Software supply chain pack's. The pipeline is code: every workflow lives under .github/workflows in the element's repository and changes through pull requests like any other code, nothing is configured by hand in the web UI, and steps that more than one workflow or repository needs live in reusable workflows (on: workflow_call) instead of being copied; actionlint checks every workflow on every pull request. The pull-request workflow ci.yml ends in a gate job named ci that needs every other job of the workflow and fails unless all of them succeeded, because GitHub reports a skipped job as a success. The main branch's ruleset, which the Code review and branching pack keeps, requires ci beside the checks the Code quality gate and Test strategy packs name, so the gate always runs on the CI platform's runners, whatever ran before on a developer's machine. A pull request's runs are cancelled when a newer commit is pushed to it (concurrency with cancel-in-progress), while deploys to one environment queue in a concurrency group of that environment and are never cancelled halfway. Dependencies are cached by their lockfile (setup-node's npm cache, BuildKit's GitHub Actions cache for image layers), and jobs that do not depend on each other run in parallel. The pipeline is held to targets over the last 30 days: all the checks of a pull-request commit finish within {{PR_MINUTES}} minutes at the 90th percentile, the runs of at least {{MAIN_SUCCESS_PCT}} % of the commits on main succeed, and at most {{RERUN_PCT}} % of runs need a second attempt. CI platform: {{PLATFORM}}. On GitHub Actions radical sense github-actions measures those figures every night; on another platform a job of the team's own writes the same figures for radical sense json, until an adapter for the platform is contributed to radical sense by pull request. Cloud credentials: {{CLOUD}}.",
       "consequences": "• What production runs is, byte for byte, what staging tested.\n• Configuration has to live outside the image (environment variables, mounted files), so that one image fits every environment; a setting baked in at build time per environment is no longer possible.\n• Images stay in the registry as long as they may be promoted or rolled back to.\n• Workflows are tied together by job outputs and a reusable deploy workflow; a deploy started by hand names a digest.\n• The pipeline's own time, success rate and reruns are measured and judged like any other quality of the element, so a slow or flaky pipeline becomes a finding rather than a complaint.",
       "alternatives": "1. A build per environment, made reproducible: needed where environments cannot share an artifact, at the price of keeping every build reproducible.\n2. A build per environment without that: what staging tested is not what production runs (Humble, Farley: Continuous Delivery).\n3. Promotion by a mutable tag (latest, staging): the tag can move between the test and the deploy.",
       "hubWhen": {
@@ -512,7 +634,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is built, checked and deployed by machine many times a day, and the pipeline that does it is code with failures of its own. The forces: a pipeline clicked together in a web UI cannot be reviewed, versioned or rebuilt; a check that runs only on a developer's machine is skipped the day it matters, while one that runs only in CI is slow to learn from; a rebuild for each environment ships something other than what was tested, as dependencies, base images and tools move between builds; long-lived cloud keys in CI secrets are among the credentials most often stolen from pipelines, readable by every workflow that may use them and valid from anywhere once leaked; a slow pipeline is worked around (changes batched, merges made without waiting), and one that fails at random teaches everyone to press Re-run; caches and parallel jobs buy time but go stale or race; and two deploys to one environment at once leave it in neither version. Neighbouring packs own the rest: the main branch's ruleset (no direct pushes, no force pushes, the approvals) in the Code review and branching pack; the test run and its own time limit in the Test strategy pack, the static checks and theirs in the Code quality gate pack; rollout, rollback and how often the element is released in the Deployment and rollback pack; which environments exist, and the gate that production gets the digest staging tested, in the Infrastructure pack; version numbers and who approves a release in the Release and versioning pack; pinning actions by commit SHA, provenance and SBOMs in the Software supply chain pack; the running element's own credentials in the Secrets pack; and the DORA delivery metrics in the Delivery metrics pack.",
-      "decision": "Each environment's image is built by its own deploy run from the same commit, and the build is reproducible: SOURCE_DATE_EPOCH is the commit's time and file timestamps are rewritten to it (rewrite-timestamp=true), the base image and every downloaded tool are pinned by digest or checksum, dependencies are installed from the lockfile, nothing reads the network or the clock beyond that, and provenance and SBOM attestations are kept outside the image (attached as the Software supply chain pack decides) so that they do not change its digest. A nightly job builds the head of main twice from scratch and fails when the two digests differ, and the Infrastructure pack's promotion gate holds production to the digest staging tested, which a reproducible rebuild meets. The pipeline is code: every workflow lives under .github/workflows in the element's repository and changes through pull requests like any other code, nothing is configured by hand in the web UI, and steps that more than one workflow or repository needs live in reusable workflows (on: workflow_call) instead of being copied; actionlint checks every workflow on every pull request. The pull-request workflow ci.yml ends in a gate job named ci that needs every other job of the workflow and fails unless all of them succeeded, because GitHub reports a skipped job as a success. The main branch's ruleset, which the Code review and branching pack keeps, requires ci beside the checks the Code quality gate and Test strategy packs name, so the gate always runs on the CI platform's runners, whatever ran before on a developer's machine. Where the pipeline first runs: {{LOCAL}}. A pull request's runs are cancelled when a newer commit is pushed to it (concurrency with cancel-in-progress), while deploys to one environment queue in a concurrency group of that environment and are never cancelled halfway. Dependencies are cached by their lockfile (setup-node's npm cache, BuildKit's GitHub Actions cache for image layers), and jobs that do not depend on each other run in parallel. The pipeline is held to targets over the last 30 days: all the checks of a pull-request commit finish within {{PR_MINUTES}} minutes at the 90th percentile, the runs of at least {{MAIN_SUCCESS_PCT}} % of the commits on main succeed, and at most {{RERUN_PCT}} % of runs need a second attempt. CI platform: {{PLATFORM}}. On GitHub Actions radical sense github-actions measures those figures every night; on another platform a job of the team's own writes the same figures for radical sense json, until an adapter for the platform is contributed to radical sense by pull request. Cloud credentials: {{CLOUD}}.",
+      "decision": "Each environment's image is built by its own deploy run from the same commit, and the build is reproducible: SOURCE_DATE_EPOCH is the commit's time and file timestamps are rewritten to it (rewrite-timestamp=true), the base image and every downloaded tool are pinned by digest or checksum, dependencies are installed from the lockfile, nothing reads the network or the clock beyond that, and provenance and SBOM attestations are kept outside the image (attached as the Software supply chain pack decides) so that they do not change its digest. A nightly job builds the head of main twice from scratch and fails when the two digests differ, and the Infrastructure pack's promotion gate holds production to the digest staging tested, which a reproducible rebuild meets. The pipeline is code: every workflow lives under .github/workflows in the element's repository and changes through pull requests like any other code, nothing is configured by hand in the web UI, and steps that more than one workflow or repository needs live in reusable workflows (on: workflow_call) instead of being copied; actionlint checks every workflow on every pull request. The pull-request workflow ci.yml ends in a gate job named ci that needs every other job of the workflow and fails unless all of them succeeded, because GitHub reports a skipped job as a success. The main branch's ruleset, which the Code review and branching pack keeps, requires ci beside the checks the Code quality gate and Test strategy packs name, so the gate always runs on the CI platform's runners, whatever ran before on a developer's machine. A pull request's runs are cancelled when a newer commit is pushed to it (concurrency with cancel-in-progress), while deploys to one environment queue in a concurrency group of that environment and are never cancelled halfway. Dependencies are cached by their lockfile (setup-node's npm cache, BuildKit's GitHub Actions cache for image layers), and jobs that do not depend on each other run in parallel. The pipeline is held to targets over the last 30 days: all the checks of a pull-request commit finish within {{PR_MINUTES}} minutes at the 90th percentile, the runs of at least {{MAIN_SUCCESS_PCT}} % of the commits on main succeed, and at most {{RERUN_PCT}} % of runs need a second attempt. CI platform: {{PLATFORM}}. On GitHub Actions radical sense github-actions measures those figures every night; on another platform a job of the team's own writes the same figures for radical sense json, until an adapter for the platform is contributed to radical sense by pull request. Cloud credentials: {{CLOUD}}.",
       "consequences": "• Each environment builds inside its own boundary, and still runs what was tested, as long as the builds stay reproducible.\n• Reproducibility is work: package installs without pinned versions, timestamps, random identifiers and build-time downloads each break it, and the nightly double build finds them only after they are merged.\n• Every environment pays for its own build, so a deploy takes longer than a promotion.\n• The pipeline's own time, success rate and reruns are measured and judged like any other quality of the element.",
       "alternatives": "1. One build promoted by digest: simpler, and what runs is what was tested by construction; needs one registry every environment can pull from.\n2. Rebuilds without reproducibility: what staging tested is not what production runs.\n3. Copying the image between registries by digest (crane copy, skopeo copy): keeps one build across separate registries when only a copy step, not a pull, can cross the boundary.",
       "hubWhen": {
@@ -609,6 +731,10 @@
       "hubWhen": {
         "PLATFORM": [
           "github"
+        ],
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
         ]
       }
     },
@@ -627,6 +753,10 @@
       "hubWhen": {
         "PLATFORM": [
           "other"
+        ],
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
         ]
       }
     },
@@ -641,7 +771,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "A check on every pull request reads each workflow file as JSON and fails when a workflow that runs on pull requests does not cancel its superseded runs, or when a job that deploys to an environment has no concurrency group (its own, or the workflow's) or has one that would cancel a deploy in progress.\n\nThreshold: 0 workflows triggered by pull requests without concurrency.cancel-in-progress: true; 0 jobs with an environment outside a concurrency group, or in one that cancels in progress\n\nTool: yq and jq (both on GitHub's Ubuntu runners), run as npm run check:concurrency in ci.yml\n\n```bash\n#!/usr/bin/env bash\n# scripts/check-concurrency.sh (package.json: \"check:concurrency\": \"bash scripts/check-concurrency.sh\")\nset -euo pipefail\nproblems=$(for wf in .github/workflows/*.yml; do\n  yq -o=json \"$wf\" | jq -r --arg wf \"$wf\" '\n    (.on | if type == \"object\" then keys elif type == \"array\" then . else [.] end) as $events\n    | .concurrency as $top\n    | ( select($events | index(\"pull_request\"))\n        | select(($top | type) != \"object\" or $top[\"cancel-in-progress\"] != true)\n        | \"\\($wf): runs on pull requests without concurrency.cancel-in-progress: true\" ),\n      ( .jobs | to_entries[] | select(.value.environment) | (.value.concurrency // $top) as $c\n        | if $c == null then \"\\($wf): job \\(.key) deploys outside a concurrency group, so two deploys can overlap\"\n          elif ($c | type) == \"object\" and $c[\"cancel-in-progress\"] == true then \"\\($wf): job \\(.key) deploys with cancel-in-progress, so a newer run cuts it off halfway\"\n          else empty end )'\ndone)\n[ -z \"$problems\" ] || { echo \"$problems\"; exit 1; }\n```"
+      "description": "A check on every pull request reads each workflow file as JSON and fails when a workflow that runs on pull requests does not cancel its superseded runs, or when a job that deploys to an environment has no concurrency group (its own, or the workflow's) or has one that would cancel a deploy in progress.\n\nThreshold: 0 workflows triggered by pull requests without concurrency.cancel-in-progress: true; 0 jobs with an environment outside a concurrency group, or in one that cancels in progress\n\nTool: yq and jq (both on GitHub's Ubuntu runners), run as npm run check:concurrency in ci.yml\n\n```bash\n#!/usr/bin/env bash\n# scripts/check-concurrency.sh (package.json: \"check:concurrency\": \"bash scripts/check-concurrency.sh\")\nset -euo pipefail\nproblems=$(for wf in .github/workflows/*.yml; do\n  yq -o=json \"$wf\" | jq -r --arg wf \"$wf\" '\n    (.on | if type == \"object\" then keys elif type == \"array\" then . else [.] end) as $events\n    | .concurrency as $top\n    | ( select($events | index(\"pull_request\"))\n        | select(($top | type) != \"object\" or $top[\"cancel-in-progress\"] != true)\n        | \"\\($wf): runs on pull requests without concurrency.cancel-in-progress: true\" ),\n      ( .jobs | to_entries[] | select(.value.environment) | (.value.concurrency // $top) as $c\n        | if $c == null then \"\\($wf): job \\(.key) deploys outside a concurrency group, so two deploys can overlap\"\n          elif ($c | type) == \"object\" and $c[\"cancel-in-progress\"] == true then \"\\($wf): job \\(.key) deploys with cancel-in-progress, so a newer run cuts it off halfway\"\n          else empty end )'\ndone)\n[ -z \"$problems\" ] || { echo \"$problems\"; exit 1; }\n```",
+      "hubWhen": {
+        "LOCAL": [
+          "mirrored",
+          "ci-only"
+        ]
+      }
     },
     {
       "id": "ff-promote-digest",

@@ -10,9 +10,7 @@
 // Over MCP the client's own model reads the same prompt in 'ask' mode and
 // asks the user itself (apps/mcp's forge_clarify).
 
-import type { ConcernPack } from '../../concerns'
-import { profileClarifyLines } from './profile'
-import { askConcernQuestionLines, CONCERNS_QUESTION_ID, CONCERN_QUESTION_PREFIX, concernQuestionLines, concernsClarifyLines, type ConcernProposal, type ConcernsClarifyOptions } from './concerns'
+import { CONCERNS_QUESTION_ID, CONCERN_QUESTION_PREFIX, type ConcernProposal } from './concerns'
 
 export interface ClarifyStageQuestion {
   id: string
@@ -79,17 +77,13 @@ export function parseClarifyReply(text: string): ClarifyStageQuestion[] | null {
  *  in its own chat (an MCP client). */
 export type ClarifyMode = 'json' | 'ask'
 
-/** `concernPacks` are the Hub's concern packs, offered in the Requirements
- *  stage: the model picks those the description calls for, the baseline
- *  packs always among them. In the Review stage (`concerns.stage`) they are
- *  the concerns the model raises that are still open. */
+/** The clarify prompt of a stage. Concern packs are no part of it: the Hub
+ *  check after each stage settles them (./hubCheck.ts). */
 export function buildClarifyPrompt(
   stageTitle: string,
   description: string,
-  concernPacks: ConcernPack[] | undefined,
   priorQA?: string,
   mode: ClarifyMode = 'json',
-  concerns: ConcernsClarifyOptions = {},
 ): string {
   const lines = [
     `You are about to generate the "${stageTitle}" stage of a Radical Forge run for the system described below.`,
@@ -120,9 +114,6 @@ export function buildClarifyPrompt(
     lines.push(
       'Ask the user those questions and wait for the answers; offer options where',
       'an answer is a choice. If nothing needs clarifying, ask nothing.',
-      ...(concerns.questionsOf ? [] : concernsClarifyLines(concernPacks ?? [], 'ask', concerns)),
-      ...askConcernQuestionLines(concernPacks ?? [], concerns.questionsOf),
-      ...(concerns.stage === 'requirements' && !concerns.questionsOf ? profileClarifyLines('ask') : []),
     )
     return lines.join('\n')
   }
@@ -132,9 +123,6 @@ export function buildClarifyPrompt(
     '{"id": string, "question": string, "kind": "text" | "select", "options"?: string[], "multiSelect"?: boolean}',
     'If nothing needs clarifying, respond with exactly: []',
   )
-
-  lines.push(...concernsClarifyLines(concernPacks ?? [], 'json', concerns), ...concernQuestionLines(concernPacks ?? []))
-  if (concerns.stage === 'requirements') lines.push(...profileClarifyLines('json'))
   return lines.join('\n')
 }
 

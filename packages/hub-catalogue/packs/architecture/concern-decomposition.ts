@@ -17,7 +17,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "system" AND external != true',
     why: 'this system is built and run by people, so how it is split into deployables, and who owns which data, has to be decided.',
   },
-  fits: [{ SCALE: ['medium', 'large'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'Martin Fowler: MonolithFirst', url: 'https://martinfowler.com/bliki/MonolithFirst.html' },
     { title: 'Martin Fowler: MicroservicePremium', url: 'https://martinfowler.com/bliki/MicroservicePremium.html' },

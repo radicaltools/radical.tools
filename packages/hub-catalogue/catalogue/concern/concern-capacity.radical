@@ -20,19 +20,93 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\" OR type = \"database\" OR type = \"queue\") AND external != true",
       "why": "these elements run on capacity of their own (instances, connections, storage, throughput), so the load they must carry, how they scale and what they do when overloaded has to be decided.",
       "group": "operability",
-      "fits": [
-        {
-          "SCALE": [
-            "medium",
-            "large"
-          ]
-        }
-      ],
-      "profileAnswers": [
+      "scope": {
+        "group": "operability",
+        "questions": [
+          {
+            "key": "DOWNTIME",
+            "label": "If it stops, what happens, and how soon must it be back?",
+            "default": "hours",
+            "hint": "The longest outage the business can bear decides how much redundancy, backup and response it needs (BSI 200-2 protection needs, ISO 22301).",
+            "options": [
+              {
+                "value": "workaround",
+                "label": "people wait or work around it; a day is fine",
+                "description": "People wait, use paper or the phone, and catch up later; one to three days down is bearable (BSI normal)."
+              },
+              {
+                "value": "hours",
+                "label": "customers cannot work or buy; back within hours",
+                "description": "Customers cannot do what they came for and some go elsewhere; it must be back within hours (BSI high)."
+              },
+              {
+                "value": "critical",
+                "label": "safety, an essential service or large losses; back within an hour",
+                "description": "People's safety, an essential service, a contract (SLA) or large sums are at stake within minutes (BSI very high)."
+              }
+            ]
+          },
+          {
+            "key": "LOAD",
+            "label": "What load does it carry?",
+            "default": "light",
+            "hint": "Only a load that grows or peaks needs sizing, autoscaling and load tests.",
+            "options": [
+              {
+                "value": "light",
+                "label": "light and steady",
+                "description": "Up to some thousands of users or requests a day, no peaks that matter."
+              },
+              {
+                "value": "peaks",
+                "label": "peaks or tens of thousands",
+                "description": "Tens of thousands of users a day, or peaks (a sale, a deadline, a season) it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large, scaling out",
+                "description": "Hundreds of thousands of users or more, several regions, load that has to scale out and back."
+              }
+            ]
+          },
+          {
+            "key": "ONCALL",
+            "label": "Who answers when it breaks?",
+            "default": "builders",
+            "hint": "An incident process and game days pay off once someone is expected to answer out of hours.",
+            "options": [
+              {
+                "value": "builders",
+                "label": "the people who build it, in working hours",
+                "description": "The developers look at it when they are at work; nobody is on call."
+              },
+              {
+                "value": "outofhours",
+                "label": "someone answers out of hours",
+                "description": "Someone is reachable evenings and weekends, though not a full rota."
+              },
+              {
+                "value": "rota",
+                "label": "an on-call rota round the clock",
+                "description": "An on-call rota answers at any hour, with escalation."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "LOAD": [
+              "peaks",
+              "large"
+            ]
+          }
+        ]
+      },
+      "scopeAnswers": [
         {
           "when": {
-            "SCALE": [
-              "medium"
+            "LOAD": [
+              "peaks"
             ]
           },
           "answers": {
@@ -130,7 +204,12 @@
             "label": "load shedding for requests and a bounded queue for work",
             "description": "The synchronous part sheds load, the asynchronous part queues it with backpressure. Pick it when the element both answers callers and processes work in the background."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "LOAD": [
+            "large"
+          ]
+        }
       },
       {
         "key": "LOADTEST",
@@ -260,6 +339,11 @@
         "SCALING": [
           "horizontal",
           "serverless"
+        ],
+        "OVERLOAD": [
+          "shed",
+          "backpressure",
+          "both"
         ]
       }
     },
@@ -397,6 +481,11 @@
         "SCALING": [
           "horizontal",
           "serverless"
+        ],
+        "OVERLOAD": [
+          "shed",
+          "backpressure",
+          "both"
         ]
       }
     },
@@ -472,7 +561,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element runs on capacity someone has to provide. The forces: load is not flat (a busy hour, a campaign, a sale day can be several times the usual), and a service sized for the average falls over at the peak; an overloaded service does not slow down gracefully, it queues, times out and retries until it serves nobody (a cascading failure); adding instances takes minutes and only helps when the element keeps no state of its own; whatever it calls (a database, a partner) has limits of its own that scaling out can break; idle capacity costs money every hour; and the only way to know the breaking point is to measure it before users find it. The snippets of this pack assume the element is order-api in the shop namespace, with Prometheus, cAdvisor and kube-state-metrics on Kubernetes; rename them for yours.",
-      "decision": "The element runs a fixed number of instances sized so that the peak ({{PEAK_FACTOR}} times {{EXPECTED_RPS}} requests per second) uses at most 70 % of CPU, memory and connection pools, and losing one instance still carries it (N+1). Capacity changes by a reviewed change in the infrastructure code (Terraform, Pulumi, Helm values), driven by a headroom alert on the weekly busiest hour that opens a ticket. Overload: {{OVERLOAD}}. Load tests: {{LOADTEST}}. Choose bigger instances over more of them only while the element keeps state that cannot be split; otherwise add instances.",
+      "decision": "The element runs a fixed number of instances sized so that the peak ({{PEAK_FACTOR}} times {{EXPECTED_RPS}} requests per second) uses at most 70 % of CPU, memory and connection pools, and losing one instance still carries it (N+1). Capacity changes by a reviewed change in the infrastructure code (Terraform, Pulumi, Helm values), driven by a headroom alert on the weekly busiest hour that opens a ticket. Load tests: {{LOADTEST}}. Choose bigger instances over more of them only while the element keeps state that cannot be split; otherwise add instances.",
       "consequences": "• Predictable cost and behaviour; nothing scales by surprise.\n• Paying for the peak all the time: at a peak factor of {{PEAK_FACTOR}}, most of the capacity idles most of the day.\n• An unexpected peak above the headroom is handled only by the overload rule, until someone adds capacity.\n• Growing one instance has a ceiling: the largest instance type.",
       "alternatives": "1. Horizontal autoscaling: follows the load and saves idle cost, but the element must be stateless and start fast.\n2. Serverless: no capacity to plan, but cold starts and per-request cost at steady high load.",
       "hubWhen": {
@@ -491,7 +580,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element runs on capacity someone has to provide. The forces: load is not flat (a busy hour, a campaign, a sale day can be several times the usual), and a service sized for the average falls over at the peak; an overloaded service does not slow down gracefully, it queues, times out and retries until it serves nobody (a cascading failure); adding instances takes minutes and only helps when the element keeps no state of its own; whatever it calls (a database, a partner) has limits of its own that scaling out can break; idle capacity costs money every hour; and the only way to know the breaking point is to measure it before users find it. The snippets of this pack assume the element is order-api in the shop namespace, with Prometheus, cAdvisor and kube-state-metrics on Kubernetes; rename them for yours.",
-      "decision": "The element runs stateless instances that the platform adds and removes: on Kubernetes, a HorizontalPodAutoscaler on CPU or on request rate (through KEDA or the Prometheus Adapter); elsewhere ECS Service Auto Scaling, Azure VM scale sets or Container Apps scale rules. Minimum replicas (at least 2) carry {{EXPECTED_RPS}} requests per second with one zone lost; maximum replicas carry 1.5 times the peak ({{PEAK_FACTOR}} times the normal load) and, times the pool size per instance, stay within the {{CONCURRENCY_CAP}} connections the database accepts; scale-in waits 15 minutes. Instances start serving within 60 seconds and hold no session or file of their own. Overload: {{OVERLOAD}}. Load tests: {{LOADTEST}}. Choose the metric that rises first with load: request rate or concurrency for APIs, queue length for workers, CPU only when the work is CPU-bound.",
+      "decision": "The element runs stateless instances that the platform adds and removes: on Kubernetes, a HorizontalPodAutoscaler on CPU or on request rate (through KEDA or the Prometheus Adapter); elsewhere ECS Service Auto Scaling, Azure VM scale sets or Container Apps scale rules. Minimum replicas (at least 2) carry {{EXPECTED_RPS}} requests per second with one zone lost; maximum replicas carry 1.5 times the peak ({{PEAK_FACTOR}} times the normal load) and, times the pool size per instance, stay within the {{CONCURRENCY_CAP}} connections the database accepts; scale-in waits 15 minutes. Instances start serving within 60 seconds and hold no session or file of their own. Load tests: {{LOADTEST}}. Choose the metric that rises first with load: request rate or concurrency for APIs, queue length for workers, CPU only when the work is CPU-bound.",
       "consequences": "• Capacity follows the load; idle cost drops at night.\n• The element must be stateless and start fast; sessions and uploads live in shared stores.\n• Scaling takes minutes; a spike faster than that is met by the overload rule.\n• The maximum is a deliberate ceiling: at it, an alert asks whether to raise it or shed load.\n• Downstream limits (database connections) cap how far scaling helps; the pool size times the maximum replicas is that cap.",
       "alternatives": "1. A fixed fleet sized for the peak: simpler, but pays for the peak all year.\n2. Serverless: scales per request to zero, at the cost of cold starts and platform limits.",
       "hubWhen": {
@@ -510,7 +599,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element runs on capacity someone has to provide. The forces: load is not flat (a busy hour, a campaign, a sale day can be several times the usual), and a service sized for the average falls over at the peak; an overloaded service does not slow down gracefully, it queues, times out and retries until it serves nobody (a cascading failure); adding instances takes minutes and only helps when the element keeps no state of its own; whatever it calls (a database, a partner) has limits of its own that scaling out can break; idle capacity costs money every hour; and the only way to know the breaking point is to measure it before users find it. The snippets of this pack assume the element is order-api in the shop namespace, with Prometheus, cAdvisor and kube-state-metrics on Kubernetes; rename them for yours.",
-      "decision": "The element runs on a serverless platform that starts instances per demand: AWS Lambda, Google Cloud Run, Azure Functions (Flex Consumption) or Azure Container Apps. Warm capacity (provisioned concurrency or minimum instances) carries {{EXPECTED_RPS}} requests per second; maximum concurrency is capped at {{CONCURRENCY_CAP}}, what its database and other dependencies accept, with a connection pooler (Amazon RDS Proxy, PgBouncer) in front of the database; above the cap the platform throttles, which is the overload behaviour working. Overload: {{OVERLOAD}}. Load tests: {{LOADTEST}}. Choose the platform by request duration (Lambda up to 15 minutes; Cloud Run and Container Apps for containers and longer requests), cold start of the runtime, and cost at the steady load: above a few million requests a day, compare with containers on autoscaling.",
+      "decision": "The element runs on a serverless platform that starts instances per demand: AWS Lambda, Google Cloud Run, Azure Functions (Flex Consumption) or Azure Container Apps. Warm capacity (provisioned concurrency or minimum instances) carries {{EXPECTED_RPS}} requests per second; maximum concurrency is capped at {{CONCURRENCY_CAP}}, what its database and other dependencies accept, with a connection pooler (Amazon RDS Proxy, PgBouncer) in front of the database; above the cap the platform throttles, which is the overload behaviour working. Load tests: {{LOADTEST}}. Choose the platform by request duration (Lambda up to 15 minutes; Cloud Run and Container Apps for containers and longer requests), cold start of the runtime, and cost at the steady load: above a few million requests a day, compare with containers on autoscaling.",
       "consequences": "• No capacity to plan or idle fleet to pay for; scaling is per request.\n• Cold starts add latency at the start of every burst; warm capacity costs money.\n• Account and regional concurrency limits apply and must be raised ahead of peaks; a throttle below our own cap means that limit was hit.\n• Scaling out can flood the database: the concurrency cap and the pooler are not optional.\n• Ties the element to the platform's runtime, limits and pricing.",
       "alternatives": "1. Containers with horizontal autoscaling: no cold starts and cheaper at steady load, but capacity to manage.\n2. A fixed fleet: predictable, but sized for a peak that rarely comes.",
       "hubWhen": {
@@ -662,6 +751,11 @@
       "hubWhen": {
         "SCALING": [
           "horizontal"
+        ],
+        "OVERLOAD": [
+          "shed",
+          "backpressure",
+          "both"
         ]
       }
     },
@@ -679,6 +773,11 @@
       "hubWhen": {
         "SCALING": [
           "serverless"
+        ],
+        "OVERLOAD": [
+          "shed",
+          "backpressure",
+          "both"
         ]
       }
     },

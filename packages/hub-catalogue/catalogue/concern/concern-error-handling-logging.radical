@@ -19,9 +19,52 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements and fails in production, so how a failure is signalled, where it is handled and how it is recorded has to be decided once for everyone who writes in them; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "coding",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "coding",
+        "questions": [
+          {
+            "key": "TEAM",
+            "label": "Who writes the code?",
+            "default": "small",
+            "hint": "Code others must read and change needs written conventions and documentation.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers who know all of it."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own, with people joining and leaving."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams working in the same codebase or in parts of it."
+              }
+            ]
+          },
+          {
+            "key": "LIFETIME",
+            "label": "How long must the code live?",
+            "default": "years",
+            "hint": "A prototype thrown away soon needs little; code kept for years needs its debt paid down.",
+            "options": [
+              {
+                "value": "short",
+                "label": "a prototype or a short-lived tool",
+                "description": "A trial, a demo or a tool for a few months, then thrown away."
+              },
+              {
+                "value": "years",
+                "label": "years",
+                "description": "It will be kept and changed for years."
+              }
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -119,7 +162,13 @@
             "label": "translation at every layer",
             "description": "Each layer catches the errors of the layer below and raises its own, with the original as the cause: a repository turns a driver error into a persistence error, the domain turns that into a domain error, the API maps domain errors to responses. Pick it when the domain must not depend on the drivers' error types, or when a layer is reused behind several edges (HTTP, messaging, batch)."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "LOGS",
@@ -138,7 +187,13 @@
             "label": "fixed-layout text lines",
             "description": "One human-readable line per event in a fixed layout (time, level, correlation id in brackets, message, key=value fields), parsed with one regular expression. Pick it for CLIs, build tools and small utilities whose logs are read by a person on a terminal, not indexed."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "REDACTION",
@@ -232,6 +287,10 @@
       "hubWhen": {
         "STYLE": [
           "exceptions"
+        ],
+        "LOGS": [
+          "structured",
+          "text"
         ]
       }
     },
@@ -315,7 +374,13 @@
       "y": 1040,
       "ears_type": "ubiquitous",
       "action": "put the {{CORRELATION_FIELD}} of the current request, message or job in every log line, taken from the incoming trace context or request id or created at the edge, through the logger's context (async-local storage, MDC, contextvars), never by hand at each call",
-      "rationale": "The id is how one request's lines are found among millions and joined across elements; a line without it is noise at the moment it is needed (OWASP Logging Cheat Sheet: event attributes; The Twelve-Factor App, XI)."
+      "rationale": "The id is how one request's lines are found among millions and joined across elements; a line without it is noise at the moment it is needed (OWASP Logging Cheat Sheet: event attributes; The Twelve-Factor App, XI).",
+      "hubWhen": {
+        "LOGS": [
+          "structured",
+          "text"
+        ]
+      }
     },
     {
       "id": "req-structured",
@@ -376,7 +441,13 @@
       "y": 1690,
       "ears_type": "ubiquitous",
       "action": "use the levels {{LEVELS}} by meaning: error only for a failure that lost work or needs a person to act, warn for a failure handled or degraded, info for business events and lifecycle, debug for diagnosis and off in production; a request answered with a 4xx status is logged at warn or info, never error",
-      "rationale": "Alerts and dashboards count by level; a 404 logged at error buries the real failures and teaches everyone to ignore the level (Google SRE book, chapter 6: as simple as possible, no simpler; OWASP Logging Cheat Sheet)."
+      "rationale": "Alerts and dashboards count by level; a 404 logged at error buries the real failures and teaches everyone to ignore the level (Google SRE book, chapter 6: as simple as possible, no simpler; OWASP Logging Cheat Sheet).",
+      "hubWhen": {
+        "LOGS": [
+          "structured",
+          "text"
+        ]
+      }
     },
     {
       "id": "sc-no-swallow",
@@ -410,6 +481,10 @@
       "hubWhen": {
         "STYLE": [
           "exceptions"
+        ],
+        "LOGS": [
+          "structured",
+          "text"
         ]
       }
     },
@@ -491,7 +566,13 @@
       "y": 1040,
       "given": "the log output of a full test run",
       "when": "each line is read",
-      "then": "every line carries a {{CORRELATION_FIELD}} of 16 to 36 hex characters (dashes allowed); one without fails the test"
+      "then": "every line carries a {{CORRELATION_FIELD}} of 16 to 36 hex characters (dashes allowed); one without fails the test",
+      "hubWhen": {
+        "LOGS": [
+          "structured",
+          "text"
+        ]
+      }
     },
     {
       "id": "sc-structured",
@@ -551,7 +632,13 @@
       "y": 1690,
       "given": "the log output of a full test run, with requests answered 404 and a request that hit a database outage",
       "when": "the log-shape test reads the lines",
-      "then": "no line with a 4xx status is at error level, and the outage line is"
+      "then": "no line with a 4xx status is at error level, and the outage line is",
+      "hubWhen": {
+        "LOGS": [
+          "structured",
+          "text"
+        ]
+      }
     },
     {
       "id": "adr-exceptions",
@@ -563,7 +650,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code in this element fails: a dependency times out, input is wrong, a record is gone, a bug is hit. The forces: a failure that is swallowed becomes a wrong answer nobody can explain; one that is logged at every layer on its way up becomes five lines about one event; a caller that is handed a stack trace learns the file layout, the framework and sometimes the SQL; a log line without the request's id cannot be found when it matters; logs are read widely and copied to places with weaker access, so a password or an e-mail address in them is a leak; expected failures (not found, rejected, conflict) and unexpected ones (bugs, outages) need different handling, and a style that does not separate them handles both badly; and every convention here is kept by hundreds of hands, so it holds only if a tool checks it. What is done with the lines once written (shipping, retention, alerting, traces) is the Observability concern's decision, not this one's; that pack takes the shape and redaction decided here as given. What an HTTP API's error body looks like (its format, codes and field errors) is the Errors pack's decision; what must never reach a caller at any edge is this one's. The snippets assume one repository layout: source in src/ with the edge in src/http, the inner code in src/domain and src/application, the error types in src/errors, the logger in src/logger.js, and tests in test/; the TypeScript snippets name the Python, JVM, Go and .NET equivalents.",
-      "decision": "Expected failures are thrown as subclasses of one base class {{BASE_ERROR}} in src/errors (NotFoundError, ValidationError, ConflictError, UpstreamUnavailableError, each with a stable code and an HTTP status hint; under ten classes in all); unexpected errors (TypeError, NullPointerException, driver errors nobody translated) are not caught below the boundary. Every wrap passes the original as the cause (Error.cause, inner exception, raise … from). Errors are handled by: {{BOUNDARY}}; the handler maps {{BASE_ERROR}} subclasses by their code, treats everything else as 500 and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host. Log lines are {{LOGS}} with the {{CORRELATION_FIELD}} from the logger's context (AsyncLocalStorage, MDC, contextvars), and {{REDACTED_FIELDS}} are kept out by {{REDACTION}} in the logger (pino redact or serializers, structlog processors, Serilog destructuring policies, logback masking). Conventions are held by the linters: ESLint (no-empty, preserve-caught-error, only-throw-error), Semgrep (log-and-continue, log-and-rethrow, whole objects), Ruff (BLE, TRY, LOG), Error Prone and Sonar on the JVM; in .NET the Roslyn analyzers CA1031 (do not catch general exceptions) and CA2200 (rethrow to preserve the stack), configured as errors in .editorconfig.",
+      "decision": "Expected failures are thrown as subclasses of one base class {{BASE_ERROR}} in src/errors (NotFoundError, ValidationError, ConflictError, UpstreamUnavailableError, each with a stable code and an HTTP status hint; under ten classes in all); unexpected errors (TypeError, NullPointerException, driver errors nobody translated) are not caught below the boundary. Every wrap passes the original as the cause (Error.cause, inner exception, raise … from). The handler maps {{BASE_ERROR}} subclasses by their code, treats everything else as 500 and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host. Conventions are held by the linters: ESLint (no-empty, preserve-caught-error, only-throw-error), Semgrep (log-and-continue, log-and-rethrow, whole objects), Ruff (BLE, TRY, LOG), Error Prone and Sonar on the JVM; in .NET the Roslyn analyzers CA1031 (do not catch general exceptions) and CA2200 (rethrow to preserve the stack), configured as errors in .editorconfig.",
       "consequences": "• Little ceremony: the happy path reads straight, and the frameworks already map exceptions to responses.\n• A function's signature does not say what it can fail with; reviewers and the hierarchy carry that knowledge.\n• An exception used for an expected case that is frequent (a cache miss, a validation on every field) costs stack capture; batch validation is reported as a notification object, not thrown field by field.\n• The hierarchy must stay small (under ten classes, checked) or it becomes a second type system nobody keeps up.",
       "alternatives": "1. Result types: failures in the signature, at the cost of handling at every call and fighting libraries that throw.\n2. Error codes from a catalogue: stable for clients, but codes compared by hand everywhere inside the code.\n3. Catch-all handlers per controller: the same mapping written many times, drifting apart.",
       "hubWhen": {
@@ -582,7 +669,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code in this element fails: a dependency times out, input is wrong, a record is gone, a bug is hit. The forces: a failure that is swallowed becomes a wrong answer nobody can explain; one that is logged at every layer on its way up becomes five lines about one event; a caller that is handed a stack trace learns the file layout, the framework and sometimes the SQL; a log line without the request's id cannot be found when it matters; logs are read widely and copied to places with weaker access, so a password or an e-mail address in them is a leak; expected failures (not found, rejected, conflict) and unexpected ones (bugs, outages) need different handling, and a style that does not separate them handles both badly; and every convention here is kept by hundreds of hands, so it holds only if a tool checks it. What is done with the lines once written (shipping, retention, alerting, traces) is the Observability concern's decision, not this one's; that pack takes the shape and redaction decided here as given. What an HTTP API's error body looks like (its format, codes and field errors) is the Errors pack's decision; what must never reach a caller at any edge is this one's. The snippets assume one repository layout: source in src/ with the edge in src/http, the inner code in src/domain and src/application, the error types in src/errors, the logger in src/logger.js, and tests in test/; the TypeScript snippets name the Python, JVM, Go and .NET equivalents.",
-      "decision": "A function that can fail in an expected way returns a Result: Result<T, E> and the ? operator in Rust (thiserror for error types, anyhow only at the binary's edge), error values with %w and errors.Is/As in Go, kotlin.Result or Arrow's Either in Kotlin, neverthrow (or fp-ts Either) in TypeScript. The error type of each module names its cases and carries a stable code; wraps keep the source. Exceptions and panics are for bugs and broken invariants only and are never caught except at the boundary. An ignored Result fails the build (unused_must_use, errcheck, neverthrow/must-use-result). Errors are handled by: {{BOUNDARY}}; the handler maps the error cases to responses and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host. Log lines are {{LOGS}} with the {{CORRELATION_FIELD}} from the logger's context, and {{REDACTED_FIELDS}} are kept out by {{REDACTION}} in the logger (zap or slog handlers, tracing layers, pino redact or serializers).",
+      "decision": "A function that can fail in an expected way returns a Result: Result<T, E> and the ? operator in Rust (thiserror for error types, anyhow only at the binary's edge), error values with %w and errors.Is/As in Go, kotlin.Result or Arrow's Either in Kotlin, neverthrow (or fp-ts Either) in TypeScript. The error type of each module names its cases and carries a stable code; wraps keep the source. Exceptions and panics are for bugs and broken invariants only and are never caught except at the boundary. An ignored Result fails the build (unused_must_use, errcheck, neverthrow/must-use-result). The handler maps the error cases to responses and logs each failure once at the level its meaning asks for ({{LEVELS}}). An HTTP caller sees the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), and no caller at any edge sees a stack trace, class name, SQL, path or internal host.",
       "consequences": "• Every expected failure is in the signature; forgetting one is a compile error, not an incident.\n• Every call that can fail is handled or passed on explicitly, which is more code and a style the whole team must share.\n• Libraries that throw (HTTP clients, ORMs, JSON parsers) are wrapped at the module boundary into Results, and that wrapping is where bugs hide.\n• Unexpected errors still need the boundary handler, so the element has two mechanisms, not one.",
       "alternatives": "1. Exceptions with a hierarchy: less ceremony, failures invisible in signatures.\n2. Error codes from a catalogue: values too, but untyped; a Result's error type can carry the catalogue code.\n3. Results everywhere, bugs included: panics wrapped as values hide what should crash loudly.",
       "hubWhen": {
@@ -601,7 +688,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code in this element fails: a dependency times out, input is wrong, a record is gone, a bug is hit. The forces: a failure that is swallowed becomes a wrong answer nobody can explain; one that is logged at every layer on its way up becomes five lines about one event; a caller that is handed a stack trace learns the file layout, the framework and sometimes the SQL; a log line without the request's id cannot be found when it matters; logs are read widely and copied to places with weaker access, so a password or an e-mail address in them is a leak; expected failures (not found, rejected, conflict) and unexpected ones (bugs, outages) need different handling, and a style that does not separate them handles both badly; and every convention here is kept by hundreds of hands, so it holds only if a tool checks it. What is done with the lines once written (shipping, retention, alerting, traces) is the Observability concern's decision, not this one's; that pack takes the shape and redaction decided here as given. What an HTTP API's error body looks like (its format, codes and field errors) is the Errors pack's decision; what must never reach a caller at any edge is this one's. The snippets assume one repository layout: source in src/ with the edge in src/http, the inner code in src/domain and src/application, the error types in src/errors, the logger in src/logger.js, and tests in test/; the TypeScript snippets name the Python, JVM, Go and .NET equivalents.",
-      "decision": "One catalogue in the repository (src/errors/catalogue.ts, or a generated enum from it) defines every error: a stable upper-case code (ORDER_NOT_FOUND), the HTTP status or exit status, a message template with named placeholders and a type URI. Code signals an error by returning or raising an error value built from a catalogue entry (fail('ORDER_NOT_FOUND', { orderId }) in TypeScript or Python, an error struct with the code in Go, an enum in C), never an ad-hoc string; a code that is not in the catalogue fails a test, and a renamed or removed code fails the catalogue snapshot (codes are added or deprecated, never changed). Errors are handled by: {{BOUNDARY}}; the handler maps the catalogue entry to the status and to the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), with the catalogue's code as the stable code wherever that pack gives callers codes (its api/errors/codes.yaml is generated from this catalogue, so there is one list), and logs each failure once at the level its meaning asks for ({{LEVELS}}), with the code as a field. Log lines are {{LOGS}} with the {{CORRELATION_FIELD}} from the logger's context, and {{REDACTED_FIELDS}} are kept out by {{REDACTION}} in the logger. Unexpected errors map to one catalogue entry (INTERNAL) and keep their cause in the log only.",
+      "decision": "One catalogue in the repository (src/errors/catalogue.ts, or a generated enum from it) defines every error: a stable upper-case code (ORDER_NOT_FOUND), the HTTP status or exit status, a message template with named placeholders and a type URI. Code signals an error by returning or raising an error value built from a catalogue entry (fail('ORDER_NOT_FOUND', { orderId }) in TypeScript or Python, an error struct with the code in Go, an enum in C), never an ad-hoc string; a code that is not in the catalogue fails a test, and a renamed or removed code fails the catalogue snapshot (codes are added or deprecated, never changed). The handler maps the catalogue entry to the status and to the error body the Errors pack decides (RFC 9457 problem details unless it says otherwise), with the catalogue's code as the stable code wherever that pack gives callers codes (its api/errors/codes.yaml is generated from this catalogue, so there is one list), and logs each failure once at the level its meaning asks for ({{LEVELS}}), with the code as a field. Unexpected errors map to one catalogue entry (INTERNAL) and keep their cause in the log only.",
       "consequences": "• Clients and support share one documented list; a code never changes meaning.\n• The catalogue is a shared file everyone edits; ownership and review of it must be clear or it fills with near-duplicates.\n• Codes are compared as values inside the code too, which is weaker than types; a generated enum limits typos.\n• Message templates in one place are easy to translate and easy to leave stale.",
       "alternatives": "1. Exceptions with a hierarchy: the type is the code; works until a client needs the list.\n2. Result types with an error enum per module: typed, but there is no one list across the element.\n3. Codes invented at call sites: what a catalogue replaces; nobody can list them.",
       "hubWhen": {
@@ -698,7 +785,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "Semgrep runs on src with five rules: console in TypeScript, print in Python, a log call passed a whole request, response, headers or body object (as a bare argument or as a property of the first object), a catch whose body is a single log call (the error is swallowed), and a catch that logs and rethrows (the error would be logged twice).\n\nThreshold: 0 Semgrep findings of the five logging rules in src on every pull request\n\nTool: Semgrep\n\n```yaml\n# .semgrep/logging.yml   (semgrep --config .semgrep/ --error src/)\nrules:\n  - id: no-console\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Use the logger; console lines have no level, no correlation id and no redaction\n    pattern: console.$M(...)\n  - id: no-print\n    languages: [python]\n    severity: ERROR\n    message: Use the logger, not print\n    pattern: print(...)\n  - id: no-whole-object-logged\n    languages: [typescript, javascript, python]\n    severity: ERROR\n    message: Never log a whole request, response, headers or body; log the fields the serializer allows\n    patterns:\n      - pattern-either:\n          - pattern: '$LOG.$LEVEL(..., $OBJ, ...)'\n          - pattern: '$LOG.$LEVEL({ ..., $OBJ: $V, ... }, ...)'\n      - metavariable-regex:\n          metavariable: $LEVEL\n          regex: '^(error|warn|warning|info|debug|exception)$'\n      - metavariable-regex:\n          metavariable: $OBJ\n          regex: '^(req|request|res|response|ctx|event|body|headers)$'\n  - id: log-and-continue\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: A catch that only logs swallows the error; rethrow it, return it, or handle it with a stated recovery\n    pattern: |\n      try { ... } catch ($E) { $LOG.$LEVEL(...); }\n  - id: log-and-rethrow\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Log once, where the error is handled; a catch that logs and rethrows logs it twice\n    pattern: |\n      try { ... } catch ($E) { ... $LOG.$LEVEL(...); ... throw ...; }\n```"
+      "description": "Semgrep runs on src with five rules: console in TypeScript, print in Python, a log call passed a whole request, response, headers or body object (as a bare argument or as a property of the first object), a catch whose body is a single log call (the error is swallowed), and a catch that logs and rethrows (the error would be logged twice).\n\nThreshold: 0 Semgrep findings of the five logging rules in src on every pull request\n\nTool: Semgrep\n\n```yaml\n# .semgrep/logging.yml   (semgrep --config .semgrep/ --error src/)\nrules:\n  - id: no-console\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Use the logger; console lines have no level, no correlation id and no redaction\n    pattern: console.$M(...)\n  - id: no-print\n    languages: [python]\n    severity: ERROR\n    message: Use the logger, not print\n    pattern: print(...)\n  - id: no-whole-object-logged\n    languages: [typescript, javascript, python]\n    severity: ERROR\n    message: Never log a whole request, response, headers or body; log the fields the serializer allows\n    patterns:\n      - pattern-either:\n          - pattern: '$LOG.$LEVEL(..., $OBJ, ...)'\n          - pattern: '$LOG.$LEVEL({ ..., $OBJ: $V, ... }, ...)'\n      - metavariable-regex:\n          metavariable: $LEVEL\n          regex: '^(error|warn|warning|info|debug|exception)$'\n      - metavariable-regex:\n          metavariable: $OBJ\n          regex: '^(req|request|res|response|ctx|event|body|headers)$'\n  - id: log-and-continue\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: A catch that only logs swallows the error; rethrow it, return it, or handle it with a stated recovery\n    pattern: |\n      try { ... } catch ($E) { $LOG.$LEVEL(...); }\n  - id: log-and-rethrow\n    languages: [typescript, javascript]\n    severity: ERROR\n    message: Log once, where the error is handled; a catch that logs and rethrows logs it twice\n    pattern: |\n      try { ... } catch ($E) { ... $LOG.$LEVEL(...); ... throw ...; }\n```",
+      "hubWhen": {
+        "LOGS": [
+          "structured",
+          "text"
+        ]
+      }
     },
     {
       "id": "ff-redact-denylist",
@@ -747,7 +840,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "The test run writes its logs to a file; a test afterwards reads every line and asserts the shape: JSON lines must parse, hold the fields, carry a level word from the list and never pair a 4xx status with level error; text lines must match the fixed layout built from the same levels and limit. One malformed, uncorrelated or mislevelled line fails the build.\n\nThreshold: 100 % of the lines written during a full test run parse as {{LOGS}}, carry a level from {{LEVELS}}, a {{CORRELATION_FIELD}} of 16 to 36 hex characters and a message of at most {{MAX_MESSAGE_CHARS}} characters; 0 JSON lines with a 4xx status at level error\n\nTool: Vitest (a test over the test run's log file); the same test under pytest for Python\n\n```ts\n// test/log-shape.test.ts  (the app writes LOG_FILE=test-logs/app.log during the run)\nimport { readFileSync } from 'node:fs'\nimport { expect, it } from 'vitest'\nconst FIELD = '{{CORRELATION_FIELD}}'\nconst LEVELS = '{{LEVELS}}'.split(/,\\s*/)\nconst MAX = {{MAX_MESSAGE_CHARS}}\nconst ID = /^[0-9a-f-]{16,36}$/   // a trace id, or a UUID with dashes\nconst TEXT = new RegExp(`^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\\\\S+ (${LEVELS.map((l) => l.toUpperCase()).join('|')}) \\\\[[0-9a-f-]{16,36}\\\\] .{1,${MAX}}(\\\\s\\\\w+=\\\\S+)*$`)\nit('every log line of the test run is well-formed, correlated and levelled by meaning', () => {\n  const lines = readFileSync('test-logs/app.log', 'utf8').split('\\n').filter((l) => l && !l.startsWith(' '))   // indented = stack trace\n  expect(lines.length).toBeGreaterThan(0)\n  for (const line of lines) {\n    if (line.startsWith('{')) {\n      const o = JSON.parse(line)\n      expect(LEVELS, line).toContain(o.level)\n      expect(o[FIELD], line).toMatch(ID)\n      expect(String(o.msg ?? o.message).length, line).toBeLessThanOrEqual(MAX)\n      if (typeof o.status === 'number' && o.status >= 400 && o.status < 500) expect(o.level, `a 4xx logged at error: ${line}`).not.toBe('error')\n    } else expect(line).toMatch(TEXT)\n  }\n})\n```"
+      "description": "The test run writes its logs to a file; a test afterwards reads every line and asserts the shape: JSON lines must parse, hold the fields, carry a level word from the list and never pair a 4xx status with level error; text lines must match the fixed layout built from the same levels and limit. One malformed, uncorrelated or mislevelled line fails the build.\n\nThreshold: 100 % of the lines written during a full test run parse as {{LOGS}}, carry a level from {{LEVELS}}, a {{CORRELATION_FIELD}} of 16 to 36 hex characters and a message of at most {{MAX_MESSAGE_CHARS}} characters; 0 JSON lines with a 4xx status at level error\n\nTool: Vitest (a test over the test run's log file); the same test under pytest for Python\n\n```ts\n// test/log-shape.test.ts  (the app writes LOG_FILE=test-logs/app.log during the run)\nimport { readFileSync } from 'node:fs'\nimport { expect, it } from 'vitest'\nconst FIELD = '{{CORRELATION_FIELD}}'\nconst LEVELS = '{{LEVELS}}'.split(/,\\s*/)\nconst MAX = {{MAX_MESSAGE_CHARS}}\nconst ID = /^[0-9a-f-]{16,36}$/   // a trace id, or a UUID with dashes\nconst TEXT = new RegExp(`^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\\\\S+ (${LEVELS.map((l) => l.toUpperCase()).join('|')}) \\\\[[0-9a-f-]{16,36}\\\\] .{1,${MAX}}(\\\\s\\\\w+=\\\\S+)*$`)\nit('every log line of the test run is well-formed, correlated and levelled by meaning', () => {\n  const lines = readFileSync('test-logs/app.log', 'utf8').split('\\n').filter((l) => l && !l.startsWith(' '))   // indented = stack trace\n  expect(lines.length).toBeGreaterThan(0)\n  for (const line of lines) {\n    if (line.startsWith('{')) {\n      const o = JSON.parse(line)\n      expect(LEVELS, line).toContain(o.level)\n      expect(o[FIELD], line).toMatch(ID)\n      expect(String(o.msg ?? o.message).length, line).toBeLessThanOrEqual(MAX)\n      if (typeof o.status === 'number' && o.status >= 400 && o.status < 500) expect(o.level, `a 4xx logged at error: ${line}`).not.toBe('error')\n    } else expect(line).toMatch(TEXT)\n  }\n})\n```",
+      "hubWhen": {
+        "LOGS": [
+          "structured",
+          "text"
+        ]
+      }
     },
     {
       "id": "ff-no-stack-to-caller",
@@ -777,6 +876,10 @@
       "hubWhen": {
         "STYLE": [
           "exceptions"
+        ],
+        "LOGS": [
+          "structured",
+          "text"
         ]
       }
     },
