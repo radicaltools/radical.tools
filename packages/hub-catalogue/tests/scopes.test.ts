@@ -7,10 +7,14 @@
 import { describe, it, expect } from 'vitest'
 import { readCatalogue } from '../src/catalogue'
 import { inScope, scopeAnswersFor, type ScopeAnswers } from '@radical/common/concernScope'
+import { buildConcernInsert } from '@radical/common/concerns'
+import { docToConcept } from '@radical/common/hubFormat'
+import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import type { PackSpec } from '../src/packSpec'
 import { GROUP_SCOPES } from '../scopes'
 
-const packs = readCatalogue().filter(({ doc }) => doc.hub.category === 'concern').map(({ doc }) => doc.hub)
+const docs = readCatalogue().filter(({ doc }) => doc.hub.category === 'concern').map(({ doc }) => doc)
+const packs = docs.map((doc) => doc.hub)
 const specs = Object.values(import.meta.glob<{ default: PackSpec }>('../packs/**/*.ts', { eager: true })).map((m) => m.default)
 const GROUPS = ['security', 'operability', 'compliance', 'api', 'architecture', 'coding', 'sdlc', 'technology', 'ux']
 
@@ -89,5 +93,26 @@ describe('each concern group scopes its packs', () => {
     expect(tier('workaround')).toBeLessThan(tier('critical'))
     const backup = packs.find((p) => p.id === 'concern-backup-recovery')!
     expect(scopeAnswersFor(backup.concern!.scopeAnswers, backup.concern!.scope!.questions, BOOKSHOP.operability)).toEqual({ METHOD: 'pitr', DR: 'restore', DRILL: 'manual' })
+  })
+
+  it('the bookshop\'s answers bring in no more than they do now: 17 packs, 192 elements, 53 requirements (Hub weight for a small system)', () => {
+    // What the Hub adds to a system whose description yields 7 to 9
+    // requirements of its own (live runs, 2026-11-29). A ceiling, lowered
+    // as packs bring less to a small system; never raised to let one grow.
+    const types: Record<string, number> = {}
+    let n = 0
+    const brought = docs.filter((doc) => inScope(doc.hub.concern!.scope, BOOKSHOP[doc.hub.concern!.group]))
+    for (const doc of brought) {
+      const c = doc.hub.concern!
+      const insert = buildConcernInsert(docToConcept(doc), {
+        answers: scopeAnswersFor(c.scopeAnswers, c.scope!.questions, BOOKSHOP[c.group]), scope: BOOKSHOP[c.group],
+        elements: [], metamodel: builtInGovernanceMetamodel(), today: '2026-11-29', newId: () => `id-${++n}`, place: () => ({ x: 0, y: 0 }),
+      })
+      for (const node of Object.values(insert.nodes)) types[node.type] = (types[node.type] ?? 0) + 1
+    }
+    const total = Object.values(types).reduce((a, b) => a + b, 0)
+    expect(brought.length).toBeLessThanOrEqual(17)
+    expect(total).toBeLessThanOrEqual(192)
+    expect(types.requirement ?? 0).toBeLessThanOrEqual(53)
   })
 })

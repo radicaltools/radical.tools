@@ -773,8 +773,10 @@ test('the Inspector asks the questions of an unaddressed concern and the import 
   await step('Other systems').click()
   await wizard.getByRole('radio', { name: /^None\b/ }).click()
   await step('Review').click()
-  await expect(wizard.getByTestId('concern-brings')).toContainText('1 requirement')
+  // No sign-in, and no other system calling: each answer a requirement.
+  await expect(wizard.getByTestId('concern-brings')).toContainText('2 requirements')
   await expect(wizard.getByTestId('concern-brings')).toContainText('Public by design')
+  await expect(wizard.getByTestId('concern-brings')).toContainText('No system calls it')
   await wizard.getByRole('button', { name: 'Add to model' }).click()
 
   // An edit of Designer's, made from Viewer: Studio shows Designer, still

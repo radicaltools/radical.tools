@@ -81,3 +81,11 @@ Q: How to slim the packs, given that the packs' questions already choose the ele
 A: "change the structure of the questions in the packs, as 2-level ..."
 Q: Is this how you mean two-level questions in the packs? Level 1 the category's questions (shared by its packs); level 2 the pack's questions, each with a condition on level 1, asked only when it makes sense. The elements depend only on the answers to the pack's questions. A question level 1 does not open is not asked and its elements do not come in. The separate condition on the elements goes.
 A: "Yes, that is how I mean it"
+
+Then live runs 5 and 6 with the two-level packs: the agent brought in 16 packs (229 elements, judged 3/10); Studio 27 packs (635 elements, judged 3/10). Studio's AI had answered "Who builds it?" with "a team" because "112 nodes and 115 relations with state machines and multiple concerns imply more than one or two developers", which brought in nine SDLC and coding packs. (no requirement)
+Q: The AI in Studio answered the scope questions from the model's size, which pulled in 9 SDLC and coding packs. Bring in the rule: an AI answer other than the default counts only with a verbatim quote from the description (checked without an LLM), otherwise the default stays?
+A: "yes"
+
+Then: "assess what is on this branch and what you would do". Assessed: the packs picked are plausible, but they outweigh the brief (7 requirements of the description beside 47 to 165 from the packs), and the judge cannot tell the two apart, so six paid runs scored 2 or 3 whatever changed. (no requirement)
+Q: Secure the state with a local commit, without pushing; then fix the measurement first: the report counts the requirements from the description apart from the rest, and the packs; the judge gives two scores, faithfulness to the description and the fit of the packs; a test without an LLM: for the bookshop's answers the rules give at most so many packs and elements?
+A: "ok, do it" (no requirement)

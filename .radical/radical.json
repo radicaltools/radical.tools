@@ -4298,6 +4298,16 @@
     ] },
     { "element": "c15bdc9f-5d69-4545-8992-a42fa116d0be", "name": "Pack questions in two levels", "tests": [
       "packages/common/tests/concernScopeImport.test.ts"
+    ] },
+    { "element": "e99b1ef0-117f-4e4a-bdad-e914b7e706c9", "name": "Hub check answers rest on the description", "tests": [
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › an AI answer other than the default stands only on the description's own words, never on the model's size (Hub check answers rest on the description)",
+      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › the Hub check's call reads the AI's scope answers, proposed packs and pack answers, drops an answer that quotes no words of the description, and proposes nothing from an answer it cannot read"
+    ] },
+    { "element": "5ca470a1-719a-450e-ad19-3f29b4c0407e", "name": "Hub weight judged apart", "tests": [
+      "apps/bench/tests/forgeLive.test.ts › a live Forge run is judged without a model, but for the judging model › weighs what the brief asked for against what the Hub's packs brought, and the judge sees the two apart (Hub weight judged apart)"
+    ] },
+    { "element": "ad3b30c0-0b82-4d82-8415-dd54a0922f68", "name": "Hub weight of a small system held", "tests": [
+      "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › the bookshop's answers bring in no more than they do now: 17 packs, 192 elements, 53 requirements (Hub weight for a small system)"
     ] }
   ]
 }

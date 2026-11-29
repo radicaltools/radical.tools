@@ -8,7 +8,7 @@
 
 import Anthropic from '@anthropic-ai/sdk'
 import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
-import { forgeModelCheck, type ForgeCheck } from '@radical/common/ai/forge'
+import { forgeModelCheck, NOT_NEEDED_LABEL, quotesDescription, type ForgeCheck } from '@radical/common/ai/forge'
 import { buildContextMessage } from '@radical/common/ai/systemPrompt'
 import type { CheckConfig } from '@radical/common/check'
 
@@ -56,6 +56,8 @@ export interface RunSummary {
   errors: string[]
   /** Tokens (Studio) or dollars (the agent) the run took, as reported. */
   usage: Record<string, number>
+  /** What the brief asked for against what the Hub's packs brought. */
+  weight?: Weight
 }
 
 export interface Problem { check: 'check' | 'stages' | 'expectation' | 'compare' | 'judge'; side?: RunSummary['side']; message: string }
@@ -70,15 +72,65 @@ export function countsOf(data: Pick<DiagramData, 'nodes'>): Record<string, numbe
   return counts
 }
 
+/** How much of a model the brief asked for and how much the Hub's concern
+ *  packs brought: a judge reading the whole model cannot tell the two apart,
+ *  and the live runs of 2026-11-29 were judged 2 or 3 of 10 whatever changed
+ *  (7 requirements of the brief beside 47 to 165 others). */
+export interface Weight {
+  /** Requirements one of whose derives relations quotes the brief's words. */
+  fromBrief: number
+  /** The other requirements. */
+  otherRequirements: number
+  /** The concern packs brought in: the concerns their ADRs record, the ADR "Concerns not needed" aside. */
+  packs: string[]
+  /** The packs' elements: their ADRs, what traces to or implements them, the
+   *  scenarios verifying those requirements and the needs they derive from. */
+  packElements: string[]
+}
+
+/** The weight of a model against its brief. */
+export function weightOf(data: Pick<DiagramData, 'nodes' | 'relations'>, brief: string): Weight {
+  const relations = data.relations as C4Relation[]
+  const byId = new Map(data.nodes.map((n) => [n.id, n]))
+  const field = (n: C4Node, key: string): unknown => (n as unknown as Record<string, unknown>)[key]
+  const requirements = data.nodes.filter((n) => n.type === 'requirement')
+  const fromBrief = new Set(relations.filter((r) => r.relationType === 'derives' && quotesDescription(brief, (r as unknown as { quote?: unknown }).quote)).map((r) => r.sourceId))
+  const packAdrs = data.nodes.filter((n) => n.type === 'adr' && typeof field(n, 'concern') === 'string' && n.label !== NOT_NEEDED_LABEL)
+  const packs = [...new Set(packAdrs.flatMap((n) => String(field(n, 'concern')).split(',').map((c) => c.trim()).filter(Boolean)))].sort()
+  // A pack's needs say where they came from; its requirements derive from them.
+  const packNeeds = data.nodes.filter((n) => n.type === 'need' && String(field(n, 'source') ?? '').startsWith('Hub concern pack'))
+  const of = new Set([...packAdrs, ...packNeeds].map((n) => n.id))
+  for (const r of relations) {
+    if (of.has(r.targetId) && (r.relationType === 'traces-to' || r.relationType === 'implements')) of.add(r.sourceId)
+    if (r.relationType === 'derives' && packNeeds.some((n) => n.id === r.targetId) && byId.get(r.sourceId)?.type === 'requirement') of.add(r.sourceId)
+  }
+  for (const r of relations) if (of.has(r.targetId) && r.relationType === 'implements') of.add(r.sourceId)
+  const packRequirements = new Set([...of].filter((id) => byId.get(id)?.type === 'requirement' && !fromBrief.has(id)))
+  for (const r of relations) {
+    if (packRequirements.has(r.targetId) && r.relationType === 'verifies') of.add(r.sourceId)
+    if (packRequirements.has(r.sourceId) && r.relationType === 'derives' && byId.get(r.targetId)?.type === 'need') of.add(r.targetId)
+  }
+  // A need the brief's requirements derive from is the brief's, whatever a pack's requirement also derives from it.
+  for (const r of relations) if (fromBrief.has(r.sourceId) && r.relationType === 'derives') of.delete(r.targetId)
+  for (const id of fromBrief) of.delete(id)
+  return {
+    fromBrief: requirements.filter((n) => fromBrief.has(n.id)).length,
+    otherRequirements: requirements.filter((n) => !fromBrief.has(n.id)).length,
+    packs,
+    packElements: [...of].filter((id) => byId.has(id)),
+  }
+}
+
 /** The summary of a run's model: its counts and its check (check.json, or
- *  the strict gate of a new model). */
-export function summarize(side: RunSummary['side'], data: DiagramData, config: CheckConfig | null, extra: Pick<RunSummary, 'stopped' | 'errors' | 'usage'>): RunSummary {
+ *  the strict gate of a new model), and, given the brief, its weight. */
+export function summarize(side: RunSummary['side'], data: DiagramData, config: CheckConfig | null, extra: Pick<RunSummary, 'stopped' | 'errors' | 'usage'>, brief?: string): RunSummary {
   const check = forgeModelCheck(data, config)
   return {
     side,
     counts: countsOf(data),
     check: { gate: check.gate, passes: check.passes, toFix: check.toFix.map((f) => ({ rule: f.rule, message: f.message })), toSettle: check.toSettle.length },
     ...extra,
+    ...(brief !== undefined ? { weight: weightOf(data, brief) } : {}),
   }
 }
 
@@ -126,27 +178,55 @@ export function compareRuns(studio: RunSummary, agent: RunSummary, brief: Pick<F
 }
 
 /** The judging model's verdict. */
-export interface Judgement { score: number; reasons: string }
+/** `score` judges the model of what the brief asks, the packs' elements
+ *  left out; `hub`, when the model has packs, whether the packs are what
+ *  such a system needs, in proportion to it. */
+export interface Judgement { score: number; reasons: string; hub?: { score: number; reasons: string } }
 
-/** The prompt the judging model gets: the brief and the model as Forge's
- *  AI sees one (bounded), and the answer it is to give. */
-export function judgePrompt(brief: Pick<ForgeBrief, 'brief'>, data: DiagramData): string {
-  const nodes = Object.fromEntries(data.nodes.map((n) => [n.id, n]))
-  const relations = Object.fromEntries((data.relations as C4Relation[]).map((r) => [r.id, r]))
-  return [
-    'You review an architecture model an AI made from a person\'s description of a system.',
-    'Score from 1 to 10 how well the model captures what the description asks for: its requirements and rules',
+/** The prompt the judging model gets: the brief; the model as Forge's AI
+ *  sees one (bounded), the packs' elements left out; the packs, by their
+ *  decisions, with how much they weigh against the brief's own
+ *  requirements; and the answer it is to give. */
+export function judgePrompt(brief: Pick<ForgeBrief, 'brief'>, data: DiagramData, weight: Weight = weightOf(data, brief.brief)): string {
+  const fromPacks = new Set(weight.packElements)
+  const nodes = Object.fromEntries(data.nodes.filter((n) => !fromPacks.has(n.id)).map((n) => [n.id, n]))
+  const relations = Object.fromEntries((data.relations as C4Relation[]).filter((r) => !fromPacks.has(r.sourceId) && !fromPacks.has(r.targetId)).map((r) => [r.id, r]))
+  const decisions = data.nodes.filter((n) => fromPacks.has(n.id) && n.type === 'adr').map((n) => `- ${n.label} (${String((n as unknown as { concern?: unknown }).concern)})`)
+  const lines = [
+    'You review an architecture model an AI made from a person\'s description of a system. It has two parts: the',
+    'model of what the description asks for, and cross-cutting decisions brought in from a catalogue of concern',
+    'packs (each an ADR with its requirements, scenarios and checks). Judge the two apart.',
+    '',
+    'score: from 1 to 10, how well the first part captures what the description asks for: its requirements and rules',
     '(numbers and limits as stated), the domain, the scenarios that would test it, the lifecycle of what has one,',
     'and a plausible architecture, without inventing what was not asked. 10 is what a careful senior architect',
     'would write; 5 misses or distorts important parts.',
-    'Answer with JSON only: {"score": <1-10>, "reasons": "<three to six sentences: what is right, what is missing or wrong>"}.',
-    '',
-    'The description:',
-    brief.brief,
-    '',
-    'The model:',
-    buildContextMessage(nodes, relations),
-  ].join('\n')
+  ]
+  if (decisions.length) {
+    lines.push(
+      '',
+      'hub: from 1 to 10, whether the packs are what this system, as the description gives it, needs decided, and in',
+      'proportion to it: 10 is each a decision a careful senior architect would record for such a system and none',
+      'missing; 5 is several it does not need, or packs that outweigh the system; 1 is mostly what it does not need.',
+      'Answer with JSON only: {"score": <1-10>, "reasons": "<three to six sentences>", "hub": {"score": <1-10>, "reasons": "<two to four sentences: which packs fit, which do not, which are missing>"}}.',
+    )
+  } else {
+    lines.push('Answer with JSON only: {"score": <1-10>, "reasons": "<three to six sentences: what is right, what is missing or wrong>"}.')
+  }
+  lines.push('', 'The description:', brief.brief, '', 'The model of what the description asks for:', buildContextMessage(nodes, relations))
+  if (decisions.length) {
+    lines.push(
+      '',
+      `The packs brought in: ${weight.packs.length}, with ${weight.packElements.length} elements, beside the ${weight.fromBrief} requirements that quote the description (${weight.otherRequirements} requirements in all do not). Their decisions:`,
+      ...decisions,
+    )
+  }
+  return lines.join('\n')
+}
+
+const verdict = (j: { score?: unknown; reasons?: unknown } | null | undefined): { score: number; reasons: string } | null => {
+  const score = Number(j?.score)
+  return Number.isFinite(score) && score >= 1 && score <= 10 ? { score, reasons: String(j?.reasons ?? '') } : null
 }
 
 /** Reads the judging model's answer; null when it is no verdict. */
@@ -154,9 +234,11 @@ export function readJudgement(text: string): Judgement | null {
   const match = /\{[\s\S]*\}/.exec(text)
   if (!match) return null
   try {
-    const j = JSON.parse(match[0]) as { score?: unknown; reasons?: unknown }
-    const score = Number(j.score)
-    return Number.isFinite(score) && score >= 1 && score <= 10 ? { score, reasons: String(j.reasons ?? '') } : null
+    const j = JSON.parse(match[0]) as { score?: unknown; reasons?: unknown; hub?: { score?: unknown; reasons?: unknown } }
+    const main = verdict(j)
+    if (!main) return null
+    const hub = verdict(j.hub)
+    return hub ? { ...main, hub } : main
   } catch {
     return null
   }
