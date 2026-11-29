@@ -16,3 +16,8 @@ Q: Inspector's score cards: the % shows the weakest metric of the dimension, whi
 A: "Breakdown under the bar": every rule gets a metric (so 100% can't stand beside findings), and under the bar the card lists what makes up 'to fix', rule by rule, summing to the pill.
 
 Then: "work a bit on the formatting there, it is unreadable", and: "on Overview it is fine but in the Model tab the same".
+
+Then, after a Forge run, a screenshot of the Inspector's model scores: Traceability 0% with "Scenario without metrics 49", Decisions 19% with "Fitness function without metrics 25": "forge finished and in the inspector;". Then: "wait, if so it is ok, but should this be in the model section or implementation?"
+
+Q: Since tests are bound in .radical/radical.json (the repository's), whether a scenario or fitness function has its check is the implementation's: move those rules and their metrics to the implementation dimensions?
+A: "do not [make it a separate pull request], add it to the same one".

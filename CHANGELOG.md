@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- A Radical Forge run left views beside its viewpoints' views that the AI of a stage had made of its own ("C4 Containers", "Web Frontend Components", "Domain model detail"…), doubling them, with filters that showed the wrong elements (every web app's components in one web app's view). Forge makes and keeps the views of a run itself: a stage, and a round of the check, may make no view and delete none, in Studio and over MCP.
 - A model kept in a folder could be lost to a moment its files could not be read. Studio reloads a folder model when its files change on disk; a reload whose read failed (a file caught half written, the folder out of reach) was taken for an empty folder, the model on screen was replaced by an empty one, and the next save wrote that over the folder, removing every file. A Radical Forge run lost all but the mockups it was making. A folder that cannot be read is now an error: the model on screen stays, nothing is written until the folder reads again, and a reload that finds nothing never empties the model.
 - A requirement whose condition was written with its keyword (a trigger "When three days have passed") read "When When three days have passed, …" in its sentence and "when When …" in its summary. The keyword the sentence puts before a condition is no longer repeated (when, while, if, where).
 - The Inspector's score of a model dimension at 100% beside findings to fix (of rules no metric counts, such as `metric-invalid`) said "Every metric met in full."; it now says what the findings to fix are of.
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Over MCP, a Forge stage after one left out with `forge_skip_stage` no longer gets gaps by the rules of the stage left out (a back end that skipped Scenarios was pushed to write scenarios in every later stage).
 
 ### Changed
+- Whether a scenario or a fitness function has its check (tests bound to it in `.radical/radical.json`, or metric conditions measured on the running system) is the implementation's, not the model's: `scenario-without-metrics`, `scenario-not-verified-here`, `scenario-value-untested` and the metric Scenarios that name a check count under Behaviour, `fitness-fn-without-metrics` and Fitness functions that name a check under the implementation's Decisions. A model fresh from Radical Forge scores 100% on Traceability and Decisions, and the Inspector's implementation cards list the scenarios and fitness functions still waiting for a check. The rules and goals of `check.json` are unchanged.
 - Studio's Radical Forge works as a run over MCP does:
   - **Languages.** It tells the AI to talk in the language of the description and to write the model in English, as the MCP brief does by default; before, the model came out in whatever language the AI picked.
   - **Skip questions.** Skipping the questions of the Requirements or Review stage brings in no concern pack. Before, it brought in every pack Forge had proposed, with its default answers.

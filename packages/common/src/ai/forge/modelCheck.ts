@@ -23,15 +23,11 @@ import type { ToolDef } from '../tools'
 import type { ConcernPack } from '../../concerns'
 import { concernQuestionLines } from './concerns'
 
-/** Rules of the model's dimensions that wait for the code: a scenario's
- *  tests, and a fitness function's (a Hub pack's are checked by tests), are
- *  bound once they are written, and the repository's files are the
- *  implementation's. */
+/** Rules of the model's dimensions that wait for the code: the
+ *  repository's files are the implementation's. (A scenario's or fitness
+ *  function's check, tests or measured values, is an implementation
+ *  dimension's rule itself since 2026-11-29.) */
 export const FORGE_CHECK_WAITS_FOR_CODE: ReadonlySet<string> = new Set([
-  'scenario-without-metrics',
-  'fitness-fn-without-metrics',
-  'scenario-not-verified-here',
-  'scenario-value-untested',
   'repository-mapping',
   'repository-settings-in-model',
   'description-path-missing',
@@ -196,6 +192,9 @@ export function forgeCheckGuard(
   switch (name) {
     case 'reset_diagram':
       return 'reset_diagram: a round of the check never clears the model.'
+    case 'create_view':
+    case 'delete_view':
+      return `${name}: Radical Forge makes and keeps the views of a run itself; a round of the check makes no view and deletes none.`
     case 'delete_node':
     case 'delete_relation':
       return id && !made.has(id) ? `${name}: ${id} was not made by this Forge run; a round of the check deletes nothing the person made.` : null

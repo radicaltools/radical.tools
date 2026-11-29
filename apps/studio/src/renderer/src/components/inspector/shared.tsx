@@ -53,10 +53,10 @@ export function settleByDimension(items: FixItem[]): Map<CheckDimension, number>
 /** Each dimension of the model with its metrics, how many findings are to be
  *  settled in it, its weakest metric (a dimension is as strong as that) and
  *  whether its rules gate. */
-export function modelScores(check: CheckResult): Array<{ d: (typeof CHECK_DIMENSIONS)[number]; metrics: CheckMetricResult[]; errors: number; byRule: Array<[string, number]>; weak: CheckMetricResult | undefined; gated: boolean }> {
+export function modelScores(check: CheckResult, perspective: 'model' | 'implementation' = 'model'): Array<{ d: (typeof CHECK_DIMENSIONS)[number]; metrics: CheckMetricResult[]; errors: number; byRule: Array<[string, number]>; weak: CheckMetricResult | undefined; gated: boolean }> {
   const items = toFix(check)
   const settle = settleByDimension(items)
-  return dimensionsOf('model').map((d) => {
+  return dimensionsOf(perspective).map((d) => {
     const metrics = check.metrics.filter((x) => x.dimension === d.id)
     // What makes up its findings to fix, rule by rule, most first: the
     // score is its weakest metric, the count every rule's (the user,

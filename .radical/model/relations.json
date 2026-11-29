@@ -1344,6 +1344,7 @@
   },
   {
     "id": "0d411f22-993f-4e5c-90b7-633ad6d52d75",
+    "quote": "the views got a bit mixed up after Forge\nthe filters were created wrong\nKeep them in Concerns",
     "relationType": "derives",
     "sourceId": "e1db81db-0a60-4437-a539-7ff83974b99b",
     "targetId": "be1d75b2-88af-4450-afa1-75e0732c2595"
@@ -17571,7 +17572,7 @@
   },
   {
     "id": "a5016538-920f-4e64-9866-44f3309b565c",
-    "quote": "the numbers don't add up\nunder the bar the card lists what makes up 'to fix', rule by rule, summing to the pill\nwork a bit on the formatting there, it is unreadable\non Overview it is fine but in the Model tab the same",
+    "quote": "the numbers don't add up\nunder the bar the card lists what makes up 'to fix', rule by rule, summing to the pill\nwork a bit on the formatting there, it is unreadable\non Overview it is fine but in the Model tab the same\nshould this be in the model section or implementation?\nadd it to the same one",
     "relationType": "derives",
     "sourceId": "8a276a1a-bb87-49ae-9325-34bddce6a6a7",
     "targetId": "647d92bf-5dfa-4d28-8979-fd74ea45aece"

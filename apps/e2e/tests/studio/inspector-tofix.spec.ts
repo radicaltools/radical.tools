@@ -266,9 +266,12 @@ test('a score card says what its findings to fix are, rule by rule, summing to i
   const model = withRequirements(MODEL, [requirement('gift', 'Take gift cards', 220), requirement('tax', 'Add the tax', 400)])
   model.nodes.push(node('ff', 'fitness-fn', 'Fast checkout', { x: 960, y: 600, metrics: 'checkout.latency <= fast' }))
   model.relations.push({ id: 'ff-c', relationType: 'constrains', sourceId: 'ff', targetId: 'api' })
+  // A scenario with no check yet: the implementation's to give (tests or measured values), not the model's.
+  model.nodes.push(node('sc2', 'scenario', 'Paying by gift card', { x: 700, y: 600, given: 'a gift card', when: 'the user pays with it', then: 'the order is paid' }))
+  model.relations.push({ id: 'sc2-v', relationType: 'verifies', sourceId: 'sc2', targetId: 'req' })
   await openFolder(page, studio, folder, {
     ...serializeToMdFolder(model, 'Shop'),
-    'check.json': JSON.stringify({ rules: { 'requirement-without-scenario': 'error', 'metric-invalid': 'error' } }, null, 2) + '\n',
+    'check.json': JSON.stringify({ rules: { 'requirement-without-scenario': 'error', 'metric-invalid': 'error', 'scenario-without-metrics': 'error' } }, null, 2) + '\n',
     '.state/test-results.json': results('passed'),
   })
   const completeness = page.locator('[data-dimension="completeness"]')
@@ -283,6 +286,11 @@ test('a score card says what its findings to fix are, rule by rule, summing to i
   await expect(traceability.locator('.insp-pill')).toHaveText('✗ 2 to fix')
   await expect(rows(traceability).locator('td')).toHaveText(['Requirement without scenario', '2'])
   await expect(rows(traceability)).toHaveAttribute('title', 'Requirements with a scenario: 1 of 3')
+  // The scenario with no check counts under the implementation's Requirements verified, not Traceability.
+  await expect(traceability.locator('[data-why="breakdown"] td')).toHaveText(['Requirement without scenario', '2'])
+  const behaviour = page.locator('.insp-score-group[aria-label="Implementation scores"] [data-dimension="behaviour"]')
+  await expect(behaviour.locator('.insp-pill')).toHaveText('✗ 1 to fix')
+  await expect(behaviour.locator('[data-why="breakdown"] td')).toHaveText(['Scenario without metrics', '1'])
   await page.locator('.insp-score-group').first().screenshot({ path: test.info().outputPath('scores.png') })
   // The Model tab's tiles say the same.
   await tab(page, /^Model/).click()

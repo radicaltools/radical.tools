@@ -306,6 +306,13 @@ export function refinementGuard(
   switch (name) {
     case 'reset_diagram':
       return 'reset_diagram: a Forge stage never clears the model.'
+    // Forge makes the views of a run itself (the viewpoints' views, or the
+    // layer canvases) and files each stage's elements into them: views an
+    // AI made of its own doubled them ("C4 Containers" beside the
+    // viewpoint's, 2026-11-29).
+    case 'create_view':
+    case 'delete_view':
+      return `${name}: Radical Forge makes and keeps the views of a run itself and shows what each stage adds in them; make no view of your own and delete none. Add the elements, with their parents and relations.`
     case 'add_node': {
       const own = PRIMARY_TYPE_IDS_FOR_STAGE[state.stage]
       if (typeof input.type === 'string' && !own.includes(input.type)) {

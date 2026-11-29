@@ -147,6 +147,9 @@ describe('Forge proposals', () => {
     expect(guard('update_relation', { id: 'x2', label: 'checks' })).toContain('propose_refinement')
     expect(guard('delete_relation', { id: 'x1' })).toContain('never deletes')
     expect(guard('reset_diagram', {})).toContain('never clears')
+    // The views of a run are Forge's: an AI's own doubled them (2026-11-29).
+    expect(guard('create_view', { name: 'C4 Containers' })).toContain('makes and keeps the views of a run itself')
+    expect(guard('delete_view', { id: 'v' })).toContain('make no view of your own and delete none')
     // What an accepted proposal added counts as an earlier stage's.
     expect(guard('update_node', { id: 'p-req', label: 'x' })).toContain('propose_refinement')
     expect(guard('update_relation', { id: 'p-rel', label: 'x' })).toContain('propose_refinement')

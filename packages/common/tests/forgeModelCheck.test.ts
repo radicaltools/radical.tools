@@ -139,6 +139,7 @@ describe('a Forge run and the model\'s check.json (Forge fixes what the check fi
     expect(forgeCheckGuard('update_node', { id: 'n', description: 'other words' }, same, made, typeOf)).toContain('the words of a need are the person\'s')
     expect(forgeCheckGuard('update_node', { id: 'r', properties: { action: 'x' } }, same, made, typeOf)).toBeNull()
     expect(forgeCheckGuard('reset_diagram', {}, same, made, typeOf)).toContain('never clears the model')
+    expect(forgeCheckGuard('create_view', { name: 'C4 Containers' }, same, made, typeOf)).toContain('makes and keeps the views of a run itself')
     expect(forgeCheckGuard('add_relation', { sourceId: 'a', targetId: 'r', relationType: 'satisfies' }, same, made, typeOf)).toBeNull()
   })
 })

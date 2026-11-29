@@ -45,11 +45,14 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
   } as Record<string, ReturnType<typeof unverifiedBreakdown>>), [check, ctx.nodes])
 
   const ev = !!check.evidence
-  const impl: Array<[string, string, string]> = [
-    ['requirements-verified', 'Requirements verified', 'by scenarios whose tests passed'],
-    ['adrs-verified', 'Decisions verified', 'by fitness functions whose checks passed'],
-    ['named-tests-passing', 'Named tests passing', 'of the tests the model names'],
+  const impl: Array<[string, string, string, string]> = [
+    ['requirements-verified', 'Requirements verified', 'by scenarios whose tests passed', 'behaviour'],
+    ['adrs-verified', 'Decisions verified', 'by fitness functions whose checks passed', 'fitness'],
+    ['named-tests-passing', 'Named tests passing', 'of the tests the model names', 'tests'],
   ]
+  // What is to fix in each implementation dimension (a scenario or fitness
+  // function with no check yet among it), as the model's cards say it.
+  const implFix = useMemo(() => new Map(modelScores(check, 'implementation').map((s) => [s.d.id as string, s])), [check])
 
   return (
     <>
@@ -73,12 +76,14 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
           <section className="insp-score-group" aria-label="Implementation scores">
             <span className="insp-label">Implementation</span>
             <div className="insp-score-row">
-              {impl.map(([id, label, what]) => {
+              {impl.map(([id, label, what, dimension]) => {
                 const m = ev ? metricOf(check, id) : undefined
+                const fix = implFix.get(dimension)
                 return (
-                  <ScoreCard key={id} label={label} m={m} data={{ 'data-metric': id }} onOpen={() => onTab('implementation')}
-                    pill={!ev ? <span className="insp-pill none">needs test results</span> : m ? <GoalPill metrics={[m]} /> : <span className="insp-pill none">nothing to count</span>}
-                    sub={!ev ? 'Read test results or measurements to see it.' : !m ? 'Nothing to count in this model.'
+                  <ScoreCard key={id} label={label} m={m} data={{ 'data-metric': id, 'data-dimension': dimension }} onOpen={() => onTab('implementation')}
+                    pill={fix?.errors ? <GoalPill metrics={[]} errors={fix.errors} /> : !ev ? <span className="insp-pill none">needs test results</span> : m ? <GoalPill metrics={[m]} /> : <span className="insp-pill none">nothing to count</span>}
+                    sub={fix?.errors ? <FixBreakdown byRule={fix.byRule} metrics={fix.metrics} />
+                      : !ev ? 'Read test results or measurements to see it.' : !m ? 'Nothing to count in this model.'
                       : why[id]?.length ? <span className="insp-why">{m.count} of {m.total} · {why[id].map((p) => <span key={p.key} data-why={p.key}>{p.text}</span>)}</span>
                         : <>{m.count} of {m.total} {what}.</>} />
                 )
