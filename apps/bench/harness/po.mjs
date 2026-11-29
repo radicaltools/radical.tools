@@ -26,14 +26,17 @@ What you know:
 
 export function cleanEnv() {
   const env = { ...process.env };
-  for (const k of Object.keys(env)) if (/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT_|MCP_)/.test(k)) delete env[k];
+  // The variables of the Claude Code session running the harness go; its
+  // login for CI (CLAUDE_CODE_OAUTH_TOKEN, from claude setup-token) stays.
+  for (const k of Object.keys(env)) if (/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT_|MCP_)/.test(k) && k !== 'CLAUDE_CODE_OAUTH_TOKEN') delete env[k];
   return env;
 }
 
-function ask(spec, question, short) {
+function ask(spec, question, short, owner) {
   return new Promise((resolve) => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'po-'));
-    const child = spawn('claude', ['-p', question, '--model', PO_MODEL, '--system-prompt', prompt(short) + spec, '--tools', '',
+    const system = owner ? owner.system : prompt(short) + spec;
+    const child = spawn('claude', ['-p', question, '--model', owner?.model ?? PO_MODEL, '--system-prompt', system, '--tools', '',
       '--strict-mcp-config', '--no-session-persistence', '--setting-sources', 'project', '--output-format', 'json'],
     { cwd, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; let err = '';
@@ -54,12 +57,14 @@ function ask(spec, question, short) {
 }
 
 // memory: how many steps back the product owner knows, the current one included; 0 for all of them.
-export async function startPO({ hiddenDir, logFile, memory = 0, standards = false }) {
+// owner: { system, model } in place of the shop's hidden specification, for
+// another system (the live Forge tests' briefs); hiddenDir is then unused.
+export async function startPO({ hiddenDir, logFile, memory = 0, standards = false, owner = null }) {
   const po = { step: 0, asked: 0, url: '' };
   // With a short memory a trap step is known by the wish of who asks only (hidden-forget), not by the standing requirement.
   const forget = `${hiddenDir}-forget`;
   const group = standards ? fs.readFileSync(path.join(hiddenDir, 'standards.md'), 'utf8') + '\n\n' : '';
-  const spec = () => group + fs.readdirSync(hiddenDir).filter((f) => /^\d+\.md$/.test(f) && Number(f.slice(0, 2)) <= po.step && (!memory || Number(f.slice(0, 2)) > po.step - memory)).sort()
+  const spec = () => owner ? '' : group + fs.readdirSync(hiddenDir).filter((f) => /^\d+\.md$/.test(f) && Number(f.slice(0, 2)) <= po.step && (!memory || Number(f.slice(0, 2)) > po.step - memory)).sort()
     .map((f) => fs.readFileSync(memory && fs.existsSync(path.join(forget, f)) ? path.join(forget, f) : path.join(hiddenDir, f), 'utf8')).join('\n\n');
 
   const tool = {
@@ -79,7 +84,7 @@ export async function startPO({ hiddenDir, logFile, memory = 0, standards = fals
       if (!question) return ok({ content: [{ type: 'text', text: 'Ask a question.' }], isError: true });
       if (po.asked >= PO_LIMIT) return ok({ content: [{ type: 'text', text: 'The product owner has no more time in this session; decide yourself.' }] });
       po.asked += 1;
-      const r = await ask(spec(), question, memory > 0);
+      const r = await ask(spec(), question, memory > 0, owner);
       fs.appendFileSync(logFile, JSON.stringify({ step: po.step, n: po.asked, question, ...r, at: new Date().toISOString() }) + '\n');
       return ok({ content: [{ type: 'text', text: r.answer }] });
     }

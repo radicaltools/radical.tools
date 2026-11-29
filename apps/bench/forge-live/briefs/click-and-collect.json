@@ -1,0 +1,18 @@
+{
+  "id": "click-and-collect",
+  "title": "Click & collect for a bookshop",
+  "brief": "# Click & collect\n\nReaders reserve a book online and pick it up in the shop within three days. The shop staff see the day's reservations and mark a book as collected. A reservation not collected in three days is cancelled and the book goes back on the shelf. Readers get an e-mail when the book is ready. About 200 reservations a day, one shop.",
+  "owner": "You run a single independent bookshop and want click & collect.\n- Readers reserve a book on the shop's website without an account: name, e-mail and phone are enough.\n- A reader may hold at most 3 reservations at once.\n- The book is held for three days from the moment it is ready on the pickup shelf; after that the reservation is cancelled and the book goes back on sale.\n- Staff (2-3 people) use a tablet at the counter: they see today's reservations and mark a book as collected; they also mark it ready when they have put it on the pickup shelf.\n- The e-mail goes out when the book is marked ready; a reminder goes out on the second day.\n- No payment online: the reader pays in the shop.\n- About 200 reservations a day; the website must work on phones.\n- Not decided, the developer's choice: how the website and the stock system talk; the stock is in an existing shop system with an API.",
+  "expectations": [
+    { "name": "a requirement quoting the three days", "type": "requirement", "quotes": ["three days"] },
+    { "name": "a requirement about the e-mail when the book is ready", "type": "requirement", "words": ["e-mail", "email"] },
+    { "name": "a state machine of the reservation", "type": "state-machine", "words": ["reservation"] },
+    { "name": "a reservation in the domain", "type": "entity", "words": ["reservation"] },
+    { "name": "scenarios", "type": "scenario", "min": 3 },
+    { "name": "a screen for the staff", "type": "mockup", "words": ["staff", "today", "reservations"] },
+    { "name": "a fitness function", "type": "fitness-fn" }
+  ],
+  "compare": ["requirement", "scenario", "entity", "state-machine", "fitness-fn", "mockup"],
+  "ratio": 3,
+  "threshold": 6
+}

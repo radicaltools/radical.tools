@@ -2,17 +2,23 @@
   "name": "@radical/bench",
   "version": "0.0.0",
   "private": true,
-  "description": "The Radical benchmark: the same agent builds and changes a system with and without Radical, scored by hidden tests. Never published; CI does not run it.",
+  "description": "The Radical benchmark: the same agent builds and changes a system with and without Radical, scored by hidden tests; and the live Forge tests (forge-live). Never published; CI runs neither but by hand.",
   "type": "module",
   "scripts": {
     "run": "node harness/run.mjs",
     "report": "node harness/report.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "forge:live": "tsx forge-live/run.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",
+    "tsx": "^4.21.0",
     "typescript": "^5.3.3",
     "vitest": "^4.1.11"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@radical/common": "*"
   }
 }

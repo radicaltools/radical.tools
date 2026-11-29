@@ -212,6 +212,12 @@
     "targetId": "27e1d49e-e220-473b-a672-50607e58c2d5"
   },
   {
+    "id": "022149e6-46bf-4f9e-a3a3-ff9859c51ac3",
+    "relationType": "satisfies",
+    "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
+    "targetId": "aa224feb-7fcb-4df0-9a3b-a98655d2bf22"
+  },
+  {
     "id": "0225cf6f-2239-40c6-baaa-fac178f620e7",
     "relationType": "constrains",
     "sourceId": "b4559744-63a3-4a5b-b411-d51742956535",
@@ -2515,6 +2521,12 @@
     "targetId": "f0f986ba-5e21-4725-bfc8-8d011d38b7ef"
   },
   {
+    "id": "18c7f776-13db-483c-887a-764f1309f399",
+    "relationType": "constrains",
+    "sourceId": "754e2db1-03bf-465d-8aeb-61f45522184c",
+    "targetId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b"
+  },
+  {
     "id": "18d17b39-cd81-4f92-bbeb-ac101a4b76de",
     "relationType": "satisfies",
     "sourceId": "7a893e48-dc84-4f06-a189-e507c7427e3a",
@@ -2743,6 +2755,13 @@
     "relationType": "satisfies",
     "sourceId": "cfe506af-85ba-4664-8fdc-dcb1a6e3afc3",
     "targetId": "640e1d91-fdf4-458b-9013-3571820a00a7"
+  },
+  {
+    "id": "1aebe2f7-0b76-451a-b094-3e2c3525c603",
+    "quote": "Locally + by hand in CI\nan npm script run on demand\nHaiku, another on request\nClaude Code (claude -p)\nwith a simulated product owner answering its questions\nthe agent from the subscription\nStudio and MCP ... must be as faithful as possible .. integration through the API\nwill I then use the API pool or my main pool?",
+    "relationType": "derives",
+    "sourceId": "3b6a2183-f277-48fa-a0f2-4ee1d96e9523",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "1affcc6c-9fd1-4e3d-9d24-da108a340f61",
@@ -4261,6 +4280,13 @@
     "relationType": "satisfies",
     "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
     "targetId": "e5244b38-b51b-4360-be87-a9c68a205885"
+  },
+  {
+    "id": "2aa491b6-ce30-4741-a1f2-fee2b41cab4c",
+    "quote": "The model passes its check, Expectations of the brief, Studio = MCP, Judged by an LLM\nradical check of the model (the implementation left out) without errors, every stage done, none at its round limit, no tool errors\nfor each test brief a list of what must be in the model\nthe counts of elements of each type and the check's result compared, within set ranges\na separate model scoring the model against the brief (e.g. 1-10) with its reasons",
+    "relationType": "derives",
+    "sourceId": "69f91d0f-63bc-4f76-8374-e65912b792f2",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "2ab661b4-a863-4759-a4f3-16d0bc826de2",
@@ -6312,6 +6338,12 @@
     "targetId": "38f9a288-f924-4f37-96fd-bd1d78660415"
   },
   {
+    "id": "3cae8077-937e-4fba-adb4-19f5088d70e5",
+    "relationType": "implements",
+    "sourceId": "f2deaa70-4e2d-4945-aca3-c22f369bd5fe",
+    "targetId": "754e2db1-03bf-465d-8aeb-61f45522184c"
+  },
+  {
     "id": "3cb77cab-c7f3-4024-b6a3-db3ad026e821",
     "relationType": "verifies",
     "sourceId": "9e3dc112-554f-48cc-80b3-3aae0cbda37b",
@@ -6612,6 +6644,12 @@
     "relationType": "derives",
     "sourceId": "cc714896-0081-4844-b0ee-763bf5a21e1f",
     "targetId": "adf2f053-6d47-4e04-83df-a7722b3e726b"
+  },
+  {
+    "id": "3f080762-0f4d-4b5e-9d78-8f3aba590521",
+    "relationType": "verifies",
+    "sourceId": "1d4634d5-126f-4a02-a48b-b10b43e61af4",
+    "targetId": "69f91d0f-63bc-4f76-8374-e65912b792f2"
   },
   {
     "id": "3f0f5cf5-2b4f-4df8-881c-cb6821bb4e09",
@@ -10127,6 +10165,12 @@
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
   },
   {
+    "id": "5fd544e2-d54b-4a1f-af2a-afdb1ae18229",
+    "relationType": "satisfies",
+    "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
+    "targetId": "d3999cc6-fe92-4fb9-b69e-894a92a4e8e6"
+  },
+  {
     "id": "5fd80e3f-1077-4f83-bf5c-4e9282420164",
     "relationType": "satisfies",
     "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
@@ -10669,6 +10713,12 @@
     "relationType": "derives",
     "sourceId": "cc8568e0-1c2e-42d6-9fcc-90c98e32f910",
     "targetId": "38242f71-4f98-4646-906a-ead71fbb49e5"
+  },
+  {
+    "id": "6472f076-8d4a-437b-ae81-9d5f5f45042f",
+    "relationType": "constrains",
+    "sourceId": "f2deaa70-4e2d-4945-aca3-c22f369bd5fe",
+    "targetId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b"
   },
   {
     "id": "647e7af0-629e-47ba-95ac-58349d28527b",
@@ -11457,6 +11507,12 @@
     "relationType": "derives",
     "sourceId": "beac5f52-3261-4b70-b06d-44564b5cf59a",
     "targetId": "7ef5cf61-e50b-4455-b7be-80ee13afafc2"
+  },
+  {
+    "id": "6c14bebd-1687-422a-87b2-9e74e8b60fb1",
+    "relationType": "verifies",
+    "sourceId": "8ecdce14-33c6-4e74-8a43-9ed680200a2d",
+    "targetId": "69f91d0f-63bc-4f76-8374-e65912b792f2"
   },
   {
     "id": "6c15272c-50d2-4d25-834d-ec639f830a63",
@@ -12896,6 +12952,12 @@
     "targetId": "09790554-013f-4570-b42c-96b437ce4c24"
   },
   {
+    "id": "788ab142-eb19-4a59-adbb-76a7d9f69bc0",
+    "relationType": "verifies",
+    "sourceId": "dc529039-005a-45fa-9d74-a22c3e4b4a38",
+    "targetId": "d3999cc6-fe92-4fb9-b69e-894a92a4e8e6"
+  },
+  {
     "id": "78958467-11ad-4481-a7fd-45c091c66b33",
     "relationType": "traces-to",
     "sourceId": "3a97f0ea-d4e5-4be9-ba54-5192c7c178c8",
@@ -13367,6 +13429,12 @@
     "relationType": "verifies",
     "sourceId": "8fe7a9e1-b9ee-41c3-9811-8e5d4639a275",
     "targetId": "7b0ddef2-06b3-4711-b34c-33f5a418a64c"
+  },
+  {
+    "id": "7c76fab3-e347-4291-829a-c7c056f2b61d",
+    "relationType": "satisfies",
+    "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
+    "targetId": "69f91d0f-63bc-4f76-8374-e65912b792f2"
   },
   {
     "id": "7cadc7ff-f852-43c1-a271-db6d739abff7",
@@ -15772,6 +15840,12 @@
     "relationType": "derives",
     "sourceId": "9e09b3d9-9b21-487e-97de-2a692eb3f714",
     "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
+  },
+  {
+    "id": "93ee2d40-ec81-47ab-b8e7-0ef2754daca6",
+    "relationType": "verifies",
+    "sourceId": "3b520b58-110b-4bc4-8ad1-002d6156912e",
+    "targetId": "aa224feb-7fcb-4df0-9a3b-a98655d2bf22"
   },
   {
     "id": "9410d3a8-ac48-4b34-aede-03d3c429e807",
@@ -20144,6 +20218,13 @@
     "targetId": "cc7c679d-9419-422e-9747-cf061ba927b6"
   },
   {
+    "id": "bd372b32-4747-4c13-908b-0554923464c3",
+    "quote": "In this PR\nthe live tests record at once (--record), and e2e replays the recordings of a whole Studio Forge run\na recording is made again with one command when the prompts change\nwhat about the option of recording and replaying later?",
+    "relationType": "derives",
+    "sourceId": "d3999cc6-fe92-4fb9-b69e-894a92a4e8e6",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "bd4f9619-6297-411f-be6d-914ff134f139",
     "relationType": "constrains",
     "sourceId": "89100b5b-964b-42b7-ac74-f20a84cee6cc",
@@ -20414,6 +20495,12 @@
     "relationType": "verifies",
     "sourceId": "33dc3858-1aba-40cc-8076-4bd3423eac98",
     "targetId": "ef4bb0bf-918b-4043-852f-453f99a0e4fc"
+  },
+  {
+    "id": "c0194ee5-dc7d-4a03-a3f9-8760e10ddb7f",
+    "relationType": "verifies",
+    "sourceId": "e5a459fc-d10f-4454-9ae5-bed729b752e1",
+    "targetId": "69f91d0f-63bc-4f76-8374-e65912b792f2"
   },
   {
     "id": "c01c212e-40c5-4c9d-8993-08c72fa8f005",
@@ -25682,6 +25769,12 @@
     "targetId": "7ef5cf61-e50b-4455-b7be-80ee13afafc2"
   },
   {
+    "id": "f0db3617-d793-4d03-a539-42a441976df7",
+    "relationType": "satisfies",
+    "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
+    "targetId": "3b6a2183-f277-48fa-a0f2-4ee1d96e9523"
+  },
+  {
     "id": "f0dbf7e1-35c4-492f-b92f-3ad2a51fb3c4",
     "relationType": "verifies",
     "sourceId": "cf1b7c22-040a-4752-92fa-d8564789ab49",
@@ -26651,6 +26744,13 @@
     "relationType": "interacts",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
     "targetId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4"
+  },
+  {
+    "id": "f9765470-5b11-4e2e-9099-43bba4626a22",
+    "quote": "the same as a GitHub Actions workflow started only by hand (workflow_dispatch), with a capped key in a secret\nEvery pull request runs only the replayed recordings, nothing live\nNo limit in the script\nthe limit set on the key in the Anthropic Console is enough",
+    "relationType": "derives",
+    "sourceId": "aa224feb-7fcb-4df0-9a3b-a98655d2bf22",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "f984855b-34ad-4e80-960b-1bd1e7828a87",
