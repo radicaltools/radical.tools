@@ -75,7 +75,8 @@ describe('Radical Forge over MCP', () => {
       // The Hub's concern packs to pick from, with their questions.
       expect(clarify).toContain('Concern packs of the Hub')
       expect(clarify).toContain('- concern-authentication | Authentication: ')
-      expect(clarify).toContain('propose the answer, quoting the words of the description it rests on')
+      expect(clarify).toContain('propose the answer,\nquoting the words of the description it rests on')
+      expect(clarify).toContain('one pack at a time')
       expect(clarify).toContain('  - IDENTITY: How do people sign in? [idp = ')
       expect(clarify).toContain('Ask the user those questions')
       expect(clarify).not.toContain('Respond with ONLY a JSON array')
@@ -901,7 +902,7 @@ describe('concern packs in a Forge run', () => {
       expect(clarify).toContain('Always include the baseline packs: ')
       for (const id of ['concern-ci-cd-pipeline', 'concern-test-strategy', 'concern-release-versioning', 'concern-code-quality-gate']) expect(clarify).toContain(`- ${id} | `)
       expect(clarify).toContain('When people use the system through screens (a web, mobile or desktop app), also include ')
-      expect(clarify).toContain('Present your picks to the user as proposed, each checked, the baseline packs among them')
+      expect(clarify).toContain('your picks, those the description calls for, checked; the baseline packs proposed')
       expect(clarify).toContain('a pack the user dropped is left out')
       // The user unchecked every baseline pack: only what they kept comes in.
       const brief = await call(client, 'forge_generate', { stage: 'requirements', concerns: [{ id: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' } }] })
@@ -933,7 +934,8 @@ describe('concern packs in a Forge run', () => {
       expect(clarify).toContain('Settle them')
       expect(clarify).toMatch(/- concern-usability \| Usability: .* Open for: "Storefront"\./)
       expect(clarify).toContain('  - NAVIGATION: ')
-      expect(clarify).toContain('Present all of them to the user as proposed, each checked')
+      expect(clarify).toContain('Present all of them to the user, checked those the description calls for and those of the security and operability')
+      expect(clarify).toContain('Record each one the user leaves unchecked as not needed')
       expect(clarify).not.toContain('Always include the baseline packs')
 
       const brief = await call(client, 'forge_generate', { stage: 'review', concerns: [{ id: 'concern-usability', answers: { NAVIGATION: 'shared' } }] })
@@ -1005,6 +1007,26 @@ describe('concern packs in a Forge run', () => {
     }
   }, 90_000)
 
+  it('gives a later stage no gaps by the rules of a stage left out (A skipped stage asks for nothing)', async () => {
+    const { client } = await connect()
+    try {
+      await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
+      await call(client, 'forge_clarify', { stage: 'requirements' })
+      await call(client, 'forge_generate', { stage: 'requirements' })
+      await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
+      const done = await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      expect(done).not.toContain('No scenario verifies')
+      await call(client, 'forge_skip_stage', { stages: ['domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups'], reason: 'scenarios come with the code' })
+      await call(client, 'forge_clarify', { stage: 'c4' })
+      // The requirement has no scenario, but Scenarios was left out: C4 is not asked to write one.
+      const brief = await call(client, 'forge_generate', { stage: 'c4' })
+      expect(brief).not.toContain('No scenario verifies requirement "Reserve online"')
+      expect(brief).toContain('stage 8 of 9: C4 model')
+    } finally {
+      await client.close()
+    }
+  }, 90_000)
+
   it('finishes naming as skipped only the stages left out, the others not run, as the run status Studio shows (F-0112)', async () => {
     const { client, folder } = await connect()
     try {
@@ -1012,7 +1034,8 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'forge_skip_stage', { stages: ['mockups', 'states'], reason: 'a back end, no lifecycles' })
       await call(client, 'forge_clarify', { stage: 'requirements' })
       const finished = await call(client, 'forge_finish', {})
-      const said = Object.fromEntries([...finished.matchAll(/^- ([^:\n]+): (.+)$/gm)].map((m) => [m[1], m[2]]))
+      // The stages, before what the model's check says.
+      const said = Object.fromEntries([...finished.slice(0, finished.indexOf('\n\n')).matchAll(/^- ([^:\n]+): (.+)$/gm)].map((m) => [m[1], m[2]]))
       expect(said).toEqual({
         'Requirements': 'not run', 'Domain model': 'not run', 'Fitness functions': 'not run', 'Gherkin scenarios': 'not run',
         'State machines': 'skipped (a back end, no lifecycles)', 'Processes': 'not run', 'Mockups': 'skipped (a back end, no lifecycles)',
@@ -1067,6 +1090,35 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'forge_clarify', { stage: 'fitness' })
       await call(client, 'forge_generate', { stage: 'fitness' })
       expect((await runFile()).state).toBe('active')
+    } finally {
+      await client.close()
+    }
+  }, 60_000)
+})
+
+describe('Forge and the model\'s check.json', () => {
+  it('lists what the model fails of its check.json, the implementation left out, on completing Review and in forge_finish (Forge over MCP lists what fails the check)', async () => {
+    const { client, folder, read } = await connect()
+    try {
+      await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
+      await writeFile(join(folder, 'check.json'), JSON.stringify({ rules: { 'requirement-unsatisfied': 'error', 'scenario-without-metrics': 'error' } }))
+      const need = (await read()).nodes.find((n) => n.type === 'need')!
+      await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products online' } })
+      await call(client, 'add_relation', { sourceId: 'req', targetId: need.id, relationType: 'derives', properties: { quote: 'Shoppers reserve products online' } })
+      await call(client, 'add_node', { tempId: 'sc', type: 'scenario', label: 'Reserve a product', properties: { given: 'a shopper', when: 'they reserve a product', then: 'the store holds it' } })
+      await call(client, 'add_relation', { sourceId: 'sc', targetId: 'req', relationType: 'verifies' })
+      const req = (await read()).nodes.find((n) => n.label === 'Reserve online')!
+      await call(client, 'forge_skip_stage', { stages: ['requirements', 'domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups', 'c4'], reason: 'made by hand' })
+      await call(client, 'forge_clarify', { stage: 'review' })
+      await call(client, 'forge_generate', { stage: 'review' })
+      const done = await call(client, 'forge_complete_stage', { stage: 'review', summary: 'Nothing to add.' })
+      for (const said of [done, await call(client, 'forge_finish', {})]) {
+        expect(said).toContain('The model does not pass the model\'s check.json yet (radical check, the implementation left out)')
+        expect(said).toMatch(new RegExp(`- requirement-unsatisfied: [^\\n]*Reserve online[^\\n]*\\(node ${req.id}\\)`))
+        // A scenario's tests come with the code.
+        expect(said).not.toContain('scenario-without-metrics')
+      }
+      expect(done).toContain('Fix every finding, call get_issues, then forge_finish again')
     } finally {
       await client.close()
     }

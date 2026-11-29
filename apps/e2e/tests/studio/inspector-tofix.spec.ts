@@ -258,3 +258,44 @@ test('a finding about a test says what is wrong first, and shows the test by its
   // Its own name is the card's title: no finding repeats it.
   await expect(findings.first()).not.toContainText('Paying by card')
 })
+
+test('a score card says what its findings to fix are, rule by rule, summing to its count, and an unreadable check lowers Completeness', async ({ page, studio }) => {
+  const folder = new ModelFolder(page)
+  // Two requirements no scenario verifies, and a fitness function whose
+  // metric cannot be read: Completeness read 100% beside it (the user, 2026-11-29).
+  const model = withRequirements(MODEL, [requirement('gift', 'Take gift cards', 220), requirement('tax', 'Add the tax', 400)])
+  model.nodes.push(node('ff', 'fitness-fn', 'Fast checkout', { x: 960, y: 600, metrics: 'checkout.latency <= fast' }))
+  model.relations.push({ id: 'ff-c', relationType: 'constrains', sourceId: 'ff', targetId: 'api' })
+  // A scenario with no check yet: the implementation's to give (tests or measured values), not the model's.
+  model.nodes.push(node('sc2', 'scenario', 'Paying by gift card', { x: 700, y: 600, given: 'a gift card', when: 'the user pays with it', then: 'the order is paid' }))
+  model.relations.push({ id: 'sc2-v', relationType: 'verifies', sourceId: 'sc2', targetId: 'req' })
+  await openFolder(page, studio, folder, {
+    ...serializeToMdFolder(model, 'Shop'),
+    'check.json': JSON.stringify({ rules: { 'requirement-without-scenario': 'error', 'metric-invalid': 'error', 'scenario-without-metrics': 'error' } }, null, 2) + '\n',
+    '.state/test-results.json': results('passed'),
+  })
+  const completeness = page.locator('[data-dimension="completeness"]')
+  await expect(completeness.locator('.insp-pill')).toHaveText('✗ 1 to fix')
+  // Not 100% beside a finding to fix: the checks that can be read are a metric.
+  await expect(completeness).not.toContainText('100%')
+  await expect(completeness).not.toContainText('Every metric met in full')
+  const rows = (card: typeof completeness) => card.locator('[data-why="breakdown"] tr')
+  await expect(rows(completeness)).toHaveCount(1)
+  await expect(rows(completeness).locator('td')).toHaveText(['Metric invalid', '1'])
+  const traceability = page.locator('[data-dimension="traceability"]')
+  await expect(traceability.locator('.insp-pill')).toHaveText('✗ 2 to fix')
+  await expect(rows(traceability).locator('td')).toHaveText(['Requirement without scenario', '2'])
+  await expect(rows(traceability)).toHaveAttribute('title', 'Requirements with a scenario: 1 of 3')
+  // The scenario with no check counts under the implementation's Requirements verified, not Traceability.
+  await expect(traceability.locator('[data-why="breakdown"] td')).toHaveText(['Requirement without scenario', '2'])
+  const behaviour = page.locator('.insp-score-group[aria-label="Implementation scores"] [data-dimension="behaviour"]')
+  await expect(behaviour.locator('.insp-pill')).toHaveText('✗ 1 to fix')
+  await expect(behaviour.locator('[data-why="breakdown"] td')).toHaveText(['Scenario without metrics', '1'])
+  await page.locator('.insp-score-group').first().screenshot({ path: test.info().outputPath('scores.png') })
+  // The Model tab's tiles say the same.
+  await tab(page, /^Model/).click()
+  const tile = page.locator('.insp-tile[data-dimension="traceability"]')
+  await expect(tile.locator('[data-why="breakdown"] td')).toHaveText(['Requirement without scenario', '2'])
+  await expect(page.locator('.insp-tile[data-dimension="completeness"] [data-why="breakdown"] td')).toHaveText(['Metric invalid', '1'])
+  await page.locator('.insp-tiles').screenshot({ path: test.info().outputPath('tiles.png') })
+})

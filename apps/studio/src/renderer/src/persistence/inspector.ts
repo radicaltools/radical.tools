@@ -14,7 +14,8 @@
 import { findingsByElement, useCardVerification } from '@radical/ui/store/verification'
 import { create } from 'zustand'
 import { useMemo } from 'react'
-import { parseCiFetch, type CiFetch, checkModel, compareCheckConfig, defaultSeverity, strictCheckConfig, parseCheckConfig, parseMeasurementStore, parseReviewsFile, parseTestResults, reviewMeasurements, testsRanAt, type CheckConfig, type CheckResult, type Measurement, type TestResults, withRepositorySettings, withoutRepositorySettings } from '@radical/common/check'
+import { parseCiFetch, type CiFetch, checkModel, compareCheckConfig, defaultSeverity, strictCheckConfig, parseCheckConfig, parseMeasurementStore, parseReviewsFile, parseTestResults, reviewMeasurements, testsRanAt, type CheckConfig, type CheckResult, type Measurement, type TestResults, withRepositorySettings, withoutRepositorySettings, type RepositoryMapping } from '@radical/common/check'
+import { forgeModelCheck, type ForgeCheck } from '@radical/common/ai/forge'
 import { REPOSITORY_FILE, parseRepositoryFile, serializeRepositoryFile, type RepositoryFile } from '@radical/common/repositoryMapping'
 import { historyMark, useDiagramStore } from '@radical/ui/store/diagramStore'
 import { loadBundledConcepts } from '@radical/ui/store/hubStore'
@@ -252,6 +253,38 @@ export function openConcern(packId: string, elementId?: string): void {
  *  model without its test results first and then again with them. */
 let filesReadFor: string | null = null
 
+/** The repository's .radical/radical.json as the check reads it. */
+function repositoryOf(): RepositoryMapping | undefined {
+  const repo = useDiagramStore.getState().repository
+  return repo ? { file: REPOSITORY_FILE, implements: repo.implements.map((m) => ({ ...m, missing: [] })), verifies: repo.verifies, ...(repo.tests ? { tests: repo.tests } : {}), ...(repo.ci ? { ci: repo.ci } : {}) } : undefined
+}
+
+/** The Hub's concern packs Studio bundles, loaded once. */
+function loadPacks(): Promise<void> {
+  if (!packsLoading) packsLoading = loadBundledConcepts().then((concepts) => { packs = concernPacks(concepts); recheck() })
+  return packsLoading.catch(() => undefined)
+}
+
+/** The model checked as a Radical Forge run is to leave it: with the active
+ *  model's check.json (without one, as a model kept in the browser, the
+ *  strict gate a new model starts with), the Hub's concern packs and the
+ *  repository's bindings, as the Inspector checks it, and with what reads
+ *  the implementation left out (forgeModelCheck). */
+export async function forgeCheckNow(): Promise<ForgeCheck | null> {
+  const id = documents.getActiveId()
+  if (!id) return null
+  const files = await documents.readCheckFiles(id).catch(() => null)
+  let config: CheckConfig | null = null
+  if (files?.config) {
+    try { config = parseCheckConfig(files.config) } catch { config = useInspectorStore.getState().config }
+  }
+  await loadPacks()
+  if (documents.getActiveId() !== id) return null
+  const repository = repositoryOf()
+  const baseNodes = useBranchStore.getState().base?.nodes
+  return forgeModelCheck(useDiagramStore.getState().saveDiagram(), config, { concerns: packs, ...(repository ? { repository } : {}), ...(baseNodes ? { baseNodes } : {}) })
+}
+
 function recheck(): void {
   const id = documents.getActiveId()
   // Until the model and the files beside it are in, there is nothing whole
@@ -265,8 +298,7 @@ function recheck(): void {
   // added since, so it and the goals they leave unmet are warnings.
   // The tests the repository's .radical/radical.json binds count as each
   // scenario's and fitness function's.
-  const repo = useDiagramStore.getState().repository
-  const repository = repo ? { file: REPOSITORY_FILE, implements: repo.implements.map((m) => ({ ...m, missing: [] })), verifies: repo.verifies, ...(repo.tests ? { tests: repo.tests } : {}), ...(repo.ci ? { ci: repo.ci } : {}) } : undefined
+  const repository = repositoryOf()
   // The branch's base, for need-answer-changed: a person's words are only added to.
   const baseNodes = useBranchStore.getState().base?.nodes
   const check = checkModel(useDiagramStore.getState().saveDiagram(), config, { ...(results ? { tests: results.cases, testsReadAt: testsRanAt(results) } : {}), ...(measurements ? { measurements } : {}), concerns, ...(repository ? { repository } : {}), ...(baseNodes ? { baseNodes } : {}) })
@@ -330,7 +362,7 @@ if (typeof window !== 'undefined') {
     // The concern packs, once, for a model that has a check report or
     // settings beside it: the one the Inspector is for.
     if ((resultsText || configText || measurementsText || reviewsText) && !packsLoading) {
-      packsLoading = loadBundledConcepts().then((concepts) => { packs = concernPacks(concepts); recheck() })
+      void loadPacks()
     }
     lastResults = resultsText
     lastConfig = configText

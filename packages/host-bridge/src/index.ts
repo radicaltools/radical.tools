@@ -56,7 +56,28 @@ export interface FolderChange {
 }
 
 /** What a host can do. Everything but `kind` is optional. */
+/** An HTTP request the host makes for the page: an AI provider's API. */
+export interface HttpRequest {
+  url: string
+  method: 'GET' | 'POST'
+  headers?: Record<string, string>
+  body?: string
+}
+
+/** What the host's request answered, the body as text. */
+export interface HttpResponse {
+  status: number
+  statusText: string
+  headers: Record<string, string>
+  body: string
+}
+
 export interface HostCapabilities {
+  /** Makes an HTTP request outside the page's own rules: the desktop app's
+   *  page is a file, so a provider that sends no CORS headers (most
+   *  OpenAI-compatible APIs) refuses it as "Failed to fetch" (#398). The
+   *  desktop app makes it from its main process; elsewhere the page fetches. */
+  httpRequest?(req: HttpRequest): Promise<HttpResponse>
   /** Independent companion-file operations, acknowledged after atomic replacement. */
   loadDiscussions?(folderPath: string): Promise<DiscussionResult>
   actOnDiscussion?(folderPath: string, action: DiscussionAction): Promise<DiscussionResult>

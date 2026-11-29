@@ -594,7 +594,7 @@ test('Settings save goals and rules to check.json, and say when a change loosens
   // with the ratchet as the diff shows them.
   await settings.getByRole('button', { name: '+ Add goal' }).click()
   await settings.getByRole('spinbutton', { name: 'Goal for Requirements verified' }).fill('100')
-  await settings.getByRole('spinbutton', { name: 'Goal for Scenarios that name a check' }).fill('90')
+  await settings.getByRole('spinbutton', { name: 'Goal for Requirements with a scenario' }).fill('90')
   await settings.locator('.insp-diff summary').click()
   await expect(settings.locator('.insp-diff pre')).toContainText('+   "goals": {')
   await settings.getByRole('button', { name: 'Save', exact: true }).click()
@@ -603,7 +603,7 @@ test('Settings save goals and rules to check.json, and say when a change loosens
   const saved = JSON.parse((await folder.files())['check.json'])
   expect(saved).toEqual({
     rules: { 'requirement-without-scenario': { severity: 'error', max: 0 } },
-    goals: { 'requirements-verified': { min: 100 }, 'scenarios-with-metrics': { min: 90 } },
+    goals: { 'requirements-verified': { min: 100 }, 'requirements-with-scenario': { min: 90 } },
   })
   // Closed, the Inspector's tabs count the goals met.
   await settings.getByRole('button', { name: 'Close' }).click()

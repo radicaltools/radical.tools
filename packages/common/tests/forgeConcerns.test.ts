@@ -47,7 +47,7 @@ describe('concern packs in Forge', () => {
     // Only the questions with options: the details take their defaults.
     expect(questions).toEqual([
       { id: 'scale', question: 'How many users?', kind: 'text' },
-      { id: CONCERNS_QUESTION_ID, question: expect.stringContaining('uncheck any that does not apply'), kind: 'select', multiSelect: true, options: ['Authentication'] },
+      { id: CONCERNS_QUESTION_ID, question: expect.stringContaining('those your description calls for are checked'), kind: 'select', multiSelect: true, options: ['Authentication'], defaultOptions: ['Authentication'] },
       { id: 'concern:concern-authentication:IDENTITY', question: 'Authentication — How do people sign in?', kind: 'select', options: ['a provider', 'nobody signs in'], defaultOption: 'a provider' },
     ])
     expect(concernAnswersOf(PACK, { 'concern:concern-authentication:IDENTITY': 'nobody signs in' })).toEqual({ IDENTITY: 'none' })
@@ -60,7 +60,9 @@ describe('concern packs in Forge', () => {
     expect(prompt).toContain('"answers" array of')
     expect(prompt).toContain('Answer only what the description says')
     const ask = buildClarifyPrompt('Requirements', 'Customers sign in with Google.', [PACK], undefined, 'ask')
-    expect(ask).toContain('propose the answer, quoting the words of the description it rests on')
+    expect(ask).toContain('propose the answer,\nquoting the words of the description it rests on')
+    // One pack at a time, as Studio's wizard asks them.
+    expect(ask).toContain('Then ask the questions of the packs kept one pack at a time, naming the pack.')
     expect(ask).toContain('  - IDENTITY: How do people sign in?')
   })
 
@@ -134,12 +136,14 @@ const SCREENS = SCREEN_PACK_IDS.map((id) => pack(id, id.replace(/^concern-/, '')
 const concernsQuestion = (questions: Array<{ id: string; options?: string[] }>) => questions.find((q) => q.id === CONCERNS_QUESTION_ID)
 
 describe('Baseline packs proposed', () => {
-  it('BASELINE_PACK_IDS are picked in withConcernQuestions even when the model left them out, checked in the concerns question', () => {
+  it('BASELINE_PACK_IDS are picked in withConcernQuestions even when the model left them out, proposed unchecked in the concerns question', () => {
     const packs = [PACK, ...BASELINE, ...SCREENS]
     const reply = parseClarifyReply(`[{"id":"${CONCERNS_QUESTION_ID}","question":"Settle?","kind":"select","multiSelect":true,"options":["Authentication"]}]`)!
     const { questions, picked } = withConcernQuestions(reply, packs)
     expect(picked.map((p) => p.id)).toEqual(['concern-authentication', ...BASELINE_PACK_IDS])
     expect(concernsQuestion(questions)).toMatchObject({ kind: 'select', multiSelect: true, options: ['Authentication', ...BASELINE.map((p) => p.name)] })
+    // Checked to begin with: only the pick the description calls for; the baseline packs proposed unchecked.
+    expect(questions.find((q) => q.id === CONCERNS_QUESTION_ID)!.defaultOptions).toEqual(['Authentication'])
     // Their questions are asked as a picked pack's are.
     expect(questions.map((q) => q.id)).toContain('concern:concern-test-strategy:LEVEL')
     // A reply with no concerns question, or none at all, still proposes them.
@@ -158,26 +162,33 @@ describe('Baseline packs proposed', () => {
     expect(withConcernQuestions([], packs).picked.some((p) => SCREEN_PACK_IDS.includes(p.id))).toBe(false)
     const reply = [{ id: CONCERNS_QUESTION_ID, question: 'Settle?', kind: 'select' as const, multiSelect: true, options: ['usability'] }]
     expect(withConcernQuestions(reply, packs).picked.map((p) => p.id)).toEqual(['concern-usability', ...BASELINE_PACK_IDS, 'concern-mobile-performance'])
+    // Proposed, the baseline and screen packs start unchecked: the model lists them always.
+    const choice = withConcernQuestions(reply, packs).questions.find((q) => q.id === CONCERNS_QUESTION_ID)!
+    expect(choice.defaultOptions).toEqual([])
+    // A pick the description calls for starts checked, a baseline pack too when the description answers its question.
+    const answered = [{ ...reply[0], options: ['Authentication', 'test-strategy', 'ci-cd-pipeline'], answers: [{ pack: 'concern-test-strategy', key: 'LEVEL', answer: 'all', because: 'every flow is tested' }] }]
+    expect(withConcernQuestions(answered, [PACK, ...packs]).questions.find((q) => q.id === CONCERNS_QUESTION_ID)!.defaultOptions).toEqual(['Authentication', 'test-strategy'])
   })
 
   it('the clarify prompt tells the model to always include the baseline packs, and the screen packs for a system used through screens', () => {
     const packs = [PACK, ...BASELINE, ...SCREENS]
     const json = buildClarifyPrompt('Requirements', 'A shop.', packs)
     expect(json).toContain('Always include the baseline packs: ci-cd-pipeline, test-strategy, release-versioning, code-quality-gate.')
-    expect(json).toContain('the user unchecks what does not apply')
+    expect(json).toContain('they are proposed unchecked, for the user to check')
     expect(json).toContain('When people use the system through screens (a web, mobile or desktop app), also include usability, accessibility, mobile-performance')
     const ask = buildClarifyPrompt('Requirements', 'A shop.', packs, undefined, 'ask')
-    expect(ask).toContain('Present your picks to the user as proposed, each checked, the baseline packs among them')
+    expect(ask).toContain('your picks, those the description calls for, checked; the baseline packs proposed')
     expect(ask).toContain('a pack the user dropped is left out')
     // Without baseline packs in the catalogue, nothing is said about them.
     expect(buildClarifyPrompt('Requirements', 'A shop.', [PACK])).not.toContain('baseline')
   })
 
-  it('an unchecked pack is not kept and its questions are not shown; unanswered, every pick is kept', () => {
+  it('an unchecked pack is not kept and its questions are not shown; unanswered (skipped), none is kept', () => {
     const packs = [PACK, ...BASELINE]
     const { questions, picked } = withConcernQuestions([], packs)
-    expect(keptConcernPacks(picked, undefined)).toEqual(picked)
-    expect(keptConcernPacks(picked, {})).toEqual(picked)
+    // The questions skipped: none, as over MCP.
+    expect(keptConcernPacks(picked, undefined)).toEqual([])
+    expect(keptConcernPacks(picked, {})).toEqual([])
     const answers = { [CONCERNS_QUESTION_ID]: BASELINE.filter((p) => p.id !== 'concern-test-strategy').map((p) => p.name) }
     expect(keptConcernPacks(picked, answers).map((p) => p.id)).toEqual(BASELINE_PACK_IDS.filter((id) => id !== 'concern-test-strategy'))
     const shown = shownClarifyQuestions(questions, picked, answers).map((q) => q.id)

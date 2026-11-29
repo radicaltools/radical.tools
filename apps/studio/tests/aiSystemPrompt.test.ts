@@ -49,6 +49,28 @@ describe('buildContextMessage', () => {
     })
     expect(msg).toContain('"kind":"table"')
   })
+
+  it('lists a model too large in full as its nodes\' ids, types, labels and parents, and a larger one as counts', () => {
+    const nodes: Record<string, C4Node> = {}
+    for (let i = 0; i < 200; i++) {
+      nodes[`n${i}`] = { ...node({ id: `n${i}`, label: `Requirement ${i}`, type: 'requirement' }), description: 'x'.repeat(200) } as C4Node
+    }
+    const views = { v1: { id: 'v1', name: 'Coverage', kind: 'table' as const, nodeIds: ['n1'], positions: {} } }
+    // In full under the bound.
+    expect(buildContextMessage(nodes, {}, null, views)).toContain('"description":"xxx')
+    // Over it: the index, no descriptions, a pointer to search_model.
+    const index = buildContextMessage(nodes, {}, null, views, 20_000)
+    expect(index).toContain('the model has 200 nodes and 0 relations, too many to list in full')
+    expect(index).toContain('["n7","requirement","Requirement 7",null]')
+    expect(index).toContain('["v1","Coverage","table"]')
+    expect(index).not.toContain('xxx')
+    expect(index).toContain('search_model')
+    expect(index.length).toBeLessThan(20_000 + 1_000)
+    // Even the index too large: counts by type.
+    const counts = buildContextMessage(nodes, {}, null, views, 1_000)
+    expect(counts).toContain('the model has 200 nodes (requirement 200), 0 relations and 1 views')
+    expect(counts).not.toContain('Requirement 7')
+  })
 })
 
 describe('buildSystemMessages', () => {

@@ -368,6 +368,20 @@ runs alone (`boundingBox()` null while the list re-renders, line 123); then
 8 of 8 passed, as 8 of 8 did on main. ~~Fixed on fix/round-211-220 (2026-11-15), where it failed in
 both full runs: the poll now asks again when a box is missing instead of failing.~~
 
+### Dogfooding (2026-11-28): Studio's Forge as over MCP
+
+- **The stdio client a seventh time**, for the worktree of fix/ai-runner-context-growth (14 lists of calls). Twice
+  a list was run a second time by mistake (`node call.mjs x.json …; node call.mjs x.json >/dev/null`); both held only
+  updates and reads, so nothing doubled, but a list with `add_node` would have. Open: `radical mcp call`, and an
+  idempotency key on a write list.
+- **A need records Q/A pairs, not what the person says between them.** A remark the person makes on their own
+  ("closing the Forge window interrupts the process"), or a question they ask, has no form: written as
+  "Then: …" or "Q (theirs): …" after an answer, radical check reads it as more of that answer, and asks for a
+  quote of it from some requirement. Open: a form for the person's own words between the pairs (e.g. "P:").
+- **Two ids differing by one character** (`f4928735-f4ce-…` and `-f5ce-`) were typed from a tool's output and the
+  write failed as unknown. tempIds live only as long as one server process, so a later list cannot use them. Open:
+  tempIds kept across a session's server processes, or `search_model` answering a label in place of an id.
+
 ### Dogfooding (2026-11-28): the Learn page, and Claude Desktop on our own model
 
 - **`radical setup` with a wrong option hides the error above the help.** `radical setup --agents claude-desktop`

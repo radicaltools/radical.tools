@@ -2,6 +2,8 @@ import type { Locator, Page, Route } from '@playwright/test'
 import { test, expect, fixture } from '../../support/fixtures'
 import { ModelFolder, test as folderTest } from '../../support/folder'
 import { HUB_PORT } from '../../playwright.config'
+import { CHECK_RULES, FOLDER_RULES } from '@radical/common/check'
+import { deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
 
 // Radical Forge asks for the view structure first: the Radical one (views of
 // the viewpoints in folders, made as they fill) or the layer canvases. In the
@@ -43,8 +45,10 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], pickConcern?
       body: JSON.stringify({ model: 'claude-haiku-4-5', content, stop_reason: stop, usage: { input_tokens: 10, output_tokens: 10 } }),
     })
     if (!body.tools) {
-      // Clarify: pick the concern pack asked for when the requirements stage offers the packs.
       const prompt = JSON.stringify(body.messages)
+      // A wireframe: a small SVG.
+      if (prompt.includes('wireframe')) return reply([{ type: 'text', text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect x="10" y="10" width="380" height="280" fill="none" stroke="#333"/></svg>' }], 'end_turn')
+      // Clarify: pick the concern pack asked for when the requirements stage offers the packs.
       const pick = concern && prompt.includes('\\"Requirements\\" stage') && prompt.includes('Concern packs of the Hub')
         ? [{ id: 'concerns', question: 'Settle these concerns?', kind: 'select', multiSelect: true, options: [concern.name], answers: concern.answers }]
         : []
@@ -68,17 +72,37 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], pickConcern?
   return stagePrompts
 }
 
-/** Unchecks the Hub packs Forge proposes in a stage's questions (the
- *  baseline packs every system is offered) and confirms the answers, for a
- *  test about something else. Nothing to do when the stage asks nothing. */
+/** Generates the stage without any Hub pack, for a test about something
+ *  else: unchecks the packs its questions propose and confirms, which
+ *  generates it at once; with no questions, Generate. */
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
   // Forge asks once it has the questions; with none, Generate is enabled.
   const question = scope.locator('.forge-clarify-q', { hasText: /Hub concern packs to bring in|Concerns the model raises/ })
   const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate / })
   await expect(question.or(ready).first()).toBeVisible()
-  if (!(await question.count())) return
+  if (!(await question.count())) { await ready.click(); return }
   for (const box of await question.getByRole('checkbox').all()) await box.uncheck()
   await scope.getByRole('button', { name: 'Confirm answers' }).click()
+}
+
+/** On to the page of the questions of the pack named (the packs' questions
+ *  are asked one pack a page, after the choice of packs). */
+async function packPage(page: Page, name: string): Promise<Locator> {
+  const pack = page.getByTestId('forge-pack-page')
+  const next = page.getByRole('button', { name: 'Next pack →' })
+  await expect(next).toBeVisible()
+  for (let i = 0; i < 12; i++) {
+    if (await pack.locator('.forge-card-title', { hasText: name }).count()) return pack
+    await next.click()
+  }
+  throw new Error(`no page for the pack ${name}`)
+}
+
+/** On through the pack pages left, then Confirm answers. */
+async function confirmPacks(page: Page): Promise<void> {
+  const next = page.getByRole('button', { name: 'Next pack →' })
+  while (await next.count()) await next.click()
+  await page.getByRole('button', { name: 'Confirm answers' }).click()
 }
 
 const requirement = (i: number): ToolUse => ({
@@ -120,7 +144,6 @@ test('Forge files each stage into its view and offers to arrange it', async ({ p
 
   // Requirements: into Conceptual, then the arrange questions.
   await dropProposedPacks(page)
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
   const arrange = page.locator('.forge-arrange')
   await expect(arrange).toContainText('Keep the 5 new elements on Conceptual in a')
   expect(stagePrompts[0]).not.toContain('Concerns already decided by Hub concern packs')
@@ -194,7 +217,9 @@ test('Forge builds the domain model after the requirements and the state machine
 
   // Eleven steps on one line: description, the nine stages, finish.
   const steps = page.locator('.forge-step')
-  await expect(steps).toHaveText(['✓Description', 'Requirements', 'Domain', 'Fitness', 'Scenarios', 'States', 'Processes', 'Mockups', 'C4', 'Review', 'Finish'])
+  // Description done: its dot carries ✓ (drawn, not text).
+  await expect(steps.first()).toHaveClass(/done/)
+  await expect(steps).toHaveText(['Description', 'Requirements', 'Domain', 'Fitness', 'Scenarios', 'States', 'Processes', 'Mockups', 'C4', 'Review', 'Finish'])
   const tops = await steps.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
   expect(new Set(tops).size).toBe(1)
   // …without scrolling.
@@ -202,7 +227,7 @@ test('Forge builds the domain model after the requirements and the state machine
 
   for (const stage of ['requirements', 'domain model', 'fitness functions', 'Gherkin scenarios']) {
     if (stage === 'requirements') await dropProposedPacks(page)
-    await page.getByRole('button', { name: `Generate ${stage}` }).click()
+    else await page.getByRole('button', { name: `Generate ${stage}` }).click()
     await page.getByRole('button', { name: 'Continue →' }).click()
   }
   await page.getByRole('button', { name: 'Generate state machines' }).click()
@@ -262,7 +287,6 @@ test('Forge asks for the view structure and files the run into the Radical one',
   await expect(page).toHaveURL(new RegExp(`/v/${traceability.id}$`))
 
   await dropProposedPacks(page)
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
   // The views of requirements in Governance; nothing for Specification, which
   // was left out, or for viewpoints that show nothing yet.
@@ -328,7 +352,6 @@ test('Forge asks before it refines an earlier stage and applies only what the us
   await page.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
   await page.getByRole('button', { name: 'Start →' }).click()
   await dropProposedPacks(page)
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
   await expect(page.getByTestId('forge-refinements')).toHaveCount(0)
   await page.getByRole('button', { name: 'Continue →' }).click()
   await page.getByRole('button', { name: 'Generate domain model' }).click()
@@ -342,9 +365,18 @@ test('Forge asks before it refines an earlier stage and applies only what the us
   // The stage pauses on exactly what it would write.
   const proposal = page.getByTestId('forge-proposal')
   await expect(proposal).toContainText('A loan ends with a return, which no requirement asks for.')
-  await expect(proposal.locator('.forge-proposal-change > span')).toHaveText(['Add requirement "Return books"', 'Change requirement "Requirement 1"'])
-  await expect(proposal.locator('.forge-proposal-change').first().locator('li')).toHaveText(['ears_type: "ubiquitous"', 'action: "take back a lent book"'])
-  await expect(proposal.locator('.forge-proposal-change').nth(1).locator('li')).toHaveText(['action: "do thing 1" → "lend a book to a reader"'])
+  // A diff: each change with its element, each field by its label, old → new.
+  const changes = proposal.locator('.forge-proposal-change')
+  await expect(changes).toHaveCount(2)
+  await expect(changes.nth(0)).toHaveAttribute('aria-label', 'Add requirement "Return books"')
+  await expect(changes.nth(1)).toHaveAttribute('aria-label', 'Change requirement "Requirement 1"')
+  await expect(changes.nth(0).locator('.forge-diff-op')).toHaveText('+ add')
+  await expect(changes.nth(0).locator('.forge-pill-label')).toHaveText('Return books')
+  await expect(changes.nth(0).locator('dt')).toHaveText(['EARS type', 'The system shall (action)'])
+  await expect(changes.nth(0).locator('dd')).toHaveText(['ubiquitous', 'take back a lent book'])
+  await expect(changes.nth(1).locator('.forge-diff-op')).toHaveText('~ change')
+  await expect(changes.nth(1).locator('dd')).toHaveText(['do thing 1 → lend a book to a reader'])
+  await expect(changes.nth(1).locator('.forge-diff-old')).toHaveText('do thing 1')
   // What the round did reads in full (the refused write wraps, no ellipsis),
   // and every step is in sight, the ✎ of the Domain step included.
   const refused = page.locator('.forge-progress-entry-text-inner', { hasText: 'refused' }).first()
@@ -383,14 +415,16 @@ test('Forge asks before it refines an earlier stage and applies only what the us
 
   // After the stage: no list to decide on, the refinements told as accepted.
   const refinements = page.getByTestId('forge-refinements')
-  await expect(refinements).toContainText('Refined 2 elements of earlier stages, as you accepted (1 proposal declined)')
+  await expect(refinements.locator('summary')).toContainText('Refined 2 elements of earlier stages, as you accepted')
+  await expect(refinements.locator('summary')).toContainText('1 proposal declined')
   await refinements.locator('summary').click()
   await expect(refinements.locator('li')).toHaveText(['added requirement "Return books"', 'changed requirement "Requirement 1" (action)'])
   await expect(page.locator('.forge-panel').getByRole('button', { name: /Reject/ })).toHaveCount(0)
   await expect(badge).toHaveText('✎2')
   await expect(badge).not.toHaveClass(/pending/)
   await expect(page.locator('.forge-step', { hasText: 'Domain' })).toHaveAttribute('title', /refined 2 elements of earlier stages \(requirement 2\)$/)
-  await expect(page.getByTestId('forge-gaps')).toContainText('open gaps in the model — the next stage gets them')
+  await expect(page.getByTestId('forge-gaps').locator('summary')).toContainText(/\d+ open gaps? in the model/)
+  await expect(page.getByTestId('forge-gaps').locator('summary')).toContainText('the next stage gets them')
   await page.locator('.forge-panel').screenshot({ path: test.info().outputPath('refinements-accepted.png') })
 })
 
@@ -432,27 +466,28 @@ test('Forge proposes a concern pack\'s answers from the description and imports 
   await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue; nobody needs an account.')
   await page.getByRole('button', { name: 'Start →' }).click()
 
-  // The answer from the description stands apart, with its words; the one
-  // that is no option is asked like the rest.
-  const proposed = page.getByRole('group', { name: 'Answered from your description' })
-  const sign = proposed.locator('.forge-clarify-proposal', { hasText: 'Authentication — How do people sign in?' })
-  await expect(sign.locator('.forge-clarify-answer')).toHaveText('nobody signs in')
-  await expect(sign.locator('.forge-clarify-quote')).toHaveText('nobody needs an account')
-  await expect(proposed.getByText('How do other systems call it?')).toHaveCount(0)
-  const machine = page.locator('.forge-clarify-q', { hasText: 'Authentication — How do other systems call it?' })
-  await expect(machine.getByLabel('OAuth 2.0 client credentials')).toBeChecked()
-  await sign.getByRole('button', { name: 'Change' }).click()
+  // The packs first, then one pack a page: on Authentication's, the answer
+  // from the description proposed with its words; the one that is no option
+  // is asked like the rest.
+  const auth = await packPage(page, 'Authentication')
+  await expect(auth.locator('.forge-card-meta')).toHaveText(/^pack \d+ of \d+$/)
+  const sign = auth.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
+  await expect(sign).toHaveClass(/forge-clarify-proposal/)
   await expect(sign.getByLabel('nobody signs in')).toBeChecked()
-  await sign.getByRole('button', { name: 'Done' }).click()
+  await expect(sign.locator('.forge-clarify-quote')).toHaveText('nobody needs an account')
+  const machine = auth.locator('.forge-clarify-q', { hasText: 'How do other systems call it?' })
+  await expect(machine).not.toHaveClass(/forge-clarify-proposal/)
+  await expect(machine.getByLabel('OAuth 2.0 client credentials')).toBeChecked()
 
-  // Confirmed only once accepted.
-  const confirm = page.getByRole('button', { name: 'Confirm answers' })
-  await expect(confirm).toBeDisabled()
+  // On only once accepted.
+  const onward = page.getByRole('button', { name: /^(Next pack →|Confirm answers)$/ })
+  await expect(onward).toBeDisabled()
   await machine.getByLabel('none', { exact: true }).check()
+  const proposed = auth.getByRole('group', { name: 'Answered from your description' })
   await proposed.getByRole('button', { name: 'Accept these answers' }).click()
   await expect(proposed.getByRole('button', { name: 'Accepted ✓' })).toBeVisible()
-  await confirm.click()
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
+  await expect(onward).toBeEnabled()
+  await confirmPacks(page)
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
 
   await expect.poll(async () => (await studio.storedDoc()).nodes.some((n) => (n as { type?: string }).type === 'adr')).toBe(true)
@@ -478,13 +513,13 @@ test('Forge asks a concern pack\'s questions and imports it whole', async ({ pag
   await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue; nobody needs an account.')
   await page.getByRole('button', { name: 'Start →' }).click()
 
-  // The pack's questions, at their defaults, among the stage's questions.
-  const sign = page.locator('.forge-clarify-q', { hasText: 'Authentication — How do people sign in?' })
+  // The pack's questions, at their defaults, on a page of their own.
+  const auth = await packPage(page, 'Authentication')
+  const sign = auth.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
   await expect(sign.getByLabel('an external identity provider (OpenID Connect)')).toBeChecked()
   await sign.getByLabel('nobody signs in').check()
-  await page.locator('.forge-clarify-q', { hasText: 'Authentication — How do other systems call it?' }).getByLabel('none', { exact: true }).check()
-  await page.getByRole('button', { name: 'Confirm answers' }).click()
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
+  await auth.locator('.forge-clarify-q', { hasText: 'How do other systems call it?' }).getByLabel('none', { exact: true }).check()
+  await confirmPacks(page)
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
 
   // In the model, whole and unbound; the stage was told it is decided.
@@ -589,7 +624,6 @@ folderTest('Radical Forge put aside for the agent\'s Assay panel between two sta
   await forge.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
   await forge.getByRole('button', { name: 'Start →' }).click()
   await dropProposedPacks(forge)
-  await forge.getByRole('button', { name: 'Generate requirements' }).click()
   await expect(forge.getByRole('button', { name: 'Continue →' })).toBeVisible()
   await expect(forge.locator('.forge-step.active')).toHaveText('Requirements')
 
@@ -615,9 +649,513 @@ folderTest('Radical Forge put aside for the agent\'s Assay panel between two sta
   await forge.getByRole('button', { name: 'Continue →' }).click()
   await expect(forge.getByRole('button', { name: 'Generate domain model' })).toBeVisible()
   await expect(forge.locator('.forge-step.done', { hasText: 'Requirements' })).toHaveCount(1)
-  // Closed, it starts afresh, as before.
+  // Closed, it comes back where it was too; New run starts afresh.
   await forge.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  await expect(forge.getByRole('button', { name: 'Generate domain model' })).toBeVisible()
+  await forge.getByRole('button', { name: 'New run' }).click()
   await expect(forge.locator('.forge-step.active')).toHaveText('Description')
   await expect(forge.locator('.forge-textarea')).toHaveValue('')
+})
+
+test('closing Radical Forge while a stage is generated hides it: the stage goes on, the Forge button says so, and it comes back where it was', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [1, 2].map(requirement) }])
+  // The AI answers the stage's first round slowly: registered last, this
+  // route runs first (Playwright runs routes in the reverse order), then
+  // falls back to the script.
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('https://api.anthropic.com/v1/messages', async (route) => {
+    const body = route.request().postDataJSON() as { tools?: unknown[]; messages: unknown[] }
+    if (body.tools && body.messages.length === 1) await held
+    await route.fallback()
+  })
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await expect(forge.getByRole('button', { name: 'Cancel' })).toBeVisible()
+
+  // Closed while it works: hidden, the stage still running.
+  await page.keyboard.press('Escape')
+  await expect(forge).toHaveCount(0)
+  const button = page.getByRole('button', { name: 'Open Radical Forge' })
+  await expect(button).toHaveAttribute('data-run-phase', 'working')
+  await expect(button).toHaveAttribute('title', 'Radical Forge is generating Requirements — click to open it')
+  release()
+  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').length).toBe(2)
+  // Done, it waits for the user to review the stage.
+  await expect(button).toHaveAttribute('data-run-phase', 'waiting')
+  await expect(button).toHaveAttribute('title', 'Radical Forge waits for you at Requirements — click to open it')
+
+  await button.click()
+  await expect(forge.locator('.forge-step.active')).toHaveText('Requirements')
+  await expect(forge.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  await expect(forge.getByTestId('forge-made').locator('.forge-pill')).toHaveCount(2)
+  await expect(button).not.toHaveAttribute('data-run-phase', /.+/)
+})
+
+/** Opens Radical Forge on the bookstore with the Radical metamodel and starts a run. */
+async function startForge(page: Page, studio: { seedDocument(json: string): Promise<void>; open(view: string): Promise<void> }): Promise<void> {
+  await studio.open('v-context')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
+  await page.locator('.forge-textarea').fill('# Click & collect\n\nReaders reserve a book online and pick it up in the shop.')
+  await page.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
+  await page.getByRole('button', { name: 'Start →' }).click()
+}
+
+const seedRadical = async (studio: { seedDocument(json: string): Promise<void> }): Promise<void> => {
+  const doc = JSON.parse(fixture('bookstore'))
+  doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
+  await studio.seedDocument(JSON.stringify(doc))
+}
+
+test('skipped questions bring in no concern pack, and the stage is told the languages, as over MCP', async ({ page, studio }) => {
+  await seedRadical(studio)
+  const stagePrompts = await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)] }])
+  await startForge(page, studio)
+  // The baseline packs are proposed unchecked: the description calls for none of them.
+  const question = page.locator('.forge-clarify-q', { hasText: 'Hub concern packs to bring in' })
+  await expect(question).toBeVisible()
+  await expect(question.getByRole('checkbox')).toHaveCount(4)
+  for (const box of await question.getByRole('checkbox').all()) await expect(box).not.toBeChecked()
+  // One checked, and the questions skipped: none comes in.
+  await question.getByText('Test strategy').click()
+  await expect(question.getByRole('checkbox', { name: 'Test strategy' })).toBeChecked()
+  await page.getByRole('button', { name: 'Skip questions' }).click()
+  await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  const nodes = async () => (await studio.storedDoc() as unknown as Doc).nodes
+  await expect.poll(async () => (await nodes()).filter((n) => n.type === 'requirement').map((n) => n.label)).toEqual(['Requirement 1'])
+  expect((await nodes()).filter((n) => n.type === 'adr')).toEqual([])
+  expect(stagePrompts[0]).not.toContain('Concerns already decided by Hub concern packs')
+  // The languages, as the MCP brief says them: Studio asks for none, so the defaults.
+  expect(stagePrompts[0]).toContain('Talk to the user in the language the description is written in')
+  expect(stagePrompts[0]).toContain('Write the model in English, whatever language the description and the answers are in')
+})
+
+test('a stage that runs into the round limit is marked as stopped, to regenerate or keep', async ({ page, studio }) => {
+  await seedRadical(studio)
+  const search = (): ToolUse[] => [{ name: 'search_model', input: { query: 'LIST NODES WHERE type = "requirement"' } }]
+  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)], followUps: Array.from({ length: 30 }, () => search) }])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  const panel = page.locator('.forge-panel')
+  await expect(panel.getByTestId('forge-stage-stopped')).toHaveText('This stage stopped after 20 rounds without finishing. Regenerate it, or continue with what it made.', { timeout: 30_000 })
+  const step = panel.locator('.forge-step', { hasText: 'Requirements' })
+  await expect(step).toHaveClass(/stopped/)
+  await expect(step.locator('.forge-step-dot')).toHaveAttribute('data-mark', '!')
+  await expect(step).toHaveAttribute('title', /stopped after 20 rounds without finishing/)
+  await expect(panel.getByRole('button', { name: 'Regenerate' })).toBeEnabled()
+  await expect(panel.getByRole('button', { name: 'Continue →' })).toBeEnabled()
+  // What it made stays: the requirement of its first round.
+  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').length).toBe(1)
+})
+
+test('a stage fixes the issues it brought in, in one more round, as the agent does over MCP with get_issues', async ({ page, studio }) => {
+  await seedRadical(studio)
+  const stagePrompts = await scriptAnthropic(page, [
+    // The round of fixes: its prompt lists what the stage broke.
+    { task: /it did not have before/, calls: (prompt) => {
+      const machine = /"id":"([^"]+)","type":"state-machine"/.exec(prompt.replace(/\\"/g, '"'))![1]
+      const open = /"id":"([^"]+)","type":"state","label":"Open"/.exec(prompt.replace(/\\"/g, '"'))![1]
+      return [
+        { name: 'add_node', input: { tempId: 'start', type: 'pseudostate', label: 'Start', parentId: machine, properties: { kind: 'initial' } } },
+        { name: 'add_relation', input: { sourceId: 'start', targetId: open, relationType: 'transition' } },
+      ]
+    } },
+    { task: /that have a real lifecycle/, calls: [
+      { name: 'add_node', input: { tempId: 'sm', type: 'state-machine', label: 'Reservation lifecycle' } },
+      { name: 'add_node', input: { tempId: 'open', type: 'state', label: 'Open', parentId: 'sm' } },
+    ] },
+  ])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  for (const title of ['requirements', 'domain model', 'fitness functions', 'gherkin scenarios']) {
+    if (title !== 'requirements') await page.getByRole('button', { name: `Generate ${title}` }).click()
+    await page.getByRole('button', { name: 'Continue →' }).click()
+  }
+  await page.getByRole('button', { name: 'Generate state machines' }).click()
+  await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible({ timeout: 30_000 })
+  const fixPrompt = stagePrompts.find((p) => p.includes('it did not have before'))!
+  expect(fixPrompt).toContain('The \\"State machines\\" stage of Radical Forge is done, but it left the model with 2 issues')
+  expect(fixPrompt).toContain('has child states but no initial pseudostate to enter them')
+  // The issue it fixed is gone; the one it left is said.
+  await expect(page.locator('.forge-stage-result')).toContainText('Fixed 1 of the 2 issues it brought in; 1 left.')
+  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'pseudostate').map((n) => n.label)).toEqual(['Start'])
+  await expect(page.getByTestId('forge-stage-stopped')).toHaveCount(0)
+})
+
+test('a proposal that would not apply is never put to the user: the AI is told to fix it', async ({ page, studio }) => {
+  await seedRadical(studio)
+  const conversations: string[] = []
+  await scriptAnthropic(page, [
+    { task: /extract its functional requirements/, calls: [requirement(1)] },
+    {
+      task: /ubiquitous language/,
+      calls: [{ name: 'propose_refinement', input: {
+        reason: 'A requirement that is not there.',
+        changes: [
+          { tool: 'add_node', input: { tempId: 'ret', type: 'requirement', label: 'Return books', properties: { ears_type: 'ubiquitous', action: 'take back a lent book' } } },
+          { tool: 'update_node', input: { id: 'no-such-node', properties: { action: 'lend a book' } } },
+        ],
+      } }],
+      followUps: [(conversation) => { conversations.push(conversation); return [] }],
+    },
+  ])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  await page.getByRole('button', { name: 'Continue →' }).click()
+  await page.getByRole('button', { name: 'Generate domain model' }).click()
+  await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  // Never asked: no proposal card, nothing written, and the AI told why.
+  await expect(page.getByTestId('forge-proposal')).toHaveCount(0)
+  expect(conversations[0]).toContain('Change 2 (update_node) failed, so nothing was written')
+  expect(conversations[0]).toContain('Fix the proposal before you ask the user.')
+  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').length).toBe(1)
+  expect((await studio.storedDoc() as unknown as Doc).nodes.map((n) => n.label)).not.toContain('Return books')
+})
+
+test('after the Mockups stage Forge asks, on top of the result, to draw the wireframes of the new screens', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [
+    { task: /user-facing screens/i, calls: [
+      { name: 'add_node', input: { tempId: 'm1', type: 'mockup', label: 'Reserve screen' } },
+      { name: 'add_node', input: { tempId: 'm2', type: 'mockup', label: 'Pick-up screen' } },
+    ] },
+  ])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  for (const title of ['domain model', 'fitness functions', 'gherkin scenarios', 'state machines', 'processes', 'mockups']) {
+    await page.getByRole('button', { name: 'Continue →' }).click()
+    await page.getByRole('button', { name: `Generate ${title}` }).click()
+  }
+  // Asked where it is seen: the first thing of the result.
+  const ask = page.getByTestId('forge-wireframes')
+  await expect(ask).toHaveClass(/forge-ask/)
+  await expect(ask.locator('.forge-card-title')).toHaveText('Draw the wireframes of the 2 screens?')
+  const first = await page.locator('.forge-stage-card > *').evaluateAll((els) => els.findIndex((el) => el.matches('[data-testid="forge-wireframes"]')))
+  const tiles = await page.locator('.forge-stage-card > *').evaluateAll((els) => els.findIndex((el) => el.matches('.forge-stage-result')))
+  expect(first).toBeLessThan(tiles)
+  // Not now leaves it as a quiet card, to draw them later.
+  await ask.getByRole('button', { name: 'Not now' }).click()
+  await expect(ask).not.toHaveClass(/forge-ask/)
+  await ask.getByRole('button', { name: 'Draw 2 wireframes' }).click()
+  await expect(ask.locator('.forge-card-meta')).toHaveText('2 of 2 drawn')
+  await expect(ask.locator('.forge-pill')).toHaveText(['MOCKUPReserve screen', 'MOCKUPPick-up screen'].map((t) => t.replace('MOCKUP', 'UI')))
+  await expect.poll(async () => (await studio.storedDoc() as unknown as { nodes: Array<{ type: string; wireframe?: string }> }).nodes.filter((n) => n.type === 'mockup' && n.wireframe?.startsWith('<svg')).length).toBe(2)
+})
+
+test('during a run Studio stays in Designer: Viewer and Presentations are greyed from Start to the end of the run', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [1, 2].map(requirement) }])
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('https://api.anthropic.com/v1/messages', async (route) => {
+    const body = route.request().postDataJSON() as { tools?: unknown[]; messages: unknown[] }
+    if (body.tools && body.messages.length === 1) await held
+    await route.fallback()
+  })
+  const viewer = page.getByRole('button', { name: 'Viewer', exact: true })
+  const presentations = page.getByRole('button', { name: /^Presentations/ })
+  const designer = page.getByRole('button', { name: 'Designer', exact: true })
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await expect(forge.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  // While a stage writes, and between stages too: greyed, saying why.
+  await expect(viewer).toBeDisabled()
+  await expect(viewer).toHaveAttribute('title', /Radical Forge is running/)
+  await expect(presentations).toBeDisabled()
+  release()
+  await expect(forge.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  await expect(viewer).toBeDisabled()
+  await expect(designer).toHaveClass(/active/)
+  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').length).toBe(2)
+  // Hidden, the run goes on, and holds Designer still.
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeDisabled()
+  // The run's end lets Viewer and Presentations open again.
+  await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  await forge.getByRole('button', { name: 'Finish here' }).click()
+  await expect(viewer).toBeEnabled()
+  await expect(presentations).toBeEnabled()
+  await viewer.click()
+  await expect(viewer).toHaveClass(/active/)
+})
+
+test('Radical Forge is a column at the right by default: the rest of the window narrows instead of being covered, and it floats on request', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [])
+  await studio.open('v-context')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
+  const forge = page.locator('.forge-panel')
+  const width = page.viewportSize()!.width
+  // Docked: the panel at the right edge, the app beside it.
+  await expect(forge).toHaveClass(/docked/)
+  const panel = (await forge.boundingBox())!
+  const app = (await page.locator('.app-layout').boundingBox())!
+  expect(Math.round(panel.x + panel.width)).toBe(width)
+  expect(Math.round(app.x + app.width)).toBeLessThanOrEqual(Math.round(panel.x) + 1)
+  // Floated: over the middle, the app the whole width again; the choice is kept.
+  await page.getByRole('button', { name: 'Float over the model' }).click()
+  await expect(forge).not.toHaveClass(/docked/)
+  expect(Math.round((await page.locator('.app-layout').boundingBox())!.width)).toBe(width)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
+  await expect(page.locator('.forge-panel')).not.toHaveClass(/docked/)
+  await page.getByRole('button', { name: 'Dock to the right' }).click()
+  await expect(page.locator('.forge-panel')).toHaveClass(/docked/)
+})
+
+test('a run is kept across a reload: it comes back on its stage, and a stage the reload cut off is made again without doubling what it made', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [
+    { task: /extract its functional requirements/, calls: [1, 2].map(requirement) },
+    { task: /ubiquitous language/, calls: [{ name: 'add_node', input: { tempId: 'd', type: 'domain', label: 'Lending', properties: { kind: 'core' } } }] },
+  ])
+  // The domain stage's last answer is held: the reload comes while it is generated.
+  let holdDomain = true
+  await page.route('https://api.anthropic.com/v1/messages', async (route) => {
+    const body = route.request().postDataJSON() as { tools?: unknown[]; messages: unknown[] }
+    if (holdDomain && body.tools && body.messages.length > 1 && JSON.stringify(body.messages).includes('ubiquitous language')) return
+    await route.fallback()
+  })
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await expect(forge.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  const nodes = async () => (await studio.storedDoc() as unknown as Doc).nodes
+  await expect.poll(async () => (await nodes()).filter((n) => n.type === 'requirement').length).toBe(2)
+
+  // Reloaded between stages: the run is there, on Requirements, its result shown.
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Open Radical Forge' })).toHaveAttribute('data-run-phase', 'waiting')
+  await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  await expect(forge.locator('.forge-step.active')).toHaveText('Requirements')
+  await expect(forge.getByTestId('forge-made').locator('.forge-pill')).toHaveCount(2)
+  await forge.getByRole('button', { name: 'Continue →' }).click()
+  await forge.getByRole('button', { name: 'Generate domain model' }).click()
+  await expect.poll(async () => (await nodes()).filter((n) => n.type === 'domain').length).toBe(1)
+
+  // Reloaded while the domain stage is generated: it says so, and Generate takes out what it made first.
+  await page.waitForTimeout(400)
+  await page.reload()
+  holdDomain = false
+  await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  await expect(forge.getByTestId('forge-interrupted')).toBeVisible()
+  await forge.getByRole('button', { name: 'Generate domain model' }).click()
+  await expect(forge.getByRole('button', { name: 'Continue →' })).toBeVisible()
+  await expect(forge.getByTestId('forge-interrupted')).toHaveCount(0)
+  await expect.poll(async () => (await nodes()).filter((n) => n.type === 'domain').length).toBe(1)
+  expect((await nodes()).filter((n) => n.type === 'requirement')).toHaveLength(2)
+
+  // Done forgets the run: the next opening starts afresh.
+  await forge.getByRole('button', { name: 'Finish here' }).click()
+  await forge.getByRole('button', { name: 'Done' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  await expect(forge.locator('.forge-step.active')).toHaveText('Description')
+})
+
+test('a requirement rests on the words of the need: the answers go into the need, a missing quote is fixed in the round of fixes, and the quote shows', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await page.addInitScript(() => {
+    localStorage.setItem('radical-ai-settings', JSON.stringify({ enabled: true, active: 'anthropic', providers: { anthropic: { apiKey: 'e2e', baseUrl: '', model: '' } } }))
+  })
+  const prompts: string[] = []
+  await page.route('https://api.anthropic.com/v1/messages', async (route) => {
+    const body = route.request().postDataJSON() as { tools?: unknown[]; messages: unknown[] }
+    const all = JSON.stringify(body.messages).replace(/\\"/g, '"')
+    const reply = (content: unknown[], stop: string) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ model: 'm', content, stop_reason: stop, usage: { input_tokens: 1, output_tokens: 1 } }) })
+    if (!body.tools) {
+      const questions = /"Requirements" stage/.test(all) ? [{ id: 'cancel', question: 'Can a reader cancel?', kind: 'select', options: ['Yes, until it is ready', 'No'] }] : []
+      return reply([{ type: 'text', text: JSON.stringify(questions) }], 'end_turn')
+    }
+    if (body.messages.length > 1) return reply([{ type: 'text', text: 'Done.' }], 'end_turn')
+    prompts.push(all)
+    if (all.includes('it did not have before')) {
+      // The round of fixes: the quote the requirement lacks.
+      const req = /"id":"([^"]+)","type":"requirement","label":"Cancel a reservation"/.exec(all)![1]
+      const relId = new RegExp(`"id":"([^"]+)","sourceId":"${req}"`).exec(all)![1]
+      return reply([{ type: 'tool_use', id: 'q', name: 'update_relation', input: { id: relId, properties: { quote: 'Yes, until it is ready' } } }], 'tool_use')
+    }
+    if (all.includes('extract its functional requirements')) {
+      const need = /"id":"([^"]+)","type":"need"/.exec(all)![1]
+      return reply([
+        { type: 'tool_use', id: 'a', name: 'add_node', input: { tempId: 'r1', type: 'requirement', label: 'Cancel a reservation', properties: { ears_type: 'ubiquitous', action: 'let a reader cancel a reservation until it is ready' } } },
+        { type: 'tool_use', id: 'b', name: 'add_relation', input: { sourceId: 'r1', targetId: need, relationType: 'derives' } },
+      ], 'tool_use')
+    }
+    return reply([{ type: 'text', text: 'Done.' }], 'end_turn')
+  })
+  await startForge(page, studio)
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await forge.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' }).getByText('Yes, until it is ready').click()
+  await forge.getByRole('button', { name: 'Confirm answers' }).click()
+  await expect(forge.getByRole('button', { name: 'Continue →' })).toBeVisible()
+
+  // The question and the answer in the need, word for word.
+  const nodes = async () => (await studio.storedDoc() as unknown as { nodes: Array<{ type: string; label: string; description?: string }> }).nodes
+  await expect.poll(async () => (await nodes()).find((n) => n.type === 'need')?.description).toContain('Q: Can a reader cancel?\nA: Yes, until it is ready')
+  // The stage was asked for the quote, and the round of fixes was told it lacks one.
+  expect(prompts[0]).toContain('set `properties.quote` to the words of the')
+  expect(prompts.find((p) => p.includes('it did not have before'))).toContain('derives from need "Click & collect" without quoting the words it rests on')
+  // The quote, in the stage's result and on the requirement's card.
+  await expect(forge.getByTestId('forge-made').locator('.forge-quote')).toHaveText('Yes, until it is ready')
+  await forge.getByTestId('forge-made').getByRole('button', { name: /Cancel a reservation/ }).click()
+  const restsOn = page.locator('[data-fold="rests-on"]')
+  await expect(restsOn).toContainText('Rests on · 1')
+  await expect(restsOn).toContainText('quoted')
+  await restsOn.getByRole('button', { name: /Rests on/ }).click()
+  await expect(restsOn.locator('.pp-rests-quote')).toHaveText('Yes, until it is ready')
+})
+
+folderTest('a run ends with the model passing its check.json: Review proposes the security and operability concerns checked, records one left out as not needed, and what is left failing goes to the AI, the implementation left out', async ({ page, studio }) => {
+  const folder = new ModelFolder(page)
+  await folder.install()
+  const doc = JSON.parse(fixture('bookstore'))
+  doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
+  await studio.seedDocument(JSON.stringify(doc))
+  // The Hub's packs, from this build's Hub instead of hub.radical.tools.
+  await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
+    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
+  })
+  const unescape = (prompt: string) => prompt.replace(/\\"/g, '"')
+  const stagePrompts = await scriptAnthropic(page, [
+    // The round of the check: the AI satisfies each requirement it names,
+    // settles the first open concern quoting the description, and tries the
+    // others with words the description does not have (refused).
+    { task: /fails the model's check\.json/, calls: (prompt) => {
+      const text = unescape(prompt).replace(/\\n/g, '\n')
+      const container = (doc.nodes as Array<{ id: string; type: string }>).find((n) => n.type === 'container')!.id
+      return [
+        ...[...text.matchAll(/- requirement-unsatisfied: [^\n]*?\(node ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } })),
+        ...[...text.matchAll(/- concern-unaddressed \[([a-z0-9-]+)\]/g)].map((m, i) => ({ name: 'settle_concern', input: { packId: m[1], quote: i === 0 ? 'pick it up in the shop' : 'must be usable by everyone' } })),
+      ]
+    } },
+    { task: /extract its functional requirements/, calls: [requirement(1)] },
+    // A scenario without tests: they come with the code, so the check leaves it out.
+    { task: /Gherkin/, calls: (prompt) => {
+      // Only the scenarios stage: a later prompt that names Gherkin (Review, with a pack's scenarios) does nothing.
+      const found = /"id":"([^"]+)","type":"requirement","label":"Requirement 1"/.exec(unescape(prompt))
+      if (!found || prompt.includes('Concerns the model raises')) return []
+      const req = found[1]
+      return [
+        { name: 'add_node', input: { tempId: 's1', type: 'scenario', label: 'Do thing 1', properties: { given: 'a shopper', when: 'they do thing 1', then: 'it is done' } } },
+        { name: 'add_relation', input: { sourceId: 's1', targetId: req, relationType: 'verifies' } },
+      ]
+    } },
+  ])
+  await studio.open('v-context')
+  await page.getByRole('button', { name: 'Models', exact: true }).click()
+  await page.getByRole('menuitem', { name: /Manage models/ }).click()
+  const models = page.getByRole('dialog', { name: 'Models' })
+  await models.getByRole('button', { name: 'Actions for E2E' }).click()
+  await models.getByRole('menuitem', { name: 'Move to a folder…' }).click()
+  await expect(models.locator('.docmgr-badge.md')).toBeVisible()
+  await models.getByRole('button', { name: 'Close' }).click()
+  // The project's gate: every rule off but three errors.
+  const rules = Object.fromEntries([...CHECK_RULES, ...FOLDER_RULES].map((r) => [r.id, 'off']))
+  await folder.write('check.json', JSON.stringify({ rules: { ...rules, 'requirement-unsatisfied': 'error', 'scenario-without-metrics': 'error', 'concern-unaddressed': 'error' } }))
+
+  await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await forge.locator('.forge-textarea').fill('# Click & collect\n\nReaders reserve a book online and pick it up in the shop.')
+  await forge.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
+  await forge.getByRole('button', { name: 'Start →' }).click()
+  for (const title of ['Requirements', 'Domain model', 'Fitness functions', 'Gherkin scenarios', 'State machines', 'Processes', 'Mockups', 'C4 model']) {
+    await expect(forge.locator('.forge-step.active')).toHaveText(title === 'Gherkin scenarios' ? 'Scenarios' : title === 'Domain model' ? 'Domain' : title === 'Fitness functions' ? 'Fitness' : title === 'State machines' ? 'States' : title === 'C4 model' ? 'C4' : title)
+    await dropProposedPacks(forge)
+    await forge.getByRole('button', { name: 'Continue →' }).click({ timeout: 30_000 })
+  }
+  // Review asks about the open concerns: those of security and operability
+  // checked, the others not. Keep one checked concern, leave out the rest.
+  const concerns = forge.locator('.forge-clarify-q', { hasText: 'Concerns the model raises' })
+  await expect(concerns).toBeVisible({ timeout: 30_000 })
+  await expect(concerns).toContainText('one you uncheck is recorded as not needed')
+  const boxes = await concerns.getByRole('checkbox').all()
+  const checked: string[] = []
+  const all: string[] = []
+  for (const box of boxes) {
+    const name = (await box.locator('xpath=..').innerText()).trim()
+    all.push(name)
+    if (await box.isChecked()) checked.push(name)
+  }
+  expect(checked.length).toBeGreaterThan(0)
+  expect(checked.length).toBeLessThan(all.length)
+  // Keep the first checked concern; uncheck the other checked ones.
+  let kept = false
+  for (const box of boxes) {
+    if (!(await box.isChecked())) continue
+    if (!kept) { kept = true; continue }
+    // A chip at the panel's foot is under its buttons: click the box itself.
+    await box.evaluate((el) => (el as HTMLInputElement).click())
+    await expect(box).not.toBeChecked()
+  }
+  await confirmPacks(page)
+  const check = forge.getByTestId('forge-check')
+  await expect(check).toContainText('The model passes its check.json', { timeout: 60_000 })
+  await expect(check).not.toContainText('Open concerns')
+  // Each concern left out is an accepted ADR saying it is not needed, bound where it was open.
+  await expect.poll(async () => Object.values(deserializeFromMdFolder(await folder.files()).data.nodes as unknown as Record<string, Record<string, unknown>>)
+    .filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed').length).toBe(all.length - 1)
+  const saved = deserializeFromMdFolder(await folder.files()).data as unknown as { nodes: Record<string, Record<string, unknown>>; relations: Record<string, Record<string, unknown>> }
+  const notNeeded = Object.values(saved.nodes).filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')
+  expect(notNeeded.every((n) => n.status === 'accepted' && typeof n.concern === 'string')).toBe(true)
+  expect(notNeeded.every((n) => Object.values(saved.relations).some((r) => r.sourceId === n.id && r.relationType === 'constrains'))).toBe(true)
+  const checkPrompt = stagePrompts.find((p) => p.includes('fails the model\'s check.json'))!
+  expect(checkPrompt).toContain('requirement-unsatisfied: ')
+  expect(checkPrompt).toContain('Requirement 1')
+  expect(checkPrompt).not.toContain('scenario-without-metrics')
+  await expect(forge.getByTestId('forge-notes')).toContainText(/The model passes its check\.json \(\d+ findings? of it fixed\)\./)
+  // The Finish step says so too.
+  await forge.getByRole('button', { name: 'Finish →' }).click()
+  await expect(forge.getByTestId('forge-check')).toContainText('The model passes its check.json')
+})
+
+folderTest('a Forge run in a new folder model writes each stage to the folder as it goes, and keeps it there to the end', async ({ page, studio }) => {
+  // 2026-11-29: a run in a model made by New model → In a folder wrote no
+  // element to the folder for ten minutes, then lost all but the mockups.
+  const folder = new ModelFolder(page)
+  await folder.install()
+  const node = (tempId: string, type: string, label: string, parentId?: string, properties?: Record<string, unknown>): ToolUse =>
+    ({ name: 'add_node', input: { tempId, type, label, ...(parentId ? { parentId } : {}), ...(properties ? { properties } : {}) } })
+  await scriptAnthropic(page, [
+    { task: /extract its functional requirements/, calls: [requirement(1), requirement(2)] },
+    { task: /ubiquitous language/, calls: [node('lib', 'domain', 'Lending', undefined, { kind: 'core' }), node('loan', 'entity', 'Loan', 'lib', { kind: 'aggregate-root' })] },
+    { task: /screens/i, calls: [node('m1', 'mockup', 'Catalogue screen'), node('m2', 'mockup', 'Reservation screen')] },
+  ])
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New model' }).click()
+  await page.getByRole('radio', { name: /In a folder/ }).check()
+  await page.getByRole('button', { name: 'Choose folder and create' }).click()
+  await expect(page.locator('.welcome-overlay')).toBeHidden()
+  await studio.ready()
+  const labels = async (): Promise<string[]> => deserializeFromMdFolder(await folder.files()).data.nodes.map((n) => n.label).sort()
+
+  await page.getByRole('button', { name: 'Open Radical Forge' }).click()
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await forge.locator('.forge-textarea').fill('# Click & collect\n\nReaders reserve a book online and pick it up in the shop.')
+  await forge.getByRole('button', { name: 'Start →' }).click()
+  await dropProposedPacks(forge)
+  await expect.poll(labels, { timeout: 15_000 }).toEqual(expect.arrayContaining(['Requirement 1', 'Requirement 2']))
+  await forge.getByRole('button', { name: 'Continue →' }).click()
+  await dropProposedPacks(forge)
+  await expect.poll(labels, { timeout: 15_000 }).toEqual(expect.arrayContaining(['Requirement 1', 'Lending', 'Loan']))
+  for (let i = 0; i < 8; i++) {
+    const step = (await forge.locator('.forge-step.active').textContent()) ?? ''
+    if (/Mockups/.test(step)) break
+    await forge.getByRole('button', { name: 'Continue →' }).click({ timeout: 30_000 })
+    await dropProposedPacks(forge)
+  }
+  await expect.poll(labels, { timeout: 15_000 }).toEqual(expect.arrayContaining(['Requirement 1', 'Lending', 'Loan', 'Catalogue screen', 'Reservation screen']))
+  // Settled a while: the model, mockups and all, stays in the folder.
+  await page.waitForTimeout(5000)
+  expect(await labels()).toEqual(expect.arrayContaining(['Requirement 1', 'Requirement 2', 'Lending', 'Loan', 'Catalogue screen', 'Reservation screen']))
+  await expect(studio.page.locator('body')).not.toContainText('changed on disk')
 })

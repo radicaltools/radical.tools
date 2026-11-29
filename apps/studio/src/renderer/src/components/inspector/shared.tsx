@@ -13,6 +13,7 @@ import {
 import type { C4Node } from '@radical/common/c4'
 import type { Metamodel } from '@radical/common/metamodel'
 import { QuotedText, RuleText } from '@radical/ui/components/FindingText'
+import { ruleName } from './attention'
 import { openConcern } from '../../persistence/inspector'
 import type { AttentionGroup } from './attention'
 import { ONE_STEP_FIXES, startFix, useFixOffer } from './fixes'
@@ -52,12 +53,44 @@ export function settleByDimension(items: FixItem[]): Map<CheckDimension, number>
 /** Each dimension of the model with its metrics, how many findings are to be
  *  settled in it, its weakest metric (a dimension is as strong as that) and
  *  whether its rules gate. */
-export function modelScores(check: CheckResult): Array<{ d: (typeof CHECK_DIMENSIONS)[number]; metrics: CheckMetricResult[]; errors: number; weak: CheckMetricResult | undefined; gated: boolean }> {
-  const settle = settleByDimension(toFix(check))
-  return dimensionsOf('model').map((d) => {
+export function modelScores(check: CheckResult, perspective: 'model' | 'implementation' = 'model'): Array<{ d: (typeof CHECK_DIMENSIONS)[number]; metrics: CheckMetricResult[]; errors: number; byRule: Array<[string, number]>; weak: CheckMetricResult | undefined; gated: boolean }> {
+  const items = toFix(check)
+  const settle = settleByDimension(items)
+  return dimensionsOf(perspective).map((d) => {
     const metrics = check.metrics.filter((x) => x.dimension === d.id)
-    return { d, metrics, errors: settle.get(d.id) ?? 0, weak: weakest(metrics), gated: gatedDimension(check, d.id) }
+    // What makes up its findings to fix, rule by rule, most first: the
+    // score is its weakest metric, the count every rule's (the user,
+    // 2026-11-29: "the numbers don't add up").
+    const counts = new Map<string, number>()
+    for (const i of items) if (i.toSettle && dimensionOfKey(i.key) === d.id) counts.set(i.rule, (counts.get(i.rule) ?? 0) + i.toSettle)
+    const byRule = [...counts].sort((a, b) => b[1] - a[1])
+    return { d, metrics, errors: settle.get(d.id) ?? 0, byRule, weak: weakest(metrics), gated: gatedDimension(check, d.id) }
   })
+}
+
+/** The lines of a score card that say what its findings to fix are, rule by
+ *  rule (the label of the rule's metric when it has one), summing to its count. */
+export function FixBreakdown({ byRule, metrics, limit = 4 }: { byRule: Array<[string, number]>; metrics: CheckMetricResult[]; limit?: number }): React.ReactElement {
+  const shown = byRule.slice(0, limit)
+  const rest = byRule.slice(limit).reduce((sum, [, n]) => sum + n, 0)
+  return (
+    <table className="insp-breakdown" data-why="breakdown">
+      <tbody>
+        {shown.map(([rule, n]) => {
+          const m = metrics.find((x) => x.rule === rule)
+          return (
+            <tr key={rule} data-rule={rule} title={m ? `${m.label}: ${m.count} of ${m.total}` : rule}>
+              <td className="insp-breakdown-name">{ruleName(rule)}</td>
+              <td className="insp-breakdown-n">{n}</td>
+            </tr>
+          )
+        })}
+        {rest > 0 && (
+          <tr><td className="insp-breakdown-name">{byRule.length - limit} more rule{byRule.length - limit === 1 ? '' : 's'}</td><td className="insp-breakdown-n">{rest}</td></tr>
+        )}
+      </tbody>
+    </table>
+  )
 }
 
 export const SHORT_TYPE: Record<string, string> = { requirement: 'Req', 'fitness-fn': 'FF', scenario: 'Scenario', adr: 'ADR', need: 'Need', database: 'DB', webapp: 'Web app', component: 'Comp', container: 'Cont', system: 'System' }

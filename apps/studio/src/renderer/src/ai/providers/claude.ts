@@ -9,6 +9,7 @@
 // provider's adapter expands/repacks from this shape.
 
 import type { ChatContentBlock, ChatMessage, ChatRequest, ChatResponse, ProviderAdapter, ProviderConfig, TokenUsage } from '../types'
+import { providerFetch } from './http'
 
 const DEFAULT_BASE = 'https://api.anthropic.com/v1'
 const ANTHROPIC_VERSION = '2023-06-01'
@@ -138,7 +139,7 @@ async function claudeChat(req: ChatRequest, cfg: ProviderConfig): Promise<ChatRe
   // params (temperature/top_p/top_k) with a 400. Omitting it works across
   // every model version instead of hardcoding which ones allow it.
 
-  const res = await fetch(url, {
+  const res = await providerFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

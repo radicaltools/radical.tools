@@ -164,7 +164,8 @@
       "apps/studio/tests/aiSystemPrompt.test.ts › buildContextMessage › serialises view kind",
       "apps/studio/tests/aiSystemPrompt.test.ts › buildSystemMessages › returns exactly the prompt and (cacheable) metamodel messages, in order — the diagram-state message now lives in the conversation turns instead (see ai/runner.ts)",
       "packages/common/tests/aiMetamodelContext.test.ts › buildMetamodelMessage › includes each type's properties, so the model knows valid property-bag keys",
-      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › caches the growing within-stage prefix: a rolling second cache_control breakpoint moves forward each round instead of accumulating"
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › caches the growing within-stage prefix: a rolling second cache_control breakpoint moves forward each round instead of accumulating",
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › returns the full run transcript in `history` for the caller to persist"
     ] },
     { "element": "d6a339c2-2253-4eee-a91e-8e234d7d8788", "name": "Custom type usable by AI", "tests": [
       "apps/studio/tests/aiRunner.test.ts › runAIPrompt — tool groups and metamodel changes › rebuilds the tool schemas after a metamodel tool adds a type"
@@ -3937,13 +3938,13 @@
       "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › Release and versioning: the version the running element shows › checks after each deployment that the interface shows the version and commit deployed"
     ] },
     { "element": "2537f4b4-6b89-4b8d-bdea-92cd868f95a0", "name": "Baseline packs proposed", "tests": [
-      "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › BASELINE_PACK_IDS are picked in withConcernQuestions even when the model left them out, checked in the concerns question",
       "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › only the baseline packs the catalogue has are proposed (filtered by id)",
       "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › SCREEN_PACK_IDS come only when the model picks one of them, and then all those the catalogue has",
       "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › the clarify prompt tells the model to always include the baseline packs, and the screen packs for a system used through screens",
-      "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › an unchecked pack is not kept and its questions are not shown; unanswered, every pick is kept",
       "apps/mcp/src/forge.test.ts › concern packs in a Forge run › proposes the baseline packs in the Requirements clarify, and generates without those the user dropped (Baseline packs proposed)",
-      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › proposes the baseline packs checked even when the reply is no JSON, and in Review every open concern, the prompt saying they are still open (Baseline packs proposed, Open concerns settled in Review)"
+      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › proposes the baseline packs checked even when the reply is no JSON, and in Review every open concern, the prompt saying they are still open (Baseline packs proposed, Open concerns settled in Review)",
+      "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › an unchecked pack is not kept and its questions are not shown; unanswered (skipped), none is kept",
+      "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › BASELINE_PACK_IDS are picked in withConcernQuestions even when the model left them out, proposed unchecked in the concerns question"
     ] },
     { "element": "d413b123-6d1b-4eda-883a-646c865ce6e8", "name": "Open concerns settled in Review", "tests": [
       "packages/common/tests/forgeConcerns.test.ts › Open concerns settled in Review › openConcernsForReview lists the packs the model raises and nothing settles, with what each is open for, as concern-unaddressed does",
@@ -4174,6 +4175,83 @@
     ] },
     { "element": "86a8ab93-e917-417c-a7c8-d99ad6773224", "name": "Home page leads to Learn", "tests": [
       "apps/e2e/tests/site/learn.spec.ts › Learn page › the home page leads to it beside the introduction"
+    ] },
+    { "element": "a7653e53-bcdf-4100-b19e-5a8507c9b2f5", "name": "Long run on a large model", "tests": [
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › sends a large model once and bounded, so a long run does not grow with the snapshot",
+      "apps/studio/tests/aiSystemPrompt.test.ts › buildContextMessage › lists a model too large in full as its nodes' ids, types, labels and parents, and a larger one as counts"
+    ] },
+    { "element": "84e84b1f-3acf-4df7-b3e1-d42af85f12bd", "name": "Prompt too long explained", "tests": [
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › says a request too long for the context window is too long, with the provider's words"
+    ] },
+    { "element": "7295e2ab-dc1e-4063-9cd4-96162490c57c", "name": "Skipped questions, no pack", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › skipped questions bring in no concern pack, and the stage is told the languages, as over MCP",
+      "packages/common/tests/forgeConcerns.test.ts › Baseline packs proposed › an unchecked pack is not kept and its questions are not shown; unanswered (skipped), none is kept"
+    ] },
+    { "element": "7bb233fb-7033-4952-ad4c-cbbabe8f58ce", "name": "Stage stopped at the round limit", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a stage that runs into the round limit is marked as stopped, to regenerate or keep"
+    ] },
+    { "element": "b29ee07c-350f-4390-b05f-96beb6037319", "name": "Stage fixes the issues it brought in", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a stage fixes the issues it brought in, in one more round, as the agent does over MCP with get_issues"
+    ] },
+    { "element": "60fae851-baf2-422e-907d-afd686cb47aa", "name": "Proposal that would not apply", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a proposal that would not apply is never put to the user: the AI is told to fix it"
+    ] },
+    { "element": "1cfc1aa2-2d77-4fc9-baff-a34285969cb5", "name": "A skipped stage asks for nothing", "tests": [
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › gives a later stage no gaps by the rules of a stage left out (A skipped stage asks for nothing)"
+    ] },
+    { "element": "f6cdc29b-aaae-4432-aec9-0872f6b98cee", "name": "Forge closed while generating", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › closing Radical Forge while a stage is generated hides it: the stage goes on, the Forge button says so, and it comes back where it was",
+      "apps/e2e/tests/studio/forge.spec.ts › Radical Forge put aside for the agent's Assay panel between two stages comes back where it was"
+    ] },
+    { "element": "58cdd392-012f-46a8-bb7c-c946da923e43", "name": "A stage drawn, not written out", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › Forge asks before it refines an earlier stage and applies only what the user accepts",
+      "apps/e2e/tests/studio/forge.spec.ts › closing Radical Forge while a stage is generated hides it: the stage goes on, the Forge button says so, and it comes back where it was"
+    ] },
+    { "element": "a132d346-b412-4766-999c-83c342c0952d", "name": "Pack questions one pack a page", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › Forge proposes a concern pack's answers from the description and imports them once accepted",
+      "apps/e2e/tests/studio/forge.spec.ts › Forge asks a concern pack's questions and imports it whole",
+      "apps/mcp/src/forge.test.ts › Radical Forge over MCP › runs the stages in order with the wizard's prompts, and regenerate replaces what a stage added"
+    ] },
+    { "element": "36098751-ed0a-438e-a057-06b28efabc04", "name": "Draw missing wireframes", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › after the Mockups stage Forge asks, on top of the result, to draw the wireframes of the new screens"
+    ] },
+    { "element": "f7665626-7c7d-4b0d-a565-1f39449e13a6", "name": "OpenAI-compatible provider from the desktop", "tests": [
+      "apps/studio/tests/providerHttp.test.ts"
+    ] },
+    { "element": "bf7e8a1d-e439-407b-97b8-466f1df9a354", "name": "Wiki collapse after a group closed by hand", "tests": [
+      "apps/e2e/tests/studio/wiki.spec.ts › wiki › collapse closes every branch but the way to the page being read, also those open to begin with (#400)"
+    ] },
+    { "element": "16c17dad-1ddb-4706-91a2-2f935649edfb", "name": "Forge docked beside the model", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › Radical Forge is a column at the right by default: the rest of the window narrows instead of being covered, and it floats on request"
+    ] },
+    { "element": "556612ed-3a43-4f88-8ead-22ed9c2238ab", "name": "Viewer waits for a stage", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › during a run Studio stays in Designer: Viewer and Presentations are greyed from Start to the end of the run"
+    ] },
+    { "element": "2418130b-d82a-48a5-acdb-a9070d7fecdc", "name": "Forge run back after a reload", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a run is kept across a reload: it comes back on its stage, and a stage the reload cut off is made again without doubling what it made"
+    ] },
+    { "element": "29b58248-3527-4faf-98c3-6d3c4067cfce", "name": "Requirement quotes the answer", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a requirement rests on the words of the need: the answers go into the need, a missing quote is fixed in the round of fixes, and the quote shows",
+      "packages/common/tests/forgeStageIssues.test.ts"
+    ] },
+    { "element": "ee730186-ddcd-4b69-98a8-3d9fdae2aebe", "name": "Forge fixes what the check finds", "tests": [
+      "packages/common/tests/forgeModelCheck.test.ts",
+      "apps/e2e/tests/studio/forge.spec.ts › a run ends with the model passing its check.json: Review proposes the security and operability concerns checked, records one left out as not needed, and what is left failing goes to the AI, the implementation left out"
+    ] },
+    { "element": "2d243188-d2b9-4f06-85dd-d6edd152846c", "name": "Forge over MCP lists what fails the check", "tests": [
+      "apps/mcp/src/forge.test.ts › Forge and the model's check.json › lists what the model fails of its check.json, the implementation left out, on completing Review and in forge_finish (Forge over MCP lists what fails the check)"
+    ] },
+    { "element": "a5e90c22-037d-4ba3-8589-2c0e128a2564", "name": "Long Markdown answer in Quick Search", "tests": [
+      "apps/e2e/tests/studio/search.spec.ts › the AI's answer in Quick Search is drawn from Markdown and scrolls when it is long"
+    ] },
+    { "element": "f543f162-0ac1-4a23-ada8-19001240b045", "name": "Score card says what it has to fix", "tests": [
+      "apps/e2e/tests/studio/inspector-tofix.spec.ts › a score card says what its findings to fix are, rule by rule, summing to its count, and an unreadable check lowers Completeness"
+    ] },
+    { "element": "92e99375-cfc9-4b37-a44b-b892f1f72add", "name": "Folder unreadable for a while", "tests": [
+      "apps/e2e/tests/studio/folders.spec.ts › a folder that cannot be read for a while keeps the model on screen and on disk: nothing empty is written over it"
+    ] },
+    { "element": "cef3b962-a565-4d5b-8242-cf75bd4a7f81", "name": "Forge run kept in its folder", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a Forge run in a new folder model writes each stage to the folder as it goes, and keeps it there to the end"
     ] }
   ]
 }

@@ -11,6 +11,7 @@ import { inspectorAvailable, useInspectorAvailable, useInspectorMayShow, useInsp
 import { toggleInspector, useInspectorNav } from '../navigation'
 import { setLeftCollapsed, toggleLeftPanel } from '../leftPanelFold'
 import { closePresentations, openPresentations, switchPerspective, usePresentationsFrom, usePresentationsOpen } from '../presentationsPlace'
+import { FORGE_WRITING_NOTICE, forgeRunning, useLocalForgeStore } from '../ai/forgeRun'
 import { INSPECTOR_KEYS, settleTitle } from './Inspector'
 import { settleCount, toFix } from './inspector/toFix'
 import { openCheckSettings } from './inspector/checkSettingsOpen'
@@ -299,11 +300,14 @@ function PresentationsRailButton(): React.ReactElement | null {
   const slides = useDiagramStore((s) => s.presentationSlides.length)
   const name = useDiagramStore((s) => s.presentations.find((p) => p.id === s.activePresentationId)?.name)
   const metamodel = useDiagramStore((s) => s.appMode === 'metamodel')
+  // Greyed during a Radical Forge run: Presenter keeps no edit.
+  const forgeWriting = useLocalForgeStore(forgeRunning)
   if (metamodel) return null
   return (
     <button type="button" className={`lp-rail-tab rail-presentations${open ? ' active' : ''}`}
+      disabled={forgeWriting && !open}
       onClick={() => { if (!open) openPresentations(); else toggleLeftPanel() }}
-      title={`Presentations — build and play slides of the model${name ? `: ${name}, ${slides} slide${slides === 1 ? '' : 's'}` : ''}`}
+      title={forgeWriting && !open ? FORGE_WRITING_NOTICE : `Presentations — build and play slides of the model${name ? `: ${name}, ${slides} slide${slides === 1 ? '' : 's'}` : ''}`}
       aria-label={`Presentations, ${slides} slide${slides === 1 ? '' : 's'}`} aria-pressed={open}>
       <span className="lp-section-icon"><RailIconPresentations /></span>
       <span className="lp-rail-count">{slides}</span>
@@ -825,6 +829,7 @@ export function Toolbar(): React.ReactElement {
   // The perspective lit: the Presentations place lights the one it was opened over.
   const presentationsFrom = usePresentationsFrom((x) => x.from)
   const shownPerspective = appMode === 'presenter' ? presentationsFrom : appMode
+  const forgeWriting = useLocalForgeStore(forgeRunning)
   // A federation: the other models are listed beside the model in every perspective.
   const dependsOnOthers = useOtherModelsStore((s) => !!s.summary)
   const setStoreMode = useDiagramStore((s) => s.setAppMode)
@@ -928,30 +933,22 @@ export function Toolbar(): React.ReactElement {
   // place, one at a time: the one last asked for shows, and closing it leaves
   // none open. Each had a flag of its own, and the one open hid the others:
   // the Assay button did nothing under the agent's Forge panel, and the Assay
-  // panel opened by itself once that closed. Radical Forge generating stays:
-  // closed, its run would be lost. Between two stages it is put aside, and
-  // comes back where it was (forgeAside): replaced, it was opened afresh on
-  // an empty Description, and the run could not be continued.
+  // panel opened by itself once that closed. Radical Forge closed or replaced
+  // is put aside, a stage being generated going on, and comes back where it
+  // was (forgeAside), as a run over MCP goes on whatever Studio shows; only
+  // Done after a finished run (or New run in the panel) starts afresh.
   const [runPanel, setRunPanel] = useState<RunPanel | null>(null)
   const runPanelShown = useRef(runPanel)
   runPanelShown.current = runPanel
-  const forgeBusy = useRef(false)
   const [forgeAside, setForgeAside] = useState(false)
   const showRunPanel = useCallback((panel: RunPanel) => {
-    if (runPanelShown.current === 'forge' && panel !== 'forge') {
-      if (forgeBusy.current) {
-        useDiagramStore.getState().pushNotification('Radical Forge is generating: its panel stays open until it is done.', 'info')
-        return
-      }
-      setForgeAside(true)
-    }
+    if (runPanelShown.current === 'forge' && panel !== 'forge') setForgeAside(true)
     setRunPanel(panel)
   }, [])
   const closeRunPanel = useCallback((panel: RunPanel) => {
     if (panel === 'forge') setForgeAside(false)
     setRunPanel((open) => (open === panel ? null : open))
   }, [])
-  const onForgeBusy = useCallback((busy: boolean) => { forgeBusy.current = busy }, [])
   const handleOpenForge = useCallback(() => {
     if (!aiReady(loadAISettings())) {
       useDiagramStore.getState().pushNotification(FORGE_NEEDS_AI, 'info')
@@ -959,7 +956,11 @@ export function Toolbar(): React.ReactElement {
     }
     showRunPanel('forge')
   }, [showRunPanel])
-  const handleCloseForge = useCallback(() => closeRunPanel('forge'), [closeRunPanel])
+  const handleCloseForge = useCallback(() => {
+    setForgeAside(true)
+    setRunPanel((open) => (open === 'forge' ? null : open))
+  }, [])
+  const handleFinishForge = useCallback(() => closeRunPanel('forge'), [closeRunPanel])
 
   const [hubOpen, setHubOpen] = useState(false)
   const [hubPreselectedIds, setHubPreselectedIds] = useState<string[] | undefined>(undefined)
@@ -1070,7 +1071,7 @@ export function Toolbar(): React.ReactElement {
       <AISettingsModal open={aiSettingsOpen} onClose={handleCloseAISettings} />
       <AboutDialog open={aboutOpen} onClose={handleCloseAbout} />
       <HubImportModal open={hubOpen} onClose={handleCloseHub} preselectedIds={hubPreselectedIds} bindTo={hubBindTo} />
-      <RadicalForgeModal open={runPanel === 'forge'} resume={forgeAside} onClose={handleCloseForge} onBusy={onForgeBusy} />
+      <RadicalForgeModal open={runPanel === 'forge'} resume={forgeAside} onClose={handleCloseForge} onFinish={handleFinishForge} />
       <AgentForgeModal open={runPanel === 'agent-forge'} onClose={closeAgentForge} />
       <AgentAssayModal open={runPanel === 'agent-assay'} onClose={closeAgentAssay} />
       <AppMenu
@@ -1139,7 +1140,9 @@ export function Toolbar(): React.ReactElement {
         <button
           className={`toolbar-mode-btn${shownPerspective === 'viewer' ? ' active' : ''}`}
           onClick={() => switchPerspective('viewer')}
-          title="Viewer perspective — explore the model"
+          // Greyed during a Radical Forge run: Viewer keeps no edit.
+          disabled={forgeWriting}
+          title={forgeWriting ? FORGE_WRITING_NOTICE : 'Viewer perspective — explore the model'}
         >
           <IconView /><span className="toolbar-label">Viewer</span>
         </button>

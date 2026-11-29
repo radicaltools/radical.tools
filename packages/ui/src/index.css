@@ -4261,22 +4261,7 @@ span.wiki-link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 /* ─── Radical Forge — drops down from the top-center search bar, same
    family as .quick-search-dropdown's own pop-open treatment. No backdrop:
    canvas stays visible and interactive around it, closing is via ✕/Escape. */
-.forge-step:hover:not(:disabled):not(.active) {
-  color: var(--text-primary);
-  border-color: var(--text-muted);
-}
-.forge-step.skipped:not(.active) { text-decoration: line-through; border-style: dashed; }
-.forge-step.done {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-.forge-step.active {
-  color: #fff;
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent);
-}
+/* The step bar (.forge-steps, .forge-step) is drawn in Studio's studio.css. */
 
 /* ─── Radical Forge — live progress feed ─────────────────────────────────── */
 
@@ -5329,3 +5314,9 @@ span.wiki-link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 /* A slide on another view: hidden for the frame or two React Flow takes to
    measure its elements, then shown at its own camera (Canvas hideUntilPlaced). */
 .camera-pending .react-flow__viewport { visibility: hidden; }
+
+/* The card's Rests on: a requirement's need and the words of it it quotes. */
+.pp-rests-item { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
+.pp-rests-need { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent-text, var(--accent)); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pp-rests-quote { margin: 0; padding: 2px 8px; border-left: 2px solid var(--accent); color: var(--text-secondary); font-size: 12px; font-style: italic; }
+.pp-rests-none, .pp-rests-unquoted { color: var(--warning, #d97706); font-size: 11.5px; }

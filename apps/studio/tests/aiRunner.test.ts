@@ -3,6 +3,7 @@ import { runAIPrompt } from '../src/renderer/src/ai/runner'
 import { defaultAISettings } from '../src/renderer/src/ai/settings'
 import type { DiagramFacade } from '@radical/common/ai/diagramFacade'
 import { createModelFacade } from '@radical/common/ai/modelFacade'
+import { MAX_CONTEXT_CHARS } from '@radical/common/ai/systemPrompt'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import type { C4Node, C4Relation } from '@radical/common/c4'
 
@@ -223,21 +224,10 @@ describe('runAIPrompt — end-to-end with mocked Anthropic tool-calling', () => 
       settings: anthropicSettings(),
       diagram: makeFacade(),
     })
-    // The initial user turn now carries a trailing diagram-state snapshot
-    // block after the original prompt text (see ai/runner.ts's
-    // `withTrailingText`) instead of the live state going out as a
-    // separate, ever-changing system message — that's what makes the
-    // system prefix in front of it byte-stable and cacheable across
-    // rounds/stages. It must be TRAILING, not leading: Anthropic requires
-    // `tool_result` blocks to be the first content in a user turn that
-    // follows a `tool_use` — a block ahead of them is rejected.
-    expect(result.history[0].role).toBe('user')
-    const firstContent = result.history[0].content
-    expect(Array.isArray(firstContent)).toBe(true)
-    expect(firstContent).toEqual([
-      { type: 'text', text: 'add an API system' },
-      { type: 'text', text: expect.stringMatching(/Current diagram state/) },
-    ])
+    // The history kept for the next prompt holds the prompt without the
+    // run's snapshot of the model: the next run sends a fresh one.
+    expect(result.history[0]).toEqual({ role: 'user', content: 'add an API system' })
+    expect(JSON.stringify(result.history)).not.toContain('Current diagram state')
     expect(result.history.some((m) => m.role === 'assistant' && Array.isArray(m.content))).toBe(true)
     expect(result.history.at(-1)).toEqual({ role: 'assistant', content: [{ type: 'text', text: 'Done.' }] })
   })
@@ -264,13 +254,48 @@ describe('runAIPrompt — end-to-end with mocked Anthropic tool-calling', () => 
     expect(cacheControlBlocks(reqs[1])).toBe(2)
     expect(cacheControlBlocks(reqs[2])).toBe(2)
 
-    // Every round's outgoing final message carries a fresh diagram-state
-    // snapshot APPENDED after its tool_result blocks — never before them,
-    // since Anthropic requires tool_result to be the first content
-    // immediately following the tool_use it answers.
+    // The snapshot of the model goes once, after the prompt; a later round
+    // sends the tool results alone, tool_result first.
+    expect(reqs[0].messages[0].content.at(-1).text).toMatch(/Current diagram state/)
     const lastMsg2 = reqs[1].messages.at(-1)
-    expect(lastMsg2.content[0].type).toBe('tool_result')
-    expect(lastMsg2.content.at(-1).text).toMatch(/Current diagram state/)
+    expect(lastMsg2.content.every((b: any) => b.type === 'tool_result')).toBe(true)
+  })
+
+  it('sends a large model once and bounded, so a long run does not grow with the snapshot', async () => {
+    // 3,000 elements with descriptions: about 1.2 million characters in full.
+    const diagram = makeFacade()
+    for (let i = 0; i < 3000; i++) {
+      diagram.addNode({ type: 'requirement', label: `Requirement ${i}`, description: 'The system shall do something worth a long sentence of description, '.repeat(5) } as any)
+    }
+    const rounds: FakeRound[] = Array.from({ length: 20 }, (_, i) => ({
+      content: [toolUse(`c${i}`, 'add_node', { tempId: `t${i}`, type: 'system', label: `System ${i}` })], stop_reason: 'tool_use',
+    }))
+    const { bodies } = fakeAnthropicFetch([...rounds, { content: [text('Done.')], stop_reason: 'end_turn' }])
+    const result = await runAIPrompt({ prompt: 'add twenty systems', settings: anthropicSettings(), diagram, maxIterations: 25 })
+    const reqs = bodies()
+    expect(reqs).toHaveLength(21)
+    const messagesOf = (body: any): string => JSON.stringify(body.messages)
+    for (const body of reqs) expect(messagesOf(body).match(/Current diagram state/g)).toHaveLength(1)
+    const snapshot = reqs[0].messages[0].content.at(-1).text as string
+    // The bound: 60000 characters of the model, and its few lines of heading.
+    expect(MAX_CONTEXT_CHARS).toBe(60000)
+    expect(snapshot.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS + 1_000)
+    expect(snapshot).toContain('3000 nodes')
+    // Each round adds its call and its result only, a few hundred characters.
+    const growth = messagesOf(reqs.at(-1)).length - messagesOf(reqs[0]).length
+    expect(growth).toBeLessThan(20 * 600)
+    expect(JSON.stringify(result.history)).not.toContain('Current diagram state')
+  })
+
+  it('says a request too long for the context window is too long, with the provider\'s words', async () => {
+    ;(globalThis as any).fetch = vi.fn(async () => new Response(
+      JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'prompt is too long: 415262 tokens > 200000 maximum' } }),
+      { status: 400, headers: { 'content-type': 'application/json' } },
+    ))
+    const run = runAIPrompt({ prompt: 'anything', settings: anthropicSettings(), diagram: makeFacade() })
+    await expect(run).rejects.toThrow("The request no longer fits the AI model's context window.")
+    await expect(runAIPrompt({ prompt: 'anything', settings: anthropicSettings(), diagram: makeFacade() }))
+      .rejects.toThrow(/The provider said: prompt is too long: 415262 tokens > 200000 maximum$/)
   })
 })
 
@@ -449,11 +474,12 @@ describe('runAIPrompt — onProgress (live feed for Radical Forge)', () => {
 
     expect(events).toEqual([
       { type: 'round', round: 1 },
-      { type: 'action', ok: true, label: '+ system: Web App' },
-      { type: 'action', ok: true, label: '+ database: DB' },
+      // Each with its parts, for the pills: an added element with its id once it is there.
+      { type: 'action', ok: true, label: '+ system: Web App', detail: { op: 'add', subject: { id: expect.any(String), type: 'system', label: 'Web App' } } },
+      { type: 'action', ok: true, label: '+ database: DB', detail: { op: 'add', subject: { id: expect.any(String), type: 'database', label: 'DB' } } },
       // sourceId/targetId are tempIds ("t1"/"t2") — describeToolCall resolves
       // them through ctx to the real node labels, not the raw tempId strings.
-      { type: 'action', ok: true, label: '+ relation: Web App → DB' },
+      { type: 'action', ok: true, label: '+ relation: Web App → DB', detail: { op: 'link', subject: expect.objectContaining({ label: 'Web App' }), target: expect.objectContaining({ label: 'DB' }) } },
       { type: 'round', round: 2 },
       { type: 'text', text: 'Created Web App and DB.' },
     ])

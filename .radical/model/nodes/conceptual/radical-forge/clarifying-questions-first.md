@@ -2,8 +2,8 @@
 id: "e6abb346-57c0-48d2-a8a8-99a1c44c23e1"
 type: "requirement"
 label: "Clarifying questions first"
-action: "Radical Forge shall ask the provider for up to four short clarifying questions and keep Generate disabled until the user confirms the answers or skips them."
+action: "Radical Forge shall ask the provider for up to four short clarifying questions, keep Generate disabled until the user confirms the answers or skips them, and generate the stage at once when the user confirms or skips them, without a second click on Generate."
 ears_type: "event-driven"
-rationale: "Answers to a few targeted questions change what gets generated more than guesses do. Evidence: apps/studio/src/renderer/src/components/RadicalForgeModal.tsx:259-320,336-347,579-590; packages/common/src/ai/forge/clarify.ts:63-135; apps/studio/src/renderer/src/ai/forgeClarify.ts:27-50; manual#forge"
+rationale: "Confirming the answers and then clicking Generate was two clicks for one intent (2026-11-28). Up to four questions is a design decision, not the person's words."
 trigger: "a Forge stage is opened for the first time and AI is available"
 ---

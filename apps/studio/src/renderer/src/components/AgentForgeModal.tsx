@@ -96,8 +96,8 @@ export function AgentForgeModal({ open, onClose }: Props): React.ReactElement | 
               className={`forge-step${stage.status === 'done' ? ' done' : ''}${stage.status === 'skipped' ? ' skipped' : ''}${active ? ' active' : ''}${stage.status === 'clarifying' || stage.asking ? ' waiting' : ''}`}
               title={stageTip(stage, status.state === 'finished')}
             >
-              {stage.status === 'done' && <span className="forge-step-check" aria-hidden>✓</span>}
-              {STEP_LABELS[stage.id]}
+              <span className="forge-step-dot" data-mark={stage.status === 'done' ? '✓' : String(status.stages.indexOf(stage) + 1)} aria-hidden />
+              <span className="forge-step-name">{STEP_LABELS[stage.id]}</span>
               {(!!stage.refined || stage.asking) && (
                 <span
                   className={`forge-step-refined${stage.asking ? ' pending' : ''}`}

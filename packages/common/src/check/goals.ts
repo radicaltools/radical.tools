@@ -20,10 +20,10 @@ export type CheckPerspective = 'model' | 'implementation'
 export const CHECK_DIMENSIONS: ReadonlyArray<{ id: CheckDimension; label: string; perspective: CheckPerspective; description: string }> = [
   { id: 'consistency', label: 'Consistency', perspective: 'model', description: 'The model follows its metamodel, and its views, sequences and slides point only at what it has.' },
   { id: 'completeness', label: 'Completeness', perspective: 'model', description: 'Each record says all it has to: a requirement its whole EARS sentence, an accepted ADR its context, decision and consequences, a fitness function its threshold.' },
-  { id: 'traceability', label: 'Traceability', perspective: 'model', description: 'Each need leads to requirements, each requirement to what satisfies it and the scenarios that verify it, each scenario to its tests.' },
-  { id: 'decisions', label: 'Decisions', perspective: 'model', description: 'Each accepted ADR has a fitness function that checks it, and each fitness function names its checks.' },
-  { id: 'behaviour', label: 'Behaviour', perspective: 'implementation', description: 'Requirements verified by scenarios whose functional tests passed.' },
-  { id: 'fitness', label: 'Decisions', perspective: 'implementation', description: 'ADRs verified by fitness functions whose checks passed.' },
+  { id: 'traceability', label: 'Traceability', perspective: 'model', description: 'Each need leads to requirements, each requirement to what satisfies it and the scenarios that verify it.' },
+  { id: 'decisions', label: 'Decisions', perspective: 'model', description: 'Each accepted ADR has a fitness function that checks it, linked to what it constrains.' },
+  { id: 'behaviour', label: 'Behaviour', perspective: 'implementation', description: 'Each scenario has a check (tests the repository binds to it, or measured values), and requirements are verified by scenarios whose checks passed.' },
+  { id: 'fitness', label: 'Decisions', perspective: 'implementation', description: 'Each fitness function has a check (tests or measured values), and ADRs are verified by fitness functions whose checks passed.' },
   { id: 'tests', label: 'Tests', perspective: 'implementation', description: 'The tests the model names passed, and the tests a project includes are named by the model.' },
 ]
 
@@ -102,6 +102,18 @@ export const CHECK_METRICS: CheckMetric[] = [
   byRule('elements-valid', 'Elements the metamodel allows', 'Elements no metamodel issue points at.', 'consistency', 'metamodel', (m) => Object.values(m.nodes)),
   byRule('requirements-complete', 'Complete requirements', 'Requirements with an action and every field their EARS type reads.', 'completeness', 'requirement-incomplete', (m) => nodesOf(m, 'requirement')),
   byRule('adrs-complete', 'Complete accepted ADRs', 'Accepted ADRs with a date, context, decision and consequences.', 'completeness', 'adr-incomplete', acceptedAdrs),
+  {
+    // The rules of unreadable checks had no metric, so Completeness read 100%
+    // beside findings to fix (the user, 2026-11-29: "the numbers don't add up").
+    id: 'checks-readable', label: 'Checks that can be read', dimension: 'completeness', rule: 'metric-invalid',
+    description: 'Fitness functions and scenarios whose Metrics and Measure lines the check can read.',
+    measure: (ctx) => {
+      const nodes = [...nodesOf(ctx.model, 'fitness-fn'), ...nodesOf(ctx.model, 'scenario')]
+      if (!nodes.length) return null
+      const unreadable = new Set(ctx.found.filter((f) => (f.rule === 'metric-invalid' || f.rule === 'fitness-fn-measure-invalid') && f.nodeId).map((f) => f.nodeId))
+      return { count: nodes.filter((n) => !unreadable.has(n.id)).length, total: nodes.length }
+    },
+  },
   byRule('needs-with-requirement', 'Needs with a requirement', 'Needs at least one requirement derives from, directly or through a need inside them.', 'traceability', 'need-without-requirement', (m) => nodesOf(m, 'need')),
   byRule('requirements-with-origin', 'Requirements with an origin', 'Requirements that derive from a need or another requirement.', 'traceability', 'requirement-without-origin', (m) => nodesOf(m, 'requirement')),
   byRule('requirements-quoting-need', 'Requirements that quote their need', 'Requirements derived from a need whose Derives from relation quotes the words they rest on; measured once a relation of the model quotes.', 'traceability', 'derives-quote-missing', (m) => {
@@ -114,10 +126,10 @@ export const CHECK_METRICS: CheckMetric[] = [
   byRule('requirements-satisfied', 'Requirements satisfied', 'Requirements an element of the architecture satisfies.', 'traceability', 'requirement-unsatisfied', (m) => nodesOf(m, 'requirement')),
   byRule('requirements-with-scenario', 'Requirements with a scenario', 'Requirements at least one scenario verifies.', 'traceability', 'requirement-without-scenario', (m) => hasType(m, 'scenario') ? nodesOf(m, 'requirement') : null),
   byRule('scenarios-verifying', 'Scenarios that verify something', 'Scenarios that verify a requirement or a state machine.', 'traceability', 'scenario-verifies-nothing', (m) => nodesOf(m, 'scenario')),
-  byRule('scenarios-with-metrics', 'Scenarios that name a check', 'Scenarios whose Metrics property states the tests or measured values that check them.', 'traceability', 'scenario-without-metrics', (m) => nodesOf(m, 'scenario')),
+  byRule('scenarios-with-metrics', 'Scenarios that name a check', 'Scenarios with a check: tests the repository binds to them, or metric conditions measured on the running system.', 'behaviour', 'scenario-without-metrics', (m) => nodesOf(m, 'scenario')),
   byRule('adrs-with-fitness-fn', 'Accepted ADRs with a fitness function', 'Accepted ADRs a fitness function implements.', 'decisions', 'adr-without-fitness-fn', (m) => hasType(m, 'fitness-fn') ? acceptedAdrs(m) : null),
   byRule('fitness-fns-linked', 'Fitness functions linked', 'Fitness functions that implement an ADR or constrain an element.', 'decisions', 'fitness-fn-unlinked', (m) => nodesOf(m, 'fitness-fn')),
-  byRule('fitness-fns-with-metrics', 'Fitness functions that name a check', 'Fitness functions whose Metrics property states the tests or measured values that check them.', 'decisions', 'fitness-fn-without-metrics', (m) => nodesOf(m, 'fitness-fn')),
+  byRule('fitness-fns-with-metrics', 'Fitness functions that name a check', 'Fitness functions with a check: tests the repository binds to them, or metric conditions measured on the running system.', 'fitness', 'fitness-fn-without-metrics', (m) => nodesOf(m, 'fitness-fn')),
   {
     id: 'requirements-verified', label: 'Requirements verified', dimension: 'behaviour', tests: true,
     description: 'Requirements whose scenarios all passed their checks.',

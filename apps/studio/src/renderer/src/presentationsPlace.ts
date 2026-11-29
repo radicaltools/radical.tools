@@ -10,6 +10,7 @@ import { create } from 'zustand'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { toggleInspector, useInspectorNav } from './navigation'
 import { setLeftCollapsed } from './leftPanelFold'
+import { forgeHoldsDesigner } from './ai/forgeRun'
 
 type From = 'designer' | 'viewer'
 
@@ -39,6 +40,7 @@ export function usePresentationsOpen(): boolean {
 
 /** Opens the place over the perspective shown, with the left panel open. */
 export function openPresentations(): void {
+  if (forgeHoldsDesigner()) return
   const s = useDiagramStore.getState()
   if (s.appMode === 'designer' || s.appMode === 'viewer') usePresentationsFrom.setState({ from: s.appMode })
   if (useInspectorNav.getState().open) toggleInspector(false)
@@ -50,6 +52,9 @@ export function openPresentations(): void {
  *  over that perspective (made over Designer, played over Viewer), as the
  *  Inspector stays open across perspectives; else that perspective. */
 export function switchPerspective(mode: From): void {
+  // Radical Forge writing Designer's model: what Viewer would show of it is
+  // kept by no one, and coming back restored the model without it.
+  if (mode !== 'designer' && forgeHoldsDesigner()) return
   const s = useDiagramStore.getState()
   if (s.appMode === 'presenter' && !s.presentationActive && !useInspectorNav.getState().open) {
     usePresentationsFrom.setState({ from: mode })

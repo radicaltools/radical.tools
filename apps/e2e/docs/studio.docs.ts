@@ -420,7 +420,13 @@ test('forge', async ({ page, shot }) => {
   await shot('forge-views')
   await views.getByLabel(/Layer canvases/).check()
   await page.getByRole('button', { name: 'Start →' }).click()
-  await page.getByRole('button', { name: 'Generate requirements' }).click()
+  // The baseline concern packs are proposed first: no pack in this figure.
+  const skip = page.getByRole('button', { name: 'Skip questions' })
+  const generate = page.getByRole('button', { name: 'Generate requirements' })
+  await expect(skip.or(generate).first()).toBeVisible()
+  // Skipping the questions generates the stage; with none, Generate does.
+  if (await skip.count()) await skip.click()
+  else await generate.click()
   const arrange = page.locator('.forge-arrange')
   await expect(arrange).toContainText('Keep the 4 new elements')
   await arrange.getByRole('button', { name: 'Grid' }).click()

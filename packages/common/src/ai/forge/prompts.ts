@@ -318,6 +318,11 @@ function stageTask(stageId: ForgeStageId, descBlock: string, need: ForgeNeedRef 
               `(id ${need.id}). Link every top-level requirement you create to it with a`,
               '`derives` relation FROM the requirement TO that need; a requirement that',
               'derives from another requirement links only to its parent requirement.',
+              'On each `derives` relation to the need set `properties.quote` to the words of the',
+              'need the requirement rests on (of the description, or of an answer under it after',
+              '"A:"), copied exactly as written, at least two words, one fragment a line: radical',
+              'check holds the requirement to those words, and a value it states (a number, a',
+              'limit, a time) must be in them.',
               'Do not edit the need node itself.',
             ]
           : []),

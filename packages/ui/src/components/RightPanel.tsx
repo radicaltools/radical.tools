@@ -29,6 +29,7 @@ import { NodeActions, RelationActions } from './SelectionActions'
 import { OPEN_VIEW_PROPERTIES_EVENT } from './LargeCanvasNotice'
 import { keysOnTop } from './keysHere'
 import { CANVAS_MAX_ELEMENTS, viewShowsEveryNode, viewFolderTree, viewFolderPaths, normalizeViewFolder, isInViewFolder, wikiDepthOf, WIKI_DEPTH_MIN, WIKI_DEPTH_MAX, type ViewFolder, type DiagramView } from '@radical/common/c4'
+import { ElementRestsOn } from './ElementRestsOn'
 
 /** A text field got or lost focus: what is typed into it in between (each
  *  letter an edit of the model) is one undo step. */
@@ -2909,6 +2910,7 @@ function PropertiesContent({ readOnly = false, onClose, nodeId, branch, onOpenVi
         )}
         <div className="pp-foot">
           <div className="pp-foot-scroll">
+            <ElementRestsOn nodeId={node.id} />
             <ElementVerification nodeId={node.id} />
             {node.type === 'scenario' || node.type === 'fitness-fn' ? <ElementTests nodeId={node.id} /> : <ElementBuiltIn nodeId={node.id} />}
             <ElementViews nodeId={node.id} onOpen={onOpenView ?? ((viewId) => showNodeInView(node.id, viewId))} />

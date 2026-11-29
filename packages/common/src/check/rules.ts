@@ -16,7 +16,7 @@ import { formatAge, parseCombine, parseConditions, parseMaxAge, type Measurement
 import { SENSOR_NAMES, isSensorName, parseMeasure } from './sensors'
 import { findTests, globMatch, type TestCase } from './reports'
 import type { CheckDimension } from './goals'
-import { openConcerns, questionLine, unboundDecisions, type ConcernPack } from '../concerns'
+import { CONCERN_OUTCOME_KEY, openConcerns, questionLine, unboundDecisions, type ConcernPack } from '../concerns'
 import { REFUSAL, SUPERSEDED, answerBlocks, answerKey, currentNeedText, exampleSentences, fragmentWords, needAnswers, needParts, oppositeOrder, plainWords, quoteFound, quoteFragments, readLimits, readOrders, readRoundings, readValues, saysValueOf, wordsAt, type Limit, type Op, type Quantity, type ValueReading } from './words'
 
 export { hardValues, needAnswers, needParts, quoteFragments, readValues } from './words'
@@ -707,7 +707,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'scenario-value-untested',
     description: 'With the test sources (radical check reads the files of the tests .radical/radical.json binds): **every hard value a scenario names that tells a case apart** (not a count below 10) **is in the file of a test bound to it**.',
     severity: 'warning',
-    dimension: 'traceability',
+    dimension: 'behaviour',
     run: (model) => {
       const sources = model.testSources
       if (!sources) return []
@@ -775,8 +775,9 @@ export const CHECK_RULES: CheckRule[] = [
     run: (model) => model.metamodel.nodeTypes['fitness-fn']
       ? unlinked(model, 'adr', 'implements', 'in', ['fitness-fn'])
         .filter((n) => prop(n, 'status') === 'accepted')
-        // A waiver says why another model's decision does not apply: nothing to check.
-        .filter((n) => !relationsOf(model, 'waives').from.has(n.id))
+        // A waiver says why another model's decision does not apply, and a
+        // concern recorded as not needed says the system has nothing of it: nothing to check.
+        .filter((n) => !relationsOf(model, 'waives').from.has(n.id) && prop(n, CONCERN_OUTCOME_KEY) !== 'not-needed')
         .map((n) => ({ nodeId: n.id, message: `No fitness function implements accepted ADR ${quote(n)}.` }))
       : [],
   },
@@ -879,7 +880,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'scenario-without-metrics',
     description: '**Every scenario has what checks it**: tests the repository\'s .radical/radical.json binds to it, or metric conditions (property `metrics`, one per line: `<metric>{<labels>} <op> <number> [unit]`). One the repository must verify is scenario-not-verified-here\'s.',
     severity: 'warning',
-    dimension: 'traceability',
+    dimension: 'behaviour',
     run: (model) => nodesOf(model, 'scenario').filter((n) => !conditionsOf(n).length && !verifiedHere(model, n))
       .map((n) => ({ nodeId: n.id, message: `Scenario ${quote(n)} names no check.` })),
   },
@@ -887,7 +888,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'scenario-not-verified-here',
     description: 'With the repository\'s .radical/radical.json (the CLI): **every scenario of a requirement an element the repository builds satisfies has tests the file binds to it, or metric conditions**.',
     severity: 'warning',
-    dimension: 'traceability',
+    dimension: 'behaviour',
     run: (model) => nodesOf(model, 'scenario').filter((n) => !conditionsOf(n).length && verifiedHere(model, n))
       .map((n) => ({ nodeId: n.id, message: `Scenario ${quote(n)} is this repository's to verify (an element it builds satisfies its requirement), and ${model.repository!.file} binds no test to it: radical verify ${n.id} --test "<file> › <title>".` })),
   },
@@ -906,7 +907,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'fitness-fn-without-metrics',
     description: '**Every fitness function states what checks it and when it passes** (property `metrics`, one condition per line).',
     severity: 'warning',
-    dimension: 'decisions',
+    dimension: 'fitness',
     run: (model) => nodesOf(model, 'fitness-fn').filter((n) => !conditionsOf(n).length)
       .map((n) => ({ nodeId: n.id, message: `Fitness function ${quote(n)} names no check.` })),
   },

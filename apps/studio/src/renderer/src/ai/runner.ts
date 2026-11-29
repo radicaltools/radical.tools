@@ -26,6 +26,9 @@ export interface RunAIResult {
   /** Summed across every round's adapter.chat() call this run. Undefined
    *  only if every round's response genuinely omitted usage data. */
   usage?: TokenUsage
+  /** True when the run hit `maxIterations` with the AI still calling tools:
+   *  it stopped without finishing. */
+  stopped?: boolean
 }
 
 /** Live progress, emitted as the loop below works — lets a caller (Radical
@@ -36,8 +39,40 @@ export interface RunAIResult {
 export type ForgeProgressEvent =
   | { type: 'round'; round: number }
   | { type: 'text'; text: string }
-  | { type: 'action'; ok: boolean; label: string }
+  | { type: 'action'; ok: boolean; label: string; detail?: ToolCallDetail; reason?: string }
   | { type: 'usage'; usage: TokenUsage }
+
+/** An element a tool call is about, as a host draws it (Forge's pills). */
+export interface ToolCallElement { id?: string; type: string; label: string }
+
+/** What a tool call did, in parts: the element it added, changed, removed or
+ *  moved, the one it links to or moves into, and the relation type. */
+export interface ToolCallDetail {
+  op: 'add' | 'link' | 'change' | 'remove' | 'move' | 'other'
+  subject?: ToolCallElement
+  target?: ToolCallElement
+  relationType?: string
+}
+
+/** The parts of a tool call, read before it runs (a removed element's
+ *  label) and completed after it (an added element's id). */
+function toolCallDetail(name: string, input: unknown, ctx: ToolRunContext): ToolCallDetail | undefined {
+  const i = (input ?? {}) as Record<string, unknown>
+  const el = (id: unknown): ToolCallElement | undefined => {
+    if (typeof id !== 'string') return undefined
+    const real = ctx.resolveId(id)
+    const n = ctx.diagram.getNodes()[real]
+    return n ? { id: real, type: n.type, label: n.label } : undefined
+  }
+  switch (name) {
+    case 'add_node': return { op: 'add', subject: { type: String(i.type ?? 'node'), label: String(i.label ?? '') } }
+    case 'add_relation': return { op: 'link', subject: el(i.sourceId), target: el(i.targetId), relationType: typeof i.relationType === 'string' ? i.relationType : undefined }
+    case 'update_node': return { op: 'change', subject: el(i.id) }
+    case 'delete_node': return { op: 'remove', subject: el(i.id) }
+    case 'move_node': return { op: 'move', subject: el(i.id), target: el(i.parentId) }
+    default: return undefined
+  }
+}
 
 /** A tool one caller adds to the catalogue for its run (Radical Forge's
  *  propose_refinement). It may wait, e.g. for the user's answer. */
@@ -72,18 +107,26 @@ export interface RunAIOptions {
   guard?: (name: string, input: unknown, ctx: ToolRunContext) => string | null
 }
 
-/** Appends a fresh text block to a turn's content ahead of sending it — used
- *  to carry the live diagram-state snapshot on the current round's new
- *  content (the initial prompt on round 1, the tool-results message on
- *  round 2+) instead of a separate system message that would change every
- *  round and break the cacheable prefix in front of it (see below). Must be
- *  APPENDED, not prepended: Anthropic requires `tool_result` blocks to be
- *  the first content in the user turn immediately following the `tool_use`
- *  they answer — a leading block ahead of them gets rejected with "tool_use
- *  ids were found without tool_result blocks immediately after". */
-function withTrailingText(content: string | ChatContentBlock[], text: string): ChatContentBlock[] {
-  const blocks: ChatContentBlock[] = typeof content === 'string' ? [{ type: 'text', text: content }] : content
-  return [...blocks, { type: 'text', text }]
+/** Words in a provider's error that say the request outgrew the model's
+ *  context window (Anthropic, OpenAI, Gemini, Ollama). */
+const TOO_LONG = /prompt is too long|context[_ ]length|context window|maximum context|too many tokens|input is too long|exceeds the maximum number of tokens/i
+
+/** A provider's error as the user reads it: a request too long for the
+ *  model's context window is said so, with what to do and the provider's own
+ *  words; any other error is left as it is. */
+export function explainProviderError(err: unknown): Error {
+  const raw = err instanceof Error ? err.message : String(err)
+  if (!TOO_LONG.test(raw)) return err instanceof Error ? err : new Error(raw)
+  // The provider's words: the message inside its JSON error body, if any.
+  let said = raw
+  const json = raw.indexOf('{')
+  if (json >= 0) {
+    try {
+      const body = JSON.parse(raw.slice(json)) as { error?: { message?: string } | string; message?: string }
+      said = (typeof body.error === 'string' ? body.error : body.error?.message) ?? body.message ?? raw
+    } catch { /* not JSON: keep the whole message */ }
+  }
+  return new Error(`The request no longer fits the AI model's context window. Ask for less at once or clear the conversation, or pick a model with a larger window. The provider said: ${said}`)
 }
 
 /** One human-readable line for a tool call — resolves tempIds/labels through
@@ -169,7 +212,22 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
 
   // Working transcript for THIS run — kept separate from the caller's
   // persisted `history` so the caller decides whether/how to carry it forward.
-  const turns: ChatMessage[] = [{ role: 'user', content: prompt }]
+  // The model's snapshot goes once, after the prompt (bounded by
+  // buildContextMessage): later rounds learn what changed from the tool
+  // results, so a request grows with the rounds' calls and results only, not
+  // with a model's snapshot per round. Appended to the prompt rather than sent
+  // as a system message, so the system prefix stays byte-identical across
+  // runs and cacheable.
+  const snapshot = buildContextMessage(
+    diagram.getNodes(),
+    diagram.getRelations(),
+    diagram.getActiveView?.() ?? null,
+    diagram.getViews?.(),
+  )
+  const turns: ChatMessage[] = [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'text', text: snapshot }] }]
+  // What the caller keeps for the next prompt: the prompt without the
+  // snapshot, which the next run sends afresh.
+  const historyOf = (): ChatMessage[] => [{ role: 'user', content: prompt }, ...turns.slice(1)]
   const report = emptyReport()
   let lastRaw = ''
   let iterations = 0
@@ -202,23 +260,6 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
     // systemPrompt.ts) so it stays cacheable across rounds AND stages.
     const systemMessages = buildSystemMessages(metamodel, diagram.getNodes(), relevantTypeIds)
 
-    // Re-read live state every round so the model sees whatever the previous
-    // round's tool calls just changed — attached as a trailing text block on
-    // THIS round's new turn (rather than a separate, ever-changing system
-    // message) so everything before it stays a stable, appendable prefix.
-    // This bakes a (soon stale) snapshot permanently into `turns[last]`,
-    // which is fine: it's just there to keep prefix bytes stable for
-    // caching, and every round appends its own fresh snapshot on its own
-    // new turn, so the model always has an up-to-date one at the tail.
-    const contextText = buildContextMessage(
-      diagram.getNodes(),
-      diagram.getRelations(),
-      diagram.getActiveView?.() ?? null,
-      diagram.getViews?.(),
-    )
-    const current = turns[turns.length - 1]
-    current.content = withTrailingText(current.content, contextText)
-
     if (round > 1) {
       // Clear the previous marker (else it'd accumulate past the 4-block
       // limit over a long run) and mark the newly-stable boundary — the
@@ -228,10 +269,15 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
       turns[cacheMarkIdx].cacheBreakpoint = true
     }
 
-    const res = await adapter.chat(
-      { model, messages: [...systemMessages, ...history, ...turns], tools, maxTokens: 8000, temperature: 0.2, signal },
-      cfg,
-    )
+    let res: Awaited<ReturnType<typeof adapter.chat>>
+    try {
+      res = await adapter.chat(
+        { model, messages: [...systemMessages, ...history, ...turns], tools, maxTokens: 8000, temperature: 0.2, signal },
+        cfg,
+      )
+    } catch (err) {
+      throw explainProviderError(err)
+    }
 
     // Providers need to see their own prior tool-call ids echoed back on the
     // next turn — push the assistant content verbatim, not just its text.
@@ -245,7 +291,7 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
 
     const calls = toolCallsOf(res.content)
     if (calls.length === 0) {
-      return { summary: lastRaw || 'Done.', report, raw: lastRaw, iterations, history: turns, usage }
+      return { summary: lastRaw || 'Done.', report, raw: lastRaw, iterations, history: historyOf(), usage }
     }
 
     if (signal?.aborted) throw new Error('Aborted')
@@ -270,11 +316,24 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
         continue
       }
       const extra = extraTools.find((t) => t.def.name === call.name)
+      const detail = toolCallDetail(call.name, call.input, ctx)
       const result = extra ? await extra.run(call.input, ctx) : await runTool(call.name, call.input, ctx)
+      // An added element's id, once it is there: a host can show it.
+      if (detail?.op === 'add' && result.ok && detail.subject) {
+        const tempId = (call.input as { tempId?: unknown } | undefined)?.tempId
+        const id = typeof tempId === 'string' ? ctx.resolveId(tempId) : undefined
+        if (id && ctx.diagram.getNodes()[id]) detail.subject.id = id
+      }
       resultBlocks.push({ type: 'tool_result', toolCallId: call.id, content: result.resultText, isError: !result.ok })
       if (result.ok) mergeReport(report, result)
-      else roundErrors.push(`${call.name}: ${result.resultText}`)
-      onProgress?.({ type: 'action', ok: result.ok, label: result.ok ? describeToolCall(call.name, call.input, ctx) : `${call.name} failed` })
+      // A tool's error names the tool already ("add_node: …"): not twice.
+      else roundErrors.push(result.resultText.startsWith(`${call.name}:`) ? result.resultText : `${call.name}: ${result.resultText}`)
+      onProgress?.({
+        type: 'action', ok: result.ok,
+        label: result.ok ? describeToolCall(call.name, call.input, ctx) : `${call.name} failed`,
+        ...(detail ? { detail } : {}),
+        ...(result.ok ? {} : { reason: result.resultText }),
+      })
     }
     // Errors are scoped to "still failing this round" — a round with no
     // errors clears whatever the previous round reported, since the model
@@ -283,5 +342,5 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
     turns.push({ role: 'user', content: resultBlocks })
   }
 
-  return { summary: lastRaw || 'Stopped.', report, raw: lastRaw, iterations, history: turns, usage }
+  return { summary: lastRaw || 'Stopped.', report, raw: lastRaw, iterations, history: historyOf(), usage, stopped: true }
 }

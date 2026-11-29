@@ -72,17 +72,29 @@ describe('Forge proposals', () => {
         change: 'add',
         text: 'Add requirement "Refund"',
         details: ['ears_type: "event-driven"', 'trigger: "an order is returned"', 'action: "refund the payment"'],
+        // The same in parts, for Studio's diff.
+        subject: { type: 'requirement', label: 'Refund' },
+        fields: [{ key: 'ears_type', value: 'event-driven' }, { key: 'trigger', value: 'an order is returned' }, { key: 'action', value: 'refund the payment' }],
       },
-      { change: 'link', text: 'Link requirement "Refund" → need "Web shop" (derives)', details: [] },
-      { change: 'change', text: 'Change requirement "Pay"', details: ['action: "take payments" → "take card payments"'] },
-      { change: 'move', text: 'Move requirement "Refund" to the root', details: [] },
+      {
+        change: 'link', text: 'Link requirement "Refund" → need "Web shop" (derives)', details: [],
+        subject: { type: 'requirement', label: 'Refund' }, target: { type: 'need', label: 'Web shop' }, relationType: 'derives', fields: [],
+      },
+      {
+        change: 'change', text: 'Change requirement "Pay"', details: ['action: "take payments" → "take card payments"'],
+        subject: { type: 'requirement', label: 'Pay' }, fields: [{ key: 'action', old: 'take payments', value: 'take card payments' }],
+      },
+      { change: 'move', text: 'Move requirement "Refund" to the root', details: [], subject: { type: 'requirement', label: 'Refund' } },
     ])
     const text = formatProposal(refund, lines)
     expect(text).toContain('Found: The return process refunds an order')
     expect(text).toContain('3. Change requirement "Pay"\n   action: "take payments" → "take card payments"')
     // A relation's change names its ends and shows the old value.
     const relLines = describeProposal({ reason: 'r', changes: [{ tool: 'update_relation', input: { id: 'x2', label: 'checks' } }] }, facade.getNodes(), facade.getRelations())
-    expect(relLines[0]).toEqual({ change: 'change', text: 'Change the link scenario "Card payment" → requirement "Pay" (verifies)', details: ['label: (empty) → "checks"'] })
+    expect(relLines[0]).toEqual({
+      change: 'change', text: 'Change the link scenario "Card payment" → requirement "Pay" (verifies)', details: ['label: (empty) → "checks"'],
+      subject: { type: 'scenario', label: 'Card payment' }, target: { type: 'requirement', label: 'Pay' }, relationType: 'verifies', fields: [{ key: 'label', old: '(empty)', value: 'checks' }],
+    })
   })
 
   it('applyProposal applies every change or none', async () => {
@@ -135,6 +147,9 @@ describe('Forge proposals', () => {
     expect(guard('update_relation', { id: 'x2', label: 'checks' })).toContain('propose_refinement')
     expect(guard('delete_relation', { id: 'x1' })).toContain('never deletes')
     expect(guard('reset_diagram', {})).toContain('never clears')
+    // The views of a run are Forge's: an AI's own doubled them (2026-11-29).
+    expect(guard('create_view', { name: 'C4 Containers' })).toContain('makes and keeps the views of a run itself')
+    expect(guard('delete_view', { id: 'v' })).toContain('make no view of your own and delete none')
     // What an accepted proposal added counts as an earlier stage's.
     expect(guard('update_node', { id: 'p-req', label: 'x' })).toContain('propose_refinement')
     expect(guard('update_relation', { id: 'p-rel', label: 'x' })).toContain('propose_refinement')

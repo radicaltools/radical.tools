@@ -118,6 +118,32 @@ test.describe('wiki', () => {
     await expect(page.locator('.wiki-nav-empty')).toBeVisible()
   })
 
+  test('collapse closes every branch but the way to the page being read, also those open to begin with (#400)', async ({ page }) => {
+    const tree = page.locator('.wiki-nav-tree')
+    const open = tree.locator('[aria-expanded="true"]')
+    const collapse = page.getByRole('button', { name: 'collapse', exact: true })
+    // A group open to begin with: collapse is offered, and closes it.
+    await expect(open.first()).toBeVisible()
+    await expect(collapse).toBeVisible()
+    await collapse.click()
+    await expect(open).toHaveCount(0)
+    // Nothing left to close: it is not offered.
+    await expect(collapse).toHaveCount(0)
+    // A branch opened by hand offers it again; collapse opens none of those
+    // open to begin with (it opened them again, expanding the tree).
+    await tree.locator('[aria-expanded="false"]').first().click()
+    await expect(open).toHaveCount(1)
+    await expect(collapse).toBeVisible()
+    await collapse.click()
+    await expect(open).toHaveCount(0)
+    // Closed again by hand, nothing is left to collapse: it is not offered.
+    await tree.locator('[aria-expanded="false"]').first().click()
+    await expect(collapse).toBeVisible()
+    await open.first().click()
+    await expect(open).toHaveCount(0)
+    await expect(collapse).toHaveCount(0)
+  })
+
   test('Back from the first page read goes to the Overview', async ({ page }) => {
     await expect(page).toHaveURL(/\/v\/view-wiki$/)
     const overview = await page.locator('.wiki-title').innerText()

@@ -28,7 +28,7 @@ import { applyTreeLayout } from '@radical/layout/elkLayout'
 import { COLLAPSED_HEIGHT, COLLAPSED_WIDTH, isContainerType, pinnedNodeIds, viewCanvasPositions, withCanvasPositions, type C4Node, type DiagramData, type DiagramView, type LayoutConstraint, type NodePosition } from '@radical/common/c4'
 import { documentMetamodel, originOf, ownModel } from '@radical/common/model'
 import { REPOSITORY_FILE, builtIn, parseRepositoryFile, serializeRepositoryFile, testsBoundTo, type RepositoryFile } from '@radical/common/repositoryMapping'
-import { CHECK_CONFIG_FILE, existingCodeCheckConfig, serializeCheckConfig, strictCheckConfig, MEASUREMENTS_FILE, TEST_RESULTS_FILE, WORD_RULES, computeEvidence, conditionsOf, formatAge, formatTrace, parseCheckConfig, parseMeasurementStore, parseTestResults, quoteValueGaps, rebindTests, testsRanAt, traceOf, verifiedHere, withBoundTests, wordFindings, type CheckModel } from '@radical/common/check'
+import { CHECK_CONFIG_FILE, existingCodeCheckConfig, serializeCheckConfig, strictCheckConfig, MEASUREMENTS_FILE, TEST_RESULTS_FILE, WORD_RULES, computeEvidence, conditionsOf, formatAge, formatTrace, parseCheckConfig, parseMeasurementStore, parseTestResults, quoteValueGaps, rebindTests, testsRanAt, traceOf, verifiedHere, withBoundTests, wordFindings, type CheckConfig, type CheckModel } from '@radical/common/check'
 import { mappingRoot, repositoryFileOf } from '@radical/node-files/repositoryLayout'
 import { FEDERATION_FILE, parseFederationFile, withOtherModels } from '@radical/common/federation'
 import { viewDrawnIds } from '@radical/common/viewPipeline'
@@ -366,7 +366,18 @@ function settleViewFolds(before: DiagramData, after: DiagramData): void {
 
 export class FolderModel {
   private readonly tempIds = new Map<string, string>()
-  private readonly forge = new Forge()
+  // The Review stage and forge_finish check the model with the folder's check.json.
+  private readonly forge = new Forge(() => this.checkConfig())
+
+  /** The folder's check.json, null when it has none (or it does not parse:
+   *  radical check then fails on it before the model). */
+  private async checkConfig(): Promise<CheckConfig | null> {
+    try {
+      return parseCheckConfig(await readFile(join(this.folder, CHECK_CONFIG_FILE), 'utf8'))
+    } catch {
+      return null
+    }
+  }
 
   /** The concerns of the Hub's packs the model has not settled, for
    *  get_issues, as radical check reports them: the decisions imported but
