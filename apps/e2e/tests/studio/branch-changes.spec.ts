@@ -21,11 +21,11 @@ import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
   // Forge asks once it has the questions; with none, Generate is enabled.
   const question = scope.locator('.forge-clarify-q', { hasText: /Hub concern packs to bring in|Concerns the model raises/ })
-  const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate / })
+  const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate (?!without)/ })
   await expect(question.or(ready).first()).toBeVisible()
   if (!(await question.count())) { await ready.click(); return }
   for (const box of await question.getByRole('checkbox').all()) await box.uncheck()
-  await scope.getByRole('button', { name: 'Confirm answers' }).click()
+  await scope.getByRole('button', { name: /^Generate (?!without)/ }).click()
 }
 
 const node = (id: string, type: string, label: string, props: Record<string, unknown> = {}): C4Node =>
@@ -418,7 +418,7 @@ test('a Forge run in a folder without a base from git saves one, and Changes on 
   await page.locator('.activity-rail').getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
   await page.locator('.forge-textarea').fill('# Card payments\n\nShoppers pay by card.')
-  await page.getByRole('button', { name: 'Start →' }).click()
+  await page.getByRole('button', { name: 'Start with Requirements →' }).click()
   await dropProposedPacks(page)
   await expect(page.locator('.forge-stage-result')).toBeVisible()
 

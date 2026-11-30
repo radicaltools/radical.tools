@@ -134,10 +134,12 @@ export async function driveForge(page: Page, brief: string, opts: { timeoutMs?: 
   await page.getByRole('button', { name: 'Open Radical Forge' }).click({ timeout: 60_000 })
   const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
   await forge.locator('.forge-textarea').fill(brief)
-  await forge.getByRole('button', { name: 'Start →' }).click()
+  await forge.getByRole('button', { name: 'Start with Requirements →' }).click()
   const errors = new Set<string>()
-  // The Hub check after each stage: through its pack pages to Bring in, with the answers it starts at and the packs its rules pick.
-  const buttons: Array<string | RegExp> = ['Skip questions', 'Confirm answers', /^Generate /, 'Add it', 'Not now', 'Try again', 'Next pack →', 'Bring in', 'Continue →', 'Finish →']
+  // The Hub check before and after C4: through its pack pages to Bring in, with the answers it starts at and the packs its rules pick.
+  // The bar's labels say what happens; the order is what a person who
+  // skips the questions and accepts every proposal clicks first.
+  const buttons: Array<string | RegExp> = ['Generate without answers', /^Generate (?!without)(?!.*again$)/, 'Review the model', /^(Add |Make this change$)/, 'Skip the wireframes', 'Try again', /^Next pack/, /^Bring in/, /^(Check the Hub|Go to .+|Finish the run) →$/]
   let lastStep = ''
   let settledSince = 0
   while (Date.now() - started < (opts.timeoutMs ?? 90 * 60_000)) {

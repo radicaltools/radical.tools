@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildHubCheckPrompt, CONCERNS_QUESTION_ID, decideHubCheck, emptyHubCheckState, groupsToAsk, hubCandidates, hubCheckQuestions,
-  pickedByRules, planHubCheck, readHubProposal, rescopedChoice, restsOnDescription, scopeOfForm,
+  hubCheckFollows, pickedByRules, planHubCheck, readHubProposal, rescopedChoice, restsOnDescription, scopeOfForm,
 } from '../src/ai/forge'
 import type { ConcernPack } from '../src/concerns'
 import { builtInGovernanceMetamodel } from '../src/metamodel'
@@ -30,7 +30,15 @@ const mm = builtInGovernanceMetamodel()
 const none: Record<string, C4Relation> = {}
 
 describe('the Hub check after a stage', () => {
-  it('the packs whose trigger finds elements wake, the rest the AI may propose, and a decided pack is not asked again (Hub check after every stage)', () => {
+  it('follows the last stage run before C4 and C4 itself, not the stages that model what the system does (Hub check before and after C4)', () => {
+    expect(['requirements', 'domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups', 'c4', 'review'].filter((id) => hubCheckFollows(id as never)))
+      .toEqual(['mockups', 'c4'])
+    // Mockups left out: the Processes stage is the last before C4.
+    expect(hubCheckFollows('processes', new Set(['mockups']))).toBe(true)
+    expect(hubCheckFollows('states', new Set(['mockups']))).toBe(false)
+  })
+
+  it('the packs whose trigger finds elements wake, the rest the AI may propose, and a decided pack is not asked again (Hub check before and after C4)', () => {
     const plan = planHubCheck(PACKS, nodes, none, mm, emptyHubCheckState())
     expect(plan.woken.map((w) => w.pack.id)).toEqual(['concern-backup-recovery', 'concern-tenant-isolation'])
     expect(plan.woken[0].labels).toEqual(['Orders DB'])

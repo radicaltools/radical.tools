@@ -1,9 +1,13 @@
 // ─── Radical Forge — the Hub check ──────────────────────────────────────────
-// After every stage Forge checks what the model needs from the Hub's concern
-// packs, so that a stage builds on the decisions of the packs that apply
-// (the user, 2026-11-29: "the C4 model sometimes depends on which concerns
-// there are … practically at every stage some concern from the Hub may come
-// in"). First by rule: the packs whose trigger finds elements of the model
+// Twice in a run Forge checks what the model needs from the Hub's concern
+// packs: before the C4 stage and after it (hubCheckFollows). The stages
+// before C4 model what the system does; the Hub matters once it comes to
+// how it is built (the user, 2026-11-30: "focus on the functional
+// requirements ... and only look at the Hub when it matters for the
+// implementation, that is the C4 model"). Before C4, so that the
+// architecture builds on the decisions that shape it (who signs in, what
+// personal data is kept); after it, for the packs its containers and stores
+// raise. First by rule: the packs whose trigger finds elements of the model
 // that no decision settles wake; the first time a pack's group wakes, its
 // scope questions are asked (../../concernScope.ts), the AI proposing the
 // answers the description gives; the group's rules then check the packs a
@@ -14,9 +18,8 @@
 // confirms; what they keep comes in (bound where its trigger points, or
 // unbound until the C4 stage binds it), and a woken pack they leave out is
 // recorded as not needed, in the one ADR that holds them all. A pack
-// decided once is not asked about again. Studio shows it as a card between
-// stages, the MCP server as forge_hub_check. ADR Each concern group scopes
-// its packs.
+// decided once is not asked about again. Studio shows it as a card, the MCP
+// server as forge_hub_check. ADR Each concern group scopes its packs.
 
 import type { C4Node, C4Relation } from '../../c4'
 import { CONCERN_GROUPS, openConcerns, type ConcernPack } from '../../concerns'
@@ -25,6 +28,20 @@ import type { Metamodel } from '../../metamodel'
 import type { ClarifyStageQuestion } from './clarify'
 import { CONCERNS_QUESTION_ID, CONCERN_QUESTION_PREFIX, concernAnswersOf, concernQuestionLines, isConcernProposal, keptConcernPacks, quotesDescription, type ConcernProposal } from './concerns'
 import { askedParams } from '../../concerns'
+import { FORGE_STAGES, type ForgeStageId } from './prompts'
+
+/** The stage the Hub is checked before, and after. */
+export const HUB_CHECK_STAGE: ForgeStageId = 'c4'
+
+/** Whether the Hub check follows a stage: the last stage run before C4 (the
+ *  stages between it and C4 left out), and C4 itself. */
+export function hubCheckFollows(stageId: ForgeStageId, skipped: ReadonlySet<ForgeStageId> = new Set()): boolean {
+  const order = FORGE_STAGES.map((st) => st.id)
+  const at = order.indexOf(stageId)
+  const c4 = order.indexOf(HUB_CHECK_STAGE)
+  if (at === c4) return true
+  return at >= 0 && at < c4 && order.slice(at + 1, c4).every((id) => skipped.has(id))
+}
 
 /** What a run keeps of its Hub checks. */
 export interface HubCheckState {

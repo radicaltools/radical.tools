@@ -4820,6 +4820,12 @@
     "targetId": "21b44fdc-839f-4c94-913d-1945228aaed4"
   },
   {
+    "id": "2e1dea10-0bd1-4f5d-8570-69f1d5575498",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "e8de30cb-e127-4b64-92f7-4c3e5ef979f5"
+  },
+  {
     "id": "2e1e6258-37e5-48ae-b9f0-d1ddb1c3b8db",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -5840,10 +5846,24 @@
     "targetId": "0d68d40c-e015-451b-adf0-1e256bd7df6e"
   },
   {
+    "id": "37279ee7-0264-4b19-8648-ff58f3b5be42",
+    "quote": "buttons keep appearing in different places",
+    "relationType": "derives",
+    "sourceId": "e8de30cb-e127-4b64-92f7-4c3e5ef979f5",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "3753dc83-564f-46dc-bca7-fb7d86f0cbb9",
     "relationType": "constrains",
     "sourceId": "80ad0d61-7922-49d8-919a-0cbdd58f0092",
     "targetId": "49fa95f2-b9ea-4884-9372-581264580278"
+  },
+  {
+    "id": "376b03ff-c071-4e61-b7fc-bdf1625f4a90",
+    "quote": "Before C4 and after C4",
+    "relationType": "derives",
+    "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "376fe890-dfde-4dff-a81f-2638dc39357f",
@@ -8070,6 +8090,13 @@
     "targetId": "80fb7d0f-9084-4b24-8ad1-dd48e23af036"
   },
   {
+    "id": "4a43c6c6-f54f-45b7-974b-939354a35145",
+    "quote": "I want a button name that says what will happen",
+    "relationType": "derives",
+    "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "4a6c64c3-64a4-4b5f-ad62-b847065ed794",
     "relationType": "verifies",
     "sourceId": "3dffb94f-2822-4e7e-a26e-6a2f731569d3",
@@ -9271,6 +9298,12 @@
     "targetId": "8dd66f76-7dcc-411e-93f7-f89be1b81167"
   },
   {
+    "id": "555e69c6-69b1-46db-984e-313d712a48c8",
+    "relationType": "verifies",
+    "sourceId": "8bd026f3-dd0f-49a6-9872-f084ef1b68a1",
+    "targetId": "e8de30cb-e127-4b64-92f7-4c3e5ef979f5"
+  },
+  {
     "id": "555ea9a6-cfaf-4819-9fa6-3709ddaf233b",
     "relationType": "traces-to",
     "sourceId": "dd13d127-3eec-4dad-9503-cfc37aea8d91",
@@ -9778,6 +9811,12 @@
     "relationType": "implements",
     "sourceId": "d41a16fb-f576-4e58-9674-da664e892968",
     "targetId": "9be1c7c9-ff37-4f31-a4a6-e1db78d9c540"
+  },
+  {
+    "id": "5ab2db36-c9a5-4d8e-8a06-ec83e71f66b1",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc"
   },
   {
     "id": "5acc0768-f098-4ffb-8a08-17ee3a2da15e",
@@ -12589,6 +12628,13 @@
     "targetId": "60fb9531-8072-4f6d-804d-4a00a373a6ba"
   },
   {
+    "id": "743d96df-a093-4d92-9c15-e4248af204e2",
+    "quote": "it is all unreadable",
+    "relationType": "derives",
+    "sourceId": "32ffc7d0-4090-44e2-afb4-588add7dfb97",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "743eb4f8-22a8-4fe3-93b0-20ff9d5e0112",
     "relationType": "derives",
     "sourceId": "1300e9b1-3b19-4700-9c95-5d25808ee887",
@@ -12732,6 +12778,12 @@
     "relationType": "verifies",
     "sourceId": "f0285b42-405c-4e10-bd9e-1df5673d5b69",
     "targetId": "442358e5-c930-416a-aaec-b5e9b9dd8819"
+  },
+  {
+    "id": "75aac388-9aac-4ffe-9d91-f0f2ce11bb93",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "32ffc7d0-4090-44e2-afb4-588add7dfb97"
   },
   {
     "id": "75ad52cd-668c-4583-8535-1d6690feaf26",
@@ -12979,6 +13031,12 @@
     "relationType": "verifies",
     "sourceId": "428b9a5c-3fb4-4a2a-935e-c8a09b644f16",
     "targetId": "31a503f1-1654-4a85-b14a-c1e249e94660"
+  },
+  {
+    "id": "7748f56d-a608-4f76-b322-00012e7c56ac",
+    "relationType": "verifies",
+    "sourceId": "8bd026f3-dd0f-49a6-9872-f084ef1b68a1",
+    "targetId": "32ffc7d0-4090-44e2-afb4-588add7dfb97"
   },
   {
     "id": "774a9ecd-29cd-460f-8f25-358a9066ada3",
@@ -20138,6 +20196,13 @@
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
   },
   {
+    "id": "b8a539d9-c9e6-4ebb-a3fc-006f6974d415",
+    "quote": "focus on the functional requirements ... and only look at the Hub when it matters for the implementation",
+    "relationType": "derives",
+    "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "description": "The Markdown-folder sync reads formats N and N-1, writes N, and refuses a newer format without rewriting it.",
     "id": "b8b172ef-dd70-4616-abd0-67458dc287cf",
     "relationType": "constrains",
@@ -23995,6 +24060,12 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "daf3ff10-ec99-4c6b-a63f-dcd7d5cfbea9"
+  },
+  {
+    "id": "da4ed0d4-f15b-4f64-a5be-321c223d1488",
+    "relationType": "verifies",
+    "sourceId": "8bd026f3-dd0f-49a6-9872-f084ef1b68a1",
+    "targetId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc"
   },
   {
     "id": "da6aa13a-b476-4bf2-96fd-d0e29135bbc2",

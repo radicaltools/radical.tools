@@ -53,7 +53,7 @@ const PACK: ConcernPack = {
 }
 
 describe('buildClarifyPrompt', () => {
-  it('asks no concern packs: the Hub check after each stage brings them', () => {
+  it('asks no concern packs: the Hub check before and after C4 brings them', () => {
     const json = buildClarifyPrompt('Requirements', 'desc')
     expect(json).not.toContain('concern')
     const ask = buildClarifyPrompt('Requirements', 'desc', undefined, 'ask')

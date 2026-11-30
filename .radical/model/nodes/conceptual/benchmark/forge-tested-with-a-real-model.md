@@ -89,3 +89,7 @@ A: "yes"
 Then: "assess what is on this branch and what you would do". Assessed: the packs picked are plausible, but they outweigh the brief (7 requirements of the description beside 47 to 165 from the packs), and the judge cannot tell the two apart, so six paid runs scored 2 or 3 whatever changed. (no requirement)
 Q: Secure the state with a local commit, without pushing; then fix the measurement first: the report counts the requirements from the description apart from the rest, and the packs; the judge gives two scores, faithfulness to the description and the fit of the packs; a test without an LLM: for the bookshop's answers the rules give at most so many packs and elements?
 A: "ok, do it" (no requirement)
+
+Then, on Studio's Forge (2026-11-30): "I think I want to move check the hub to the stage before the C4 model .... that is, focus on the functional requirements ... and only look at the Hub when it matters for the implementation ... that is the C4 model ...."
+Q: Where should the Hub check be, now that the stages up to Mockups focus on the functional requirements?
+A: "Before C4 and after C4": before C4 the groups' scope questions and the packs that change the architecture (who signs in, personal data), so that C4 can take them in; after C4 the packs that only containers and databases wake, deterministically, without asking the scope questions again.
