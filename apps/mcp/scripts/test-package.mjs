@@ -82,7 +82,8 @@ try {
     await call(client, 'add_relation', { sourceId: 'shop', targetId: 'bank', relationType: 'interacts' })
     await call(client, 'smart_layout')
     await call(client, 'forge_start', { description: 'Customers buy products online and pay once for each order.' })
-    // The Hub check lists the catalogue's packs; forge_clarify no longer does.
+    // The Hub check lists the catalogue's packs; it runs before the C4 stage, so the stages before it are left out.
+    await call(client, 'forge_skip_stage', { stages: ['requirements', 'domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups'], reason: 'the package test reads the Hub catalogue only' })
     const catalogue = await call(client, 'forge_hub_check')
     assert(catalogue.includes('concern-authentication'), 'Installed server must read its bundled Hub catalogue')
     await call(client, 'get_issues')
