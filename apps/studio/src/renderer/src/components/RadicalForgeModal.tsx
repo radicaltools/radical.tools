@@ -2105,7 +2105,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     </summary>
                     <ul className="forge-gap-list">
                       {gaps.slice(0, FORGE_GAP_LIMIT).map((g, i) => (
-                        <li key={`${g.rule}-${g.nodeId ?? i}`}>
+                        <li key={`${g.rule}-${g.nodeId ?? ''}-${i}`}>
                           <span className="forge-gap-icon" aria-hidden>◆</span>
                           <GapText text={g.message} />
                           {g.nodeId && nodes[g.nodeId] && <button type="button" className="forge-link forge-gap-show" onClick={() => showElement(g.nodeId!)}>Show →</button>}
@@ -2406,7 +2406,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     </summary>
                     <ul className="forge-gap-list">
                       {gaps.slice(0, FORGE_GAP_LIMIT).map((g, i) => (
-                        <li key={`${g.rule}-${g.nodeId ?? i}`}>
+                        <li key={`${g.rule}-${g.nodeId ?? ''}-${i}`}>
                           <span className="forge-gap-icon" aria-hidden>◆</span>
                           <GapText text={g.message} />
                           {g.nodeId && nodes[g.nodeId] && <button type="button" className="forge-link forge-gap-show" onClick={() => showElement(g.nodeId!)}>Show →</button>}

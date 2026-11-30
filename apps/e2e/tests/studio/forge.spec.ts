@@ -67,7 +67,7 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], options: Scr
     if (!body.tools) {
       const prompt = JSON.stringify(body.messages)
       // A wireframe: a small SVG.
-      if (prompt.includes('wireframe')) return reply([{ type: 'text', text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect x="10" y="10" width="380" height="280" fill="none" stroke="#333"/></svg>' }], 'end_turn')
+      if (prompt.includes('wireframe')) return reply([{ type: 'text', text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect x="10" y="10" width="380" height="280" fill="none" stroke="#333"/><text x="20" y="40">Click & Collect</text></svg>' }], 'end_turn')
       // The Hub check after a stage.
       if (prompt.includes('Check what the model needs from the Hub')) {
         stagePrompts.push(prompt)
@@ -1006,6 +1006,11 @@ test('after the Mockups stage Forge asks, on top of the result, to draw the wire
   await expect(ask.locator('.forge-card-meta')).toHaveText('2 of 2 drawn')
   await expect(ask.locator('.forge-pill')).toHaveText(['MOCKUPReserve screen', 'MOCKUPPick-up screen'].map((t) => t.replace('MOCKUP', 'UI')))
   await expect.poll(async () => (await studio.storedDoc() as unknown as { nodes: Array<{ type: string; wireframe?: string }> }).nodes.filter((n) => n.type === 'mockup' && n.wireframe?.startsWith('<svg')).length).toBe(2)
+  // A wireframe whose title has a bare & ("Click & Collect") is drawn on the canvas, not left blank.
+  const drawn = page.locator('.react-flow__node img[src^="data:image/svg+xml"]')
+  await expect(drawn).toHaveCount(2)
+  await expect.poll(async () => drawn.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth))).toEqual([expect.any(Number), expect.any(Number)])
+  expect(await drawn.evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true)
 })
 
 test('during a run Studio stays in Designer: Viewer and Presentations are greyed from Start to the end of the run', async ({ page, studio }) => {

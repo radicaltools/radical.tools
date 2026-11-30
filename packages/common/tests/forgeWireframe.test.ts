@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { buildWireframePrompt } from '../src/ai/forge/wireframe'
-import { sanitizeWireframeSvg, MAX_WIREFRAME_CHARS } from '../src/wireframe'
+import { sanitizeWireframeSvg, wireframeDataUri, MAX_WIREFRAME_CHARS } from '../src/wireframe'
 import { builtInGovernanceMetamodel, inferRelationType, isRelationAllowed } from '../src/metamodel'
 import { serializeToMdFolder, deserializeFromMdFolder } from '../src/formats/mdFolder'
 import type { C4Node, C4Relation } from '../src/c4'
@@ -83,6 +83,12 @@ describe('sanitizeWireframeSvg', () => {
     expect(svg).not.toMatch(/script|foreignObject|onclick|onload|evil/)
     expect(svg).toContain('xlink:href="#a"')
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
+  })
+
+  it('escapes a bare ampersand, which leaves an <img> blank, and keeps entities; a wireframe stored with one is drawn too', () => {
+    const svg = sanitizeWireframeSvg('<svg xmlns="http://www.w3.org/2000/svg"><text>Click & Collect &amp; more &#38; &#x26; &lt;3</text></svg>')!
+    expect(svg).toContain('<text>Click &amp; Collect &amp; more &#38; &#x26; &lt;3</text>')
+    expect(decodeURIComponent(wireframeDataUri('<svg><text>Click & Collect</text></svg>'))).toContain('Click &amp; Collect')
   })
 
   it('rejects oversized output', () => {
