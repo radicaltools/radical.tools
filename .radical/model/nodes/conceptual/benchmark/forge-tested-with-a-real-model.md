@@ -101,3 +101,10 @@ Q: When a stage reaches its round limit, what should Continue do?
 A: "It keeps generating this stage": the same stage works on for another batch of rounds from where it stopped, with what it made; beside it Generate again (from scratch) and going on to the next stage with what there is.
 Q: What should the new round limit per stage be (one batch; Continue adds another of the same)?
 A: "40 rounds"
+
+Q: (No question: the person's own question on the Review, 2026-11-30.)
+A: "how does the review work ... does the agent go issue by issue through the check and try to fix it?"
+Q: (Told: no; the Review stage reads the whole model against the gaps and proposes each change; the rounds at Finish give the AI up to 40 findings at a time; in a live run the Review left 57 gaps as "false positives".) Should the Review go through the gaps one at a time?
+A: "yes ... it has to go one by one ... now it makes no sense because it leaves them anyway"
+Q: The Review is to go through the gaps one at a time. What about accepting the changes, since there may be dozens of gaps?
+A: "The AI fixes, a report at the end": each gap a short AI call of its own that fixes it or says "not applicable, because ..."; no questions on the way; at the end a list of fixed / not applicable (with the reason) / not done, and the whole Review can be taken back (Generate again).

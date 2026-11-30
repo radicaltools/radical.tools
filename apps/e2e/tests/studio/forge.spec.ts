@@ -23,6 +23,8 @@ interface ScriptedStage {
   /** Later rounds, each made from the whole conversation so far (the tool
    *  results included); none left, or an empty one, ends the stage. */
   followUps?: Array<(conversation: string) => ToolUse[]>
+  /** The AI's last words, by the stage's prompt ("Done." by default). */
+  answer?: (prompt: string) => string
 }
 
 /** What the scripted AI answers a Hub check with (hubCheck.ts): scope
@@ -83,13 +85,14 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], options: Scr
       const stage = stages.find((s) => s.task.test(JSON.stringify(body.messages[0])))
       const followUp = stage?.followUps?.[(body.messages.length - 1) / 2 - 1]
       const calls = followUp?.(all) ?? []
-      if (!calls.length) return reply([{ type: 'text', text: 'Done.' }], 'end_turn')
+      if (!calls.length) return reply([{ type: 'text', text: stage?.answer?.(JSON.stringify(body.messages[0])) ?? 'Done.' }], 'end_turn')
       return reply(calls.map((call, i) => ({ type: 'tool_use', id: `f${body.messages.length}-${i}`, name: call.name, input: call.input })), 'tool_use')
     }
     stagePrompts.push(all)
     const stage = stages.find((s) => s.task.test(all))
     if (!stage) return reply([{ type: 'text', text: 'Nothing to do.' }], 'end_turn')
     const calls = typeof stage.calls === 'function' ? stage.calls(all) : stage.calls
+    if (!calls.length) return reply([{ type: 'text', text: stage.answer?.(all) ?? 'Done.' }], 'end_turn')
     return reply(calls.map((call, i) => ({ type: 'tool_use', id: `t${i}`, name: call.name, input: call.input })), 'tool_use')
   })
   return stagePrompts
@@ -1195,6 +1198,38 @@ test('a requirement rests on the words of the need: the answers go into the need
   await expect(restsOn.locator('.pp-rests-quote')).toHaveText('Yes, until it is ready')
 })
 
+test('the Review goes through the open gaps one at a time, fixing each or saying why it does not apply, and reports what came of each (Review goes one by one)', async ({ page, studio }) => {
+  await seedRadical(studio)
+  const stagePrompts = await scriptAnthropic(page, [
+    { task: /extract its functional requirements/, calls: [requirement(1)] },
+    // One gap a call: a requirement without a scenario gets one; any other does not apply.
+    { task: /goes through the model's open gaps one at a time/, calls: (prompt) => {
+      const m = /\(rule requirement-without-scenario, element ([^)]+)\)/.exec(unescape(prompt))
+      return m ? [
+        { name: 'add_node', input: { tempId: 'sc', type: 'scenario', label: `Scenario of ${m[1]}`, properties: { given: 'a reader', when: 'they reserve', then: 'it is held' } } },
+        { name: 'add_relation', input: { sourceId: 'sc', targetId: m[1], relationType: 'verifies' } },
+      ] : []
+    }, answer: (prompt) => /requirement-without-scenario/.test(prompt) ? 'FIXED: added a scenario.' : 'NOT APPLICABLE: the description does not ask for it.' },
+  ])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  await stagesTo(page, 'C4 model')
+  await page.getByRole('button', { name: ON }).click()
+  await expect(page.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
+  await dropProposedPacks(page)
+  await expect(page.getByRole('button', { name: ON })).toBeVisible({ timeout: 60_000 })
+  // One prompt a gap, each naming only its own.
+  const gapPrompts = stagePrompts.filter((p) => p.includes('goes through the model\'s open gaps one at a time'))
+  expect(gapPrompts.length).toBeGreaterThan(1)
+  for (const p of gapPrompts) expect((p.match(/\(rule [a-z-]+(, element [^)]+)?\)/g) ?? []).length).toBe(1)
+  // What came of each: the missing scenario fixed, the rest not applicable with the AI's reason.
+  const outcomes = page.getByTestId('forge-review-outcomes')
+  await expect(outcomes.locator(':scope > summary')).toContainText(`${gapPrompts.length} gaps, one by one`)
+  await expect(outcomes.locator('li[data-outcome="fixed"]').first()).toContainText('No scenario verifies requirement "Requirement 1". added a scenario.')
+  await expect(outcomes.locator('li[data-outcome="not-applicable"]').first()).toContainText('the description does not ask for it')
+  await expect(page.getByTestId('forge-notes')).toContainText('one by one')
+})
+
 folderTest('a run ends with the model passing its check.json: the Hub check brings in the packs kept, records those left out as not needed, and at Finish what is left failing goes to the AI, the implementation left out', async ({ page, studio }) => {
   const folder = new ModelFolder(page)
   await folder.install()
@@ -1203,11 +1238,11 @@ folderTest('a run ends with the model passing its check.json: the Hub check brin
   await studio.seedDocument(JSON.stringify(doc))
   const unescape = (prompt: string) => prompt.replace(/\\"/g, '"')
   const stagePrompts = await scriptAnthropic(page, [
-    // The round of the check: the AI satisfies each requirement it names.
-    { task: /fails the model's check\.json/, calls: (prompt) => {
+    // What the check fails, one finding at a time: the AI satisfies the requirement it names.
+    { task: /goes through the model's findings of radical check/, calls: (prompt) => {
       const text = unescape(prompt).replace(/\\n/g, '\n')
       const container = (doc.nodes as Array<{ id: string; type: string }>).find((n) => n.type === 'container')!.id
-      return [...text.matchAll(/- requirement-unsatisfied: [^\n]*?\(node ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } }))
+      return [...text.matchAll(/\(rule requirement-unsatisfied, element ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } }))
     } },
     { task: /extract its functional requirements/, calls: [requirement(1)] },
     // A scenario without tests: they come with the code, so the check leaves it out.
@@ -1281,10 +1316,13 @@ folderTest('a run ends with the model passing its check.json: the Hub check brin
   expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
   expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(raised - 1)
   expect(Object.values(saved.relations).some((r) => r.sourceId === notNeeded[0].id && r.relationType === 'constrains')).toBe(true)
-  const checkPrompt = stagePrompts.find((p) => p.includes('fails the model\'s check.json'))!
-  expect(checkPrompt).toContain('requirement-unsatisfied: ')
+  // One finding at a time: its prompt names that one, and the card says what came of each.
+  const checkPrompt = stagePrompts.find((p) => p.includes('goes through the model\'s findings of radical check'))!
+  expect(checkPrompt).toContain('This is 1 of ')
+  expect(checkPrompt).toContain('(rule requirement-unsatisfied, element ')
   expect(checkPrompt).toContain('Requirement 1')
   expect(checkPrompt).not.toContain('scenario-without-metrics')
+  await expect(forge.getByTestId('forge-check-outcomes').locator(':scope > summary')).toContainText('fixed')
   await expect(check).toContainText(/fixed \d+ on the way/)
 })
 

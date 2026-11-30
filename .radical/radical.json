@@ -4315,6 +4315,10 @@
     ] },
     { "element": "c0517f36-7d94-4f6e-9454-529bbbf4993a", "name": "Dimension score counts the findings to fix", "tests": [
       "apps/studio/tests/inspectorOverview.test.ts › a dimension's score beside its findings to fix › is never 100% with findings to fix: a rule no metric counts lowers it by the share of its elements it finds something on (Dimension score counts the findings to fix)"
+    ] },
+    { "element": "4c385e5d-9d5b-4a9e-b048-1bd53b7986c8", "name": "Review goes one by one", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › the Review goes through the open gaps one at a time, fixing each or saying why it does not apply, and reports what came of each (Review goes one by one)",
+      "packages/common/tests/forgeOneByOne.test.ts › the review one item at a time › asks about one item, and reads its outcome from the model checked again, not from the AI's word (Review goes one by one)"
     ] }
   ]
 }

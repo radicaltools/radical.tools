@@ -166,9 +166,10 @@ export const FORGE_PROCEDURE = [
   '   After the mockups stage, offer to draw the wireframes (forge_wireframe). The C4 stage links the',
   '   concern packs\' decisions to the elements they are about; forge_complete_stage binds any it left unbound.',
   '   Completing the Review stage checks the whole model with its check.json, as radical check does, the',
-  '   implementation left out (test results, the tests bound to scenarios, measurements): fix every finding it',
-  '   lists, the open concerns too (forge_hub_check, or forge_import_hub_concept with the answers the description gives), and call',
-  '   get_issues again. The run ends with a model that passes its check.json.',
+  '   implementation left out (test results, the tests bound to scenarios, measurements): go through what it',
+  '   lists one finding at a time, fixing each or saying why it does not apply, the open concerns too (forge_hub_check,',
+  '   or forge_import_hub_concept with the answers the description gives), and call get_issues again. The run ends',
+  '   with a model that passes its check.json; tell the user what came of each finding.',
   '3. forge_finish: what each stage added, whether the model passes its check.json, and the Gherkin .feature',
   '   files of the scenarios.',
 ].join('\n')
