@@ -4149,7 +4149,7 @@
       "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › says a request too long for the context window is too long, with the provider's words"
     ] },
     { "element": "7bb233fb-7033-4952-ad4c-cbbabe8f58ce", "name": "Stage stopped at the round limit", "tests": [
-      "apps/e2e/tests/studio/forge.spec.ts › a stage that runs into the round limit is marked as stopped, to regenerate or keep"
+      "apps/e2e/tests/studio/forge.spec.ts › a stage that runs into the round limit is marked as stopped, to keep generating, generate again or go on with what it made"
     ] },
     { "element": "b29ee07c-350f-4390-b05f-96beb6037319", "name": "Stage fixes the issues it brought in", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › a stage fixes the issues it brought in, in one more round, as the agent does over MCP with get_issues"
@@ -4312,6 +4312,9 @@
       "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check before and after C4)",
       "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › asks no concern pack: the clarify prompt is the stage's own, and the Hub check before and after C4 brings the packs in (Hub check before and after C4)",
       "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › follows the last stage run before C4 and C4 itself, not the stages that model what the system does (Hub check before and after C4)"
+    ] },
+    { "element": "c0517f36-7d94-4f6e-9454-529bbbf4993a", "name": "Dimension score counts the findings to fix", "tests": [
+      "apps/studio/tests/inspectorOverview.test.ts › a dimension's score beside its findings to fix › is never 100% with findings to fix: a rule no metric counts lowers it by the share of its elements it finds something on (Dimension score counts the findings to fix)"
     ] }
   ]
 }

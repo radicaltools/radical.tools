@@ -53,7 +53,31 @@ export function settleByDimension(items: FixItem[]): Map<CheckDimension, number>
 /** Each dimension of the model with its metrics, how many findings are to be
  *  settled in it, its weakest metric (a dimension is as strong as that) and
  *  whether its rules gate. */
-export function modelScores(check: CheckResult, perspective: 'model' | 'implementation' = 'model'): Array<{ d: (typeof CHECK_DIMENSIONS)[number]; metrics: CheckMetricResult[]; errors: number; byRule: Array<[string, number]>; weak: CheckMetricResult | undefined; gated: boolean }> {
+/** A dimension's score: its weakest metric, lowered by the findings to fix
+ *  that no metric counts, so it is never 100% beside findings to fix (the
+ *  user, 2026-11-30: "it cannot be 100% and above it 16 to fix"). A rule
+ *  with findings to fix and no metric of its own counts as the share of the
+ *  elements of the types its findings point at that it finds nothing on;
+ *  findings that point at no element keep the score under 100%. */
+export function dimensionScore(weak: CheckMetricResult | undefined, metrics: CheckMetricResult[], fixes: FixItem[], errors: number, nodes?: Record<string, C4Node>): CheckMetricResult | undefined {
+  let score = weak
+  const lower = (m: CheckMetricResult): void => { if (!score || m.percent < score.percent) score = m }
+  const rules = new Map<string, FixItem[]>()
+  for (const f of fixes) if (f.toSettle) rules.set(f.rule, [...(rules.get(f.rule) ?? []), f])
+  for (const [rule, items] of rules) {
+    if (metrics.some((m) => m.rule === rule)) continue
+    const failing = new Set(items.flatMap((i) => i.findings).map((f) => f.nodeId).filter((id): id is string => !!id && !!nodes?.[id]))
+    if (!failing.size || !nodes) continue
+    const types = new Set([...failing].map((id) => nodes[id]!.type))
+    const total = Object.values(nodes).filter((n) => types.has(n.type)).length
+    const count = total - failing.size
+    lower({ id: `rule:${rule}`, label: ruleName(rule), dimension: (weak ?? metrics[0])?.dimension ?? ('completeness' as CheckMetricResult['dimension']), rule, count, total, percent: Math.floor((count / total) * 100), ...(weak?.min !== undefined ? { min: weak.min } : {}), met: false })
+  }
+  if (errors > 0 && score && score.percent >= 100) score = { ...score, percent: 99, met: false }
+  return score
+}
+
+export function modelScores(check: CheckResult, perspective: 'model' | 'implementation' = 'model', nodes?: Record<string, C4Node>): Array<{ d: (typeof CHECK_DIMENSIONS)[number]; metrics: CheckMetricResult[]; errors: number; byRule: Array<[string, number]>; weak: CheckMetricResult | undefined; score: CheckMetricResult | undefined; gated: boolean }> {
   const items = toFix(check)
   const settle = settleByDimension(items)
   return dimensionsOf(perspective).map((d) => {
@@ -64,7 +88,10 @@ export function modelScores(check: CheckResult, perspective: 'model' | 'implemen
     const counts = new Map<string, number>()
     for (const i of items) if (i.toSettle && dimensionOfKey(i.key) === d.id) counts.set(i.rule, (counts.get(i.rule) ?? 0) + i.toSettle)
     const byRule = [...counts].sort((a, b) => b[1] - a[1])
-    return { d, metrics, errors: settle.get(d.id) ?? 0, byRule, weak: weakest(metrics), gated: gatedDimension(check, d.id) }
+    const errors = settle.get(d.id) ?? 0
+    const weak = weakest(metrics)
+    const fixes = items.filter((i) => dimensionOfKey(i.key) === d.id)
+    return { d, metrics, errors, byRule, weak, score: dimensionScore(weak, metrics, fixes, errors, nodes), gated: gatedDimension(check, d.id) }
   })
 }
 

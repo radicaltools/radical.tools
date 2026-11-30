@@ -94,3 +94,10 @@ Q: (No question: the person's own remark on Studio's Forge, 2026-11-30.)
 A: "I think I want to move check the hub to the stage before the C4 model .... that is, focus on the functional requirements ... and only look at the Hub when it matters for the implementation ... that is the C4 model ...."
 Q: Where should the Hub check be, now that the stages up to Mockups focus on the functional requirements?
 A: "Before C4 and after C4": before C4 the groups' scope questions and the packs that change the architecture (who signs in, personal data), so that C4 can take them in; after C4 the packs that only containers and databases wake, deterministically, without asking the scope questions again.
+
+Q: (No question: the person's own remark on Studio's Forge, 2026-11-30.)
+A: "one more ... every step hits 20 rounds .... I want the limit to be bigger and when it is reached the user can regenerate or continue"
+Q: When a stage reaches its round limit, what should Continue do?
+A: "It keeps generating this stage": the same stage works on for another batch of rounds from where it stopped, with what it made; beside it Generate again (from scratch) and going on to the next stage with what there is.
+Q: What should the new round limit per stage be (one batch; Continue adds another of the same)?
+A: "40 rounds"

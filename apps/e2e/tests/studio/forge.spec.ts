@@ -896,22 +896,34 @@ test('skipped questions bring in no concern pack, and the stage is told the lang
   expect(stagePrompts[0]).toContain('Write the model in English, whatever language the description and the answers are in')
 })
 
-test('a stage that runs into the round limit is marked as stopped, to regenerate or keep', async ({ page, studio }) => {
+test('a stage that runs into the round limit is marked as stopped, to keep generating, generate again or go on with what it made', async ({ page, studio }) => {
   await seedRadical(studio)
-  const search = (): ToolUse[] => [{ name: 'search_model', input: { query: 'LIST NODES WHERE type = "requirement"' } }]
-  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)], followUps: Array.from({ length: 30 }, () => search) }])
+  // Searches past the 40 rounds of a batch; kept going, the stage is told so and ends.
+  const search = (conversation: string): ToolUse[] => conversation.includes('the user asked it to keep going') ? [] : [{ name: 'search_model', input: { query: 'LIST NODES WHERE type = "requirement"' } }]
+  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)], followUps: Array.from({ length: 45 }, () => search) }])
   await startForge(page, studio)
   await dropProposedPacks(page)
   const panel = page.locator('.forge-panel')
-  await expect(panel.getByTestId('forge-stage-stopped')).toHaveText('This stage stopped after 20 rounds without finishing. Generate it again, or go on with what it made.', { timeout: 30_000 })
+  const bar = page.getByTestId('forge-bar')
+  await expect(panel.getByTestId('forge-stage-stopped')).toHaveText('This stage stopped after 40 rounds without finishing. Keep generating it, generate it again, or go on with what it made (⋯).', { timeout: 60_000 })
   const step = panel.locator('.forge-step', { hasText: 'Requirements' })
   await expect(step).toHaveClass(/stopped/)
   await expect(step.locator('.forge-step-dot')).toHaveAttribute('data-mark', '!')
-  await expect(step).toHaveAttribute('title', /stopped after 20 rounds without finishing/)
-  await expect(panel.getByTestId('forge-bar').getByRole('button', { name: 'Generate Requirements again' })).toBeEnabled()
-  await expect(panel.getByRole('button', { name: ON })).toBeEnabled()
+  await expect(step).toHaveAttribute('title', /stopped after 40 rounds without finishing/)
+  // The bar: generate it again, or keep generating it; going on with what it made is in the ⋯ menu.
+  await expect(bar.getByRole('button')).toHaveText(['← Description', 'Generate Requirements again', 'Keep generating Requirements'])
+  await panel.getByRole('button', { name: /^More/ }).click()
+  await expect(panel.getByRole('menuitem', { name: 'Go on with what it made' })).toBeEnabled()
+  await page.keyboard.press('Escape')
   // What it made stays: the requirement of its first round.
-  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').length).toBe(1)
+  const reqs = async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement')
+  await expect.poll(async () => (await reqs()).length).toBe(1)
+  const first = (await reqs())[0]
+  // Kept going, it goes on with what it made and ends; nothing of the first batch is taken out.
+  await bar.getByRole('button', { name: 'Keep generating Requirements' }).click()
+  await expect(bar.getByRole('button', { name: 'Go to Domain model →' })).toBeVisible({ timeout: 60_000 })
+  await expect(step).not.toHaveClass(/stopped/)
+  expect((await reqs()).map((n) => (n as unknown as { id: string }).id)).toContain((first as unknown as { id: string }).id)
 })
 
 test('a stage fixes the issues it brought in, in one more round, as the agent does over MCP with get_issues', async ({ page, studio }) => {
