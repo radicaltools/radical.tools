@@ -541,6 +541,12 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
   await expect(exposure.getByLabel('our customers and staff')).toBeChecked()
   await expect(exposure.locator('.forge-clarify-quote')).toHaveText('Readers browse the catalogue')
   await expect(auth.getByRole('checkbox')).toBeChecked()
+  // A click on a pack's chip toggles it and moves nothing else: the page does not scroll away from Studio.
+  await auth.locator('.forge-chip').click()
+  await expect(auth.getByRole('checkbox')).not.toBeChecked()
+  await auth.locator('.forge-chip').click()
+  await expect(auth.getByRole('checkbox')).toBeChecked()
+  expect(await page.evaluate(() => [window.scrollX, window.scrollY, document.documentElement.scrollTop, document.body.scrollTop, document.getElementById('root')?.getBoundingClientRect().top ?? 0])).toEqual([0, 0, 0, 0, 0])
   // Its own questions on a page of their own, the answers the description gives proposed.
   const page2 = await hubPackPage(page, 'Authentication')
   const sign = page2.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
@@ -655,7 +661,7 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
     { task: /derive the C4/, calls: bookshopC4 },
   ], {
     hub: (prompt) => prompt.includes('finished the \\"C4 model\\" stage')
-      ? { scope: [{ group: 'security', key: 'TENANCY', answer: 'one', because: 'one shop' }] }
+      ? { scope: [{ group: 'security', key: 'TENANCY', answer: 'one', because: 'pick it up in the shop' }] }
       : {},
   })
   await startForge(page, studio)
@@ -675,7 +681,7 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   await expect(tenants.getByRole('checkbox')).not.toBeChecked()
   const tenancy = hub.locator('.forge-clarify-q', { hasText: 'How many customer organisations does one running copy serve?' })
   await expect(tenancy.getByLabel('one organisation')).toBeChecked()
-  await expect(tenancy.locator('.forge-clarify-quote')).toHaveText('one shop')
+  await expect(tenancy.locator('.forge-clarify-quote')).toHaveText('pick it up in the shop')
   // Another answer: its group's rules check it; back, unchecked again.
   await tenancy.getByLabel('several, sharing').check()
   await expect(tenants.getByRole('checkbox')).toBeChecked()
@@ -685,6 +691,21 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   const kept = await hub.locator('li[data-pack] input:checked').count()
   expect(kept).toBeGreaterThan(0)
   expect(kept).toBeLessThan(raised)
+  // Checking the last pack of a long list keeps it in sight: the panel does not scroll away to nothing.
+  await page.setViewportSize({ width: 1440, height: 480 })
+  await hub.locator('li[data-pack]').last().scrollIntoViewIfNeeded()
+  const last = hub.locator('li[data-pack]').last()
+  const wasOn = await last.getByRole('checkbox').isChecked()
+  await last.locator('.forge-chip').click()
+  await expect(last.getByRole('checkbox')).toBeChecked({ checked: !wasOn })
+  const sight = await page.evaluate(() => {
+    const body = document.querySelector('.forge-panel .forge-body')!.getBoundingClientRect()
+    const chip = [...document.querySelectorAll('[data-testid="forge-hub"] li[data-pack] .forge-chip')].pop()!.getBoundingClientRect()
+    return chip.top >= body.top - 1 && chip.bottom <= body.bottom + 1
+  })
+  expect(sight, 'the clicked chip is in sight').toBe(true)
+  await last.locator('.forge-chip').click()
+  await page.setViewportSize({ width: 1440, height: 900 })
   await bringIn(page)
   await expect(page.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
 
@@ -1367,3 +1388,4 @@ folderTest('a Forge run in a new folder model writes each stage to the folder as
   expect(await labels()).toEqual(expect.arrayContaining(['Requirement 1', 'Requirement 2', 'Lending', 'Loan', 'Catalogue screen', 'Reservation screen']))
   await expect(studio.page.locator('body')).not.toContainText('changed on disk')
 })
+
