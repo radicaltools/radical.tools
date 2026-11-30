@@ -416,7 +416,7 @@ test('Forge asks before it refines an earlier stage and applies only what the us
   const stored = async () => await studio.storedDoc() as unknown as { nodes: Array<Record<string, unknown>> }
   expect((await stored()).nodes.some((n) => n.label === 'Return books')).toBe(false)
   await page.locator('.forge-panel').screenshot({ path: test.info().outputPath('proposal.png') })
-  await page.getByTestId('forge-bar').getByRole('button', { name: /^(Add |Make this change)/ }).click()
+  await page.getByTestId('forge-bar').getByRole('button', { name: 'Make this change', exact: true }).click()
 
   // The next one is declined, with a reply.
   await expect(proposal).toContainText('Readers may want to keep a book longer.')

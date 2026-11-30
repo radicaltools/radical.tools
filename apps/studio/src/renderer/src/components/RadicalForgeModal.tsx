@@ -1555,11 +1555,11 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     const stage = FORGE_STAGES.find((st) => st.id === currentStageId)!
     const clarifyStatus = clarifyStatusByStage[currentStageId]
     if (pendingProposal?.stageId === currentStageId) {
-      const added = pendingProposal.lines.find((l) => l.change === 'add' && l.subject)?.subject
+      // One generic label: the card above says what the change is (the user, 2026-11-30).
       return (
         <>
           {barButton('secondary', 'Leave it out', () => answerProposal(false), { title: 'Do not make this change; the stage goes on without it' })}
-          {barButton('primary', added ? `Add ${added.label}` : 'Make this change', () => answerProposal(true), { title: 'Make this change to the earlier stage; the stage goes on' })}
+          {barButton('primary', 'Make this change', () => answerProposal(true), { title: 'Make the change shown above to the earlier stage; the stage goes on' })}
         </>
       )
     }

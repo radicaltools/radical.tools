@@ -19,3 +19,6 @@ Q: (No question: the person's own remark on the questions of a stage, 2026-11-30
 A: "Generate Fitness functions and Generate without the answers make no sense ... because what if I choose nothing and click Generate Fitness functions?"
 Q: How should the buttons at a stage's questions look, since with no answer chosen both do the same?
 A: "One button that changes": nothing chosen, Generate without answers; 2 of 4 chosen, Generate with 2 answers (Forge decides the rest); all of them, Generate with your answers; no second button.
+
+Q: (No question: the person's own remark on the proposal's button, 2026-11-30.)
+A: "one more ... now the button's name talks about the change ... I want it to be a generic make this change or something similar ..."
