@@ -394,6 +394,17 @@ both full runs: the poll now asks again when a box is missing instead of failing
   line up to the next `Q:` as part of the answer before, so a "Then: …" paragraph added at the end failed
   `need-answer-changed` on the answer above it, though its words were untouched. Written as `Q: (No question: the
   person's own remark …)` / `A: "…"` instead. Open: a form for the person's own words between the pairs (see below).
+- **A Forge recording that did not replay** (2026-11-30): a fresh Studio recording diverged at its Review, the replay
+  finding 38 open gaps where the recorded run had 37, with the same answers and fixed ids (call 108). Recorded again,
+  the next one replayed three times out of three. Something in a stage depends on how fast the answers come. Open:
+  find it; until then a recording that does not replay is made once more before its prompts are blamed.
+- **A bare "yes" to a proposal cannot be quoted** (2026-11-30): `derives-quote-not-in-need` wants two words within
+  one answer, and the question that holds the proposal is another part, so `A: "yes"` failed both as too short
+  and, quoted with the end of its question, as a value ("yes") the requirement does not say. Written as
+  `A: "yes": <what was accepted>` and that part quoted. Open: an answer that accepts its question's proposal
+  quoting the question's words.
+- **The stdio client an eighth time** (worktree of feat/forge-action-bar, after the session closed by mistake):
+  the scripts of the previous session were found in its scratchpad by hand.
 - **The stdio client a seventh time**, for the worktree of fix/ai-runner-context-growth (14 lists of calls). Twice
   a list was run a second time by mistake (`node call.mjs x.json …; node call.mjs x.json >/dev/null`); both held only
   updates and reads, so nothing doubled, but a list with `add_node` would have. Open: `radical mcp call`, and an

@@ -176,16 +176,20 @@ export function readHubProposal(text: string, packs: ConcernPack[], description?
       description === undefined || defaults.includes(answer) || restsOnDescription(description, because)
     const scopeQuestion = (group: string, key: string): ScopeQuestion | undefined =>
       packs.find((p) => p.concern?.scope?.group === group)?.concern?.scope?.questions.find((q) => q.key === key)
+    // A default kept without the description's words keeps no "because":
+    // the form shows a reason as the description's words only when it is.
+    const quoted = <T extends { because?: string }>(a: T): T => (description === undefined || restsOnDescription(description, a.because) ? a : { ...a, because: undefined })
     const scope = (Array.isArray(raw.scope) ? raw.scope : []).filter((a): a is { group: string; key: string; answer: string; because?: string } =>
       !!a && typeof a.group === 'string' && typeof a.key === 'string' && typeof a.answer === 'string')
       .filter((a) => { const q = scopeQuestion(a.group, a.key); return grounded(a.answer, a.because, [q?.default, q?.options.find((o) => o.value === q.default)?.label]) })
+      .map(quoted)
     const ids = new Set(packs.map((p) => p.id))
     const proposed = (Array.isArray(raw.packs) ? raw.packs : []).filter((p): p is { id: string; because: string } =>
       !!p && typeof p.id === 'string' && ids.has(p.id)).map((p) => ({ id: p.id, because: typeof p.because === 'string' ? p.because : '' }))
     const answers = (Array.isArray(raw.answers) ? raw.answers : []).filter(isConcernProposal).filter((a) => {
       const param = packs.find((p) => p.id === a.pack)?.templateParams?.find((t) => t.key === a.key)
       return grounded(a.answer, a.because, [param?.defaultValue, param?.options?.find((o) => o.value === param.defaultValue)?.label])
-    })
+    }).map(quoted)
     return { scope, packs: proposed, answers }
   } catch {
     return { scope: [], packs: [], answers: [] }
@@ -221,7 +225,7 @@ export function hubScopeQuestions(candidates: HubCandidate[], state: HubCheckSta
       kind: 'select',
       options: q.options.map((o) => o.label),
       defaultOption: (proposed ?? q.options.find((o) => o.value === q.default))!.label,
-      ...(proposed ? { fromDescription: answer!.because?.trim() ?? '' } : {}),
+      ...(proposed && answer!.because?.trim() ? { fromDescription: answer!.because.trim() } : {}),
     }
   }))
 }
@@ -293,7 +297,7 @@ export function hubCheckQuestions(candidates: HubCandidate[], state: HubCheckSta
       kind: 'select',
       options: q.options!.map((o) => o.label),
       ...(start ? { defaultOption: start.label } : {}),
-      ...(fromAi ? { fromDescription: ai!.because?.trim() ?? '' } : {}),
+      ...(fromAi && ai!.because?.trim() ? { fromDescription: ai!.because.trim() } : {}),
     }
   }))
   return [...scopeQuestions, choose, ...asked]

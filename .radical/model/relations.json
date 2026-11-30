@@ -1,5 +1,12 @@
 [
   {
+    "id": "0030ddec-7936-47bd-94bc-1eb9deef3d82",
+    "quote": "40 rounds",
+    "relationType": "derives",
+    "sourceId": "14e04b23-2a7f-40dd-9997-e2e061bd7e13",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "0031e8a8-c777-4d61-83c4-fd5211cbb04d",
     "relationType": "verifies",
     "sourceId": "317d225b-a01a-425b-928f-698dc88f60b9",
@@ -52,6 +59,12 @@
     "relationType": "satisfies",
     "sourceId": "76f6dad3-9f4d-4942-b9e4-4b6cb46b14fd",
     "targetId": "c61f6622-0ece-4ed6-83a3-d6b390b7b461"
+  },
+  {
+    "id": "00c2523e-23f3-4696-b2bf-9882e84eaf26",
+    "relationType": "satisfies",
+    "sourceId": "55cd24b4-b12b-4508-994b-de05fd43ce69",
+    "targetId": "9974cafc-2bf1-4734-a036-49ee9ace3642"
   },
   {
     "id": "00cb5f3c-ea07-4c3e-b6af-0618ef46b7ea",
@@ -2583,6 +2596,13 @@
     "targetId": "3aadaa1f-e036-4e6e-8b47-2d0ac21dc66e"
   },
   {
+    "id": "1896846c-2198-4c47-b20f-62f5582a192f",
+    "quote": "it has to go one by one\ndoes the agent go issue by issue through the check and try to fix it",
+    "relationType": "derives",
+    "sourceId": "58235c22-f168-4e02-b8ed-b6afc932807f",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "18ba9ba5-105a-4264-935b-615fdd0e0b91",
     "relationType": "traces-to",
     "sourceId": "a52daad6-2a5f-43c7-b1c2-0de92f028422",
@@ -3913,6 +3933,12 @@
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
     "targetId": "dbc05b95-40d5-4333-9683-585b1d4028f7"
+  },
+  {
+    "id": "25a20602-14c6-4f16-836d-4a4c6a5de1b7",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "58235c22-f168-4e02-b8ed-b6afc932807f"
   },
   {
     "id": "25f02ab7-e627-48fb-92e2-eb6dbcdf00e9",
@@ -5713,6 +5739,13 @@
     "targetId": "c85f288e-8e15-4419-97ab-00a55afb0804"
   },
   {
+    "id": "35b26e08-40b0-4c4e-ac51-56b93d3cfa8a",
+    "quote": "a generic make this change",
+    "relationType": "derives",
+    "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "35b80fdc-7ea1-4076-8085-cf2b7852a6cf",
     "relationType": "derives",
     "sourceId": "48bc69bd-88bc-43f9-a948-b774b267eda9",
@@ -5857,6 +5890,12 @@
     "relationType": "constrains",
     "sourceId": "80ad0d61-7922-49d8-919a-0cbdd58f0092",
     "targetId": "49fa95f2-b9ea-4884-9372-581264580278"
+  },
+  {
+    "id": "375c4d59-bff8-46a9-b405-e3b452913a16",
+    "relationType": "verifies",
+    "sourceId": "c0517f36-7d94-4f6e-9454-529bbbf4993a",
+    "targetId": "8a276a1a-bb87-49ae-9325-34bddce6a6a7"
   },
   {
     "id": "376b03ff-c071-4e61-b7fc-bdf1625f4a90",
@@ -7340,7 +7379,7 @@
   },
   {
     "id": "438bebcd-8bda-46e9-a778-6832ed6ac2fb",
-    "quote": "A stage stopped after 20 rounds is marked in the step bar as unfinished, with Regenerate and Continue to choose from.",
+    "quote": "A stage stopped after … is marked in the step bar as unfinished, with Regenerate and Continue to choose from.",
     "relationType": "derives",
     "sourceId": "14e04b23-2a7f-40dd-9997-e2e061bd7e13",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -7490,6 +7529,12 @@
     "relationType": "verifies",
     "sourceId": "60fae851-baf2-422e-907d-afd686cb47aa",
     "targetId": "22418a18-7acd-45b7-a7de-790d90cda253"
+  },
+  {
+    "id": "455a8e5e-c7b6-4afe-9dc1-d029ce84aba3",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "9974cafc-2bf1-4734-a036-49ee9ace3642"
   },
   {
     "id": "455fb4ef-4b64-4640-ae14-755ed1632598",
@@ -8731,6 +8776,13 @@
     "targetId": "24affbea-0b06-414d-8869-238fc59627ad"
   },
   {
+    "id": "5047a54f-f6ba-4c7a-8fd0-c01af33fcd22",
+    "quote": "Refuse, unless user asked\nforge_skip_stage refuses C4 and Review unless the agent passes the user's own words asking to finish without them",
+    "relationType": "derives",
+    "sourceId": "0c10fc56-3fd0-42e9-9ce4-1c0b8369da64",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "50503466-d4d1-4fb6-9705-f919cefaaf7f",
     "relationType": "verifies",
     "sourceId": "bdc8ebef-332a-4784-a5b5-a5121a9b8c22",
@@ -9574,6 +9626,12 @@
     "targetId": "df771df3-4ad6-45c7-97ac-f4445e2a110d"
   },
   {
+    "id": "58602a55-5628-4f88-b8cd-346d5b62e92d",
+    "relationType": "verifies",
+    "sourceId": "4c385e5d-9d5b-4a9e-b048-1bd53b7986c8",
+    "targetId": "58235c22-f168-4e02-b8ed-b6afc932807f"
+  },
+  {
     "id": "5861a89b-1371-4e77-a7c1-db5b36f575aa",
     "relationType": "derives",
     "sourceId": "67f72832-be00-4918-bac6-ca7f76fd9e3a",
@@ -9702,6 +9760,13 @@
     "targetId": "3a258201-f6c2-4f4a-8161-dbcaaffecfb9"
   },
   {
+    "id": "598ecc62-972a-400a-8d24-57b64260add5",
+    "quote": "what if I choose nothing and click Generate Fitness functions",
+    "relationType": "derives",
+    "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "5996b4eb-2423-4847-8101-4e0c7e63c0a1",
     "relationType": "derives",
     "sourceId": "9eb1254c-0c8f-4835-a384-61490b524da8",
@@ -9743,6 +9808,13 @@
     "relationType": "satisfies",
     "sourceId": "15700a5d-75a0-4f03-be4f-78f596580088",
     "targetId": "c14edd18-a87d-41d2-9870-a407c7ce25e7"
+  },
+  {
+    "id": "59d0158b-a7f5-4c62-a7d5-e050b9d25071",
+    "quote": "the Fitness stage writes the sensor's name alone in measure",
+    "relationType": "derives",
+    "sourceId": "0cdaedf8-e2f6-41ae-82a0-07ca0ea34f73",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "59db6230-d7f6-41c8-9c95-a6c2c54838fa",
@@ -9855,6 +9927,12 @@
     "relationType": "transition",
     "sourceId": "e6b212a6-4c49-4c2d-92e0-f275c7a8c714",
     "targetId": "554f5654-2141-4f3c-ac65-15c319776f35"
+  },
+  {
+    "id": "5b21879b-c1d0-4e0b-8080-124e6a2e8362",
+    "relationType": "satisfies",
+    "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
+    "targetId": "0c10fc56-3fd0-42e9-9ce4-1c0b8369da64"
   },
   {
     "id": "5b493b24-4de3-45ef-b327-4c32784d1572",
@@ -11011,6 +11089,13 @@
     "targetId": "f6ead461-d897-4512-9d0d-6fb82419e413"
   },
   {
+    "id": "6546bf5e-979a-4ce6-be04-f08ee49b7bcf",
+    "quote": "it cannot be 100% and above it … to fix",
+    "relationType": "derives",
+    "sourceId": "8a276a1a-bb87-49ae-9325-34bddce6a6a7",
+    "targetId": "647d92bf-5dfa-4d28-8979-fd74ea45aece"
+  },
+  {
     "id": "6547109f-dd3d-4863-b809-edd2e7de9b7c",
     "relationType": "derives",
     "sourceId": "912de6dd-0fe6-47e0-9279-060dae3778e0",
@@ -11057,6 +11142,13 @@
     "relationType": "verifies",
     "sourceId": "8ee8ffba-a9ef-48b3-b63d-414b84fe77b1",
     "targetId": "cc714896-0081-4844-b0ee-763bf5a21e1f"
+  },
+  {
+    "id": "659bcec1-8816-418b-b6e0-520df61f3ef9",
+    "quote": "The AI fixes, a report at the end",
+    "relationType": "derives",
+    "sourceId": "58235c22-f168-4e02-b8ed-b6afc932807f",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "659ef89c-40fd-4648-9bca-0e83c2bf6577",
@@ -12021,6 +12113,12 @@
     "targetId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f"
   },
   {
+    "id": "6e9d0860-83f7-43b2-97db-e1586df06653",
+    "relationType": "verifies",
+    "sourceId": "cd090532-b8e7-4cb1-a8af-97e9e364f5e3",
+    "targetId": "0c10fc56-3fd0-42e9-9ce4-1c0b8369da64"
+  },
+  {
     "id": "6eb4c80b-a0cf-46de-8dfd-61a696cd9f33",
     "relationType": "verifies",
     "sourceId": "6b529b59-0a84-4c2d-be41-c0af48318da1",
@@ -12327,6 +12425,13 @@
     "targetId": "7f88f753-6de7-4ff1-949d-04a3450f0825"
   },
   {
+    "id": "71aae5f0-ea2d-49eb-a816-b577acfa6da7",
+    "quote": "One button that changes\nGenerate with 2 answers (Forge decides the rest)",
+    "relationType": "derives",
+    "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "71bb2a01-8040-45c5-8641-d42a8f287480",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -12355,6 +12460,12 @@
     "relationType": "verifies",
     "sourceId": "05493507-b2f5-4692-a25e-d96d83dc5b21",
     "targetId": "a08a857e-3478-45eb-ad23-408b52a37169"
+  },
+  {
+    "id": "71e70ee7-1e24-442d-9dbe-21cb98b0fb7c",
+    "relationType": "satisfies",
+    "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
+    "targetId": "58235c22-f168-4e02-b8ed-b6afc932807f"
   },
   {
     "id": "71e8559a-77f8-4c52-ae00-77e692153da1",
@@ -12796,6 +12907,12 @@
     "relationType": "traces-to",
     "sourceId": "31be950d-eb79-46ca-8d2b-2c7adebeb4e4",
     "targetId": "195fb6b6-e3d8-47e3-b6d2-6d2b67791e80"
+  },
+  {
+    "id": "75bce3b8-f6f9-499a-a1ae-b60b35220c90",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "58235c22-f168-4e02-b8ed-b6afc932807f"
   },
   {
     "id": "75bcf6cb-6ce3-4e71-b8e4-b04b9a0d0270",
@@ -14025,6 +14142,12 @@
     "targetId": "66f52b96-9f8d-4129-bd59-9bf173fee29d"
   },
   {
+    "id": "7f6251d2-a387-4db0-bb66-5588ea025ccf",
+    "relationType": "verifies",
+    "sourceId": "1480bdf5-1800-4854-8000-8ad63200a29c",
+    "targetId": "0c10fc56-3fd0-42e9-9ce4-1c0b8369da64"
+  },
+  {
     "id": "7f659e0b-cb1f-47a1-8a5b-8df362d06346",
     "relationType": "verifies",
     "sourceId": "bce2310f-1272-4996-bb91-1c683128a175",
@@ -14041,6 +14164,12 @@
     "relationType": "satisfies",
     "sourceId": "32793ee9-a939-498b-a71e-77831ce7ef4c",
     "targetId": "9b087a72-9ba9-48a6-834e-319cbe40f887"
+  },
+  {
+    "id": "7f888e12-7ae5-44ba-b752-5eb0defeda60",
+    "relationType": "verifies",
+    "sourceId": "af70ac6e-e392-420a-9f47-3987c72ccb25",
+    "targetId": "9974cafc-2bf1-4734-a036-49ee9ace3642"
   },
   {
     "id": "7fba9937-3e1d-46f0-9731-cb7ce5966f2b",
@@ -14833,6 +14962,12 @@
     "relationType": "verifies",
     "sourceId": "9c1f410b-4859-4baf-a8cc-ffeacb392cc7",
     "targetId": "1e7dacab-93d5-4418-b19a-03b316baf8c4"
+  },
+  {
+    "id": "87f1e2b8-5367-4cc2-85c8-a0fa5c25670c",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "9974cafc-2bf1-4734-a036-49ee9ace3642"
   },
   {
     "id": "87f6c3fe-d8f5-4671-bc3b-cf3d6bb9e429",
@@ -15925,6 +16060,12 @@
     "relationType": "derives",
     "sourceId": "176a4beb-7817-4ae9-aacf-67c87345be43",
     "targetId": "d8c06b7a-97f4-4e61-a9e5-5145b56c1e64"
+  },
+  {
+    "id": "91d2efeb-eaab-4ed6-a256-f51ba6609d68",
+    "relationType": "satisfies",
+    "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
+    "targetId": "814e91f7-ac9c-45b6-adb5-e18c65be0895"
   },
   {
     "id": "91e18dea-90a5-45b8-85e1-f73eb59d540b",
@@ -19778,6 +19919,13 @@
     "targetId": "eaac7a7a-dfd0-4fc3-a1a7-03a123041220"
   },
   {
+    "id": "b447eab6-e6c9-4d71-8de3-2d3bfa3ea50b",
+    "quote": "does the AI get feedback on whether the fix worked? now instead of going down the number of errors grows",
+    "relationType": "derives",
+    "sourceId": "58235c22-f168-4e02-b8ed-b6afc932807f",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "b45349d8-411a-4216-b379-833de4536183",
     "relationType": "satisfies",
     "sourceId": "45c95a3b-968d-4b77-8fc3-94af06de5087",
@@ -20857,6 +21005,13 @@
     "relationType": "interacts",
     "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
     "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
+  },
+  {
+    "id": "bec3d031-ec04-4c1b-a920-19c13ee7a5e4",
+    "quote": "when it is reached the user can regenerate or continue\nIt keeps generating this stage",
+    "relationType": "derives",
+    "sourceId": "14e04b23-2a7f-40dd-9997-e2e061bd7e13",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "bec6c180-8148-48d9-9736-c04d607fbb89",
@@ -22074,6 +22229,13 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "03641e2c-07be-43a6-a3a4-92e14d4b983f"
+  },
+  {
+    "id": "c9ac2d6a-ff42-4c53-a73d-6b5940e55bbe",
+    "quote": "every change, not only in the review, should give the agent feedback on how it affects the model",
+    "relationType": "derives",
+    "sourceId": "9974cafc-2bf1-4734-a036-49ee9ace3642",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "c9c6c0cd-25f6-46c2-b828-bde5586a6038",
@@ -24603,6 +24765,13 @@
     "targetId": "ad036309-e907-4b40-b459-921bd107712f"
   },
   {
+    "id": "df31e59c-4fa8-4ce8-8fe4-7f58a76725fa",
+    "quote": "it seems to me that now only the metamodel's error is given",
+    "relationType": "derives",
+    "sourceId": "9974cafc-2bf1-4734-a036-49ee9ace3642",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "df4f21f8-9c7d-4159-9490-a13dabb9123f",
     "relationType": "traces-to",
     "sourceId": "85dd5d84-52ae-4df0-bd02-458d008f60aa",
@@ -24834,6 +25003,13 @@
     "relationType": "verifies",
     "sourceId": "06d30521-78c7-42a2-8d45-4b7d8453a172",
     "targetId": "d8f01f18-01c2-4bd2-a79e-3ea33fc0bfb7"
+  },
+  {
+    "id": "e1ee42cf-9ecb-45b3-b02f-ebff44f71980",
+    "quote": "the system does not work and you ask about the PR",
+    "relationType": "derives",
+    "sourceId": "814e91f7-ac9c-45b6-adb5-e18c65be0895",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "e20c6fcc-3953-4c89-b43a-7ad20e04e755",
@@ -25783,6 +25959,12 @@
     "targetId": "adcba35a-60a8-4239-91bb-b1d5afd321e7"
   },
   {
+    "id": "ebaf02f9-aaee-4035-9469-8941be1cfdd5",
+    "relationType": "verifies",
+    "sourceId": "38472975-4e2d-4658-83ba-71f594baf0a6",
+    "targetId": "814e91f7-ac9c-45b6-adb5-e18c65be0895"
+  },
+  {
     "id": "ebaf3db0-c0f0-4e85-8273-560d5ac52891",
     "relationType": "verifies",
     "sourceId": "db2cdde1-373c-414c-9e7e-c8dd99929147",
@@ -26642,6 +26824,13 @@
     "targetId": "38273996-3980-485a-bcd3-f68be8d0faf0"
   },
   {
+    "id": "f3de9460-011b-49b5-9f47-7cc6c7bf1f99",
+    "quote": "after each item the AI hears whether it is still there and what its change brought in",
+    "relationType": "derives",
+    "sourceId": "58235c22-f168-4e02-b8ed-b6afc932807f",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "f3eb201b-86f3-4d29-95c9-74cb72f7c836",
     "relationType": "derives",
     "sourceId": "16bc8b99-b4a1-4ae3-ab8d-e72d01ae3475",
@@ -27052,6 +27241,13 @@
     "relationType": "constrains",
     "sourceId": "7db4eb52-418f-47c1-b299-eea993afb78b",
     "targetId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4"
+  },
+  {
+    "id": "f794bf5d-f97b-4552-bd20-c5405d5f8779",
+    "quote": "The percent lowered by the errors",
+    "relationType": "derives",
+    "sourceId": "8a276a1a-bb87-49ae-9325-34bddce6a6a7",
+    "targetId": "647d92bf-5dfa-4d28-8979-fd74ea45aece"
   },
   {
     "id": "f79a4176-7715-4c6d-a805-4b25f0d43246",

@@ -23,6 +23,7 @@ import { CHECK_CONFIG_FILE } from './files'
 import type { Measurement } from './metrics'
 import type { ConcernPack } from '../concerns'
 
+export { currentNeedText, fragmentWords, quoteFound } from './words'
 export { CHECK_RULES, hardValues, needAnswers, needParts, quoteFragments, quoteSenseGaps, quoteValueGaps, readValues, relationsOf, verifiedHere, WORD_RULES, wordFindings, type CheckRule, type CheckSeverity, type CheckModel, type RepositoryMapping, type RuleFinding } from './rules'
 export { splitTestId } from './testSource'
 export { MESSAGE_LINES, canonicalTestId, failureMessage, parseTestReport, parseTestIds, rebindTests, testIdParts, type TestCase, type TestId, type TestStatus } from './reports'

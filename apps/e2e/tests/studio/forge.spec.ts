@@ -23,6 +23,8 @@ interface ScriptedStage {
   /** Later rounds, each made from the whole conversation so far (the tool
    *  results included); none left, or an empty one, ends the stage. */
   followUps?: Array<(conversation: string) => ToolUse[]>
+  /** The AI's last words, by the stage's prompt ("Done." by default). */
+  answer?: (prompt: string) => string
 }
 
 /** What the scripted AI answers a Hub check with (hubCheck.ts): scope
@@ -83,13 +85,14 @@ async function scriptAnthropic(page: Page, stages: ScriptedStage[], options: Scr
       const stage = stages.find((s) => s.task.test(JSON.stringify(body.messages[0])))
       const followUp = stage?.followUps?.[(body.messages.length - 1) / 2 - 1]
       const calls = followUp?.(all) ?? []
-      if (!calls.length) return reply([{ type: 'text', text: 'Done.' }], 'end_turn')
+      if (!calls.length) return reply([{ type: 'text', text: stage?.answer?.(JSON.stringify(body.messages[0])) ?? 'Done.' }], 'end_turn')
       return reply(calls.map((call, i) => ({ type: 'tool_use', id: `f${body.messages.length}-${i}`, name: call.name, input: call.input })), 'tool_use')
     }
     stagePrompts.push(all)
     const stage = stages.find((s) => s.task.test(all))
     if (!stage) return reply([{ type: 'text', text: 'Nothing to do.' }], 'end_turn')
     const calls = typeof stage.calls === 'function' ? stage.calls(all) : stage.calls
+    if (!calls.length) return reply([{ type: 'text', text: stage.answer?.(all) ?? 'Done.' }], 'end_turn')
     return reply(calls.map((call, i) => ({ type: 'tool_use', id: `t${i}`, name: call.name, input: call.input })), 'tool_use')
   })
   return stagePrompts
@@ -108,7 +111,7 @@ async function fromMenu(scope: Page | Locator, name: string): Promise<void> {
 
 /** Generates the stage once Forge has its questions (none: Generate). */
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
-  await scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^(Generate (?!without)|Review the model$)/ }).click()
+  await scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^(Generate |Review the model$)/ }).click()
 }
 
 /** On to the Hub check's page of the questions of the pack named (one pack a
@@ -416,7 +419,7 @@ test('Forge asks before it refines an earlier stage and applies only what the us
   const stored = async () => await studio.storedDoc() as unknown as { nodes: Array<Record<string, unknown>> }
   expect((await stored()).nodes.some((n) => n.label === 'Return books')).toBe(false)
   await page.locator('.forge-panel').screenshot({ path: test.info().outputPath('proposal.png') })
-  await page.getByTestId('forge-bar').getByRole('button', { name: /^(Add |Make this change)/ }).click()
+  await page.getByTestId('forge-bar').getByRole('button', { name: 'Make this change', exact: true }).click()
 
   // The next one is declined, with a reply.
   await expect(proposal).toContainText('Readers may want to keep a book longer.')
@@ -538,6 +541,12 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
   await expect(exposure.getByLabel('our customers and staff')).toBeChecked()
   await expect(exposure.locator('.forge-clarify-quote')).toHaveText('Readers browse the catalogue')
   await expect(auth.getByRole('checkbox')).toBeChecked()
+  // A click on a pack's chip toggles it and moves nothing else: the page does not scroll away from Studio.
+  await auth.locator('.forge-chip').click()
+  await expect(auth.getByRole('checkbox')).not.toBeChecked()
+  await auth.locator('.forge-chip').click()
+  await expect(auth.getByRole('checkbox')).toBeChecked()
+  expect(await page.evaluate(() => [window.scrollX, window.scrollY, document.documentElement.scrollTop, document.body.scrollTop, document.getElementById('root')?.getBoundingClientRect().top ?? 0])).toEqual([0, 0, 0, 0, 0])
   // Its own questions on a page of their own, the answers the description gives proposed.
   const page2 = await hubPackPage(page, 'Authentication')
   const sign = page2.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
@@ -565,7 +574,11 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
 test('the Forge panel has one action bar: one row at every step, the main action at its right end, each button saying what it does, the rare actions in the ⋯ menu, and what Forge asks on top (One action bar, Buttons say what happens, Asks stand first)', async ({ page, studio }) => {
   await emptyRadical(studio)
   await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)] }], {
-    clarify: [{ id: 'cancel', question: 'Can a reader cancel?', kind: 'select', options: ['Yes', 'No'] }],
+    clarify: [
+      { id: 'cancel', question: 'Can a reader cancel?', kind: 'select', options: ['Yes', 'No'] },
+      { id: 'hold', question: 'How long is a book held?', kind: 'select', options: ['3 days', '7 days'] },
+      { id: 'notify', question: 'How is a reader told?', kind: 'select', options: ['E-mail', 'SMS'] },
+    ],
     hub: (prompt) => prompt.includes('finished the \\"Mockups\\" stage') ? {
       packs: [{ id: 'concern-authentication', because: 'readers reserve books, so who they are must be known' }],
       answers: [{ pack: 'concern-authentication', key: 'IDENTITY', answer: 'none', because: 'nobody needs an account' }],
@@ -599,16 +612,22 @@ test('the Forge panel has one action bar: one row at every step, the main action
   await oneRow(['Start with Requirements →'])
   await page.getByRole('button', { name: 'Start with Requirements →' }).click()
 
-  // The questions: generate with the answers, or without them; Back names the step it goes back to.
+  // The questions: one button saying what goes to the stage, without answers until one is chosen; Back names the step it goes back to.
   await expect(bar.getByRole('button', { name: 'Generate without answers' })).toBeVisible()
-  await oneRow(['← Description', 'Generate without answers', 'Generate Requirements'])
+  await oneRow(['← Description', 'Generate without answers'])
   await panel.screenshot({ path: test.info().outputPath('bar-480.png') })
   // At its narrowest the bar is still one row, the main action whole.
   await page.evaluate(() => document.documentElement.style.setProperty('--forge-dock-w', '380px'))
-  await oneRow(['← Description', 'Generate without answers', 'Generate Requirements'])
+  await oneRow(['← Description', 'Generate without answers'])
   await panel.screenshot({ path: test.info().outputPath('bar-380.png') })
   await page.evaluate(() => document.documentElement.style.removeProperty('--forge-dock-w'))
-  await bar.getByRole('button', { name: 'Generate Requirements', exact: true }).click()
+  // 2 of 3 answered: Forge decides the rest; all answered: your answers.
+  await page.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' }).getByText('Yes', { exact: true }).click()
+  await page.locator('.forge-clarify-q', { hasText: 'How long is a book held?' }).getByText('3 days', { exact: true }).click()
+  await oneRow(['← Description', 'Generate with 2 answers'])
+  await page.locator('.forge-clarify-q', { hasText: 'How is a reader told?' }).getByText('E-mail', { exact: true }).click()
+  await oneRow(['← Description', 'Generate with your answers'])
+  await bar.getByRole('button', { name: 'Generate with your answers' }).click()
 
   // The result: on to the next stage, the Hub left for C4; generating again, finishing here and a new run are in the ⋯ menu.
   await expect(bar.getByRole('button', { name: 'Go to Domain model →' })).toBeVisible()
@@ -650,7 +669,7 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
     { task: /derive the C4/, calls: bookshopC4 },
   ], {
     hub: (prompt) => prompt.includes('finished the \\"C4 model\\" stage')
-      ? { scope: [{ group: 'security', key: 'TENANCY', answer: 'one', because: 'one shop' }] }
+      ? { scope: [{ group: 'security', key: 'TENANCY', answer: 'one', because: 'pick it up in the shop' }] }
       : {},
   })
   await startForge(page, studio)
@@ -670,7 +689,7 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   await expect(tenants.getByRole('checkbox')).not.toBeChecked()
   const tenancy = hub.locator('.forge-clarify-q', { hasText: 'How many customer organisations does one running copy serve?' })
   await expect(tenancy.getByLabel('one organisation')).toBeChecked()
-  await expect(tenancy.locator('.forge-clarify-quote')).toHaveText('one shop')
+  await expect(tenancy.locator('.forge-clarify-quote')).toHaveText('pick it up in the shop')
   // Another answer: its group's rules check it; back, unchecked again.
   await tenancy.getByLabel('several, sharing').check()
   await expect(tenants.getByRole('checkbox')).toBeChecked()
@@ -680,6 +699,24 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   const kept = await hub.locator('li[data-pack] input:checked').count()
   expect(kept).toBeGreaterThan(0)
   expect(kept).toBeLessThan(raised)
+  // Checking the last pack of a long list keeps it in sight: the panel does not scroll away to nothing.
+  await page.setViewportSize({ width: 1440, height: 480 })
+  await hub.locator('li[data-pack]').last().scrollIntoViewIfNeeded()
+  const last = hub.locator('li[data-pack]').last()
+  const wasOn = await last.getByRole('checkbox').isChecked()
+  await last.locator('.forge-chip').click()
+  await expect(last.getByRole('checkbox')).toBeChecked({ checked: !wasOn })
+  const sight = await page.evaluate(() => {
+    const body = document.querySelector('.forge-panel .forge-body')!.getBoundingClientRect()
+    const chip = [...document.querySelectorAll('[data-testid="forge-hub"] li[data-pack] .forge-chip')].pop()!.getBoundingClientRect()
+    return chip.top >= body.top - 1 && chip.bottom <= body.bottom + 1
+  })
+  expect(sight, 'the clicked chip is in sight').toBe(true)
+  // The panel itself never scrolls: its head, steps and bar stay where they are (it went white with the bar at its top).
+  expect(await page.locator('.forge-panel').evaluate((el) => [el.scrollTop, el.scrollLeft])).toEqual([0, 0])
+  await expect(page.locator('.forge-title-row')).toBeInViewport()
+  await last.locator('.forge-chip').click()
+  await page.setViewportSize({ width: 1440, height: 900 })
   await bringIn(page)
   await expect(page.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
 
@@ -896,22 +933,34 @@ test('skipped questions bring in no concern pack, and the stage is told the lang
   expect(stagePrompts[0]).toContain('Write the model in English, whatever language the description and the answers are in')
 })
 
-test('a stage that runs into the round limit is marked as stopped, to regenerate or keep', async ({ page, studio }) => {
+test('a stage that runs into the round limit is marked as stopped, to keep generating, generate again or go on with what it made', async ({ page, studio }) => {
   await seedRadical(studio)
-  const search = (): ToolUse[] => [{ name: 'search_model', input: { query: 'LIST NODES WHERE type = "requirement"' } }]
-  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)], followUps: Array.from({ length: 30 }, () => search) }])
+  // Searches past the 40 rounds of a batch; kept going, the stage is told so and ends.
+  const search = (conversation: string): ToolUse[] => conversation.includes('the user asked it to keep going') ? [] : [{ name: 'search_model', input: { query: 'LIST NODES WHERE type = "requirement"' } }]
+  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)], followUps: Array.from({ length: 45 }, () => search) }])
   await startForge(page, studio)
   await dropProposedPacks(page)
   const panel = page.locator('.forge-panel')
-  await expect(panel.getByTestId('forge-stage-stopped')).toHaveText('This stage stopped after 20 rounds without finishing. Generate it again, or go on with what it made.', { timeout: 30_000 })
+  const bar = page.getByTestId('forge-bar')
+  await expect(panel.getByTestId('forge-stage-stopped')).toHaveText('This stage stopped after 40 rounds without finishing. Keep generating it, generate it again, or go on with what it made (⋯).', { timeout: 60_000 })
   const step = panel.locator('.forge-step', { hasText: 'Requirements' })
   await expect(step).toHaveClass(/stopped/)
   await expect(step.locator('.forge-step-dot')).toHaveAttribute('data-mark', '!')
-  await expect(step).toHaveAttribute('title', /stopped after 20 rounds without finishing/)
-  await expect(panel.getByTestId('forge-bar').getByRole('button', { name: 'Generate Requirements again' })).toBeEnabled()
-  await expect(panel.getByRole('button', { name: ON })).toBeEnabled()
+  await expect(step).toHaveAttribute('title', /stopped after 40 rounds without finishing/)
+  // The bar: generate it again, or keep generating it; going on with what it made is in the ⋯ menu.
+  await expect(bar.getByRole('button')).toHaveText(['← Description', 'Generate Requirements again', 'Keep generating Requirements'])
+  await panel.getByRole('button', { name: /^More/ }).click()
+  await expect(panel.getByRole('menuitem', { name: 'Go on with what it made' })).toBeEnabled()
+  await page.keyboard.press('Escape')
   // What it made stays: the requirement of its first round.
-  await expect.poll(async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').length).toBe(1)
+  const reqs = async () => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement')
+  await expect.poll(async () => (await reqs()).length).toBe(1)
+  const first = (await reqs())[0]
+  // Kept going, it goes on with what it made and ends; nothing of the first batch is taken out.
+  await bar.getByRole('button', { name: 'Keep generating Requirements' }).click()
+  await expect(bar.getByRole('button', { name: 'Go to Domain model →' })).toBeVisible({ timeout: 60_000 })
+  await expect(step).not.toHaveClass(/stopped/)
+  expect((await reqs()).map((n) => (n as unknown as { id: string }).id)).toContain((first as unknown as { id: string }).id)
 })
 
 test('a stage fixes the issues it brought in, in one more round, as the agent does over MCP with get_issues', async ({ page, studio }) => {
@@ -1162,7 +1211,7 @@ test('a requirement rests on the words of the need: the answers go into the need
   await startForge(page, studio)
   const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
   await forge.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' }).getByText('Yes, until it is ready').click()
-  await forge.getByRole('button', { name: 'Generate Requirements', exact: true }).click()
+  await forge.getByRole('button', { name: 'Generate with your answers' }).click()
   await expect(forge.getByRole('button', { name: ON })).toBeVisible()
 
   // The question and the answer in the need, word for word.
@@ -1181,6 +1230,46 @@ test('a requirement rests on the words of the need: the answers go into the need
   await expect(restsOn.locator('.pp-rests-quote')).toHaveText('Yes, until it is ready')
 })
 
+test('the Review goes through the open gaps one at a time, fixing each or saying why it does not apply, and reports what came of each (Review goes one by one)', async ({ page, studio }) => {
+  await seedRadical(studio)
+  const stagePrompts = await scriptAnthropic(page, [
+    { task: /extract its functional requirements/, calls: [requirement(1)] },
+    // One gap a call: a requirement without a scenario gets one, at the
+    // second try, once the AI hears its first did not fix it; any other
+    // does not apply.
+    { task: /goes through the model's open gaps one at a time/, calls: (prompt) => {
+      const m = /\(rule requirement-without-scenario, element ([^)]+)\)/.exec(unescape(prompt))
+      return m && prompt.includes('It is still there, so your change did not fix it') ? [
+        { name: 'add_node', input: { tempId: 'sc', type: 'scenario', label: `Scenario of ${m[1]}`, properties: { given: 'a reader', when: 'they reserve', then: 'it is held' } } },
+        { name: 'add_relation', input: { sourceId: 'sc', targetId: m[1], relationType: 'verifies' } },
+      ] : []
+    }, answer: (prompt) => /requirement-without-scenario/.test(prompt) ? 'FIXED: added a scenario.' : 'NOT APPLICABLE: the description does not ask for it.' },
+  ])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  await stagesTo(page, 'C4 model')
+  await page.getByRole('button', { name: ON }).click()
+  await expect(page.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
+  await dropProposedPacks(page)
+  await expect(page.getByRole('button', { name: ON })).toBeVisible({ timeout: 60_000 })
+  // One prompt a gap, each naming only its own.
+  const gapPrompts = stagePrompts.filter((p) => p.includes('goes through the model\'s open gaps one at a time') && !p.includes('The model was checked again after your change'))
+  expect(gapPrompts.length).toBeGreaterThan(1)
+  for (const p of gapPrompts) expect((p.match(/\(rule [a-z-]+(, element [^)]+)?\)/g) ?? []).length).toBe(1)
+  // What came of each: the missing scenario fixed, the rest not applicable with the AI's reason.
+  const outcomes = page.getByTestId('forge-review-outcomes')
+  await expect(outcomes.locator(':scope > summary')).toContainText(`${gapPrompts.length} gaps, one by one`)
+  await expect(outcomes.locator('li[data-outcome="fixed"]').first()).toContainText('No scenario verifies requirement "Requirement 1". added a scenario.')
+  await expect(outcomes.locator('li[data-outcome="not-applicable"]').first()).toContainText('the description does not ask for it')
+  await expect(page.getByTestId('forge-notes')).toContainText('one by one')
+  // The first try said fixed and changed nothing: the AI heard so in the
+  // same conversation, and its second try fixed it.
+  const tries = stagePrompts.filter((p) => p.includes('The model was checked again after your change'))
+  expect(tries).toHaveLength(1)
+  expect(tries[0].replace(/\\"/g, '"')).toMatch(/It is still there, so your change did not fix it: No scenario verifies requirement "Requirement 1"\. \(rule requirement-without-scenario, element /)
+  expect(tries[0]).toContain('FIXED: added a scenario.')
+})
+
 folderTest('a run ends with the model passing its check.json: the Hub check brings in the packs kept, records those left out as not needed, and at Finish what is left failing goes to the AI, the implementation left out', async ({ page, studio }) => {
   const folder = new ModelFolder(page)
   await folder.install()
@@ -1189,11 +1278,11 @@ folderTest('a run ends with the model passing its check.json: the Hub check brin
   await studio.seedDocument(JSON.stringify(doc))
   const unescape = (prompt: string) => prompt.replace(/\\"/g, '"')
   const stagePrompts = await scriptAnthropic(page, [
-    // The round of the check: the AI satisfies each requirement it names.
-    { task: /fails the model's check\.json/, calls: (prompt) => {
+    // What the check fails, one finding at a time: the AI satisfies the requirement it names.
+    { task: /goes through the model's findings of radical check/, calls: (prompt) => {
       const text = unescape(prompt).replace(/\\n/g, '\n')
       const container = (doc.nodes as Array<{ id: string; type: string }>).find((n) => n.type === 'container')!.id
-      return [...text.matchAll(/- requirement-unsatisfied: [^\n]*?\(node ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } }))
+      return [...text.matchAll(/\(rule requirement-unsatisfied, element ([^)]+)\)/g)].map((m) => ({ name: 'add_relation', input: { sourceId: container, targetId: m[1], relationType: 'satisfies' } }))
     } },
     { task: /extract its functional requirements/, calls: [requirement(1)] },
     // A scenario without tests: they come with the code, so the check leaves it out.
@@ -1267,10 +1356,13 @@ folderTest('a run ends with the model passing its check.json: the Hub check brin
   expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
   expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(raised - 1)
   expect(Object.values(saved.relations).some((r) => r.sourceId === notNeeded[0].id && r.relationType === 'constrains')).toBe(true)
-  const checkPrompt = stagePrompts.find((p) => p.includes('fails the model\'s check.json'))!
-  expect(checkPrompt).toContain('requirement-unsatisfied: ')
+  // One finding at a time: its prompt names that one, and the card says what came of each.
+  const checkPrompt = stagePrompts.find((p) => p.includes('goes through the model\'s findings of radical check'))!
+  expect(checkPrompt).toContain('This is 1 of ')
+  expect(checkPrompt).toContain('(rule requirement-unsatisfied, element ')
   expect(checkPrompt).toContain('Requirement 1')
   expect(checkPrompt).not.toContain('scenario-without-metrics')
+  await expect(forge.getByTestId('forge-check-outcomes').locator(':scope > summary')).toContainText('fixed')
   await expect(check).toContainText(/fixed \d+ on the way/)
 })
 
@@ -1315,3 +1407,4 @@ folderTest('a Forge run in a new folder model writes each stage to the folder as
   expect(await labels()).toEqual(expect.arrayContaining(['Requirement 1', 'Requirement 2', 'Lending', 'Loan', 'Catalogue screen', 'Reservation screen']))
   await expect(studio.page.locator('body')).not.toContainText('changed on disk')
 })
+

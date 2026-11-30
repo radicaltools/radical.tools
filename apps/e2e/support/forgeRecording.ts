@@ -152,7 +152,15 @@ export async function driveForge(page: Page, brief: string, opts: { timeoutMs?: 
       if (!busy) { settledSince ||= Date.now(); if (Date.now() - settledSince > 20_000) break } else settledSince = 0
     }
     let clicked = false
-    for (const name of buttons) {
+    // A stage stopped at its round limit: going on with what it made, from the ⋯ menu, as a person who accepts what comes.
+    const keepGoing = forge.getByRole('button', { name: /^Keep (generating|reviewing)/ })
+    if (await keepGoing.isVisible().catch(() => false)) {
+      await forge.getByRole('button', { name: /^More/ }).click({ timeout: 10_000 }).catch(() => {})
+      await forge.getByRole('menuitem', { name: 'Go on with what it made' }).click({ timeout: 10_000 }).catch(() => {})
+      log(`went on with what it made on ${step}`)
+      clicked = true
+    }
+    for (const name of clicked ? [] : buttons) {
       const candidates: Locator = forge.getByRole('button', { name, exact: typeof name === 'string' })
       for (const b of await candidates.all()) {
         if (!(await b.isVisible().catch(() => false)) || !(await b.isEnabled().catch(() => false))) continue

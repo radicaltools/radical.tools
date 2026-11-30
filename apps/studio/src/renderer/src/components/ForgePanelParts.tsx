@@ -10,7 +10,7 @@ import { MarkdownText } from '@radical/ui/components/MarkdownText'
 import { QuotedText } from '@radical/ui/components/FindingText'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { openCard, showNodeInView } from '@radical/ui/store/showInView'
-import type { ProposalLine } from '@radical/common/ai/forge'
+import { oneCounts, type OneOutcome, type ProposalLine } from '@radical/common/ai/forge'
 import type { ToolCallDetail } from '../ai/runner'
 
 /** An element as a pill shows it: its id when it is in the model (a click
@@ -290,6 +290,32 @@ export interface CheckView {
   toSettle: CheckItem[]
   /** Fixed by the rounds of the check. */
   fixed?: number
+  /** What came of each finding, gone through one by one. */
+  outcomes?: OneOutcome[]
+}
+
+const OUTCOME_MARK: Record<OneOutcome['status'], string> = { fixed: '✓', 'not-applicable': '–', left: '✗' }
+
+/** What came of the gaps or findings gone through one by one: how many were
+ *  fixed, did not apply, or were left, and each with the AI's words. */
+export function OneByOneCard({ outcomes, what, testId }: { outcomes: OneOutcome[]; what: string; testId: string }): React.ReactElement {
+  const n = oneCounts(outcomes)
+  return (
+    <details className="forge-card forge-gaps forge-one-by-one" data-testid={testId} open={n.left > 0}>
+      <summary>
+        <span className="forge-card-title">{outcomes.length} {what}, one by one</span>
+        <span className="forge-card-meta">{[`${n.fixed} fixed`, n.notApplicable ? `${n.notApplicable} not applicable` : '', n.left ? `${n.left} left` : ''].filter(Boolean).join(' · ')}</span>
+      </summary>
+      <ul className="forge-gap-list">
+        {outcomes.map((o, i) => (
+          <li key={`${o.rule}-${o.nodeId ?? ''}-${i}`} data-outcome={o.status}>
+            <span className={`forge-one-mark ${o.status}`} aria-label={o.status.replace('-', ' ')}>{OUTCOME_MARK[o.status]}</span>
+            <span><GapText text={o.message} />{o.reason && <span className="forge-hint forge-one-reason"> {o.reason}</span>}{!!o.broughtIn && <span className="forge-hint forge-one-brought"> Its change brought in {o.broughtIn} new finding{o.broughtIn === 1 ? '' : 's'}, gone through below.</span>}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
 }
 
 const CHECK_LIST_LIMIT = 20
@@ -297,8 +323,10 @@ const CHECK_LIST_LIMIT = 20
 /** Whether the model passes its check.json after the run, the implementation
  *  left out, and what still fails: each finding with Show →, a concern with
  *  Answer its questions → (the person's decision, in the Hub). */
-export function ForgeCheckCard({ check, onFix, onSettle, onDecline, busy }: {
+export function ForgeCheckCard({ check, onFix, onSettle, onDecline, busy, now }: {
   check: CheckView
+  /** The finding being fixed now, one by one. */
+  now?: string | null
   onFix?: () => void
   onSettle?: (item: CheckItem) => void
   /** Records an open concern as not needed for this system. */
@@ -350,10 +378,11 @@ export function ForgeCheckCard({ check, onFix, onSettle, onDecline, busy }: {
       )}
       {onFix && !check.passes && (
         <div className="forge-row">
-          <span className="forge-hint">{busy ? 'The AI is fixing them, deleting nothing you made…' : 'What is left after the AI\'s rounds; it tries again on request.'}</span>
+          <span className="forge-hint">{busy ? (now ? `Fixing ${now}` : 'The AI is fixing them one by one, deleting nothing you made…') : 'What is left after the AI went through them one by one; it tries again on request.'}</span>
           <button type="button" className="forge-btn forge-btn-secondary forge-btn-sm" onClick={onFix} disabled={busy}>{busy ? 'Fixing…' : 'Fix with AI'}</button>
         </div>
       )}
+      {!!check.outcomes?.length && <OneByOneCard outcomes={check.outcomes} what={check.outcomes.length === 1 ? 'finding' : 'findings'} testId="forge-check-outcomes" />}
     </ForgeCard>
   )
 }

@@ -21,3 +21,8 @@ Then, after a Forge run, a screenshot of the Inspector's model scores: Traceabil
 
 Q: Since tests are bound in .radical/radical.json (the repository's), whether a scenario or fitness function has its check is the implementation's: move those rules and their metrics to the implementation dimensions?
 A: "do not [make it a separate pull request], add it to the same one".
+
+Q: (No question: the person's own remark on the Inspector, 2026-11-30, with a screenshot of the model cards: Consistency 100%, goal met; Completeness 100% and 16 to fix; Traceability 100% and 3 to fix; Decisions 100% and 7 to fix.)
+A: "still inconsistencies in the inspector: it cannot be 100% and above it 16 to fix"
+Q: A dimension's card shows 100% (its metrics) and at the same time "16 to fix" (errors of rules no metric counts). What should the big number show?
+A: "The percent lowered by the errors": the percent counts the rules too, as the share of the dimension's elements without an error to fix (16 of 50 fitness functions with an error: 68%), and the bar and the goal go by it.

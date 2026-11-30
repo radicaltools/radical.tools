@@ -19,6 +19,14 @@ import {
   CONCERNS_QUESTION_ID,
   buildStageFixPrompt,
   buildCheckFixPrompt,
+  goOneByOne,
+  oneCounts,
+  changeFeedback,
+  formatChangeFeedback,
+  ruleBehind,
+  orderForgeFindings,
+  type OneItem,
+  type OneOutcome,
   forgeCheckGuard,
   SETTLE_CONCERN,
   SETTLE_CONCERN_TOOL,
@@ -97,15 +105,15 @@ import { keysOnTop } from '@radical/ui/components/keysHere'
 import { importConcernPackIntoDiagram } from '../hub/importConcept'
 import { askClarifyingQuestions, askHubCheck } from '../ai/forgeClarify'
 import { buildContextMessage } from '@radical/common/ai/systemPrompt'
-import { addTokenUsage, type AISettings, type TokenUsage } from '../ai/types'
-import { mergeReport, type ApplyReport } from '@radical/common/ai/diagramFacade'
+import { addTokenUsage, type AISettings, type ChatMessage, type TokenUsage } from '../ai/types'
+import { emptyReport, mergeReport, type ApplyReport } from '@radical/common/ai/diagramFacade'
 import type { ToolGroup, ToolRunContext } from '@radical/common/ai/tools'
 import type { C4Node, C4Relation, DiagramView } from '@radical/common/c4'
 import { generateWireframe } from '../ai/mockupWireframe'
 import { FORGE_WRITING_NOTICE, useLocalForgeStore } from '../ai/forgeRun'
 import { readForgeRun, removeForgeRun, writeForgeRun } from '../ai/forgeRunState'
 import { useDocumentsStore } from '../store/documentStore'
-import { AiNote, ElementPill, ForgeAlert, ForgeCard, ForgeCheckCard, ForgeStepper, type CheckView, GapText, ProgressEvent, ProposalDiff, StatTiles, showElement, type StepItem } from './ForgePanelParts'
+import { AiNote, ElementPill, ForgeAlert, ForgeCard, ForgeCheckCard, ForgeStepper, OneByOneCard, type CheckView, GapText, ProgressEvent, ProposalDiff, StatTiles, showElement, type StepItem } from './ForgePanelParts'
 import { MarkdownText } from '@radical/ui/components/MarkdownText'
 import { addedSince, currentModelIds, removeAdded, type ModelIds } from '../ai/forgeStageOutput'
 import { saveForgeBase } from '../persistence/branchChanges'
@@ -227,14 +235,17 @@ function formatTokenCount(n: number): string {
 /** Caps the live feed so a long run doesn't grow the DOM unbounded — only
  *  the tail is ever shown anyway. */
 const PROGRESS_ENTRY_LIMIT = 40
-/** Rounds of the check after the Review stage, at most (they stop earlier once one fixes nothing); each of a few tool-call rounds. */
-const FORGE_CHECK_ROUNDS = 8
+/** Tool-calling rounds a stage takes at a time; one that runs into it stops,
+ *  to be kept generating, generated again, or left with what it made. */
+const STAGE_ROUND_LIMIT = 40
 const FORGE_CHECK_ITERATIONS = 6
+/** Tool-calling rounds of the AI call that fixes one gap or finding. */
+const ONE_ITEM_ITERATIONS = 4
 
 /** The model's check as the panel keeps it (plain data, kept with the run). */
-function checkViewOf(check: ForgeCheck, fixed?: number): CheckView {
+function checkViewOf(check: ForgeCheck, fixed?: number, outcomes?: OneOutcome[]): CheckView {
   const item = (f: ForgeCheck['toFix'][number]) => ({ key: f.key, rule: f.rule, message: f.message, ...(f.code ? { code: f.code } : {}), ...(f.nodeId ? { nodeId: f.nodeId } : {}) })
-  return { passes: check.passes, gate: check.gate, toFix: check.toFix.map(item), toSettle: check.toSettle.map(item), ...(fixed ? { fixed } : {}) }
+  return { passes: check.passes, gate: check.gate, toFix: check.toFix.map(item), toSettle: check.toSettle.map(item), ...(fixed ? { fixed } : {}), ...(outcomes?.length ? { outcomes } : {}) }
 }
 const PROGRESS_VISIBLE_COUNT = 7
 
@@ -353,6 +364,10 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const [modelCheck, setModelCheck] = useState<CheckView | null>(null)
   /** The rounds of the check run from the Finish step. */
   const [checkFixing, setCheckFixing] = useState(false)
+  /** What came of each gap the Review went through one by one. */
+  const [oneByOneByStage, setOneByOneByStage] = useState<Partial<Record<ForgeStageId, OneOutcome[]>>>({})
+  /** The finding being fixed now, at Finish. */
+  const [checkNow, setCheckNow] = useState<string | null>(null)
   /** The Finish step's first check of the model, and the rounds it starts. */
   const [finishChecking, setFinishChecking] = useState(false)
   const [aiSettings, setAiSettings] = useState<AISettings>(() => loadAISettings())
@@ -482,6 +497,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     setRefinementsByStage({})
     setPendingProposal(null)
     setGapsByStage({})
+    setOneByOneByStage({})
     setHubState(emptyHubCheckState())
     setHubByStage({})
     setPackPageByStage({})
@@ -512,7 +528,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const keptRun = (): Record<string, unknown> => ({
     step, description, needId, stageReports, stoppedStages, stageSummaries, modelCheck,
     clarifyStatusByStage, clarifyQuestionsByStage, clarifyAnswersByStage, proposalsAcceptedByStage, packPageByStage,
-    addedByStage, sessionUsage, wireframesDeclined, arrangeByStage, refinementsByStage, gapsByStage, hubState,
+    addedByStage, sessionUsage, wireframesDeclined, arrangeByStage, refinementsByStage, gapsByStage, hubState, oneByOneByStage,
     // A Hub check cut off while it asked asks again.
     hubByStage: Object.fromEntries(Object.entries(hubByStage).filter(([, h]) => h?.status !== 'asking')),
     reachedIndex, finishedAt, structureKind, chosenViewpoints,
@@ -545,6 +561,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     setArrangeByStage(k.arrangeByStage ?? {})
     setRefinementsByStage(k.refinementsByStage ?? {})
     setGapsByStage(k.gapsByStage ?? {})
+    setOneByOneByStage(k.oneByOneByStage ?? {})
     setHubState(k.hubState ?? emptyHubCheckState())
     setHubByStage(k.hubByStage ?? {})
     setPendingProposal(null)
@@ -801,9 +818,8 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
 
   /** Generates a stage. `answersNow` are its answers when they were just
    *  set (Skip questions), before the state holding them is read again. */
-  /** Rounds of fixes of what the model fails of its check.json (the
-   *  implementation left out), until it passes, a round fixes nothing, or
-   *  FORGE_CHECK_ROUNDS ran. The AI writes directly (the person asked for a
+  /** What the model fails of its check.json (the implementation left out),
+   *  fixed one finding at a time, the open concerns first. The AI writes directly (the person asked for a
    *  model that passes, fixed and not only shown), but deletes nothing the
    *  run did not make and never changes the words of a need. An open
    *  concern it settles with settle_concern only when the description
@@ -813,9 +829,10 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const checkRounds = useCallback(async (
     options: Omit<Parameters<typeof runAIPrompt>[0], 'prompt' | 'maxIterations' | 'guard' | 'extraTools' | 'relevantTypeIds'>,
     madeBefore: ReadonlySet<string>,
-  ): Promise<{ check: ForgeCheck | null; fixed: number; usage?: TokenUsage; report?: ApplyReport }> => {
+    onNow?: (what: string | null) => void,
+  ): Promise<{ check: ForgeCheck | null; fixed: number; usage?: TokenUsage; report?: ApplyReport; outcomes: OneOutcome[] }> => {
     let check = await forgeCheckNow()
-    if (!check) return { check: null, fixed: 0 }
+    if (!check) return { check: null, fixed: 0, outcomes: [] }
     const first = check.toFix.length
     let settled = 0
     const made = new Set(madeBefore)
@@ -847,27 +864,98 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
         }
       },
     }
-    // The open concerns get the first round: those the description calls for
-    // are settled there, and the rounds after fix what their packs bring.
-    for (let round = 0; round < FORGE_CHECK_ROUNDS && (check.toFix.length || (round === 0 && check.toSettle.length)); round++) {
-      const before = check.toFix.length
-      const settledBefore = settled
-      const fix = await runAIPrompt({
-        ...options, prompt: buildCheckFixPrompt(check, made, undefined, packs, hubState.scope), maxIterations: FORGE_CHECK_ITERATIONS,
-        extraTools: [settle],
-        guard: (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf),
-      })
+    const guard = (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf)
+    // After each round that changed the model: what the check finds now
+    // that it did not, and what is gone (see runStage).
+    let checkLast = check.found
+    const afterRound = async (): Promise<string | null> => {
+      const now = await forgeCheckNow()
+      if (!now) return null
+      const fb = changeFeedback(checkLast, now.found)
+      checkLast = now.found
+      return formatChangeFeedback(fb, true)
+    }
+    const took = (fix: Awaited<ReturnType<typeof runAIPrompt>>): void => {
       usage = addTokenUsage(usage, fix.usage)
       if (report) mergeReport(report, fix.report); else report = fix.report
-      check = (await forgeCheckNow()) ?? check
-      if (check.toFix.length >= before && settled === settledBefore) break
     }
-    return { check, fixed: Math.max(0, first - check.toFix.length) + settled, usage, report }
+    // The open concerns first, in one call: those the description calls for
+    // or the groups' rules pick are settled there, and what their packs
+    // bring is checked with the rest.
+    if (check.toSettle.length) {
+      took(await runAIPrompt({ ...options, prompt: buildCheckFixPrompt({ ...check, toFix: [] }, made, undefined, packs, hubState.scope), maxIterations: FORGE_CHECK_ITERATIONS, extraTools: [settle], guard, afterRound }))
+      check = (await forgeCheckNow()) ?? check
+    }
+    // Then what fails, one finding at a time: an AI call each, fixing it or
+    // saying why it does not apply, the model checked again after it and the
+    // AI told what came of its change (the user, 2026-11-30: "it has to go
+    // one by one"; does the AI hear whether its fix worked?).
+    const itemOf = (f: { rule: string; message: string; nodeId?: string; severity: string }): OneItem => ({ rule: f.rule, message: f.message, severity: f.severity, ...(f.nodeId ? { nodeId: f.nodeId } : {}) })
+    let firstRead = true
+    const outcomes = await goOneByOne<ChatMessage>({
+      kind: 'finding',
+      description,
+      itemsNow: async () => {
+        // The check of the concerns' round is the first read; each later one
+        // checks the model afresh.
+        if (!firstRead) check = (await forgeCheckNow()) ?? check
+        firstRead = false
+        return orderForgeFindings(check!.found, made).map(itemOf)
+      },
+      ask: async (prompt, history) => {
+        const fix = await runAIPrompt({ ...options, prompt, history, maxIterations: ONE_ITEM_ITERATIONS, guard, afterRound })
+        took(fix)
+        return { summary: fix.summary, history: fix.history }
+      },
+      onNow: (what) => onNow?.(what),
+      signal: options.signal,
+    })
+    return { check, fixed: Math.max(0, first - check.toFix.length) + settled, usage, report, outcomes }
   }, [packs, loadHubConcept, diagram, description, hubState])
 
-  const runStage = useCallback(async (stageId: ForgeStageId, answersNow?: ClarifyAnswers) => {
+  /** The Review stage: the open gaps one at a time (see runStage). */
+  const reviewOneByOne = useCallback(async (
+    done: ForgeStageId[],
+    runOptions: Omit<Parameters<typeof runAIPrompt>[0], 'prompt'>,
+    onProgress: (event: ForgeProgressEvent) => void,
+  ): Promise<Awaited<ReturnType<typeof runAIPrompt>>> => {
+    const gapsNow = (): OneItem[] => forgeGaps(done, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.())
+      .map((g) => ({ rule: g.rule, message: g.message, ...(g.nodeId ? { nodeId: g.nodeId } : {}) }))
+    const made = new Set(Object.values(stageAddedRef.current).flatMap((a) => a ? [...a.nodes, ...a.relations] : []))
+    const typeOf = (id: string): string | undefined => useDiagramStore.getState().c4Nodes[id]?.type
+    let report: ApplyReport | undefined
+    let usage: TokenUsage | undefined
+    const outcomes = await goOneByOne<ChatMessage>({
+      kind: 'gap',
+      description,
+      itemsNow: gapsNow,
+      ask: async (prompt, history) => {
+        const fix = await runAIPrompt({
+          ...runOptions, extraTools: [], prompt, history, maxIterations: ONE_ITEM_ITERATIONS,
+          guard: (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf),
+        })
+        usage = addTokenUsage(usage, fix.usage)
+        if (report) mergeReport(report, fix.report); else report = fix.report
+        return { summary: fix.summary, history: fix.history }
+      },
+      onNow: (what) => { if (what) onProgress({ type: 'text', text: `Gap ${what}` }) },
+      signal: runOptions.signal,
+    })
+    setOneByOneByStage((o) => ({ ...o, review: outcomes }))
+    const c = oneCounts(outcomes)
+    const summary = outcomes.length
+      ? `Went through ${outcomes.length} gap${outcomes.length === 1 ? '' : 's'} one by one: ${c.fixed} fixed, ${c.notApplicable} not applicable, ${c.left} left${c.broughtIn ? ` (${c.broughtIn} brought in new ones, gone through as well)` : ''}.`
+      : 'No gap was open: nothing to change.'
+    return { summary, report: report ?? emptyReport(), raw: '', iterations: outcomes.length, history: [], ...(usage ? { usage } : {}) }
+  }, [diagram, description])
+
+  const runStage = useCallback(async (stageId: ForgeStageId, answersNow?: ClarifyAnswers, mode: 'fresh' | 'continue' = 'fresh') => {
     const stageAnswers = answersNow ?? clarifyAnswersByStage[stageId]
     if (busy || unavailableReason) return
+    // Keep generating: a stage that stopped at its round limit goes on from
+    // where it stopped, with what it made, for another batch of rounds.
+    const going = mode === 'continue' && !!stageReports[stageId]
+    const earlier = going ? { report: stageReports[stageId]!, summary: stageSummaries[stageId] ?? '', added: stageAddedRef.current[stageId], fromPacks: addedByStage[stageId]?.fromPacks ?? [], refined: refinementsByStage[stageId] } : null
     // A stage writes Designer's model: Viewer keeps no edit (as Start does).
     if (useDiagramStore.getState().appMode !== 'designer') useDiagramStore.getState().setAppMode('designer')
     setBusy(true)
@@ -876,7 +964,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     // copy, and takes back what it did to earlier stages first.
     // What it made before a reload cut it off counts as its previous attempt.
     const cut = interruptRef.current?.stageId === stageId ? interruptRef.current : null
-    const previous = stageAddedRef.current[stageId] ?? (cut ? idsAddedSince(cut.before, currentModelIds()) : undefined)
+    const previous = going ? undefined : stageAddedRef.current[stageId] ?? (cut ? idsAddedSince(cut.before, currentModelIds()) : undefined)
     if (cut) { interruptRef.current = null; setInterruptedStage(null) }
     if (previous) {
       rejectRefinements(diagram, refinementsByStage[stageId]?.items ?? [])
@@ -887,7 +975,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       setAddedByStage((a) => { const next = { ...a }; delete next[stageId]; return next })
     }
     setArrangeByStage((a) => ({ ...a, [stageId]: undefined }))
-    setRefinementsByStage((r) => ({ ...r, [stageId]: undefined }))
+    if (!going) setRefinementsByStage((r) => ({ ...r, [stageId]: undefined }))
     setStoppedStages((st) => ({ ...st, [stageId]: false }))
     if (stageId === 'review') setModelCheck(null)
     // The stages done before this one: their rules find the gaps it gets.
@@ -951,7 +1039,16 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       const concerns = buildConcernsBlock(stageId, decidedRef.current, diagram.getNodes())
       // The languages as over MCP: Studio asks for none, so the defaults
       // (talk in the description's language, write the model in English).
-      const prompt = [buildForgeStagePrompt(stageId, description, concerns, clarifications, priorStageSummaries, needRef, gaps), '', 'Languages:', ...forgeLanguageRules().map((rule) => `- ${rule}`)].join('\n')
+      // Going on: the stage is told what it made before it stopped.
+      const madeBefore = earlier?.added?.nodes.map((id) => diagram.getNodes()[id]).filter(Boolean).map((n) => `- ${n.id} ${n.type} "${n.label}"`) ?? []
+      const goOn = earlier ? [
+        '',
+        `This stage stopped after ${STAGE_ROUND_LIMIT} rounds without finishing, and the user asked it to keep going. What it made so far is in the model and stays:`,
+        ...(madeBefore.length ? madeBefore.slice(0, 80) : ['(nothing yet)']),
+        ...(madeBefore.length > 80 ? [`… and ${madeBefore.length - 80} more`] : []),
+        'Go on from there: add what the stage still lacks, fix what is wrong, and add nothing it already has. Then end with your summary of the whole stage.',
+      ] : []
+      const prompt = [buildForgeStagePrompt(stageId, description, concerns, clarifications, priorStageSummaries, needRef, gaps), ...goOn, '', 'Languages:', ...forgeLanguageRules().map((rule) => `- ${rule}`)].join('\n')
       const relevantTypeIds = new Set(PRIMARY_TYPE_IDS_FOR_STAGE[stageId])
       // The stage writes its own elements; what it would add to or change in
       // earlier stages it proposes, and waits for the user's answer.
@@ -980,30 +1077,61 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
           return { ok: true, resultText: `The user added it. ${outcome.text}${said}\n${formatProposal(proposal, lines)}` }
         },
       }
+      // After each round that changed the model the AI hears what radical
+      // check finds now that it did not, told apart by what a later stage
+      // fills, what this stage is to fill, and what to fix now (the user,
+      // 2026-11-30: every change should tell the agent how it affects the
+      // model; sometimes later stages fill it, sometimes it is its error).
+      const checkBefore = (await forgeCheckNow())?.found ?? []
+      let checkLast = checkBefore
+      const afterRound = async (): Promise<string | null> => {
+        const now = await forgeCheckNow()
+        if (!now) return null
+        const fb = changeFeedback(checkLast, now.found, { current: stageId, done })
+        checkLast = now.found
+        return formatChangeFeedback(fb, true)
+      }
       const runOptions = {
-        settings: aiSettings, diagram, signal: ctl.signal, onProgress, relevantTypeIds,
+        settings: aiSettings, diagram, signal: ctl.signal, onProgress, relevantTypeIds, afterRound,
         // Forge builds the model; editing types or slides is out of scope and costs schema tokens every stage.
         excludeToolGroups: ['metamodel', 'presentation', 'milestone'] as ToolGroup[],
         extraTools: [propose],
         guard: (name: string, input: unknown, ctx: ToolRunContext) => refinementGuard(guardState, name, input, ctx.resolveId),
       }
       // Each proposal takes a round of its own.
-      const result = await runAIPrompt({ ...runOptions, prompt, maxIterations: 20 })
+      // The Review goes through the open gaps one at a time: an AI call
+      // each that fixes it or says why it does not apply, the model checked
+      // again after it; it writes directly and reports what came of each
+      // (the user, 2026-11-30: "it has to go one by one").
+      const result = stageId === 'review'
+        ? await reviewOneByOne(done, runOptions, onProgress)
+        : await runAIPrompt({ ...runOptions, prompt, maxIterations: STAGE_ROUND_LIMIT })
       // What the stage broke it fixes in one more round, as the agent does
       // over MCP with get_issues: only the issues it brought in.
       // And, for the stages the person's words hold, what radical check finds
       // against them (MCP's review_requirements): a quote missing or not in
       // the need, a value lost on the way.
-      const issuesNow = (): ReturnType<typeof stageIssues> => [
-        ...stageIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()),
-        ...(WORD_STAGES.has(stageId) ? stageWordIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) : []),
-      ]
-      const broken = issuesNow()
+      // And what the stage brought in of radical check that no later stage
+      // fills: the stage's own to fix.
+      const issuesNow = async (): Promise<ReturnType<typeof stageIssues>> => {
+        const own = [
+          ...stageIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()),
+          ...(WORD_STAGES.has(stageId) ? stageWordIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) : []),
+        ]
+        const said = new Set(own.map((i) => `${i.nodeId ?? ''}|${i.message}`))
+        const check = (await forgeCheckNow())?.found ?? []
+        // The metamodel's issues are the stage's own above, and so is a goal over them.
+        const fromCheck = changeFeedback(checkBefore, check, { done: [...done, stageId] }).now
+          .filter((f) => ruleBehind(f) !== 'metamodel' && !said.has(`${f.nodeId ?? ''}|${f.message}`))
+          .map((f) => ({ id: f.rule, severity: 'error' as const, message: f.message, ...(f.nodeId ? { nodeId: f.nodeId } : {}), ...(f.relationId ? { relationId: f.relationId } : {}) }))
+        return [...own, ...fromCheck]
+      }
+      const broken = await issuesNow()
       if (broken.length) {
         const stageTitle = FORGE_STAGES.find((s) => s.id === stageId)!.title
         const fix = await runAIPrompt({ ...runOptions, prompt: buildStageFixPrompt(stageTitle, broken), maxIterations: 1 })
         mergeReport(result.report, fix.report)
-        const left = issuesNow().length
+        const left = (await issuesNow()).length
         result.summary = [result.summary, `Fixed ${broken.length - left} of the ${broken.length} issue${broken.length === 1 ? '' : 's'} it brought in${left ? `; ${left} left` : ''}.`].join(' ')
         result.usage = addTokenUsage(result.usage, fix.usage)
       }
@@ -1013,7 +1141,14 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       // The round limit is not the stage's end: kept apart, so the user
       // chooses to regenerate or go on with what it made.
       setStoppedStages((st) => ({ ...st, [stageId]: !!result.stopped }))
-      if (result.stopped) result.summary = `Stopped after 20 rounds without finishing. ${result.summary === 'Stopped.' ? '' : result.summary}`.trim()
+      if (result.stopped) result.summary = `Stopped after ${STAGE_ROUND_LIMIT} rounds without finishing. ${result.summary === 'Stopped.' ? '' : result.summary}`.trim()
+      // Going on: one result for the whole stage, what it did before first.
+      if (earlier) {
+        const whole = { ...earlier.report }
+        mergeReport(whole, result.report)
+        result.report = whole
+        result.summary = [earlier.summary.replace(/^Stopped after \d+ rounds without finishing\.\s*/, ''), result.summary].filter(Boolean).join(' ')
+      }
       // What the C4 stage left of the concern packs unbound is bound where
       // each pack's trigger points, and said in its summary.
       let bound: string[] = []
@@ -1033,19 +1168,25 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     } finally {
       answerRef.current = null
       setPendingProposal(null)
-      const added = addedSince(before)
+      const now = addedSince(before)
+      // Going on: what the stage made is what it made before and now.
+      const added = earlier?.added
+        ? { nodes: [...earlier.added.nodes, ...now.nodes], relations: [...earlier.added.relations, ...now.relations], views: [...earlier.added.views, ...now.views] }
+        : now
       stageAddedRef.current[stageId] = added
       // What the concern packs brought in came before the AI's first round.
-      setAddedByStage((a) => ({ ...a, [stageId]: { ...added, fromPacks: added.nodes.filter((id) => snapshot.nodes[id]) } }))
-      const refinements = acceptedRefinements(stageRefinements(stageId, snapshot, snapshotOf(diagram)), accepted)
+      setAddedByStage((a) => ({ ...a, [stageId]: { ...added, fromPacks: [...(earlier?.fromPacks ?? []), ...now.nodes.filter((id) => snapshot.nodes[id])] } }))
+      const changed = stageRefinements(stageId, snapshot, snapshotOf(diagram))
+      const refinements = [...(earlier?.refined?.items ?? []), ...(stageId === 'review' ? changed : acceptedRefinements(changed, accepted))]
       setRefinementsByStage((r) => ({ ...r, [stageId]: { items: refinements, declined: r[stageId]?.declined ?? 0 } }))
       setGapsByStage((g) => ({ ...g, [stageId]: forgeGaps([...done, stageId], diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) }))
       // Each element into the run's structure, and the stage's view on screen
       // (or the first it filled).
-      const filed = fileIntoForgeViews(diagram, added.nodes, stageId, structure)
+      const filed = fileIntoForgeViews(diagram, now.nodes, stageId, structure)
       // The views made for the stage that it left empty go again.
       const dropped = dropEmptyForgeViews(diagram, opened)
       added.views = added.views.filter((v) => !dropped.includes(v))
+      if (added !== now) now.views = now.views.filter((v) => !dropped.includes(v))
       const target = forgeStageView(useDiagramStore.getState().views, stageId, structure)?.id
         ?? filed.find((f) => f.nodeIds.length)?.viewId
       if (target) useDiagramStore.getState().setActiveView(target)
@@ -1054,7 +1195,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       abortRef.current = null
       setBusy(false)
     }
-  }, [busy, unavailableReason, description, needId, packs, clarifyAnswersByStage, clarifyQuestionsByStage, aiSettings, diagram, stageSummaries, structure, refinementsByStage, stageReports, askUser])
+  }, [busy, unavailableReason, description, needId, packs, clarifyAnswersByStage, clarifyQuestionsByStage, aiSettings, diagram, stageSummaries, structure, refinementsByStage, stageReports, addedByStage, askUser, reviewOneByOne])
 
   /** Fix with AI, on the Finish step: the rounds of the check. */
   const fixModelCheck = useCallback(async () => {
@@ -1067,13 +1208,14 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     abortRef.current = ctl
     try {
       const made = new Set(Object.values(stageAddedRef.current).flatMap((a) => a ? [...a.nodes, ...a.relations] : []))
-      const outcome = await checkRounds({ settings: aiSettings, diagram, signal: ctl.signal, excludeToolGroups: ['metamodel', 'presentation', 'milestone'] as ToolGroup[] }, made)
+      const outcome = await checkRounds({ settings: aiSettings, diagram, signal: ctl.signal, excludeToolGroups: ['metamodel', 'presentation', 'milestone'] as ToolGroup[] }, made, setCheckNow)
       if (outcome.usage) setSessionUsage((u) => addTokenUsage(u, outcome.usage))
-      if (outcome.check) setModelCheck((prev) => checkViewOf(outcome.check!, (prev?.fixed ?? 0) + outcome.fixed))
+      if (outcome.check) setModelCheck((prev) => checkViewOf(outcome.check!, (prev?.fixed ?? 0) + outcome.fixed, outcome.outcomes))
     } catch (err) {
       setError((err as Error).message || String(err))
     } finally {
       abortRef.current = null
+      setCheckNow(null)
       setCheckFixing(false)
       setBusy(false)
     }
@@ -1086,7 +1228,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     if (!pack) return
     recordNotNeeded(diagram, [pack])
     const check = await forgeCheckNow()
-    if (check) setModelCheck((prev) => checkViewOf(check, prev?.fixed))
+    if (check) setModelCheck((prev) => checkViewOf(check, prev?.fixed, prev?.outcomes))
   }, [packs, diagram])
 
   // The Finish step says what the model's check says now (the run may have
@@ -1103,7 +1245,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     autoFixedRef.current = true
     if (first) setFinishChecking(true)
     void forgeCheckNow().then(async (check) => {
-      if (current && check) setModelCheck((prev) => checkViewOf(check, prev?.fixed))
+      if (current && check) setModelCheck((prev) => checkViewOf(check, prev?.fixed, prev?.outcomes))
       if (first && check && !check.passes && !unavailableReason) await fixModelCheck()
       if (first) setFinishChecking(false)
     })
@@ -1508,16 +1650,30 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   // buttons say what happens). Regenerating a stage, finishing here and a new
   // run are in the ⋯ menu of the header; a stage that stopped offers to be
   // generated again here as well.
+  /** What keeping a stopped stage going is called on its button. */
+  const keepGoingOf = (st: { id: ForgeStageId; title: string }): string => (st.id === 'review' ? 'Keep reviewing the model' : `Keep generating ${st.title}`)
+  /** Going on from a stage with what it made: its Hub check when one follows
+   *  it (before and after C4), else the next stage, or the run's end. */
+  const goOnFrom = (stageId: ForgeStageId): { label: string; run: () => void; waiting: boolean; title?: string } => {
+    const hubDone = !hubCheckFollows(stageId) || hubByStage[stageId]?.status === 'done'
+    const waiting = !hubSettled && !hubDone
+    return {
+      label: !hubDone ? 'Check the Hub →' : nextStage ? `Go to ${nextStage.title} →` : 'Finish the run →',
+      run: () => { if (hubDone) goNext(); else void startHubCheck(stageId) },
+      waiting,
+      ...(waiting ? { title: 'Loading the Hub…' } : !hubDone ? { title: `Check what the model needs from the Hub, then ${nextStage ? nextStage.title : 'finish the run'}` } : {}),
+    }
+  }
   const stageAction: React.ReactNode = (() => {
     if (!currentStageId) return null
     const stage = FORGE_STAGES.find((st) => st.id === currentStageId)!
     const clarifyStatus = clarifyStatusByStage[currentStageId]
     if (pendingProposal?.stageId === currentStageId) {
-      const added = pendingProposal.lines.find((l) => l.change === 'add' && l.subject)?.subject
+      // One generic label: the card above says what the change is (the user, 2026-11-30).
       return (
         <>
           {barButton('secondary', 'Leave it out', () => answerProposal(false), { title: 'Do not make this change; the stage goes on without it' })}
-          {barButton('primary', added ? `Add ${added.label}` : 'Make this change', () => answerProposal(true), { title: 'Make this change to the earlier stage; the stage goes on' })}
+          {barButton('primary', 'Make this change', () => answerProposal(true), { title: 'Make the change shown above to the earlier stage; the stage goes on' })}
         </>
       )
     }
@@ -1551,16 +1707,25 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       const last = index === pages.length - 1
       return (
         <>
-          {/* Both go on to generate the stage at once: one click, not two. */}
-          {barButton('secondary', 'Generate without answers', () => {
-            skipClarify(currentStageId, {})
-            void runStage(currentStageId, {})
-          }, { title: `Generate ${stage.title} from the description alone: Forge decides what these questions would have settled` })}
-          {barButton('primary', last ? generateOf(stage) : 'Next pack →', () => {
-            if (!last) { setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index + 1 })); return }
-            submitClarify(currentStageId)
-            void runStage(currentStageId)
-          }, { disabled: awaitingAcceptance, title: awaitingAcceptance ? 'Accept the answers taken from your description first' : last ? `${generateOf(stage)} with these answers` : `Next: ${pages[index + 1].pack!.name}` })}
+          {/* One button that says what goes to the stage: without answers,
+              with some (Forge decides the rest) or with all of them; with
+              nothing chosen two buttons would do the same (the user, 2026-11-30). */}
+          {(() => {
+            const answers = clarifyAnswersByStage[currentStageId] ?? {}
+            const given = page.questions.filter((q) => { const a = answers[q.id]; return Array.isArray(a) ? a.length > 0 : !!a?.trim() }).length
+            if (!last) return barButton('primary', 'Next pack →', () => setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index + 1 })), { disabled: awaitingAcceptance, title: `Next: ${pages[index + 1].pack!.name}` })
+            if (!given) {
+              return barButton('primary', 'Generate without answers', () => {
+                skipClarify(currentStageId, {})
+                void runStage(currentStageId, {})
+              }, { title: `Generate ${stage.title} from the description alone: Forge decides what these questions would have settled` })
+            }
+            const left = page.questions.length - given
+            return barButton('primary', left ? `Generate with ${given} answer${given === 1 ? '' : 's'}` : 'Generate with your answers', () => {
+              submitClarify(currentStageId)
+              void runStage(currentStageId)
+            }, { disabled: awaitingAcceptance, title: awaitingAcceptance ? 'Accept the answers taken from your description first' : `${generateOf(stage)} with your answers${left ? `; Forge decides the other ${left}` : ''}` })
+          })()}
         </>
       )
     }
@@ -1573,21 +1738,18 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
           </>
         )
       }
-      // The Hub is checked before the C4 stage and after it; the stages before
-      // C4 model what the system does and go straight on (hubCheckFollows).
-      const hubDone = !hubCheckFollows(currentStageId) || hub?.status === 'done'
-      const waiting = !hubSettled && !hubDone
-      return (
-        <>
-          {stoppedStages[currentStageId] && barButton('secondary', `${generateOf(stage)} again`, () => void runStage(currentStageId), { disabled: !!unavailableReason || layingOut, title: 'The stage stopped after 20 rounds: take out what it made and generate it again' })}
-          {barButton(
-            'primary',
-            !hubDone ? 'Check the Hub →' : nextStage ? `Go to ${nextStage.title} →` : 'Finish the run →',
-            () => { if (hubDone) goNext(); else void startHubCheck(currentStageId) },
-            { disabled: layingOut || waiting, title: waiting ? 'Loading the Hub…' : !hubDone ? `Check what the model needs from the Hub, then ${nextStage ? nextStage.title : 'finish the run'}` : undefined },
-          )}
-        </>
-      )
+      // A stage stopped at its round limit: keep generating it, or generate
+      // it again; going on with what it made is in the ⋯ menu.
+      if (stoppedStages[currentStageId]) {
+        return (
+          <>
+            {barButton('secondary', `${generateOf(stage)} again`, () => void runStage(currentStageId), { disabled: !!unavailableReason || layingOut, title: 'Take out what the stage made and generate it again' })}
+            {barButton('primary', keepGoingOf(stage), () => void runStage(currentStageId, undefined, 'continue'), { disabled: !!unavailableReason || layingOut, title: `Go on from where it stopped, with what it made, for up to ${STAGE_ROUND_LIMIT} more rounds` })}
+          </>
+        )
+      }
+      const on = goOnFrom(currentStageId)
+      return barButton('primary', on.label, on.run, { disabled: layingOut || on.waiting, ...(on.title ? { title: on.title } : {}) })
     }
     return barButton('primary', generateOf(stage), () => void runStage(currentStageId), {
       disabled: clarifyStatus !== 'done' || !!unavailableReason,
@@ -1601,7 +1763,10 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const backTitle = step === 'export' && finishedAt ? stepTitle(finishedAt) : stepIndex > 0 ? stepTitle(STEP_ORDER[stepIndex - 1]) : ''
   /** The ⋯ menu of the header: what a run rarely does, out of the action bar. */
   const menuItems: Array<{ label: string; onClick: () => void; disabled?: boolean; title: string; danger?: boolean }> = [
-    ...(currentStage && stageReports[currentStage.id] && !busy
+    ...(currentStage && stageReports[currentStage.id] && stoppedStages[currentStage.id] && !busy
+      ? [{ label: 'Go on with what it made', onClick: () => goOnFrom(currentStage.id).run(), disabled: layingOut, title: `The stage keeps what it made; ${goOnFrom(currentStage.id).label.replace(' →', '')}` }]
+      : []),
+    ...(currentStage && stageReports[currentStage.id] && !busy && !stoppedStages[currentStage.id]
       ? [{ label: `${generateOf(currentStage)} again`, onClick: () => void runStage(currentStage.id), disabled: !!unavailableReason || layingOut, title: 'Take out what this stage made and generate it again' }]
       : []),
     ...(currentStage && !(isLastStage && stageReports[currentStage.id])
@@ -1730,7 +1895,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
               refined: refinedCount,
               pending: undecided,
               disabled: busy || (i > reachedIndex && step !== s),
-              title: skipped ? `${STEP_LABELS[s]} — skipped` : `${STEP_LABELS[s]}${stopped ? ' — stopped after 20 rounds without finishing: generate it again or go on' : ''}${refinedTip}`,
+              title: skipped ? `${STEP_LABELS[s]} — skipped` : `${STEP_LABELS[s]}${stopped ? ` — stopped after ${STAGE_ROUND_LIMIT} rounds without finishing: keep generating it, generate it again, or go on` : ''}${refinedTip}`,
             }
           })}
         />
@@ -2026,14 +2191,14 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     {report && !busy && (
                       <details className="forge-card forge-folded" data-testid="forge-folded-result">
                         <summary>
-                          <span className="forge-folded-line"><b>{currentStage.title}</b> · {stoppedStages[stageId] ? 'stopped after 20 rounds' : 'done'} · +{report.added.nodes} element{report.added.nodes === 1 ? '' : 's'} · {gaps.length} gap{gaps.length === 1 ? '' : 's'}</span>
+                          <span className="forge-folded-line"><b>{currentStage.title}</b> · {stoppedStages[stageId] ? `stopped after ${STAGE_ROUND_LIMIT} rounds` : 'done'} · +{report.added.nodes} element{report.added.nodes === 1 ? '' : 's'} · {gaps.length} gap{gaps.length === 1 ? '' : 's'}</span>
                           <span className="forge-folded-show">Show</span>
                         </summary>
                 {clarifyStatusByStage[stageId] !== 'form' && report && !busy && (
                   <div className="forge-stage-result">
                     {stoppedStages[stageId] && (
                       <div className="forge-stage-stopped" role="status" data-testid="forge-stage-stopped">
-                        This stage stopped after 20 rounds without finishing. Generate it again, or go on with what it made.
+                        This stage stopped after {STAGE_ROUND_LIMIT} rounds without finishing. Keep generating it, generate it again, or go on with what it made (⋯).
                       </div>
                     )}
                     <StatTiles tiles={[
@@ -2081,6 +2246,9 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     {report.errors.filter((e) => !e.startsWith('Stopped after')).map((e, i) => (
                       <div key={`${i}-${e}`} className="forge-progress-entry-error forge-hint">⚠ {e}</div>
                     ))}
+                    {stageId === 'review' && !!oneByOneByStage.review?.length && (
+                      <OneByOneCard outcomes={oneByOneByStage.review} what={oneByOneByStage.review.length === 1 ? 'gap' : 'gaps'} testId="forge-review-outcomes" />
+                    )}
                     {stageId === 'review' && modelCheck && (
                       <ForgeCheckCard check={modelCheck} onSettle={(f) => openConcern(f.code!, f.nodeId)} onDecline={(f) => { void declineConcern(f) }} />
                     )}
@@ -2256,7 +2424,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   <div className="forge-stage-result">
                     {stoppedStages[stageId] && (
                       <div className="forge-stage-stopped" role="status" data-testid="forge-stage-stopped">
-                        This stage stopped after 20 rounds without finishing. Generate it again, or go on with what it made.
+                        This stage stopped after {STAGE_ROUND_LIMIT} rounds without finishing. Keep generating it, generate it again, or go on with what it made (⋯).
                       </div>
                     )}
                     <StatTiles tiles={[
@@ -2304,6 +2472,9 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     {report.errors.filter((e) => !e.startsWith('Stopped after')).map((e, i) => (
                       <div key={`${i}-${e}`} className="forge-progress-entry-error forge-hint">⚠ {e}</div>
                     ))}
+                    {stageId === 'review' && !!oneByOneByStage.review?.length && (
+                      <OneByOneCard outcomes={oneByOneByStage.review} what={oneByOneByStage.review.length === 1 ? 'gap' : 'gaps'} testId="forge-review-outcomes" />
+                    )}
                     {stageId === 'review' && modelCheck && (
                       <ForgeCheckCard check={modelCheck} onSettle={(f) => openConcern(f.code!, f.nodeId)} onDecline={(f) => { void declineConcern(f) }} />
                     )}
@@ -2509,7 +2680,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                         <span className="forge-finish-stage">{st.title}</span>
                         <span className="forge-finish-result">
                           {report
-                            ? [stopped ? 'stopped after 20 rounds' : '', `+${report.added.nodes} node${report.added.nodes === 1 ? '' : 's'} · +${report.added.relations} relation${report.added.relations === 1 ? '' : 's'}`, refinedHere ? `✎${refinedHere} refined` : ''].filter(Boolean).join(' · ')
+                            ? [stopped ? `stopped after ${STAGE_ROUND_LIMIT} rounds` : '', `+${report.added.nodes} node${report.added.nodes === 1 ? '' : 's'} · +${report.added.relations} relation${report.added.relations === 1 ? '' : 's'}`, refinedHere ? `✎${refinedHere} refined` : ''].filter(Boolean).join(' · ')
                             : 'skipped'}
                         </span>
                       </li>
@@ -2520,6 +2691,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   <ForgeCheckCard
                     check={modelCheck}
                     busy={checkFixing}
+                    now={checkNow}
                     onFix={unavailableReason ? undefined : () => { void fixModelCheck() }}
                     onSettle={(f) => openConcern(f.code!, f.nodeId)}
                     onDecline={(f) => { void declineConcern(f) }}

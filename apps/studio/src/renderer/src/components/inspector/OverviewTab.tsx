@@ -52,7 +52,7 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
   ]
   // What is to fix in each implementation dimension (a scenario or fitness
   // function with no check yet among it), as the model's cards say it.
-  const implFix = useMemo(() => new Map(modelScores(check, 'implementation').map((s) => [s.d.id as string, s])), [check])
+  const implFix = useMemo(() => new Map(modelScores(check, 'implementation', ctx.nodes).map((s) => [s.d.id as string, s])), [check, ctx.nodes])
 
   return (
     <>
@@ -63,8 +63,8 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
           <section className="insp-score-group" aria-label="Model scores">
             <span className="insp-label">Model</span>
             <div className="insp-score-row">
-              {modelScores(check).map(({ d, metrics, errors: n, byRule, weak, gated }) => (
-                <ScoreCard key={d.id} label={d.label} m={weak} data={{ 'data-dimension': d.id }} onOpen={() => onTab('model')}
+              {modelScores(check, 'model', ctx.nodes).map(({ d, metrics, errors: n, byRule, weak, score, gated }) => (
+                <ScoreCard key={d.id} label={d.label} m={score} data={{ 'data-dimension': d.id }} onOpen={() => onTab('model')}
                   pill={<GoalPill metrics={metrics} errors={n} gated={gated} />}
                   sub={n
                     // What the findings to fix are, rule by rule, summing to the pill.

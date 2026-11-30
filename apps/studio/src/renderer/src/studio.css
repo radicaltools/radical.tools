@@ -522,7 +522,9 @@ div.milestone-option { cursor: default; }
   z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* clip, not hidden: nothing (a focused box, scrollIntoView) can scroll the
+     panel itself; its body scrolls inside it. */
+  overflow: clip;
   padding: 20px 24px 16px;
   background: color-mix(in srgb, var(--bg-panel) 97%, transparent);
   color: var(--text-primary);
@@ -1289,7 +1291,11 @@ button.forge-pill-link:hover { border-color: var(--accent); }
   cursor: pointer;
   user-select: none;
 }
-.forge-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+/* The hidden box stays inside its chip: positioned against the panel it sat
+   far down a long list, and focusing it scrolled the whole panel away, white
+   with the bar at its top. */
+.forge-chip { position: relative; }
+.forge-chip input { position: absolute; inset: 0; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .forge-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
 .forge-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .forge-chip-check { color: var(--accent); font-weight: 700; }
@@ -5057,3 +5063,10 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .forge-pack-nav { display: inline-flex; align-items: center; gap: 4px; }
 .forge-pack-step { border: none; background: transparent; color: var(--accent); font-size: 15px; line-height: 1; padding: 0 4px; cursor: pointer; border-radius: 4px; }
 .forge-pack-step:hover { background: var(--accent-soft); }
+/* What came of each gap or finding gone through one by one. */
+.forge-one-by-one li { display: flex; gap: 8px; align-items: baseline; }
+.forge-one-mark { flex: 0 0 auto; width: 1em; text-align: center; font-weight: 700; }
+.forge-one-mark.fixed { color: var(--success); }
+.forge-one-mark.not-applicable { color: var(--text-muted); }
+.forge-one-mark.left { color: var(--danger); }
+.forge-one-reason { display: block; margin-top: 2px; }

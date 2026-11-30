@@ -58,12 +58,24 @@ export function isModelFinding(finding: Pick<CheckFinding, 'rule' | 'code'>): bo
   return !!dimension && MODEL_DIMENSIONS.has(dimension)
 }
 
+/** The rule a finding is about: a goal's, the rule its metric counts (a
+ *  goal of "Elements the metamodel allows" is about the metamodel's issues),
+ *  so that what says a rule's findings apart leaves its goal out too. */
+export function ruleBehind(finding: Pick<CheckFinding, 'rule' | 'code'>): string {
+  if (finding.rule !== GOAL_RULE.id) return finding.rule
+  return (finding.code ? METRIC_OF.get(finding.code)?.rule : undefined) ?? finding.rule
+}
+
 export interface ForgeCheck {
   /** Which config it ran with: the model's check.json, or the strict gate
    *  of a new model when it has none. */
   gate: 'check.json' | 'strict'
   /** Errors about the model, for the AI to fix. */
   toFix: CheckFinding[]
+  /** Every finding about the model, warnings too, the open concerns left
+   *  out: what a change is told against (changeFeedback), since a goal or
+   *  baseline turns a rule's warnings into errors all at once. */
+  found: CheckFinding[]
   /** Errors about the model a Hub pack settles (the open concerns): the AI
    *  settles those the description calls for, the rest are the person's. */
   toSettle: CheckFinding[]
@@ -74,10 +86,11 @@ export interface ForgeCheck {
 
 /** What the model fails of its check, the implementation left out. */
 export function forgeCheckOf(result: CheckResult, gate: ForgeCheck['gate']): ForgeCheck {
+  const found = result.findings.filter((f) => isModelFinding(f) && !FORGE_CHECK_PERSON_SETTLES.has(f.rule))
   const failing = result.findings.filter((f) => f.severity === 'error' && isModelFinding(f))
   const toSettle = failing.filter((f) => FORGE_CHECK_PERSON_SETTLES.has(f.rule))
   const toFix = failing.filter((f) => !FORGE_CHECK_PERSON_SETTLES.has(f.rule))
-  return { gate, toFix, toSettle, passes: toFix.length === 0 }
+  return { gate, toFix, found, toSettle, passes: toFix.length === 0 }
 }
 
 /** Checks `data` with `config` (null: the model has no check.json, so the

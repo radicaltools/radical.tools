@@ -212,3 +212,20 @@ describe('what did not run, and why a decision is not verified', () => {
     expect(measureCommands('architecture', 'pull-request')[0]).toBe('radical sense run --trigger pull-request --folder architecture --out reports/metrics')
   })
 })
+
+describe('a dimension\'s score beside its findings to fix', () => {
+  it('is never 100% with findings to fix: a rule no metric counts lowers it by the share of its elements it finds something on (Dimension score counts the findings to fix)', async () => {
+    const { dimensionScore } = await import('../src/renderer/src/components/inspector/shared')
+    const ff = (i: number): C4Node => ({ id: `ff${i}`, type: 'fitness-fn', label: `FF ${i}`, x: 0, y: 0, width: 1, height: 1, collapsed: false } as C4Node)
+    const nodes = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`ff${i}`, ff(i)]))
+    const full = { id: 'requirements-with-scenario', label: 'Requirements with a scenario', dimension: 'completeness', count: 10, total: 10, percent: 100, min: 100, met: true } as const
+    const fix = (rule: string, ids: Array<string | undefined>) => ({ key: rule, rule, name: rule, toSettle: ids.length, count: ids.length, findings: ids.map((id) => finding(rule, 'error', id)), onBranch: 0 })
+    // 16 of 50 fitness functions with "measure with arguments": 68%, not 100%.
+    const score = dimensionScore(full, [full], [fix('measure-with-arguments', Array.from({ length: 16 }, (_, i) => `ff${i}`))] as never, 16, nodes)!
+    expect(score).toMatchObject({ percent: 68, count: 34, total: 50, met: false })
+    // Findings that point at no element still keep it under 100%.
+    expect(dimensionScore(full, [full], [fix('model-wide', [undefined])] as never, 1, nodes)!.percent).toBe(99)
+    // Without findings to fix the weakest metric stands.
+    expect(dimensionScore(full, [full], [], 0, nodes)).toBe(full)
+  })
+})

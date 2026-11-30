@@ -21,11 +21,11 @@ import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
   // Forge asks once it has the questions; with none, Generate is enabled.
   const question = scope.locator('.forge-clarify-q', { hasText: /Hub concern packs to bring in|Concerns the model raises/ })
-  const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate (?!without)/ })
+  const ready = scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^Generate / })
   await expect(question.or(ready).first()).toBeVisible()
   if (!(await question.count())) { await ready.click(); return }
   for (const box of await question.getByRole('checkbox').all()) await box.uncheck()
-  await scope.getByRole('button', { name: /^Generate (?!without)/ }).click()
+  await scope.locator('button.forge-btn-primary', { hasText: /^Generate / }).click()
 }
 
 const node = (id: string, type: string, label: string, props: Record<string, unknown> = {}): C4Node =>

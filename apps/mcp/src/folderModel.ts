@@ -34,6 +34,7 @@ import { mappingRoot, repositoryFileOf } from '@radical/node-files/repositoryLay
 import { FEDERATION_FILE, parseFederationFile, withOtherModels } from '@radical/common/federation'
 import { viewDrawnIds } from '@radical/common/viewPipeline'
 import { FORGE_READ_ONLY, FORGE_TOOL_DEFS, FORGE_TOOLS, Forge, type ForgeResult } from './forge'
+import { changeFeedback, forgeModelCheck, formatChangeFeedbackBrief, ruleBehind } from '@radical/common/ai/forge'
 import { ASSAY_TOOL_DEFS, ASSAY_TOOLS, Assay, type AssayResult } from './assay'
 
 /** The shared AI catalogue minus its Studio-only tools: set_active_view and
@@ -1187,6 +1188,7 @@ export class FolderModel {
       : ` New warnings (fine while you are still building; fix them before you finish, see get_issues):${list}`
     const words = await this.wordsBroughtIn(data, changed, metamodel)
     const wordList = `${words.slice(0, MAX_WARNINGS).map((f) => `\n- ${f.message}${f.severity === 'error' ? ' (an error in radical check)' : ''}`).join('')}${words.length > MAX_WARNINGS ? `\n- …and ${words.length - MAX_WARNINGS} more` : ''}`
+    const checkText = await this.checkBroughtIn(data, changed, metamodel)
     const wordsText = words.length ? ` The person's words, as radical check reads them, after this change (correct the requirement, its quote or its scenario; review_requirements shows them side by side):${wordList}` : ''
     // Each element's file where the folder has it (the session keeps them
     // too; here so that the files named as changed are the ones written).
@@ -1214,7 +1216,21 @@ export class FolderModel {
     // One relation made is named by id; several (an Assay plan, a Forge stage) are counted, not one of them named as if it were the only one.
     const created = changed.relations.filter((relation) => !data.relations.some((old) => old.id === relation.id))
     const madeText = created.length === 1 ? ` Relation ID: ${created[0].id}.` : created.length > 1 ? ` ${created.length} relations created.` : ''
-    return { ok: true, text: `${resultText}${madeText} Changed: ${paths.join(', ')}. Revision: ${revision}.${merged}${warned}${wordsText}` }
+    return { ok: true, text: `${resultText}${madeText} Changed: ${paths.join(', ')}. Revision: ${revision}.${merged}${warned}${wordsText}${checkText}` }
+  }
+
+  /** What a change did to radical check (the implementation left out, with
+   *  the folder's check.json or the strict gate): the findings it brought in
+   *  and those gone, told apart during a Forge run by what a later stage
+   *  fills (changeFeedback). The metamodel's issues and the person's words
+   *  are said above, so left out here. */
+  private async checkBroughtIn(data: DiagramData, changed: DiagramData, metamodel: Metamodel): Promise<string> {
+    const config = await this.checkConfig()
+    const found = (d: DiagramData) => forgeModelCheck({ ...d, metamodel }, config).found
+      .filter((f) => ruleBehind(f) !== 'metamodel' && !WORD_RULES.has(ruleBehind(f)))
+    const stages = this.forge.feedbackStages()
+    const text = formatChangeFeedbackBrief(changeFeedback(found(data), found(changed), stages), !!stages)
+    return text ? `\n${text}` : ''
   }
 
   /** What a change brings in of the rules about the person's words (a quote

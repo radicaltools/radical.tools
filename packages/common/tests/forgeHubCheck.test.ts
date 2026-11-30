@@ -118,6 +118,8 @@ describe('the Hub check after a stage', () => {
     // that are the description's stands, whichever answer it is given for: the person sees it and its words.
     expect(proposal.scope.map((a) => `${a.group}:${a.answer}`)).toEqual(['ux:consumers', 'operability:one', 'security:shared'])
     expect(proposal.answers.map((a) => `${a.pack}:${a.answer}`)).toEqual(['concern-tenant-isolation:some'])
+    // A default kept on the AI's own reasoning shows no reason as the description's words.
+    expect(proposal.scope.find((a) => a.group === 'operability')).toMatchObject({ answer: 'one', because: undefined })
     // One word is no quote.
     expect(restsOnDescription(description, '"shop"')).toBe(false)
     expect(restsOnDescription(description, '“one shop”, so small')).toBe(true)

@@ -37,7 +37,7 @@ export function ModelTab({ check, ctx, relations, onSettings, onRule }: {
   const open = onRule
   const m = (id: string): CheckMetricResult | undefined => metricOf(check, id)
 
-  const dims = modelScores(check)
+  const dims = modelScores(check, 'model', ctx.nodes)
 
   const elements = useMemo(() => new Set(Object.values(relations)
     .filter((r) => r.relationType === 'satisfies' && ctx.nodes[r.targetId]?.type === 'requirement' && ctx.nodes[r.sourceId])
@@ -72,11 +72,11 @@ export function ModelTab({ check, ctx, relations, onSettings, onRule }: {
       <p className="insp-lede insp-tab-lede">How good the model is on its own, before any test runs: does it follow its metamodel, is each record complete, and can each need be traced to what satisfies and verifies it. A dimension is as strong as its weakest metric.</p>
 
       <div className="insp-tiles">
-        {dims.map(({ d, metrics, errors, byRule, weak, gated }) => (
+        {dims.map(({ d, metrics, errors, byRule, weak, score, gated }) => (
           <div key={d.id} className="insp-tile" data-dimension={d.id}>
             <div className="insp-tile-head"><span className="insp-label">{d.label}</span><GoalPill metrics={metrics} errors={errors} gated={gated} /></div>
-            <span className="insp-big">{weak ? `${weak.percent}%` : '—'}{weak?.min !== undefined && <small> · goal ≥ {weak.min}%</small>}</span>
-            {weak ? <MetricBar m={weak} /> : <Bar parts={[[0, 'ok']]} />}
+            <span className="insp-big">{score ? `${score.percent}%` : '—'}{score?.min !== undefined && <small> · goal ≥ {score.min}%</small>}</span>
+            {score ? <MetricBar m={score} /> : <Bar parts={[[0, 'ok']]} />}
             {/* With findings to fix, what they are, rule by rule, summing to the pill (as on Overview). */}
             {errors
               ? <FixBreakdown byRule={byRule} metrics={metrics} />

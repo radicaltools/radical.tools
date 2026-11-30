@@ -620,6 +620,28 @@ describe('runAIPrompt — tool groups and metamodel changes', () => {
     // A refusal tells the model what to do; it is no error of the run.
     expect(result.report.errors).toEqual([])
   })
+  it('tells the AI after each round that changed the model what the change did, and nothing after a round that only read', async () => {
+    const fake = fakeAnthropicFetch([
+      { content: [toolUse('c1', 'search_model', { query: 'LIST requirement' })], stop_reason: 'tool_use' },
+      { content: [toolUse('c2', 'add_node', { tempId: 'r', type: 'requirement', label: 'Refund' }), toolUse('c3', 'search_model', { query: 'LIST requirement' })], stop_reason: 'tool_use' },
+      { content: [text('Done.')], stop_reason: 'end_turn' },
+    ])
+    const facade = createModelFacade({ nodes: [], relations: [], metamodel: builtInGovernanceMetamodel() })
+    let asked = 0
+    await runAIPrompt({
+      prompt: 'Refine', settings: anthropicSettings(), diagram: facade,
+      afterRound: () => { asked++; return 'radical check after this change: 1 new finding.' },
+    })
+    expect(asked).toBe(1)
+    const results = (i: number) => (fake.bodies()[i].messages.at(-1).content as Array<{ type: string; tool_use_id: string; content: string }>).filter((b) => b.type === 'tool_result')
+    expect(JSON.stringify(results(1))).not.toContain('radical check after this change')
+    // After the round's last result, so the AI reads it before its next round.
+    const second = results(2)
+    expect(second.map((b) => b.tool_use_id)).toEqual(['c2', 'c3'])
+    expect(second[0].content).not.toContain('radical check after this change')
+    expect(second[1].content).toMatch(/\n\nradical check after this change: 1 new finding\.$/)
+  })
+
   it('refuses, as no error of the run, a call naming what a refused call meant to add', async () => {
     // A live Forge run: the Scenarios stage's guard refused an event's add_node,
     // and the add_relation to its tempId in the same answer failed as an error.
