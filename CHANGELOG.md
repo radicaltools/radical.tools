@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-30
+
 ### Fixed
 - A Radical Forge run left views beside its viewpoints' views that the AI of a stage had made of its own ("C4 Containers", "Web Frontend Components", "Domain model detail"…), doubling them, with filters that showed the wrong elements (every web app's components in one web app's view). Forge makes and keeps the views of a run itself: a stage, and a round of the check, may make no view and delete none, in Studio and over MCP.
 - A model kept in a folder could be lost to a moment its files could not be read. Studio reloads a folder model when its files change on disk; a reload whose read failed (a file caught half written, the folder out of reach) was taken for an empty folder, the model on screen was replaced by an empty one, and the next save wrote that over the folder, removing every file. A Radical Forge run lost all but the mockups it was making. A folder that cannot be read is now an error: the model on screen stays, nothing is written until the folder reads again, and a reload that finds nothing never empties the model.
@@ -528,7 +530,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/radicaltools/radical.tools/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/radicaltools/radical.tools/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/radicaltools/radical.tools/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/radicaltools/radical.tools/compare/v0.4.0...v0.5.0
