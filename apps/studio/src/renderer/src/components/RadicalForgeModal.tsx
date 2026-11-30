@@ -52,6 +52,7 @@ import {
   settledConcernsLine,
   shownClarifyQuestions,
   planHubCheck,
+  hubCheckFollows,
   buildHubCheckPrompt,
   hubCandidates,
   hubCheckQuestions,
@@ -377,6 +378,17 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const [wireframeRun, setWireframeRun] = useState<WireframeRun | null>(null)
   /** The user answered Not now to drawing the wireframes after the Mockups stage. */
   const [wireframesDeclined, setWireframesDeclined] = useState(false)
+  /** The header's ⋯ menu: open, and its box (a click outside closes it). */
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const away = (e: PointerEvent): void => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false) }
+    const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.stopPropagation(); setMenuOpen(false) } }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc, true)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc, true) }
+  }, [menuOpen])
   const [arrangeByStage, setArrangeByStage] = useState<Partial<Record<ForgeStageId, StageArrange>>>({})
   const [refinementsByStage, setRefinementsByStage] = useState<Partial<Record<ForgeStageId, StageRefinements>>>({})
   const [pendingProposal, setPendingProposal] = useState<PendingProposal | null>(null)
@@ -390,7 +402,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const decidedRef = useRef<DecidedConcern[]>([])
   /** What the run's Hub checks settled: each group's scope answers, the packs decided. */
   const [hubState, setHubState] = useState<HubCheckState>(emptyHubCheckState)
-  /** The Hub check after each stage. */
+  /** The Hub check before the C4 stage and after it, kept by the stage it follows. */
   const [hubByStage, setHubByStage] = useState<Partial<Record<ForgeStageId, HubStep>>>({})
   const [layingOut, setLayingOut] = useState(false)
   /** Furthest step reached by normal forward navigation — stepper tabs past
@@ -672,7 +684,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     if (text) setDescription(text)
   }, [])
 
-  // The Hub's concern packs: the Hub check after each stage brings them in.
+  // The Hub's concern packs: the Hub check before and after C4 brings them in.
   const packs = useMemo(() => concernPacks(hubConcepts), [hubConcepts])
 
   // Fires once per stage, the moment it becomes current: asks the model
@@ -1202,6 +1214,12 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     if (el) el.scrollTop = el.scrollHeight
   }, [progressByStage, currentStageId])
 
+  // What Forge asks comes into view: the panel scrolls to its top when the
+  // Hub check opens its form or a proposal waits for an answer.
+  const askingNow = currentStageId ? `${hubByStage[currentStageId]?.status === 'form' ? 'hub' : ''}${pendingProposal?.stageId === currentStageId ? 'proposal' : ''}` : ''
+  useEffect(() => {
+    if (askingNow) panelRef.current?.querySelector('.forge-body')?.scrollTo({ top: 0 })
+  }, [askingNow, currentStageId])
   const stepIndex = STEP_ORDER.indexOf(step)
   const goTo = useCallback((s: WizardStep) => { if (!busy) setStep(s) }, [busy])
   const goNext = useCallback(() => {
@@ -1360,10 +1378,10 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
    *  kept come in, bound where their trigger points or unbound until C4
    *  binds them, every later stage told they are decided; a woken pack left
    *  out is recorded as not needed, in the one ADR that holds them all. */
-  const confirmHubCheck = useCallback(async (stageId: ForgeStageId, skip = false) => {
+  const confirmHubCheck = useCallback(async (stageId: ForgeStageId, skip = false, override: ClarifyAnswers = {}) => {
     const h = hubByStage[stageId]
     if (!h || busy) return
-    const answers = skip ? h.defaults : h.answers
+    const answers = { ...(skip ? h.defaults : h.answers), ...override }
     const candidates = hubCandidatesOf(h)
     const scope = scopeOfForm(h.questions, answers, candidates, hubState)
     const kept = keptConcernPacks(candidates.map((c) => c.pack), answers).map((p) => p.id)
@@ -1475,36 +1493,53 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const pageIndexOf = (stageId: ForgeStageId, pages: ClarifyPage[]): number => Math.min(packPageByStage[stageId] ?? 0, pages.length - 1)
 
   const isLastStage = currentStageId === FORGE_STAGES[FORGE_STAGES.length - 1].id
-  // The footer is the wizard's single action bar: its right-hand side shows
-  // whatever moves the current stage forward right now (answer the clarifying
-  // questions → generate → continue), so the stage body only ever holds
-  // per-item actions (Hub import, editing answers, wireframes, export).
+  const nextStage = currentStageId ? FORGE_STAGES[FORGE_STAGES.findIndex((st) => st.id === currentStageId) + 1] : undefined
+  /** What generating a stage is called on its button: the Review reviews the model. */
+  const generateOf = (st: { id: ForgeStageId; title: string }): string => (st.id === 'review' ? 'Review the model' : `Generate ${st.title}`)
+  /** A step's name as the bar says it: a stage's title, else the step's label. */
+  const stepTitle = (s: WizardStep): string => FORGE_STAGES.find((st) => st.id === s)?.title ?? STEP_LABELS[s]
+  const wireframesAsking = currentStageId === 'mockups' && !!stageReports.mockups && mockupStats.total > 0 && !wireframeRun?.running && mockupStats.missing > 0 && !wireframesDeclined
+  const barButton = (kind: 'primary' | 'secondary', label: string, onClick: () => void, opts: { disabled?: boolean; title?: string } = {}): React.ReactNode => (
+    <button type="button" className={`forge-btn forge-btn-${kind}`} onClick={onClick} disabled={opts.disabled} title={opts.title ?? label}>{label}</button>
+  )
+  // The panel's one action bar: one row, the step's main action at its right
+  // end and at most one other beside it, each button saying what happens when
+  // it is clicked (requirements One action bar in the Forge panel, Forge
+  // buttons say what happens). Regenerating a stage, finishing here and a new
+  // run are in the ⋯ menu of the header; a stage that stopped offers to be
+  // generated again here as well.
   const stageAction: React.ReactNode = (() => {
     if (!currentStageId) return null
-    const stageTitle = FORGE_STAGES.find((st) => st.id === currentStageId)!.title.toLowerCase()
+    const stage = FORGE_STAGES.find((st) => st.id === currentStageId)!
     const clarifyStatus = clarifyStatusByStage[currentStageId]
-    if (busy) {
-      return <button type="button" className="forge-btn forge-btn-secondary" onClick={cancelStage}>Cancel</button>
+    if (pendingProposal?.stageId === currentStageId) {
+      const added = pendingProposal.lines.find((l) => l.change === 'add' && l.subject)?.subject
+      return (
+        <>
+          {barButton('secondary', 'Leave it out', () => answerProposal(false), { title: 'Do not make this change; the stage goes on without it' })}
+          {barButton('primary', added ? `Add ${added.label}` : 'Make this change', () => answerProposal(true), { title: 'Make this change to the earlier stage; the stage goes on' })}
+        </>
+      )
     }
+    if (busy) return barButton('secondary', wireframeRun?.running ? 'Stop drawing' : 'Stop this stage', cancelStage, { title: wireframeRun?.running ? 'Stop after the wireframe being drawn' : 'Stop generating; what the stage made so far stays in the model' })
     const hub = hubByStage[currentStageId]
-    if (hub?.status === 'asking') {
-      return <button type="button" className="forge-btn forge-btn-primary" disabled>Checking the Hub…</button>
-    }
+    if (hub?.status === 'asking') return barButton('primary', 'Checking the Hub…', () => {}, { disabled: true })
     if (hub?.status === 'form') {
       const pages = hubPages(hub)
       const index = Math.min(hub.page, pages.length - 1)
+      const page = pages[index]
       const last = index === pages.length - 1
       const goPage = (i: number): void => setHubByStage((h) => ({ ...h, [currentStageId]: { ...hub, page: i } }))
+      const kept = keptConcernPacks(hubCandidatesOf(hub).map((c) => c.pack), hub.answers).length
+      const then = nextStage ? `then ${nextStage.title}` : 'then the run ends'
       return (
         <>
-          <button type="button" className="forge-btn forge-btn-ghost" onClick={() => void confirmHubCheck(currentStageId, true)} title="Take the answers the questions start at and the packs their rules pick">Skip</button>
-          {index > 0 && <button type="button" className="forge-btn forge-btn-secondary" onClick={() => goPage(index - 1)}>← Previous</button>}
-          <button
-            type="button"
-            className="forge-btn forge-btn-primary"
-            title={last ? undefined : `Next: ${pages[index + 1].pack!.name}`}
-            onClick={() => { if (last) void confirmHubCheck(currentStageId); else goPage(index + 1) }}
-          >{last ? 'Bring in' : 'Next pack →'}</button>
+          {page.pack
+            ? barButton('secondary', 'Leave out this pack', () => toggleHubPack(currentStageId, page.pack!.name), { title: `${page.pack.name} does not come in; the model records it as not needed if its elements raise it` })
+            : barButton('secondary', 'Leave out every pack', () => void confirmHubCheck(currentStageId, false, { [CONCERNS_QUESTION_ID]: [] }), { title: `No pack comes in; those the model raises are recorded as not needed, ${then}` })}
+          {last
+            ? barButton('primary', kept ? `Bring in ${kept} pack${kept === 1 ? '' : 's'}` : 'Bring in no pack', () => void confirmHubCheck(currentStageId), { title: `Bring the checked packs into the model, ${then}` })
+            : barButton('primary', `Next pack: ${index + 1} of ${pages.length - 1} →`, () => goPage(index + 1), { title: `Next: ${pages[index + 1].pack!.name}` })}
         </>
       )
     }
@@ -1517,57 +1552,65 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       return (
         <>
           {/* Both go on to generate the stage at once: one click, not two. */}
-          <button type="button" className="forge-btn forge-btn-ghost" onClick={() => {
+          {barButton('secondary', 'Generate without answers', () => {
             skipClarify(currentStageId, {})
             void runStage(currentStageId, {})
-          }}>Skip questions</button>
-          {index > 0 && (
-            <button type="button" className="forge-btn forge-btn-secondary" onClick={() => setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index - 1 }))}>← Previous</button>
-          )}
-          <button
-            type="button"
-            className="forge-btn forge-btn-primary"
-            disabled={awaitingAcceptance}
-            title={awaitingAcceptance ? 'Accept the answers taken from your description first' : last ? undefined : `Next: ${pages[index + 1].pack!.name}`}
-            onClick={() => {
-              if (!last) { setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index + 1 })); return }
-              submitClarify(currentStageId)
-              void runStage(currentStageId)
-            }}
-          >{last ? 'Confirm answers' : 'Next pack →'}</button>
+          }, { title: `Generate ${stage.title} from the description alone: Forge decides what these questions would have settled` })}
+          {barButton('primary', last ? generateOf(stage) : 'Next pack →', () => {
+            if (!last) { setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index + 1 })); return }
+            submitClarify(currentStageId)
+            void runStage(currentStageId)
+          }, { disabled: awaitingAcceptance, title: awaitingAcceptance ? 'Accept the answers taken from your description first' : last ? `${generateOf(stage)} with these answers` : `Next: ${pages[index + 1].pack!.name}` })}
         </>
       )
     }
     if (stageReports[currentStageId]) {
+      if (wireframesAsking) {
+        return (
+          <>
+            {barButton('secondary', 'Skip the wireframes', () => setWireframesDeclined(true), { title: 'Go on without drawing them; the Mockups card can still draw them later' })}
+            {barButton('primary', `Draw ${mockupStats.missing} wireframe${mockupStats.missing === 1 ? '' : 's'}`, () => void generateMissingWireframes(), { disabled: !!unavailableReason, title: 'A low-fi sketch of each screen, drawn on the mockup: one AI call a screen' })}
+          </>
+        )
+      }
+      // The Hub is checked before the C4 stage and after it; the stages before
+      // C4 model what the system does and go straight on (hubCheckFollows).
+      const hubDone = !hubCheckFollows(currentStageId) || hub?.status === 'done'
+      const waiting = !hubSettled && !hubDone
       return (
         <>
-          <button type="button" className="forge-btn forge-btn-secondary" onClick={() => runStage(currentStageId)} disabled={!!unavailableReason || layingOut}>Regenerate</button>
-          <button
-            type="button"
-            className="forge-btn forge-btn-primary"
-            onClick={() => { if (hub?.status === 'done') goNext(); else void startHubCheck(currentStageId) }}
-            disabled={layingOut || (!hubSettled && hub?.status !== 'done')}
-            title={!hubSettled && hub?.status !== 'done' ? 'Loading the Hub…' : 'Check what the model needs from the Hub, then go on'}
-          >{isLastStage ? 'Finish →' : 'Continue →'}</button>
+          {stoppedStages[currentStageId] && barButton('secondary', `${generateOf(stage)} again`, () => void runStage(currentStageId), { disabled: !!unavailableReason || layingOut, title: 'The stage stopped after 20 rounds: take out what it made and generate it again' })}
+          {barButton(
+            'primary',
+            !hubDone ? 'Check the Hub →' : nextStage ? `Go to ${nextStage.title} →` : 'Finish the run →',
+            () => { if (hubDone) goNext(); else void startHubCheck(currentStageId) },
+            { disabled: layingOut || waiting, title: waiting ? 'Loading the Hub…' : !hubDone ? `Check what the model needs from the Hub, then ${nextStage ? nextStage.title : 'finish the run'}` : undefined },
+          )}
         </>
       )
     }
-    return (
-      <button
-        type="button"
-        className="forge-btn forge-btn-primary"
-        onClick={() => runStage(currentStageId)}
-        disabled={clarifyStatus !== 'done' || !!unavailableReason}
-        title={clarifyStatus !== 'done' ? 'Checking for clarifying questions…' : undefined}
-      >
-        Generate {stageTitle}
-      </button>
-    )
+    return barButton('primary', generateOf(stage), () => void runStage(currentStageId), {
+      disabled: clarifyStatus !== 'done' || !!unavailableReason,
+      title: clarifyStatus !== 'done' ? 'Checking for clarifying questions…' : undefined,
+    })
   })()
 
   if (!open) return null
 
   const currentStage = FORGE_STAGES.find((s) => s.id === step)
+  const backTitle = step === 'export' && finishedAt ? stepTitle(finishedAt) : stepIndex > 0 ? stepTitle(STEP_ORDER[stepIndex - 1]) : ''
+  /** The ⋯ menu of the header: what a run rarely does, out of the action bar. */
+  const menuItems: Array<{ label: string; onClick: () => void; disabled?: boolean; title: string; danger?: boolean }> = [
+    ...(currentStage && stageReports[currentStage.id] && !busy
+      ? [{ label: `${generateOf(currentStage)} again`, onClick: () => void runStage(currentStage.id), disabled: !!unavailableReason || layingOut, title: 'Take out what this stage made and generate it again' }]
+      : []),
+    ...(currentStage && !(isLastStage && stageReports[currentStage.id])
+      ? [{ label: 'Finish here', onClick: finishHere, disabled: busy, title: busy ? 'Stop the running step first' : 'End the run here: what it made stays in the model, the stages after it are left out' }]
+      : []),
+    ...(step !== 'input'
+      ? [{ label: 'New run…', onClick: resetRun, disabled: busy, title: 'Leave this run and start another from a new description; what it made stays in the model', danger: true }]
+      : []),
+  ]
 
   return createPortal(
     <div
@@ -1578,6 +1621,36 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     >
         {docked && (
           <div className="forge-dock-handle" role="separator" aria-orientation="vertical" aria-label="Width of Radical Forge" title="Drag to make Radical Forge wider or narrower" onPointerDown={startDockResize} />
+        )}
+        {menuItems.length > 0 && (
+          <div className="forge-menu" ref={menuRef}>
+            <button
+              type="button"
+              className="forge-menu-toggle"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="More: generate the stage again, finish here, a new run"
+              title="More"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden><circle cx="3" cy="8" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="13" cy="8" r="1.4" /></svg>
+            </button>
+            {menuOpen && (
+              <div className="forge-menu-list" role="menu">
+                {menuItems.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="menuitem"
+                    className={`forge-menu-item${item.danger ? ' danger' : ''}`}
+                    disabled={item.disabled}
+                    title={item.title}
+                    onClick={() => { setMenuOpen(false); item.onClick() }}
+                  >{item.label}</button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         <button
           type="button"
@@ -1657,7 +1730,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
               refined: refinedCount,
               pending: undecided,
               disabled: busy || (i > reachedIndex && step !== s),
-              title: skipped ? `${STEP_LABELS[s]} — skipped` : `${STEP_LABELS[s]}${stopped ? ' — stopped after 20 rounds without finishing: regenerate it or continue' : ''}${refinedTip}`,
+              title: skipped ? `${STEP_LABELS[s]} — skipped` : `${STEP_LABELS[s]}${stopped ? ' — stopped after 20 rounds without finishing: generate it again or go on' : ''}${refinedTip}`,
             }
           })}
         />
@@ -1770,6 +1843,8 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
             const packCounts = [...packNodes.reduce((m, n) => m.set(n.type, (m.get(n.type) ?? 0) + 1), new Map<string, number>())]
             const refined = refinementsByStage[stageId]
             const gaps = gapsByStage[stageId] ?? []
+            // What Forge asks stands first: the Hub check on top, the stage's result folded above it (requirement What Forge asks stands first).
+            const hubAsking = hubByStage[stageId]?.status === 'form' || hubByStage[stageId]?.status === 'asking'
             return (
               <div className="forge-stage-card">
                 <div className="forge-stage-head">
@@ -1783,7 +1858,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   </div>
                 )}
 
-                {stageId === 'mockups' && stageReports.mockups && mockupStats.total > 0 && (wireframeRun?.running || !busy) && (() => {
+                {stageId === 'mockups' && !hubAsking && stageReports.mockups && mockupStats.total > 0 && (wireframeRun?.running || !busy) && (() => {
                   const mockups = Object.values(nodes).filter((n) => n.type === 'mockup')
                   const drawn = mockups.filter((n) => (n as unknown as Record<string, unknown>).wireframe)
                   const asking = !wireframeRun?.running && mockupStats.missing > 0 && !wireframesDeclined
@@ -1798,17 +1873,9 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                       meta={wireframeRun?.running ? wireframeRun.current : asking ? undefined : `${drawn.length} of ${mockupStats.total} drawn`}
                     >
                       {wireframeRun?.running ? (
-                        <div className="forge-live"><span className="forge-progress-pulse" aria-hidden />One AI call a screen; Cancel stops after the one being drawn.</div>
+                        <div className="forge-live"><span className="forge-progress-pulse" aria-hidden />One AI call a screen; Stop drawing stops after the one being drawn.</div>
                       ) : asking ? (
-                        <>
-                          <p className="forge-hint">A low-fi sketch of each screen, drawn on the mockup: one AI call a screen.</p>
-                          <div className="forge-row">
-                            <button type="button" className="forge-btn forge-btn-primary forge-btn-sm" onClick={() => void generateMissingWireframes()} disabled={!!unavailableReason}>
-                              Draw {mockupStats.missing} wireframe{mockupStats.missing === 1 ? '' : 's'}
-                            </button>
-                            <button type="button" className="forge-btn forge-btn-ghost forge-btn-sm" onClick={() => setWireframesDeclined(true)}>Not now</button>
-                          </div>
-                        </>
+                        <p className="forge-hint">A low-fi sketch of each screen, drawn on the mockup: one AI call a screen. Draw them, or skip them, in the bar below.</p>
                       ) : (
                         <div className="forge-row">
                           {drawn.length > 0 && <div className="forge-pills">{drawn.map((n) => <ElementPill key={n.id} el={{ id: n.id, type: n.type, label: n.label }} />)}</div>}
@@ -1909,7 +1976,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   <div className="forge-proposal" data-testid="forge-proposal" role="group" aria-label="Proposed refinement">
                     <div className="forge-card-head">
                       <span className="forge-card-title">Add this to an earlier stage?</span>
-                      <span className="forge-card-meta">the stage waits for your answer</span>
+                      <span className="forge-card-meta">answer in the bar below</span>
                     </div>
                     <div className="forge-proposal-reason"><MarkdownText text={pendingProposal.proposal.reason} /></div>
                     <ProposalDiff lines={pendingProposal.lines} />
@@ -1921,10 +1988,6 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                       value={pendingProposal.reply}
                       onChange={(e) => { const reply = e.target.value; setPendingProposal((p) => (p ? { ...p, reply } : p)) }}
                     />
-                    <div className="forge-row">
-                      <button type="button" className="forge-btn forge-btn-sm forge-btn-primary" onClick={() => answerProposal(true)}>Add it</button>
-                      <button type="button" className="forge-btn forge-btn-sm forge-btn-secondary" onClick={() => answerProposal(false)}>Don't add</button>
-                    </div>
                   </div>
                 )}
 
@@ -1958,11 +2021,242 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   />
                 )}
 
+                {hubAsking ? (
+                  <>
+                    {report && !busy && (
+                      <details className="forge-card forge-folded" data-testid="forge-folded-result">
+                        <summary>
+                          <span className="forge-folded-line"><b>{currentStage.title}</b> · {stoppedStages[stageId] ? 'stopped after 20 rounds' : 'done'} · +{report.added.nodes} element{report.added.nodes === 1 ? '' : 's'} · {gaps.length} gap{gaps.length === 1 ? '' : 's'}</span>
+                          <span className="forge-folded-show">Show</span>
+                        </summary>
                 {clarifyStatusByStage[stageId] !== 'form' && report && !busy && (
                   <div className="forge-stage-result">
                     {stoppedStages[stageId] && (
                       <div className="forge-stage-stopped" role="status" data-testid="forge-stage-stopped">
-                        This stage stopped after 20 rounds without finishing. Regenerate it, or continue with what it made.
+                        This stage stopped after 20 rounds without finishing. Generate it again, or go on with what it made.
+                      </div>
+                    )}
+                    <StatTiles tiles={[
+                      { value: `+${report.added.nodes}`, label: report.added.nodes === 1 ? 'element' : 'elements', tone: report.added.nodes ? 'good' : undefined },
+                      { value: `+${report.added.relations}`, label: report.added.relations === 1 ? 'relation' : 'relations', tone: report.added.relations ? 'good' : undefined },
+                      { value: String(refined?.items.length ?? 0), label: 'refined earlier' },
+                      { value: String(gaps.length), label: gaps.length === 1 ? 'open gap' : 'open gaps', tone: gaps.length ? 'warn' : 'good' },
+                    ]} />
+                    {madeNodes.length > 0 && (
+                      <ForgeCard title="Made in this stage" meta="click one to show it" testId="forge-made">
+                        {stageId === 'requirements' ? (
+                          // Each requirement with the words of the need it rests on.
+                          <ul className="forge-quotes">
+                            {madeNodes.slice(0, 24).map((n) => {
+                              const quote = Object.values(relations).filter((r) => r.sourceId === n.id && r.relationType === 'derives' && nodes[r.targetId]?.type === 'need')
+                                .map((r) => String((r as unknown as Record<string, unknown>).quote ?? '').trim()).filter(Boolean).join(' … ')
+                              return (
+                                <li key={n.id}>
+                                  <ElementPill el={{ id: n.id, type: n.type, label: n.label }} />
+                                  {quote ? <q className="forge-quote">{quote}</q> : <span className="forge-quote-none">quotes nothing of the description</span>}
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        ) : (
+                          <div className="forge-pills">
+                            {madeNodes.slice(0, 24).map((n) => <ElementPill key={n.id} el={{ id: n.id, type: n.type, label: n.label }} />)}
+                            {madeNodes.length > 24 && <span className="forge-hint">and {madeNodes.length - 24} more</span>}
+                          </div>
+                        )}
+                      </ForgeCard>
+                    )}
+                    {packNodes.length > 0 && (
+                      <ForgeCard title="Brought in by the concern packs" meta={`${packNodes.length} elements, decided by your answers`} testId="forge-from-packs">
+                        <div className="forge-pills">
+                          {packCounts.map(([type, count]) => <ElementPill key={type} el={{ type, label: `× ${count}` }} title={`${count} × ${type}`} />)}
+                        </div>
+                      </ForgeCard>
+                    )}
+                    {stageSummaries[stageId] && !/^(Done|Stopped)\.?$/.test(stageSummaries[stageId]!.trim()) && (
+                      <div className="forge-notes" data-testid="forge-notes">
+                        <AiNote text={stageSummaries[stageId]!} />
+                      </div>
+                    )}
+                    {report.errors.filter((e) => !e.startsWith('Stopped after')).map((e, i) => (
+                      <div key={`${i}-${e}`} className="forge-progress-entry-error forge-hint">⚠ {e}</div>
+                    ))}
+                    {stageId === 'review' && modelCheck && (
+                      <ForgeCheckCard check={modelCheck} onSettle={(f) => openConcern(f.code!, f.nodeId)} onDecline={(f) => { void declineConcern(f) }} />
+                    )}
+                  </div>
+                )}
+
+                {report && !busy && !!refined?.items.length && (
+                  <details className="forge-card forge-gaps forge-refinements" data-testid="forge-refinements">
+                    <summary>
+                      <span className="forge-card-title">Refined {refined.items.length} element{refined.items.length === 1 ? '' : 's'} of earlier stages, as you accepted</span>
+                      {refined.declined ? <span className="forge-card-meta">{refined.declined} proposal{refined.declined === 1 ? '' : 's'} declined</span> : null}
+                    </summary>
+                    <ul>{refined.items.map((r) => <li key={r.id}>{describeRefinement(r)}</li>)}</ul>
+                  </details>
+                )}
+
+                {report && !busy && gaps.length > 0 && (
+                  <details className="forge-card forge-gaps" data-testid="forge-gaps">
+                    <summary>
+                      <span className="forge-card-title">{gaps.length} open gap{gaps.length === 1 ? '' : 's'} in the model</span>
+                      <span className="forge-card-meta">{isLastStage ? 'what the review left open' : 'the next stage gets them'}</span>
+                    </summary>
+                    <ul className="forge-gap-list">
+                      {gaps.slice(0, FORGE_GAP_LIMIT).map((g, i) => (
+                        <li key={`${g.rule}-${g.nodeId ?? ''}-${i}`}>
+                          <span className="forge-gap-icon" aria-hidden>◆</span>
+                          <GapText text={g.message} />
+                          {g.nodeId && nodes[g.nodeId] && <button type="button" className="forge-link forge-gap-show" onClick={() => showElement(g.nodeId!)}>Show →</button>}
+                        </li>
+                      ))}
+                      {gaps.length > FORGE_GAP_LIMIT && <li className="forge-hint">and {gaps.length - FORGE_GAP_LIMIT} more</li>}
+                    </ul>
+                  </details>
+                )}
+
+                {report && !!arrangeByStage[stageId]?.groups.length && (() => {
+                  const arrange = arrangeByStage[stageId]!
+                  const alignable = arrange.groups.filter((g) => g.nodeIds.length >= 2)
+                  const viewNames = [...new Set(arrange.groups.map((g) => g.viewName))].join(' and ')
+                  return (
+                    <ForgeCard className="forge-arrange" title="Arrange">
+                      {alignable.length > 0 && (
+                        <div className="forge-arrange-row">
+                          <span>Keep the {alignable.map((g) => `${g.nodeIds.length} new elements on ${g.viewName}`).join(' and ')} in a</span>
+                          <span className="forge-seg" role="group" aria-label="Arrangement">
+                            {FORGE_ARRANGEMENTS.map((arrangement) => (
+                              <button
+                                key={arrangement}
+                                type="button"
+                                className={`forge-seg-btn${arrange.arranged === arrangement ? ' on' : ''}`}
+                                disabled={busy || layingOut || !!arrange.arranged}
+                                onClick={() => arrangeStage(stageId, arrangement)}
+                              >
+                                {arrange.arranged === arrangement ? `✓ ${ARRANGEMENT_LABELS[arrangement]}` : ARRANGEMENT_LABELS[arrangement]}
+                              </button>
+                            ))}
+                          </span>
+                          <span>?</span>
+                        </div>
+                      )}
+                      <div className="forge-arrange-row">
+                        <span>Run Smart Layout on {viewNames}?</span>
+                        <button
+                          type="button"
+                          className={`forge-btn forge-btn-sm ${arrange.laidOut ? 'forge-btn-success' : 'forge-btn-secondary'}`}
+                          disabled={busy || layingOut}
+                          onClick={() => void layoutStage(stageId)}
+                        >
+                          {layingOut ? 'Laying out…' : arrange.laidOut ? '✓ Smart Layout' : 'Smart Layout'}
+                        </button>
+                      </div>
+                      {arrange.message && (
+                        <div className={`forge-arrange-message${arrange.failed ? ' forge-arrange-message-error' : ''}`}>{arrange.message}</div>
+                      )}
+                    </ForgeCard>
+                  )
+                })()}
+
+                {report && !busy && prog?.usage && (() => {
+                  const u = prog.usage
+                  const cachedPct = u.cachedInputTokens && u.inputTokens ? Math.round((u.cachedInputTokens / u.inputTokens) * 100) : null
+                  return (
+                    <div className="forge-usage-line">
+                      {formatTokenCount(u.inputTokens)} in · {formatTokenCount(u.outputTokens)} out
+                      {cachedPct !== null && cachedPct > 0 && ` · ${cachedPct}% cached`}
+                    </div>
+                  )
+                })()}
+                      </details>
+                    )}
+                {(() => {
+                  const hub = hubByStage[stageId]
+                  if (!hub) return null
+                  if (hub.status === 'asking') {
+                    return <div className="forge-live" data-testid="forge-hub-asking"><span className="forge-typing" aria-hidden><i /><i /><i /></span>Checking what the model needs from the Hub…</div>
+                  }
+                  if (hub.status === 'done') {
+                    return hub.note ? <div className="forge-notes forge-hub-note" data-testid="forge-hub-note"><AiNote text={hub.note} /></div> : null
+                  }
+                  const candidates = hubCandidatesOf(hub)
+                  const pages = hubPages(hub)
+                  const index = Math.min(hub.page, pages.length - 1)
+                  const page = pages[index]
+                  const kept = (hub.answers[CONCERNS_QUESTION_ID] as string[] | undefined) ?? []
+                  const choice = hub.questions.find((q) => q.id === CONCERNS_QUESTION_ID)
+                  const pick = (q: ClarifyStageQuestion, label: string): React.ReactNode => (
+                    <div key={q.id} className={`forge-clarify-q${q.fromDescription !== undefined ? ' forge-clarify-proposal' : ''}`} data-question={q.id}>
+                      <label className="forge-clarify-question">{label}</label>
+                      <div className="forge-clarify-options">
+                        {(q.options ?? []).map((opt) => (
+                          <label key={opt} className="forge-clarify-option">
+                            <input type="radio" checked={hub.answers[q.id] === opt} onChange={() => setHubAnswer(stageId, q.id, opt)} />
+                            {opt}
+                          </label>
+                        ))}
+                      </div>
+                      {q.fromDescription && <div className="forge-from-desc"><b>From your description:</b> <q className="forge-clarify-quote">{q.fromDescription}</q></div>}
+                    </div>
+                  )
+                  const scopeQuestions = page.questions.filter((q) => q.id.startsWith(SCOPE_QUESTION_PREFIX))
+                  return (
+                    <ForgeCard
+                      className="forge-clarify forge-hub forge-ask"
+                      title={page.pack ? `From the Hub — ${page.pack.name}` : 'From the Hub'}
+                      meta={page.pack ? (
+                        <span className="forge-pack-nav">
+                          <button type="button" className="forge-pack-step" aria-label={`Back to ${index > 1 ? pages[index - 1].pack!.name : 'the packs'}`} onClick={() => setHubByStage((h) => ({ ...h, [stageId]: { ...hub, page: index - 1 } }))}>‹</button>
+                          pack {index} of {pages.length - 1}
+                          {index < pages.length - 1 && <button type="button" className="forge-pack-step" aria-label={`On to ${pages[index + 1].pack!.name}`} onClick={() => setHubByStage((h) => ({ ...h, [stageId]: { ...hub, page: index + 1 } }))}>›</button>}
+                        </span>
+                      ) : `${kept.length} of ${candidates.length} checked`}
+                      testId="forge-hub"
+                    >
+                      {index === 0 ? (
+                        <>
+                          <p className="forge-hint">The concern packs the model needs before the next stage: those its elements raise, and those the AI proposes. Each group's answers check the packs a system like this needs; what you leave unchecked that the model raises is recorded as not needed.</p>
+                          {scopeQuestions.map((q) => pick(q, q.question))}
+                          {choice && (
+                            <div className="forge-clarify-q" data-question={choice.id}>
+                              <span className="forge-clarify-question forge-sr">{choice.question}</span>
+                              <ul className="forge-hub-packs">
+                                {candidates.map((c) => {
+                                  const on = kept.includes(c.pack.name)
+                                  const why = c.openFor.length
+                                    ? `open for ${c.openFor.map((id) => nodes[id]?.label ?? id).slice(0, 4).join(', ')}${c.openFor.length > 4 ? ', …' : ''}`
+                                    : c.because ? `proposed: ${c.because}` : ''
+                                  return (
+                                    <li key={c.pack.id} data-pack={c.pack.id}>
+                                      <label className={`forge-chip${on ? ' on' : ''}`}>
+                                        <input type="checkbox" checked={on} onChange={() => toggleHubPack(stageId, c.pack.name)} />
+                                        {on && <span className="forge-chip-check" aria-hidden>✓</span>}
+                                        {c.pack.name}
+                                      </label>
+                                      {why && <span className="forge-hint forge-hub-why">{why}</span>}
+                                    </li>
+                                  )
+                                })}
+                              </ul>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        page.questions.map((q) => pick(q, page.pack && q.question.startsWith(`${page.pack.name} — `) ? q.question.slice(page.pack.name.length + 3) : q.question))
+                      )}
+                    </ForgeCard>
+                  )
+                })()}
+
+                  </>
+                ) : (
+                  <>
+                {clarifyStatusByStage[stageId] !== 'form' && report && !busy && (
+                  <div className="forge-stage-result">
+                    {stoppedStages[stageId] && (
+                      <div className="forge-stage-stopped" role="status" data-testid="forge-stage-stopped">
+                        This stage stopped after 20 rounds without finishing. Generate it again, or go on with what it made.
                       </div>
                     )}
                     <StatTiles tiles={[
@@ -2050,7 +2344,13 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     <ForgeCard
                       className="forge-clarify forge-hub forge-ask"
                       title={page.pack ? `From the Hub — ${page.pack.name}` : 'From the Hub'}
-                      meta={page.pack ? `pack ${index} of ${pages.length - 1}` : `${kept.length} of ${candidates.length} checked`}
+                      meta={page.pack ? (
+                        <span className="forge-pack-nav">
+                          <button type="button" className="forge-pack-step" aria-label={`Back to ${index > 1 ? pages[index - 1].pack!.name : 'the packs'}`} onClick={() => setHubByStage((h) => ({ ...h, [stageId]: { ...hub, page: index - 1 } }))}>‹</button>
+                          pack {index} of {pages.length - 1}
+                          {index < pages.length - 1 && <button type="button" className="forge-pack-step" aria-label={`On to ${pages[index + 1].pack!.name}`} onClick={() => setHubByStage((h) => ({ ...h, [stageId]: { ...hub, page: index + 1 } }))}>›</button>}
+                        </span>
+                      ) : `${kept.length} of ${candidates.length} checked`}
                       testId="forge-hub"
                     >
                       {index === 0 ? (
@@ -2106,7 +2406,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     </summary>
                     <ul className="forge-gap-list">
                       {gaps.slice(0, FORGE_GAP_LIMIT).map((g, i) => (
-                        <li key={`${g.rule}-${g.nodeId ?? i}`}>
+                        <li key={`${g.rule}-${g.nodeId ?? ''}-${i}`}>
                           <span className="forge-gap-icon" aria-hidden>◆</span>
                           <GapText text={g.message} />
                           {g.nodeId && nodes[g.nodeId] && <button type="button" className="forge-link forge-gap-show" onClick={() => showElement(g.nodeId!)}>Show →</button>}
@@ -2170,6 +2470,8 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                     </div>
                   )
                 })()}
+                  </>
+                )}
               </div>
             )
           })()}
@@ -2245,44 +2547,21 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
           })()}
         </div>
 
-        <div className="milestone-modal-footer" style={{ justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="forge-btn forge-btn-secondary" onClick={goBack} disabled={busy || stepIndex === 0}>
-              ← Back
+        <div className="milestone-modal-footer forge-bar" data-testid="forge-bar">
+          {pendingProposal ? (
+            <span className="forge-bar-note">The stage waits for your answer</span>
+          ) : stepIndex > 0 ? (
+            <button type="button" className="forge-btn forge-btn-ghost forge-bar-back" onClick={goBack} disabled={busy} title={`Back to ${backTitle}`} aria-label={`← ${backTitle}`}>
+              <span aria-hidden>←</span><span className="forge-bar-back-label" aria-hidden> {backTitle}</span>
             </button>
-            {step !== 'input' && (
-              <button type="button" className="forge-btn forge-btn-ghost" onClick={resetRun} disabled={busy} title="Leave this run and start another from a new description; what it made stays in the model">
-                New run
-              </button>
-            )}
+          ) : <span />}
+          <div className="forge-bar-actions">
+            {step === 'export'
+              ? barButton('primary', 'Close Forge', () => { if (docId) void removeForgeRun(docId); resetRun(); onFinish() }, { title: 'Close Forge; everything the run made stays in the model' })
+              : !currentStage
+                ? barButton('primary', `Start with ${FORGE_STAGES[0].title} →`, () => void startRun(), { disabled: !description.trim() })
+                : stageAction}
           </div>
-          {step === 'export' ? (
-            <button type="button" className="forge-btn forge-btn-primary" onClick={() => { if (docId) void removeForgeRun(docId); resetRun(); onFinish() }}>Done</button>
-          ) : !currentStage ? (
-            <button
-              type="button"
-              className="forge-btn forge-btn-primary"
-              onClick={startRun}
-              disabled={!description.trim()}
-            >
-              Start →
-            </button>
-          ) : (
-            <div style={{ display: 'flex', gap: 8 }}>
-              {!(isLastStage && stageReports[currentStage.id]) && (
-                <button
-                  type="button"
-                  className="forge-btn forge-btn-ghost"
-                  onClick={finishHere}
-                  disabled={busy}
-                  title={busy ? 'Cancel the running step first' : 'End the run here — keep what has been generated and skip the remaining stages'}
-                >
-                  Finish here
-                </button>
-              )}
-              {stageAction}
-            </div>
-          )}
         </div>
     </div>,
     document.body,

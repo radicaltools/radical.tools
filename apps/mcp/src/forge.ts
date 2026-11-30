@@ -90,6 +90,7 @@ import {
   forgeModelCheck,
   formatForgeCheck,
   planHubCheck,
+  HUB_CHECK_STAGE,
   buildHubCheckPrompt,
   hubCandidates,
   groupsToAsk,
@@ -154,7 +155,9 @@ export const FORGE_PROCEDURE = [
   '      on their view? Run Smart Layout on that view? Do what they choose with forge_arrange. Then ask whether',
   '      to continue, regenerate the stage (forge_generate with regenerate: true, which first removes what the',
   '      stage added) or finish here (forge_skip_stage for the stages left, with the user\'s reason).',
-  '   e. forge_hub_check (the next stage waits for it): what the model needs from the Hub\'s concern packs now. It',
+  '   e. Before the C4 stage and after it, forge_hub_check (C4, and the stages after it, wait for it): what the',
+  '      model needs from the Hub\'s concern packs. The stages before C4 model what the system does; the Hub is',
+  '      checked when it comes to how it is built. It',
   '      lists the packs the model raises, the scope questions of their groups not answered yet and the other packs:',
   '      ask the user the scope questions (propose answers from the description, quoting it) and propose the other',
   '      packs the system plainly needs, with reasons; call it with scope and propose to see which packs the groups\'',
@@ -206,7 +209,7 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'forge_clarify',
-    description: 'Before generating a Forge stage: returns what to clarify with the user first. Ask the user, then call forge_generate with the answers. (Concern packs come with forge_hub_check after each stage.)',
+    description: 'Before generating a Forge stage: returns what to clarify with the user first. Ask the user, then call forge_generate with the answers. (Concern packs come with forge_hub_check, before the C4 stage and after it.)',
     inputSchema: {
       type: 'object',
       properties: {
@@ -320,7 +323,7 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'forge_hub_check',
-    description: 'After each completed stage (the next stage waits for it): what the model needs from the Hub\'s concern packs now. Called bare, it lists the packs the model raises (their trigger finds elements no decision settles), the scope questions of their groups not answered yet, and the other packs to propose from: ask the user the scope questions (propose answers from the description) and propose the other packs this system plainly needs, with reasons. Called with scope and propose, it says which packs the groups\' rules pick, with their questions, for the user to confirm. With apply: true it brings in those kept (keep, by default the picked ones; answers per pack), bound where they apply or unbound until the C4 stage binds them, and records the raised packs left out as not needed in the one ADR "Concerns not needed".',
+    description: 'Before the C4 stage (once the stages before it are done or left out; C4 waits for it) and after C4 (the stages after it wait): what the model needs from the Hub\'s concern packs. The stages before C4 model what the system does and are not checked. Called bare, it lists the packs the model raises (their trigger finds elements no decision settles), the scope questions of their groups not answered yet, and the other packs to propose from: ask the user the scope questions (propose answers from the description) and propose the other packs this system plainly needs, with reasons. Called with scope and propose, it says which packs the groups\' rules pick, with their questions, for the user to confirm. With apply: true it brings in those kept (keep, by default the picked ones; answers per pack), bound where they apply or unbound until the C4 stage binds them, and records the raised packs left out as not needed in the one ADR "Concerns not needed".',
     inputSchema: {
       type: 'object',
       properties: {
@@ -419,8 +422,8 @@ interface ForgeRun {
   skipped: Map<ForgeStageId, string>
   /** What the Hub checks decided: the groups' scope answers, the packs decided. */
   hub: HubCheckState
-  /** A stage was completed and no Hub check has run since: the next stage waits for one. */
-  hubDue: boolean
+  /** The two Hub checks of a run: before the C4 stage and after it (hubCheckFollows). */
+  hubChecked: { beforeC4: boolean; afterC4: boolean }
 }
 
 /** The Hub catalogue the build copies next to the bundle (see tsup.config.ts);
@@ -599,10 +602,28 @@ export class Forge {
   private blocked(run: ForgeRun, stage: ForgeStageId): string | null {
     const generating = STAGE_IDS.find((id) => run.stages[id]?.status === 'generating' && id !== stage)
     if (generating) return `The ${stageTitle(generating)} stage is still open; finish it with forge_complete_stage first.`
-    if (run.hubDue) return 'A stage was completed: call forge_hub_check first, for what the model needs from the Hub before the next stage.'
+    const hubDue = this.hubDue(run)
+    if ((hubDue === 'before' && stage === HUB_CHECK_STAGE) || (hubDue === 'after' && STAGE_IDS.indexOf(stage) > STAGE_IDS.indexOf(HUB_CHECK_STAGE))) {
+      return hubDue === 'before'
+        ? 'Before the C4 stage, call forge_hub_check: what the model needs from the Hub\'s concern packs before its architecture is drawn.'
+        : 'The C4 stage is done: call forge_hub_check first, for the concern packs its containers and stores raise.'
+    }
     const missing = STAGE_IDS.slice(0, STAGE_IDS.indexOf(stage)).find((id) => run.stages[id]?.status !== 'done' && !run.skipped.has(id))
     if (missing) return `Stages run in order: generate ${stageTitle(missing)} (${missing}) first, or leave it out with forge_skip_stage.`
     return null
+  }
+
+  /** Which Hub check the run waits for now: the one before C4, once the
+   *  stages before it are done or left out, or the one after C4; null when
+   *  neither, and when C4 is left out (no architecture, nothing of how it is
+   *  built to decide). The stages before C4 model what the system does; the
+   *  Hub is checked when it comes to how it is built (hubCheckFollows). */
+  private hubDue(run: ForgeRun): 'before' | 'after' | null {
+    const c4 = STAGE_IDS.indexOf(HUB_CHECK_STAGE)
+    if (run.stages[HUB_CHECK_STAGE]?.status === 'done') return run.hubChecked.afterC4 ? null : 'after'
+    if (run.skipped.has(HUB_CHECK_STAGE)) return null
+    const reached = STAGE_IDS.slice(0, c4).every((id) => run.stages[id]?.status === 'done' || run.skipped.has(id))
+    return reached && !run.hubChecked.beforeC4 ? 'before' : null
   }
 
   private start(args: Record<string, unknown>, ctx: ToolRunContext, facade: ModelFacade): ForgeResult {
@@ -665,7 +686,7 @@ export class Forge {
       startedAt: new Date().toISOString(),
       concerns: [],
       hub: emptyHubCheckState(),
-      hubDue: false,
+      hubChecked: { beforeC4: false, afterC4: false },
       structure,
       languages,
       clarified: new Set(),
@@ -903,7 +924,7 @@ export class Forge {
     return ok(lines.join('\n'), {
       readOnly: !changed,
       data: changed ? placeInViews(facade.toDiagramData(), filed, facade.getMetamodel?.()) : undefined,
-      commit: () => { run.stages[id] = { ...state, status: 'done', added, refinements, summary }; run.hubDue = true },
+      commit: () => { run.stages[id] = { ...state, status: 'done', added, refinements, summary } },
     })
   }
 
@@ -1092,7 +1113,7 @@ export class Forge {
     const pending = open && run.stages[open]!.pending
     if (pending) return fail(`forge_finish: proposal ${pending.id} waits for the user's answer; ask them and call forge_answer_refinement first`)
     if (open) return fail(`forge_finish: the ${stageTitle(open)} stage is open; complete it with forge_complete_stage first`)
-    if (run.hubDue) return fail('forge_finish: a stage was completed: call forge_hub_check first, for the concern packs the model raises now.')
+    if (this.hubDue(run) === 'after') return fail('forge_finish: call forge_hub_check first, for the concern packs the C4 model\'s containers and stores raise.')
     // Every stage is run or left out with why: a run that ends with stages
     // neither done nor skipped (a haiku agent stopped after 4 of 9, "given
     // token limits") says nothing about what it left.
@@ -1124,12 +1145,17 @@ export class Forge {
     return ok(lines.join('\n'), { readOnly: true, commit: () => { run.finished = true } })
   }
 
-  /** The Hub check after a completed stage (forge_hub_check). */
+  /** The Hub check before and after the C4 stage (forge_hub_check). */
   private hubCheck(args: Record<string, unknown>, facade: ModelFacade): ForgeResult {
     const run = this.run
     if (!run) return fail('forge_hub_check: no Forge run; call forge_start first')
     const open = STAGE_IDS.find((stage) => run.stages[stage]?.status === 'generating')
     if (open) return fail(`forge_hub_check: the ${stageTitle(open)} stage is open; complete it with forge_complete_stage first`)
+    const c4Done = run.stages[HUB_CHECK_STAGE]?.status === 'done'
+    if (!c4Done && !this.hubDue(run) && !run.hubChecked.beforeC4) {
+      return ok('Not yet: the Hub is checked before the C4 stage and after it; the stages before C4 model what the system does. Go on with the next stage (forge_clarify).', { readOnly: true })
+    }
+    const markChecked = (): void => { if (c4Done) run.hubChecked.afterC4 = true; else run.hubChecked.beforeC4 = true }
     const packs = this.concernPacks()
     const metamodel = facade.getMetamodel?.()
     const plan = planHubCheck(packs, facade.getNodes(), facade.getRelations(), metamodel, run.hub)
@@ -1143,7 +1169,7 @@ export class Forge {
     const bare = args.scope === undefined && args.propose === undefined && args.apply === undefined
     if (bare) {
       if (!plan.woken.length && !plan.others.length) {
-        return ok('Nothing new from the Hub: every pack is decided. Go on with the next stage.', { readOnly: true, commit: () => { run.hubDue = false } })
+        return ok('Nothing new from the Hub: every pack is decided. Go on with the next stage.', { readOnly: true, commit: markChecked })
       }
       const summary = buildContextMessage(facade.getNodes(), facade.getRelations(), null, facade.getViews?.(), 20_000)
       return ok([buildHubCheckPrompt(run.description, stageName, plan, run.hub, summary, 'ask'), '', ...forgeLanguageRules(run.languages)].join('\n'), { readOnly: true })
@@ -1237,7 +1263,7 @@ export class Forge {
     return ok(lines.join('\n'), {
       readOnly: !changed,
       ...(changed ? { data } : {}),
-      commit: () => { run.hub = state; run.hubDue = false; run.concerns = [...run.concerns, ...decided] },
+      commit: () => { run.hub = state; markChecked(); run.concerns = [...run.concerns, ...decided] },
     })
   }
 

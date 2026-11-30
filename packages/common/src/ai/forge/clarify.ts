@@ -78,7 +78,7 @@ export function parseClarifyReply(text: string): ClarifyStageQuestion[] | null {
 export type ClarifyMode = 'json' | 'ask'
 
 /** The clarify prompt of a stage. Concern packs are no part of it: the Hub
- *  check after each stage settles them (./hubCheck.ts). */
+ *  check before and after the C4 stage settles them (./hubCheck.ts). */
 export function buildClarifyPrompt(
   stageTitle: string,
   description: string,

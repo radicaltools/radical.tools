@@ -12,6 +12,12 @@ export const WIREFRAME_HEIGHT = 300
  *  into megabytes of eagerly-loaded frontmatter. */
 export const MAX_WIREFRAME_CHARS = 20_000
 
+/** A bare & (one that starts no entity) makes the SVG's XML invalid, and an
+ *  <img> then draws nothing at all, with no error: "Click & Collect" in a
+ *  screen's title was enough to leave a mockup blank. */
+export const escapeBareAmpersands = (svg: string): string =>
+  svg.replace(/&(?!(?:#\d+|#x[0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);)/g, '&amp;')
+
 /** Pulls the first <svg>…</svg> out of a model response and strips active
  *  content. Returns null when the response has no usable SVG. */
 export function sanitizeWireframeSvg(text: string): string | null {
@@ -27,11 +33,13 @@ export function sanitizeWireframeSvg(text: string): string | null {
   if (!/\sxmlns=/.test(svg.slice(0, svg.indexOf('>')))) {
     svg = svg.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"')
   }
+  svg = escapeBareAmpersands(svg)
   if (svg.length > MAX_WIREFRAME_CHARS) return null
   return svg
 }
 
-/** Data URI for rendering a stored wireframe through <img>. */
+/** Data URI for rendering a stored wireframe through <img>; a wireframe
+ *  stored before its ampersands were escaped is drawn too. */
 export function wireframeDataUri(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(escapeBareAmpersands(svg))}`
 }

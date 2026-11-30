@@ -29,7 +29,7 @@ describe('askClarifyingQuestions', () => {
     vi.doUnmock('../src/renderer/src/ai/registry')
   })
 
-  it('asks no concern pack: the clarify prompt is the stage\'s own, and the Hub check after the stage brings the packs in (Hub check after every stage)', async () => {
+  it('asks no concern pack: the clarify prompt is the stage\'s own, and the Hub check before and after C4 brings the packs in (Hub check before and after C4)', async () => {
     vi.resetModules()
     const chat = vi.fn(async () => ({ content: [{ type: 'text', text: '[]' }], stopReason: 'end_turn' }))
     vi.doMock('../src/renderer/src/ai/registry', () => ({ getAdapter: () => ({ id: 'anthropic', label: 'Claude', defaultModel: 'claude-x', chat }) }))

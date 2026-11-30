@@ -296,7 +296,7 @@ const CHECK_LIST_LIMIT = 20
 
 /** Whether the model passes its check.json after the run, the implementation
  *  left out, and what still fails: each finding with Show →, a concern with
- *  Settle → (the person's decision, in the Hub). */
+ *  Answer its questions → (the person's decision, in the Hub). */
 export function ForgeCheckCard({ check, onFix, onSettle, onDecline, busy }: {
   check: CheckView
   onFix?: () => void
@@ -335,12 +335,12 @@ export function ForgeCheckCard({ check, onFix, onSettle, onDecline, busy }: {
       )}
       {check.toSettle.length > 0 && (
         <>
-          <span className="forge-hint">Open concerns, yours to decide: Settle → opens one to answer its questions and bring in its pack; Not needed records that this system does not need it.</span>
+          <span className="forge-hint">Open concerns, yours to decide: Answer its questions → opens one and brings in its pack; Not needed records that this system does not need it.</span>
           <ul className="forge-gap-list">
             {check.toSettle.slice(0, CHECK_LIST_LIMIT).map((f) => item(f, f.code && (onSettle || onDecline)
               ? (
                 <span className="forge-gap-actions">
-                  {onSettle && <button type="button" className="forge-link forge-gap-show" onClick={() => onSettle(f)}>Settle →</button>}
+                  {onSettle && <button type="button" className="forge-link forge-gap-show" onClick={() => onSettle(f)}>Answer its questions →</button>}
                   {onDecline && <button type="button" className="forge-link forge-gap-show" onClick={() => onDecline(f)}>Not needed</button>}
                 </span>
               )

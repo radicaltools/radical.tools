@@ -58,7 +58,7 @@ test.describe('on the governance bookstore', () => {
     // No needs in the model yet: just the free-text box.
     await expect(forge.locator('.forge-need-picker')).toHaveCount(0)
     await forge.locator('.forge-textarea').fill(`# Click & collect\n\n${BRIEF}`)
-    await page.getByRole('button', { name: 'Start →' }).click()
+    await page.getByRole('button', { name: 'Start with Requirements →' }).click()
 
     await expect.poll(async () => {
       const doc = await studio.storedDoc() as unknown as { nodes: Array<{ label: string; type: string; description?: string; source?: string }> }
@@ -66,9 +66,9 @@ test.describe('on the governance bookstore', () => {
     }).toEqual([{ label: 'Click & collect', description: `# Click & collect\n\n${BRIEF}`, source: 'Radical Forge' }])
 
     // Back and Start again updates that need rather than adding a second one.
-    await page.getByRole('button', { name: '← Back' }).click()
+    await page.getByRole('button', { name: '← Description' }).click()
     await forge.locator('.forge-textarea').fill(`# Click & collect\n\n${BRIEF} Payment happens in the shop.`)
-    await page.getByRole('button', { name: 'Start →' }).click()
+    await page.getByRole('button', { name: 'Start with Requirements →' }).click()
     await expect.poll(async () => {
       const doc = await studio.storedDoc() as unknown as { nodes: Array<{ type: string; description?: string }> }
       return doc.nodes.filter((n) => n.type === 'need').map((n) => n.description)
@@ -78,7 +78,8 @@ test.describe('on the governance bookstore', () => {
     // comes back where it was, and New run starts another.
     await page.keyboard.press('Escape')
     await openForge()
-    await page.getByRole('button', { name: 'New run' }).click()
+    await page.getByRole('button', { name: /^More/ }).click()
+    await page.getByRole('menuitem', { name: 'New run…' }).click()
     const picker = forge.locator('.forge-need-picker select')
     await expect(picker).toBeVisible()
     await expect(forge.locator('.forge-textarea')).toHaveValue('')

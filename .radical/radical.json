@@ -4245,7 +4245,7 @@
       "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › a bookshop with one shop gets what such a system plainly needs, group by group"
     ] },
     { "element": "2537f4b4-6b89-4b8d-bdea-92cd868f95a0", "name": "Pack proposed before C4", "tests": [
-      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › brings in a pack the agent proposes after Requirements, unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
     ] },
     { "element": "880ab4b7-4c22-4d03-aa40-2d7a72ba1845", "name": "Concerns left out in one ADR", "tests": [
       "packages/common/tests/forgeModelCheck.test.ts › a Forge run and the model's check.json (Forge fixes what the check finds) › the concerns left out are recorded as not needed in one ADR that settles each, and a concern left out later joins it (Concerns left out in one ADR)"
@@ -4255,25 +4255,25 @@
       "packages/common/tests/concernScope.test.ts"
     ] },
     { "element": "cd074891-77a3-446a-b8db-fdd98d197855", "name": "Agent's Forge binds the pack", "tests": [
-      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › brings in a pack the agent proposes after Requirements, unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
     ] },
     { "element": "d41a16fb-f576-4e58-9674-da664e892968", "name": "Forge binds its concern packs", "tests": [
-      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › brings in a pack the agent proposes after Requirements, unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)",
-      "apps/e2e/tests/studio/forge.spec.ts › the Hub check after Requirements brings in a pack the AI proposes, with its answers from the description, unbound; the next stages build on it and C4 binds it (Hub check after every stage)"
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)",
+      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
     ] },
     { "element": "a25e105e-01ca-4b65-8d0f-cb48ca5882cb", "name": "Concern questions in the Hub check", "tests": [
       "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)",
       "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › the Hub check's call reads the AI's scope answers, proposed packs and pack answers, drops an answer that quotes no words of the description, and proposes nothing from an answer it cannot read"
     ] },
     { "element": "375cd06b-6dd2-400b-a82f-bed4dc68509e", "name": "Forge asks about sign-in", "tests": [
-      "apps/e2e/tests/studio/forge.spec.ts › the Hub check after Requirements brings in a pack the AI proposes, with its answers from the description, unbound; the next stages build on it and C4 binds it (Hub check after every stage)"
+      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
     ] },
     { "element": "3dcb3ced-03f4-4f1f-b456-fd85218bc33e", "name": "Forge proposes sign-in answer", "tests": [
-      "apps/e2e/tests/studio/forge.spec.ts › the Hub check after Requirements brings in a pack the AI proposes, with its answers from the description, unbound; the next stages build on it and C4 binds it (Hub check after every stage)",
-      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)"
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)",
+      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
     ] },
     { "element": "a132d346-b412-4766-999c-83c342c0952d", "name": "Pack questions one pack a page", "tests": [
-      "apps/e2e/tests/studio/forge.spec.ts › the Hub check after Requirements brings in a pack the AI proposes, with its answers from the description, unbound; the next stages build on it and C4 binds it (Hub check after every stage)"
+      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
     ] },
     { "element": "7295e2ab-dc1e-4063-9cd4-96162490c57c", "name": "Skipped questions, no pack", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › skipped questions bring in no concern pack, and the stage is told the languages, as over MCP"
@@ -4283,18 +4283,12 @@
       "packages/common/tests/forgeModelCheck.test.ts › a Forge run and the model's check.json (Forge fixes what the check finds)"
     ] },
     { "element": "5ca97c0f-f23a-4107-aa70-dfa56578d6e1", "name": "Pack questions on request", "tests": [
-      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › brings in a pack the agent proposes after Requirements, unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
-    ] },
-    { "element": "e9b98d8b-a696-4659-aeb4-db5f309c5e8d", "name": "Hub check after every stage", "tests": [
-      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the packs whose trigger finds elements wake, the rest the AI may propose, and a decided pack is not asked again (Hub check after every stage)",
-      "apps/e2e/tests/studio/forge.spec.ts › the Hub check after Requirements brings in a pack the AI proposes, with its answers from the description, unbound; the next stages build on it and C4 binds it (Hub check after every stage)",
-      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check after every stage)",
-      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › asks no concern pack: the clarify prompt is the stage's own, and the Hub check after the stage brings the packs in (Hub check after every stage)"
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
     ] },
     { "element": "d413b123-6d1b-4eda-883a-646c865ce6e8", "name": "Hub check picks by the groups' rules", "tests": [
       "apps/mcp/src/forge.test.ts › concern packs in a Forge run › after C4 the Hub check asks the scope questions of the groups the model raises, picks by their rules, and records the raised ones left out in one ADR (Hub check picks by the groups' rules)",
       "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)",
-      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check after every stage)"
+      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check before and after C4)"
     ] },
     { "element": "c15bdc9f-5d69-4545-8992-a42fa116d0be", "name": "Pack questions in two levels", "tests": [
       "packages/common/tests/concernScopeImport.test.ts"
@@ -4308,6 +4302,16 @@
     ] },
     { "element": "ad3b30c0-0b82-4d82-8415-dd54a0922f68", "name": "Hub weight of a small system held", "tests": [
       "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › the bookshop's answers bring in no more than they do now: 17 packs, 192 elements, 53 requirements (Hub weight for a small system)"
+    ] },
+    { "element": "8bd026f3-dd0f-49a6-9872-f084ef1b68a1", "name": "One action bar through a run", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › the Forge panel has one action bar: one row at every step, the main action at its right end, each button saying what it does, the rare actions in the ⋯ menu, and what Forge asks on top (One action bar, Buttons say what happens, Asks stand first)"
+    ] },
+    { "element": "e9b98d8b-a696-4659-aeb4-db5f309c5e8d", "name": "Hub check before and after C4", "tests": [
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the packs whose trigger finds elements wake, the rest the AI may propose, and a decided pack is not asked again (Hub check before and after C4)",
+      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)",
+      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check before and after C4)",
+      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › asks no concern pack: the clarify prompt is the stage's own, and the Hub check before and after C4 brings the packs in (Hub check before and after C4)",
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › follows the last stage run before C4 and C4 itself, not the stages that model what the system does (Hub check before and after C4)"
     ] }
   ]
 }

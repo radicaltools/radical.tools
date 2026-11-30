@@ -24,7 +24,7 @@ export interface ClarifyResult {
 /** Fires the clarify call and returns parsed questions (never throws for a
  *  malformed model response — only for a genuine network/auth failure,
  *  which the caller surfaces the same way a generation failure would).
- *  Concern packs are no part of it: the Hub check after each stage brings
+ *  Concern packs are no part of it: the Hub check before and after C4 brings
  *  them in (askHubCheck). */
 export async function askClarifyingQuestions(
   stageTitle: string,

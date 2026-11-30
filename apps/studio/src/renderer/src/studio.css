@@ -1390,10 +1390,6 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .forge-panel.docked .forge-step.active .forge-step-name { display: block; position: absolute; top: 26px; max-width: none; overflow: visible; white-space: nowrap; }
 .forge-panel.docked .forge-step:first-child.active .forge-step-name { left: 0; }
 .forge-panel.docked .forge-step:last-child.active .forge-step-name { right: 0; }
-/* The footer's buttons wrap in the column, the step's action on the right. */
-.forge-panel.docked .milestone-modal-footer { flex-wrap: wrap; row-gap: 8px; }
-.forge-panel.docked .milestone-modal-footer > div { flex-wrap: wrap; }
-.forge-panel.docked .milestone-modal-footer > div:last-child { justify-content: flex-end; margin-left: auto; }
 .forge-panel.docked .forge-steps { margin-bottom: 22px; }
 .forge-dock-toggle {
   position: absolute;
@@ -1412,7 +1408,7 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 }
 .forge-dock-toggle:hover { background: var(--accent-soft); color: var(--text-primary); }
 .forge-dock-toggle[aria-pressed="true"] { color: var(--accent); }
-.forge-title-row { padding-right: 70px; }
+.forge-title-row { padding-right: 104px; }
 .forge-dock-handle {
   position: absolute;
   top: 0;
@@ -4966,3 +4962,98 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
   .welcome-left { padding: 24px 20px 20px; }
   .welcome-right { padding: 20px; overflow-y: visible; border-left: none; border-top: 1px solid #e8eaf0; }
 }
+
+/* ─── The Forge panel's one action bar (requirement One action bar in the
+   Forge panel): one row that never wraps, Back at the left naming the step
+   it goes back to, the step's main action at the right end and at most one
+   other beside it. On a narrow panel Back and the second action shorten
+   with an ellipsis; the main action never does. */
+.forge-panel .forge-bar {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 40px;
+}
+/* A label never runs out of its button: in the bar a button is a block
+   whose text ends in an ellipsis when it must shrink (in a flex button the
+   text would spill), Back shrinking first, then the second action, the
+   main action never; its full label is its title. */
+.forge-bar .forge-btn {
+  display: inline-block;
+  min-width: 0;
+  padding: 7px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Back gives way first, down to its arrow: its step's name is its title. */
+.forge-bar .forge-bar-back { display: inline-flex; align-items: center; flex: 1 1 0; max-width: max-content; min-width: calc(1em + 26px); }
+.forge-bar-back-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.forge-bar-note { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.forge-bar-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; min-width: 0; flex: 0 1 auto; }
+.forge-bar-actions > .forge-btn-secondary { flex: 0 1 auto; min-width: 3em; }
+.forge-bar-actions > .forge-btn-primary { flex: 0 0 auto; }
+/* The header's ⋯ menu: generate the stage again, finish here, a new run. */
+.forge-menu { position: absolute; top: 8px; right: 74px; z-index: 4; }
+.forge-menu-toggle {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, var(--text-primary));
+  cursor: pointer;
+}
+.forge-menu-toggle:hover, .forge-menu-toggle[aria-expanded="true"] { background: var(--accent-soft); color: var(--text-primary); }
+.forge-menu-list {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  min-width: 220px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color-strong, var(--border-color));
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.forge-menu-item {
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.forge-menu-item:hover:not(:disabled) { background: var(--hover-bg); }
+.forge-menu-item:disabled { opacity: 0.45; cursor: default; }
+.forge-menu-item.danger { color: var(--danger); }
+/* A stage's result folded into one line while the Hub check asks
+   (requirement What Forge asks stands first). */
+.forge-folded > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--text-secondary, var(--text-primary));
+}
+.forge-folded > summary::-webkit-details-marker { display: none; }
+.forge-folded > summary::marker { content: ''; }
+.forge-folded-line { flex: 1 1 auto; min-width: 0; }
+.forge-folded-line b { color: var(--text-primary); }
+.forge-folded-show { color: var(--accent); font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+.forge-folded-show::after { content: ' ▸'; }
+.forge-folded[open] > summary { margin-bottom: 10px; }
+.forge-folded[open] .forge-folded-show { font-size: 0; }
+.forge-folded[open] .forge-folded-show::after { content: 'Hide ▾'; font-size: 12px; }
+.forge-pack-nav { display: inline-flex; align-items: center; gap: 4px; }
+.forge-pack-step { border: none; background: transparent; color: var(--accent); font-size: 15px; line-height: 1; padding: 0 4px; cursor: pointer; border-radius: 4px; }
+.forge-pack-step:hover { background: var(--accent-soft); }

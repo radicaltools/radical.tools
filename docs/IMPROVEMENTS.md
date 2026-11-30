@@ -378,8 +378,22 @@ both full runs: the poll now asks again when a box is missing instead of failing
   limit per call (minutes, longer for a large `max_tokens`), its failure shown like any other, or streaming with
   a limit on silence.
 
+### Radical Forge's questions (2026-11-30): left for later by the user
+
+- **An "Other" answer on every question.** The user: "I want an Other option in every question .... and Forge
+  should ask back when it does not understand", then "ok for now do not implement Other". Open: a free-text answer
+  beside the options of every clarifying, scope and pack question; for a scope or pack question the AI maps it to
+  an option (and says which) or asks back.
+- **Forge asks back when an answer is unclear.** Today a stage is generated right after its answers. Open: one cheap
+  AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
+  rounds, before the stage is generated.
+
 ### Dogfooding (2026-11-28): Studio's Forge as over MCP
 
+- **A remark appended after a need's last answer changes that answer** (2026-11-30): radical check reads every
+  line up to the next `Q:` as part of the answer before, so a "Then: …" paragraph added at the end failed
+  `need-answer-changed` on the answer above it, though its words were untouched. Written as `Q: (No question: the
+  person's own remark …)` / `A: "…"` instead. Open: a form for the person's own words between the pairs (see below).
 - **The stdio client a seventh time**, for the worktree of fix/ai-runner-context-growth (14 lists of calls). Twice
   a list was run a second time by mistake (`node call.mjs x.json …; node call.mjs x.json >/dev/null`); both held only
   updates and reads, so nothing doubled, but a list with `add_node` would have. Open: `radical mcp call`, and an

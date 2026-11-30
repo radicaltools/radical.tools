@@ -3,7 +3,7 @@
 // packs' own questions and their answers, the one ADR that records the
 // concerns left out as not needed, where a pack is bound, and what every
 // later stage is told is decided. Which packs come in is the Hub check's
-// (./hubCheck.ts), after every stage: the packs the model raises and those
+// (./hubCheck.ts), before the C4 stage and after it: the packs the model raises and those
 // the AI proposes, as each group's scope rules pick them. A pack brought in
 // before the elements it is about exist comes in unbound; the C4 stage links
 // it, and what it leaves unbound is bound where the pack's trigger points.
