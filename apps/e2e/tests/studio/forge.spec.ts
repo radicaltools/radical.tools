@@ -704,6 +704,9 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
     return chip.top >= body.top - 1 && chip.bottom <= body.bottom + 1
   })
   expect(sight, 'the clicked chip is in sight').toBe(true)
+  // The panel itself never scrolls: its head, steps and bar stay where they are (it went white with the bar at its top).
+  expect(await page.locator('.forge-panel').evaluate((el) => [el.scrollTop, el.scrollLeft])).toEqual([0, 0])
+  await expect(page.locator('.forge-title-row')).toBeInViewport()
   await last.locator('.forge-chip').click()
   await page.setViewportSize({ width: 1440, height: 900 })
   await bringIn(page)
