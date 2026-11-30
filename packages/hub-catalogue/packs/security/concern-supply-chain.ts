@@ -15,7 +15,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE external != true AND (type = "container" OR type = "webapp")',
     why: 'we build and ship these elements from code, dependencies and base images we did not all write, so what may go into them and how their builds are trusted has to be decided.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }, { IMPACT: ['critical'] }],
   sources: [
     { title: 'SLSA v1.0, Security levels', url: 'https://slsa.dev/spec/v1.0/levels' },
     { title: 'OpenSSF Scorecard', url: 'https://scorecard.dev/' },

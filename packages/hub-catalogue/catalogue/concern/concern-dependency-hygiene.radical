@@ -19,9 +19,63 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements are built from third-party packages that keep moving, so how updates arrive, how versions are locked and what happens to unused, abandoned or wrongly licensed dependencies has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "coding",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "coding",
+        "questions": [
+          {
+            "key": "TEAM",
+            "label": "Who writes the code?",
+            "default": "small",
+            "hint": "Code others must read and change needs written conventions and documentation.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers who know all of it."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own, with people joining and leaving."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams working in the same codebase or in parts of it."
+              }
+            ]
+          },
+          {
+            "key": "LIFETIME",
+            "label": "How long must the code live?",
+            "default": "years",
+            "hint": "A prototype thrown away soon needs little; code kept for years needs its debt paid down.",
+            "options": [
+              {
+                "value": "short",
+                "label": "a prototype or a short-lived tool",
+                "description": "A trial, a demo or a tool for a few months, then thrown away."
+              },
+              {
+                "value": "years",
+                "label": "years",
+                "description": "It will be kept and changed for years."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ],
+            "LIFETIME": [
+              "years"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -139,7 +193,13 @@
             "label": "a report on a cadence, removed in a review",
             "description": "A scheduled job publishes the unused-dependency report as an issue on a cadence (every 90 days by default) and the team removes or justifies each entry before the next one. Pick it when the analysis has too many false positives on the codebase (plugins loaded by name, dynamic requires) to be a gate yet."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "LICENCES",
@@ -163,7 +223,13 @@
             "label": "no licence check, for an element that is never distributed",
             "description": "No licence check; the element is never distributed, published or offered to anyone outside the organisation, which is what makes most licence terms moot, and a check keeps it that way. Pick it only for internal tools, and revisit the moment the element leaves the building."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "AGE",
@@ -182,7 +248,13 @@
             "label": "no freshness measure",
             "description": "Freshness is not measured; updates arrive as the update process delivers them, and nothing fails when the element falls behind. Pick it for a frozen codebase that is only patched, and say so in the decision."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "MANUAL_CADENCE_DAYS",
@@ -334,6 +406,10 @@
       "hubWhen": {
         "PINNING": [
           "exact"
+        ],
+        "AGE": [
+          "max-age",
+          "none"
         ]
       }
     },
@@ -349,6 +425,10 @@
       "hubWhen": {
         "PINNING": [
           "floating"
+        ],
+        "AGE": [
+          "max-age",
+          "none"
         ]
       }
     },
@@ -393,7 +473,13 @@
       "ears_type": "state-driven",
       "precondition": "a direct dependency is marked deprecated on its registry, or its latest version was released more than 24 months ago",
       "action": "fail the daily check naming it until it is replaced, forked or removed within {{REPLACE_DAYS}} days, or listed with an issue in dependency-exceptions.json",
-      "rationale": "A package nobody maintains gets no fix when the next vulnerability or runtime version arrives; finding out then is too late (OpenSSF Scorecard, Maintained check; Cox et al., Measuring Dependency Freshness)."
+      "rationale": "A package nobody maintains gets no fix when the next vulnerability or runtime version arrives; finding out then is too late (OpenSSF Scorecard, Maintained check; Cox et al., Measuring Dependency Freshness).",
+      "hubWhen": {
+        "AGE": [
+          "max-age",
+          "none"
+        ]
+      }
     },
     {
       "id": "req-licence-allowlist",
@@ -540,6 +626,10 @@
       "hubWhen": {
         "PINNING": [
           "exact"
+        ],
+        "AGE": [
+          "max-age",
+          "none"
         ]
       }
     },
@@ -555,6 +645,10 @@
       "hubWhen": {
         "PINNING": [
           "floating"
+        ],
+        "AGE": [
+          "max-age",
+          "none"
         ]
       }
     },
@@ -596,7 +690,13 @@
       "y": 1170,
       "given": "a direct dependency whose maintainer marks it deprecated",
       "when": "the daily check runs",
-      "then": "it fails naming the package, and within {{REPLACE_DAYS}} days the package is no longer a dependency or dependency-exceptions.json names it with its issue"
+      "then": "it fails naming the package, and within {{REPLACE_DAYS}} days the package is no longer a dependency or dependency-exceptions.json names it with its issue",
+      "hubWhen": {
+        "AGE": [
+          "max-age",
+          "none"
+        ]
+      }
     },
     {
       "id": "sc-licence-allowlist",
@@ -668,7 +768,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is built from third-party packages that keep moving whether or not we follow. The forces: a dependency left alone for a year is upgraded in one painful jump, with every breaking change at once, while small frequent updates each cost minutes; a bot that merges on its own needs tests worth trusting, and one that only opens pull requests buries the team under them; a manifest with ranges and no lockfile builds something different each week, while exact pins turn every update into a commit someone has to make; a package nobody imports any more still gets installed, scanned and patched, and one whose maintainer left stops getting fixes without telling anyone; and a licence that forbids what we do with the code is found at the worst time, in due diligence. Vulnerability scanning and the deadlines to fix a vulnerable dependency, integrity hashes, where packages are fetched from, SBOMs and build provenance are decided by the Software supply chain concern; this one decides how the dependencies are kept current, pinned, used and licensed, and the Backend stack and Frontend stack packs refer here for updates and pinning. The snippets assume an npm project with package.json and package-lock.json at the root (one per workspace in a monorepo), the GitHub CLI, and dependency-exceptions.json at the root for recorded exceptions; each names the equivalent for Python, Go, the JVM and .NET.",
-      "decision": "Renovate (the Mend-hosted GitHub app, or the self-hosted runner) opens one pull request per dependency update from renovate.json in the repository, labelled dependencies. Patch and minor updates of packages at 1.0.0 or above merge automatically once the required checks pass and the release has been public for 3 days (minimumReleaseAge); major updates and updates of 0.x packages get a label and wait for a reviewer. Lockfile maintenance runs weekly. Pinning: {{PINNING}}. Unused dependencies: {{UNUSED}}. Licences: {{LICENCES}}. Freshness: {{AGE}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. Renovate over Dependabot here because Dependabot cannot merge on its own (its cooldown covers the release age, not the merge).",
+      "decision": "Renovate (the Mend-hosted GitHub app, or the self-hosted runner) opens one pull request per dependency update from renovate.json in the repository, labelled dependencies. Patch and minor updates of packages at 1.0.0 or above merge automatically once the required checks pass and the release has been public for 3 days (minimumReleaseAge); major updates and updates of 0.x packages get a label and wait for a reviewer. Lockfile maintenance runs weekly. Pinning: {{PINNING}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. Renovate over Dependabot here because Dependabot cannot merge on its own (its cooldown covers the release age, not the merge).",
       "consequences": "• Most updates land the day after release, in steps small enough that a failing one is easy to read.\n• The build is the only reviewer of a minor update: it has to be one the team would release on (Test strategy concern), or automerge is a way to ship breakage unattended.\n• A package that breaks semantic versioning in a minor release can still get through; the minimum release age and the tests are the defence, and such a package gets a packageRule that turns automerge off.\n• Renovate needs the app installed and permission to merge; the dependency dashboard issue is where paused and rate-limited updates show up.",
       "alternatives": "1. One weekly grouped pull request a person merges: more control, more drift, one more chore a week.\n2. Dependabot with automerge through a GitHub Actions workflow: works, with the cooldown as the release age, but the merge logic lives in a workflow of our own.\n3. Manual updates from an outdated report: fine for a frozen codebase, a year of drift for a living one.",
       "hubWhen": {
@@ -687,7 +787,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is built from third-party packages that keep moving whether or not we follow. The forces: a dependency left alone for a year is upgraded in one painful jump, with every breaking change at once, while small frequent updates each cost minutes; a bot that merges on its own needs tests worth trusting, and one that only opens pull requests buries the team under them; a manifest with ranges and no lockfile builds something different each week, while exact pins turn every update into a commit someone has to make; a package nobody imports any more still gets installed, scanned and patched, and one whose maintainer left stops getting fixes without telling anyone; and a licence that forbids what we do with the code is found at the worst time, in due diligence. Vulnerability scanning and the deadlines to fix a vulnerable dependency, integrity hashes, where packages are fetched from, SBOMs and build provenance are decided by the Software supply chain concern; this one decides how the dependencies are kept current, pinned, used and licensed, and the Backend stack and Frontend stack packs refer here for updates and pinning. The snippets assume an npm project with package.json and package-lock.json at the root (one per workspace in a monorepo), the GitHub CLI, and dependency-exceptions.json at the root for recorded exceptions; each names the equivalent for Python, Go, the JVM and .NET.",
-      "decision": "An update bot opens one pull request every {{UPDATE_DAY}} with all pending patch and minor updates grouped, and a separate one per major update, labelled dependencies: Dependabot version updates with groups in .github/dependabot.yml on GitHub, or Renovate with a single groupName and a weekly schedule elsewhere. A person reviews the batch, reads the changelogs of anything that touches the public behaviour, and merges or closes it within 7 days; nothing merges without the required checks, and a daily job fails on an update pull request older than 7 days. Pinning: {{PINNING}}. Unused dependencies: {{UNUSED}}. Licences: {{LICENCES}}. Freshness: {{AGE}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days.",
+      "decision": "An update bot opens one pull request every {{UPDATE_DAY}} with all pending patch and minor updates grouped, and a separate one per major update, labelled dependencies: Dependabot version updates with groups in .github/dependabot.yml on GitHub, or Renovate with a single groupName and a weekly schedule elsewhere. A person reviews the batch, reads the changelogs of anything that touches the public behaviour, and merges or closes it within 7 days; nothing merges without the required checks, and a daily job fails on an update pull request older than 7 days. Pinning: {{PINNING}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days.",
       "consequences": "• A week of drift at most, and the team sees what changed.\n• One batch is bisected by hand when it breaks: with many updates in it, finding the culprit takes a while, which is why majors stay separate.\n• The batch needs an owner each week or it goes stale and the next one conflicts with it.\n• Dependabot groups cannot merge on their own; moving to automerge later means moving to Renovate or adding a workflow.",
       "alternatives": "1. Automerge of patch and minor updates with Renovate: less drift and no weekly chore, but the tests must be trusted.\n2. One pull request per update, unmerged: dozens of open pull requests that nobody reads.\n3. Manual updates from an outdated report: the same drift with more work.",
       "hubWhen": {
@@ -706,7 +806,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is built from third-party packages that keep moving whether or not we follow. The forces: a dependency left alone for a year is upgraded in one painful jump, with every breaking change at once, while small frequent updates each cost minutes; a bot that merges on its own needs tests worth trusting, and one that only opens pull requests buries the team under them; a manifest with ranges and no lockfile builds something different each week, while exact pins turn every update into a commit someone has to make; a package nobody imports any more still gets installed, scanned and patched, and one whose maintainer left stops getting fixes without telling anyone; and a licence that forbids what we do with the code is found at the worst time, in due diligence. Vulnerability scanning and the deadlines to fix a vulnerable dependency, integrity hashes, where packages are fetched from, SBOMs and build provenance are decided by the Software supply chain concern; this one decides how the dependencies are kept current, pinned, used and licensed, and the Backend stack and Frontend stack packs refer here for updates and pinning. The snippets assume an npm project with package.json and package-lock.json at the root (one per workspace in a monorepo), the GitHub CLI, and dependency-exceptions.json at the root for recorded exceptions; each names the equivalent for Python, Go, the JVM and .NET.",
-      "decision": "No bot opens pull requests. A scheduled job runs every {{MANUAL_CADENCE_DAYS}} days, produces the outdated report (npm outdated --json; pip list --outdated --format=json; go list -m -u all; mvn versions:display-dependency-updates; dotnet list package --outdated) and opens an issue with it labelled dependencies; a person updates or explicitly defers every line in one reviewed change, labelled dependencies, before the next report, and the job fails if the previous report's issue is still open. Pinning: {{PINNING}}. Unused dependencies: {{UNUSED}}. Licences: {{LICENCES}}. Freshness: {{AGE}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. This decision fits a small or frozen codebase; when the element returns to active development it is superseded by a bot.",
+      "decision": "No bot opens pull requests. A scheduled job runs every {{MANUAL_CADENCE_DAYS}} days, produces the outdated report (npm outdated --json; pip list --outdated --format=json; go list -m -u all; mvn versions:display-dependency-updates; dotnet list package --outdated) and opens an issue with it labelled dependencies; a person updates or explicitly defers every line in one reviewed change, labelled dependencies, before the next report, and the job fails if the previous report's issue is still open. Pinning: {{PINNING}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. This decision fits a small or frozen codebase; when the element returns to active development it is superseded by a bot.",
       "consequences": "• No bot, no app permissions, no stream of pull requests.\n• Up to {{MANUAL_CADENCE_DAYS}} days of drift, and the update is one larger change rather than many small ones.\n• Depends on a person doing the chore; the failing report job is the only thing that notices when they do not.\n• Security fixes in dependencies wait for the cadence unless the Software supply chain concern's deadlines pull them forward.",
       "alternatives": "1. Renovate with automerge of patch and minor updates: continuous, needs trusted tests.\n2. A weekly grouped bot pull request: the same cadence with the diff prepared for you; preferable wherever a bot may run.",
       "hubWhen": {
@@ -816,6 +916,10 @@
       "hubWhen": {
         "PINNING": [
           "exact"
+        ],
+        "AGE": [
+          "max-age",
+          "none"
         ]
       }
     },
@@ -834,6 +938,10 @@
       "hubWhen": {
         "PINNING": [
           "floating"
+        ],
+        "AGE": [
+          "max-age",
+          "none"
         ]
       }
     },
@@ -956,7 +1064,13 @@
       "cadence": "triggered",
       "trigger": "nightly",
       "invocation": "automated",
-      "description": "A daily job asks the registry about every direct dependency and fails on one that is deprecated or whose latest version (dist-tags.latest, not the metadata's modified date, which moves on any change) was released more than 24 months ago; each hit gets an issue and a deadline of {{REPLACE_DAYS}} days, recorded in dependency-exceptions.json while the replacement is under way. Python: the PyPI JSON API (releases and yanked flags); Go: go list -m -u -json for the latest version's time; .NET: dotnet list package --deprecated.\n\nThreshold: 0 direct dependencies marked deprecated on the registry or whose latest version was released more than 24 months ago, unless listed with an issue in dependency-exceptions.json\n\nTool: npm view with jq (GitHub Actions schedule)\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\njq -r '(.dependencies + .devDependencies) | keys[]' package.json | while read -r pkg; do\n  npm view \"$pkg\" --json | jq -r --arg pkg \"$pkg\" '\n    ((now - (.time[.\"dist-tags\".latest] | sub(\"\\\\.[0-9]+Z$\"; \"Z\") | fromdateiso8601)) / 86400 | floor) as $days   # npm writes milliseconds; jq reads none\n    | if .deprecated then \"\\($pkg): deprecated: \\(.deprecated)\"\n      elif $days > 730 then \"\\($pkg): latest release \\($days) days ago\"\n      else empty end'\ndone | grep -v -F -f <(jq -r '.[].package' dependency-exceptions.json) | tee abandoned.txt\ntest ! -s abandoned.txt   # each line gets an issue with a {{REPLACE_DAYS}}-day deadline, listed in dependency-exceptions.json meanwhile\n```"
+      "description": "A daily job asks the registry about every direct dependency and fails on one that is deprecated or whose latest version (dist-tags.latest, not the metadata's modified date, which moves on any change) was released more than 24 months ago; each hit gets an issue and a deadline of {{REPLACE_DAYS}} days, recorded in dependency-exceptions.json while the replacement is under way. Python: the PyPI JSON API (releases and yanked flags); Go: go list -m -u -json for the latest version's time; .NET: dotnet list package --deprecated.\n\nThreshold: 0 direct dependencies marked deprecated on the registry or whose latest version was released more than 24 months ago, unless listed with an issue in dependency-exceptions.json\n\nTool: npm view with jq (GitHub Actions schedule)\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\njq -r '(.dependencies + .devDependencies) | keys[]' package.json | while read -r pkg; do\n  npm view \"$pkg\" --json | jq -r --arg pkg \"$pkg\" '\n    ((now - (.time[.\"dist-tags\".latest] | sub(\"\\\\.[0-9]+Z$\"; \"Z\") | fromdateiso8601)) / 86400 | floor) as $days   # npm writes milliseconds; jq reads none\n    | if .deprecated then \"\\($pkg): deprecated: \\(.deprecated)\"\n      elif $days > 730 then \"\\($pkg): latest release \\($days) days ago\"\n      else empty end'\ndone | grep -v -F -f <(jq -r '.[].package' dependency-exceptions.json) | tee abandoned.txt\ntest ! -s abandoned.txt   # each line gets an issue with a {{REPLACE_DAYS}}-day deadline, listed in dependency-exceptions.json meanwhile\n```",
+      "hubWhen": {
+        "AGE": [
+          "max-age",
+          "none"
+        ]
+      }
     }
   ],
   "relations": [

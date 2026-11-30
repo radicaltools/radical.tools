@@ -17,7 +17,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these databases keep the system\'s data, so whether several customer organisations share them, and how their data is kept apart, has to be decided.',
   },
-  fits: [{ TENANTS: ['several'] }],
   sources: [
     { title: 'AWS Well-Architected SaaS Lens: silo, pool and bridge isolation', url: 'https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/saas-lens.html' },
     { title: 'Azure Architecture Center: Architect multitenant solutions', url: 'https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/overview' },

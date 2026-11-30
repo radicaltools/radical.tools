@@ -14,7 +14,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so what is written down about it, where, and how it is kept true has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'Michael Nygard: Documenting Architecture Decisions', url: 'https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions' },
     { title: 'MADR: Markdown Any Decision Records', url: 'https://adr.github.io/madr/' },
@@ -40,7 +39,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'API_DOCS', title: 'API reference', label: 'How is the API documented?',
+      key: 'API_DOCS', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'API reference', label: 'How is the API documented?',
       hint: 'Generated reference is always current but says what, never why; a written guide explains, but goes stale unless its examples are run. An HTTP contract and a library\'s reference are generated from different sources, so they are different answers here.',
       default: 'generated',
       options: [
@@ -51,7 +50,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'READMES', title: 'READMEs', label: 'Where does a newcomer read how to run and test a module?',
+      key: 'READMES', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'READMEs', label: 'Where does a newcomer read how to run and test a module?',
       hint: 'The README is read more than any other page; what it must say decides whether a new person runs the module on day one or asks.',
       default: 'per-module',
       options: [
@@ -60,7 +59,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DOCS_SITE', title: 'Documentation', label: 'Where is the longer documentation kept and published?',
+      key: 'DOCS_SITE', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Documentation', label: 'Where is the longer documentation kept and published?',
       hint: 'Documentation that lives in the repository is reviewed and built with the code and can fail the build on a broken link; documentation outside it reaches more readers, and only a scheduled job over the space\'s API checks it.',
       default: 'docs-as-code',
       options: [
@@ -69,7 +68,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DIAGRAMS', title: 'Diagrams', label: 'How are the architecture diagrams kept?',
+      key: 'DIAGRAMS', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Diagrams', label: 'How are the architecture diagrams kept?',
       hint: 'A diagram drawn once is out of date after the next merge; a diagram rendered from a model or from text in the repository changes in the pull request that changes the system.',
       default: 'model',
       options: [
@@ -141,7 +140,7 @@ const pack: PackSpec = {
       scenario: { label: 'Broken link fails the reference build', given: 'a doc comment with a {@link} to a renamed symbol', when: 'the pull request is built', then: 'the reference build fails naming the comment, and the release job publishes only a build with 0 warnings' },
     },
     {
-      id: 'req-doc-comments', label: 'Exported symbols carry doc comments', ears_type: 'ubiquitous',
+      id: 'req-doc-comments', label: 'Exported symbols carry doc comments', when: { API_DOCS: ['generated', 'reference', 'written', 'none'] }, ears_type: 'ubiquitous',
       action: 'carry a doc comment with a one-line summary on at least {{DOC_COMMENT_COVERAGE_PCT}}% of the exported or public symbols of the element, measured on every pull request, with the undocumented ones listed',
       rationale: 'Whether or not a reference is published, a symbol without a comment is a blank page for the next reader; a threshold on the whole keeps the gate from blocking every typo while the number is brought up (Google developer documentation style guide on API reference comments; ISO 25010 analysability).',
       scenario: { label: 'Coverage below the threshold refused', given: 'a pull request exporting a new function without a doc comment that takes coverage below {{DOC_COMMENT_COVERAGE_PCT}}%', when: 'the doc-comment test runs', then: 'it fails with the coverage and names the function' },
@@ -178,7 +177,7 @@ const pack: PackSpec = {
       scenario: { label: 'Page names its release', given: 'the pages of the documentation space', when: 'the weekly page job reads their properties', then: 'every page has release, owner and reviewed, and the README links the space; a page without one of them fails the job' },
     },
     {
-      id: 'req-doc-owner', label: 'Pages have an owner and a review date', ears_type: 'state-driven',
+      id: 'req-doc-owner', label: 'Pages have an owner and a review date', when: { API_DOCS: ['generated', 'reference', 'written', 'none'] }, ears_type: 'state-driven',
       precondition: 'a page of the documentation (in the docs folder, or in the external space) has no owner, no review date, or a review date older than {{MAX_DOC_AGE_DAYS}} days',
       action: 'fail the stale-page check naming the page and its owner, so that the page is re-dated after a review or removed',
       rationale: 'A page nobody owns is a page nobody updates; a review date makes "is this still true?" a question with an answer instead of a guess (Google developer documentation style guide; Write the Docs on documentation maintenance).',
@@ -201,20 +200,20 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-adr-repo', label: 'Decision records as files in the repository', when: { DECISIONS: ['adr-repo'] },
-      decision: 'Every architecturally significant decision is one Markdown file in {{ADR_DIR}}, numbered and named NNNN-title.md, copied from the template in the same directory in the MADR format: YAML front matter with status, date and decision-makers (and superseded-by on a superseded record), then the sections Context and Problem Statement, Considered Options, Decision Outcome and Consequences. A record leaves status proposed within {{ADR_DAYS}} days. The record is changed in the pull request of the first code that implements it, reviewed by the same reviewers; a superseding record sets the old one\'s status to superseded with a link, and old records are never rewritten. A test over the front matter runs in CI. API reference: {{API_DOCS}}. READMEs: {{READMES}}. Documentation: {{DOCS_SITE}}. Diagrams: {{DIAGRAMS}}.',
+      decision: 'Every architecturally significant decision is one Markdown file in {{ADR_DIR}}, numbered and named NNNN-title.md, copied from the template in the same directory in the MADR format: YAML front matter with status, date and decision-makers (and superseded-by on a superseded record), then the sections Context and Problem Statement, Considered Options, Decision Outcome and Consequences. A record leaves status proposed within {{ADR_DAYS}} days. The record is changed in the pull request of the first code that implements it, reviewed by the same reviewers; a superseding record sets the old one\'s status to superseded with a link, and old records are never rewritten. A test over the front matter runs in CI. ',
       consequences: '• Decisions are versioned, reviewed and searched like code, and travel with the repository when it is forked or archived.\n• Readers who do not open the repository (product, operations, auditors) need a published copy: the docs site renders the folder.\n• The template guarantees fields, not quality: a record with a one-line context passes the test and still explains nothing; reviewers have to read it.\n• Decisions spanning several repositories live in one of them or in a shared one, and the others link to it.',
       alternatives: '1. Decisions in an architecture model next to the code: links each decision to the elements it constrains and lets CI check them together, but needs the model to exist and be kept.\n2. A decision log in a wiki: reaches readers outside the repository, but no review with the code and only a scheduled job checks it.\n3. Decisions in commit messages or pull request descriptions: already written, but unsearchable by topic, and commit messages are folded when the branch is squashed.',
     },
     {
       id: 'adr-model', label: 'Decisions in the architecture model next to the code', when: { DECISIONS: ['model'] },
-      decision: 'Decisions are elements of the architecture model kept in {{MODEL_DIR}} in the repository: with radical.tools, ADR nodes in the Markdown folder with status, date, context, decision, consequences and alternatives, linked with constrains to the containers and components they bind, with derives to the requirements behind them and with implements from the fitness functions that enforce them; `radical check {{MODEL_DIR}}` runs in CI with the rules adr-incomplete and concern-unbound raised to errors in check.json, and a script fails a decision left proposed for more than {{ADR_DAYS}} days. With Structurizr, ADRs in the workspace\'s decisions folder shown in its ADR view, validated by the CLI. A decision is changed in the same pull request as the first code that implements it; a superseding decision links the old one (radical check reports a superseded decision nothing supersedes) and leaves it in place. API reference: {{API_DOCS}}. READMEs: {{READMES}}. Documentation: {{DOCS_SITE}}. Diagrams: {{DIAGRAMS}}.',
+      decision: 'Decisions are elements of the architecture model kept in {{MODEL_DIR}} in the repository: with radical.tools, ADR nodes in the Markdown folder with status, date, context, decision, consequences and alternatives, linked with constrains to the containers and components they bind, with derives to the requirements behind them and with implements from the fitness functions that enforce them; `radical check {{MODEL_DIR}}` runs in CI with the rules adr-incomplete and concern-unbound raised to errors in check.json, and a script fails a decision left proposed for more than {{ADR_DAYS}} days. With Structurizr, ADRs in the workspace\'s decisions folder shown in its ADR view, validated by the CLI. A decision is changed in the same pull request as the first code that implements it; a superseding decision links the old one (radical check reports a superseded decision nothing supersedes) and leaves it in place. ',
       consequences: '• A reader of an element reaches its decisions, requirements and checks from the element, and a decision without a subject is an error, not a forgotten file.\n• The model has to be kept: a team that stops updating it has stale decisions and stale diagrams at once.\n• The model folder is reviewable as text, but the tool is one more thing to install for reading and editing (CLI, Studio or an editor for the DSL).\n• Decisions are published as part of the model, not as a page on their own; readers outside the repository need the rendered site or a viewer.',
       alternatives: '1. Decision records as plain files in {{ADR_DIR}}: no tool to learn, but the link from a decision to what it constrains is prose and nothing checks it.\n2. A decision log in a wiki: reaches readers outside the repository, but no review with the code and only a scheduled job checks it.\n3. Decisions both in the model and in a wiki: two copies drift; keep one and link to it.',
     },
     {
       id: 'adr-wiki', label: 'A decision log in a wiki or document space', when: { DECISIONS: ['wiki'] },
       context: `${FORCES} Here most readers never open the repository: decisions have to be found, read and commented on in the space where those readers already work.`,
-      decision: 'Decisions are pages in the team\'s space (Confluence with the Decision template, or a Notion database with the same fields), labelled decision, with the content properties status (proposed, accepted, superseded) and date and, on a superseded page, superseded-by: title, decision-makers, context, decision, consequences, options considered. One decision log index page per system links every decision page; the repository README links the index. A page leaves proposed within {{ADR_DAYS}} days; superseding sets the old page\'s status and the superseded-by property, and old pages are not edited. A weekly job over the space\'s REST API fails on a page missing a property, a page left proposed too long, and a decision not linked from the index. API reference: {{API_DOCS}}. READMEs: {{READMES}}. Documentation: {{DOCS_SITE}}. Diagrams: {{DIAGRAMS}}.',
+      decision: 'Decisions are pages in the team\'s space (Confluence with the Decision template, or a Notion database with the same fields), labelled decision, with the content properties status (proposed, accepted, superseded) and date and, on a superseded page, superseded-by: title, decision-makers, context, decision, consequences, options considered. One decision log index page per system links every decision page; the repository README links the index. A page leaves proposed within {{ADR_DAYS}} days; superseding sets the old page\'s status and the superseded-by property, and old pages are not edited. A weekly job over the space\'s REST API fails on a page missing a property, a page left proposed too long, and a decision not linked from the index. ',
       consequences: '• Product, operations and an architecture board read and comment where they already are, with the space\'s search and notifications.\n• The decision is not reviewed with the code: the reviewer of the pull request has to open the page, and a code change that contradicts a decision is caught by people, not by a check.\n• The space is outside version control: history is the page history, and an export is needed when the space is moved or shut.\n• Links from code to pages break when pages move; the job catches missing pages, not moved ones.',
       alternatives: '1. Decision records as files in {{ADR_DIR}}: reviewed with the code and versioned, but invisible to readers who do not open repositories unless published.\n2. Decisions in an architecture model next to the code: connected and checked, but the furthest from readers who live in the wiki.\n3. Files in the repository published to the wiki by a job: one source and both audiences, at the cost of a job to keep and comments that land on the copy.',
     },
@@ -350,7 +349,7 @@ it('no row names a module that is gone', () => {
 })`,
     },
     {
-      id: 'ff-doc-comments', label: 'Doc comments on the exported symbols', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: DECISIONS,
+      id: 'ff-doc-comments', when: { API_DOCS: ['generated', 'reference', 'written', 'none'] }, label: 'Doc comments on the exported symbols', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: DECISIONS,
       checks: ['req-doc-comments'],
       threshold: 'At least {{DOC_COMMENT_COVERAGE_PCT}}% of the exported functions, classes, interfaces, type aliases and variables under src carry a doc comment; the test lists the ones that do not',
       description: 'A test opens the TypeScript program from tsconfig.json, walks the exported declarations of every file under src, counts the ones with a JSDoc comment and fails below the threshold, printing the undocumented symbols with their file. For Python, interrogate measures docstring coverage of the public API and fails under the same number; for Java, the javadoc doclint run of the build reports undocumented public members. Where the Code quality gate decision enforces a linter, eslint-plugin-jsdoc\'s require-jsdoc rule also refuses a new export without a comment on the changed lines.',

@@ -18,9 +18,83 @@
       "trigger": "LIST NODES WHERE type = \"system\" AND external != true",
       "why": "this system has several quality goals that pull against each other, so which one gives way in a conflict has to be decided before the conflict comes.",
       "group": "architecture",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "architecture",
+        "questions": [
+          {
+            "key": "TEAMS",
+            "label": "How many teams build it?",
+            "default": "one",
+            "hint": "Several teams need the system cut into parts each can own and change alone.",
+            "options": [
+              {
+                "value": "one",
+                "label": "one team or fewer",
+                "description": "One person or one team builds all of it."
+              },
+              {
+                "value": "several",
+                "label": "several teams",
+                "description": "Several teams each own parts of it."
+              }
+            ]
+          },
+          {
+            "key": "SCALE",
+            "label": "How large is it?",
+            "default": "small",
+            "hint": "Caches, queues and split services pay for themselves only at some scale.",
+            "options": [
+              {
+                "value": "small",
+                "label": "small",
+                "description": "One site or one team's users; up to some thousands of users or requests a day."
+              },
+              {
+                "value": "medium",
+                "label": "medium",
+                "description": "Several sites or a region; tens of thousands of users a day, or peaks it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large",
+                "description": "Hundreds of thousands of users or more, several regions, load that scales out and back."
+              }
+            ]
+          },
+          {
+            "key": "INTEGRATIONS",
+            "label": "How many other systems does it depend on?",
+            "default": "few",
+            "hint": "Every system it calls can be slow or down; many of them need resilience patterns.",
+            "options": [
+              {
+                "value": "few",
+                "label": "a few",
+                "description": "Up to two or three external systems (a payment provider, an e-mail service)."
+              },
+              {
+                "value": "many",
+                "label": "many",
+                "description": "Many external or internal systems it calls or exchanges data with."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SCALE": [
+              "medium",
+              "large"
+            ]
+          },
+          {
+            "TEAMS": [
+              "several"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -105,7 +179,12 @@
             "label": "a ranking of the characteristics only",
             "description": "Only the order of the characteristics, each of the top three pointing to the requirement that holds its number; no scenarios. Pick it for a small system or a first step, knowing that it says which quality wins, not by how much."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAMS": [
+            "several"
+          ]
+        }
       },
       {
         "key": "TRADEOFFS",
@@ -124,7 +203,12 @@
             "label": "no trade-off line in the ADRs",
             "description": "ADRs describe their consequences in prose and nothing compares them with the ranking. Pick it only while ADRs are few and one architect writes them all."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAMS": [
+            "several"
+          ]
+        }
       },
       {
         "key": "REVIEW",
@@ -143,7 +227,12 @@
             "label": "at every major release",
             "description": "A major release is refused unless the ranking was reviewed since the previous one. Pick it when the product ships major versions (a new major version is when priorities shift)."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAMS": [
+            "several"
+          ]
+        }
       },
       {
         "key": "APPROVERS",
@@ -536,7 +625,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "Reliability leads. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) reliability, with faultlessness, availability, fault tolerance and recoverability (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When reliability conflicts with another quality, reliability wins: a feature, a latency gain or a saving that would put at risk the availability target of the Availability pack or the recovery objectives of the Backup and recovery pack waits until it no longer does, and redundancy, tested failover and backups that restore are paid for before optimisations. Method: {{METHOD}}. Trade-offs: {{TRADEOFFS}}. The ranking is reviewed {{REVIEW}}.",
+      "decision": "Reliability leads. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) reliability, with faultlessness, availability, fault tolerance and recoverability (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When reliability conflicts with another quality, reliability wins: a feature, a latency gain or a saving that would put at risk the availability target of the Availability pack or the recovery objectives of the Backup and recovery pack waits until it no longer does, and redundancy, tested failover and backups that restore are paid for before optimisations. ",
       "consequences": "• Every conflict with reliability has a known answer, decided in minutes instead of argued in each design review.\n• More infrastructure per request (replicas in several zones, standby capacity) and slower delivery: changes pass more gates and roll out more carefully.\n• A feature that needs a weaker dependency waits until degradation or redundancy is built around it.\n• The other qualities still meet the numbers their own packs set; they give way only where both cannot be met.\n• Favours: reliability / At the cost of: maintainability, cost",
       "alternatives": "1. Maintainability first: faster change and more operational risk; right while the product is still finding its market.\n2. Cost first: a smaller bill and outages the users have to accept.\n3. No ranking, each conflict on its merits: flexible on paper, and in practice decided by whoever is under the most pressure that day.",
       "hubWhen": {
@@ -555,7 +644,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "Maintainability leads, for time to market. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) maintainability, with modularity, analysability and modifiability (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When maintainability conflicts with another quality, it wins: the simpler design that can be changed next week beats the faster or more redundant one, the team accepts a modest availability target in the Availability pack and more operational risk, and the speed this buys is measured by the lead time for changes of the Delivery metrics pack. Method: {{METHOD}}. Trade-offs: {{TRADEOFFS}}. The ranking is reviewed {{REVIEW}}.",
+      "decision": "Maintainability leads, for time to market. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) maintainability, with modularity, analysability and modifiability (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When maintainability conflicts with another quality, it wins: the simpler design that can be changed next week beats the faster or more redundant one, the team accepts a modest availability target in the Availability pack and more operational risk, and the speed this buys is measured by the lead time for changes of the Delivery metrics pack. ",
       "consequences": "• Features reach users sooner, and the design stays easy to change while the product finds its market.\n• More incidents and slower pages than a reliability- or performance-led design would have; users notice.\n• The ranking has to change when the product matures, or the system keeps the risk profile of a prototype.\n• The other qualities still meet the numbers their own packs set; they give way only where both cannot be met.\n• Favours: maintainability / At the cost of: reliability, performance efficiency",
       "alternatives": "1. Reliability first: fewer incidents, slower change.\n2. Performance efficiency first: faster responses, code that is harder to change.\n3. No ranking: the cost of each shortcut is argued again each time.",
       "hubWhen": {
@@ -574,7 +663,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "Security leads. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) security, with confidentiality, integrity, non-repudiation, accountability, authenticity and resistance (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When security conflicts with another quality, security wins: an extra hop for encryption or an authorisation check is paid in latency, a second factor in convenience, a reviewed release in speed of change. The controls themselves are set in the Authentication, Authorization, Encryption in transit and at rest, Secrets and Data classification packs; this decision says that they win a conflict. Method: {{METHOD}}. Trade-offs: {{TRADEOFFS}}. The ranking is reviewed {{REVIEW}}.",
+      "decision": "Security leads. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) security, with confidentiality, integrity, non-repudiation, accountability, authenticity and resistance (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When security conflicts with another quality, security wins: an extra hop for encryption or an authorisation check is paid in latency, a second factor in convenience, a reviewed release in speed of change. The controls themselves are set in the Authentication, Authorization, Encryption in transit and at rest, Secrets and Data classification packs; this decision says that they win a conflict. ",
       "consequences": "• A proposal that weakens a control for speed or convenience has a known answer: no, unless the signers approve an exception.\n• Slower responses, more steps for users and slower delivery than an unconstrained design.\n• Security work is planned capacity, not what is left over after features.\n• The other qualities still meet the numbers their own packs set; they give way only where both cannot be met.\n• Favours: security / At the cost of: interaction capability, performance efficiency, maintainability",
       "alternatives": "1. Reliability first, with security held at the floor its packs set: right when the data is not regulated.\n2. Treating security as a constraint only: the floor is met, and every conflict above it is lost to features.",
       "hubWhen": {
@@ -593,7 +682,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "Performance efficiency leads. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) performance efficiency, with time behaviour, resource utilisation and capacity (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When it conflicts with another quality, it wins: caches, precomputed and denormalised read models and hand-tuned queries are accepted although they make the code harder to change, and headroom is bought before the latency budget is spent. The latency and throughput numbers are set in the Capacity and scaling pack, the shape of read models in the Architecture style pack. Method: {{METHOD}}. Trade-offs: {{TRADEOFFS}}. The ranking is reviewed {{REVIEW}}.",
+      "decision": "Performance efficiency leads. In the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) performance efficiency, with time behaviour, resource utilisation and capacity (ISO/IEC 25010:2023), comes first; the other characteristics and cost follow in the order recorded there. When it conflicts with another quality, it wins: caches, precomputed and denormalised read models and hand-tuned queries are accepted although they make the code harder to change, and headroom is bought before the latency budget is spent. The latency and throughput numbers are set in the Capacity and scaling pack, the shape of read models in the Architecture style pack. ",
       "consequences": "• Latency and throughput are protected in every design review, so the product stays fast as it grows.\n• More hardware and more complex code: caches to invalidate, read models to rebuild, optimisations to keep.\n• Changes take longer, because each one is measured against the latency budget before it is merged.\n• The other qualities still meet the numbers their own packs set; they give way only where both cannot be met.\n• Favours: performance efficiency / At the cost of: maintainability, flexibility, cost",
       "alternatives": "1. Maintainability first, with performance held at the numbers of the Capacity and scaling pack: right when speed is not what users pay for.\n2. Cost first: smaller machines and slower answers.",
       "hubWhen": {
@@ -612,7 +701,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "Cost leads. ISO/IEC 25010:2023 has no cost characteristic, so the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) puts cost first as a business driver, followed by the nine characteristics in the order recorded there. When cost conflicts with another quality, the cheaper option wins as long as that quality still meets the number its own pack sets: the lowest availability target users accept (Availability pack), a small fixed fleet or scale to zero (Capacity and scaling pack), and managed services only where they are cheaper at the expected load. The cost-centre tags of the Infrastructure pack make the bill per system visible. Method: {{METHOD}}. Trade-offs: {{TRADEOFFS}}. The ranking is reviewed {{REVIEW}}.",
+      "decision": "Cost leads. ISO/IEC 25010:2023 has no cost characteristic, so the ranking of the system (quality/<system>/ranking.json, signed by {{APPROVERS}}) puts cost first as a business driver, followed by the nine characteristics in the order recorded there. When cost conflicts with another quality, the cheaper option wins as long as that quality still meets the number its own pack sets: the lowest availability target users accept (Availability pack), a small fixed fleet or scale to zero (Capacity and scaling pack), and managed services only where they are cheaper at the expected load. The cost-centre tags of the Infrastructure pack make the bill per system visible. ",
       "consequences": "• A smaller bill, and every proposal that adds running cost has to show what it buys.\n• Lower availability and slower responses than the users might like; the numbers in the other packs are set at the floor.\n• Savings found later (reserved capacity, smaller instances) are easy to take; quality lost to them is harder to win back.\n• Favours: cost / At the cost of: reliability, performance efficiency",
       "alternatives": "1. Reliability first: a higher bill and fewer outages.\n2. Leaving cost out of the ranking: the bill grows one well-argued decision at a time.",
       "hubWhen": {
@@ -631,7 +720,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "The quality goals are made concrete with an ATAM-style utility tree (CMU/SEI-2000-TR-004, step 5): in a workshop with {{APPROVERS}} and the architects, each characteristic of the ranking is refined into concerns and those into quality attribute scenarios, each rated H, M or L for importance to the system and for risk to achieve. Each leaf becomes a requirement of the architecture model in the six parts of Bass, Clements and Kazman (source, stimulus, environment, artifact, response, response measure), at least {{LEAD_SCENARIOS}} of them for {{LEAD}}; the tree is kept in quality/<system>/utility-tree.yaml and names its leaves by the requirements' labels. The (H,H) leaves are the first the architecture is evaluated against and the first to get tests. The workshop is repeated at each review of the ranking.",
+      "decision": "The quality goals are made concrete with an ATAM-style utility tree (CMU/SEI-2000-TR-004, step 5): in a workshop with {{APPROVERS}} and the architects, each characteristic of the ranking is refined into concerns and those into quality attribute scenarios, each rated H, M or L for importance to the system and for risk to achieve. Each leaf becomes a requirement of the architecture model in the six parts of Bass, Clements and Kazman (source, stimulus, environment, artifact, response, response measure), at least {{LEAD_SCENARIOS}} of them for {{LEAD}}; the tree is kept in quality/<system>/utility-tree.yaml and names its leaves by the requirements' labels. The (H,H) leaves are the first the architecture is evaluated against and the first to get tests. The workshop is repeated at each review of the ranking. Trade-offs: {{TRADEOFFS}}.",
       "consequences": "• Stakeholders rank concrete scenarios instead of words, and often find qualities they had not named.\n• Half a day to two days of the signers' time at each review.\n• The tree, the requirements and the ranking are three records to keep in step; the checks hold them together.\n• Favours: none / At the cost of: none",
       "alternatives": "1. Scenarios written by the architects and reviewed: cheaper, with less agreement from the people who pay.\n2. A ranking only: settles which quality wins, not by how much.\n3. A full ATAM evaluation by an outside team: all nine steps with risk and trade-off analysis, worth it before a large commitment that cannot be undone.",
       "hubWhen": {
@@ -650,7 +739,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "The quality goals are made concrete as quality attribute scenarios written by the architects: each is a requirement of the architecture model in the six parts of Bass, Clements and Kazman (source, stimulus, environment, artifact, response, response measure), labelled with its characteristic, at least {{LEAD_SCENARIOS}} of them for {{LEAD}}; the architecture documentation lists them by characteristic (arc42 section 10). {{APPROVERS}} approve each new or changed scenario in the pull request that adds it. There is no workshop.",
+      "decision": "The quality goals are made concrete as quality attribute scenarios written by the architects: each is a requirement of the architecture model in the six parts of Bass, Clements and Kazman (source, stimulus, environment, artifact, response, response measure), labelled with its characteristic, at least {{LEAD_SCENARIOS}} of them for {{LEAD}}; the architecture documentation lists them by characteristic (arc42 section 10). {{APPROVERS}} approve each new or changed scenario in the pull request that adds it. There is no workshop. Trade-offs: {{TRADEOFFS}}.",
       "consequences": "• Measurable goals at the cost of the architects' writing time and a review, not a meeting.\n• The scenarios reflect what the architects thought of; a quality nobody raised can stay missing until a workshop or an incident finds it.\n• Each scenario is a requirement, so it can be verified by a test like any other.\n• Favours: none / At the cost of: none",
       "alternatives": "1. An ATAM utility tree from a workshop: more agreement and better coverage, at the cost of the stakeholders' time.\n2. A ranking only: no numbers of its own, and no way to tell whether a goal is met.",
       "hubWhen": {
@@ -669,7 +758,7 @@
       "status": "accepted",
       "date": "",
       "context": "This system has to meet several quality goals at once, and they pull against each other. The forces: every redundant zone, encryption hop, cache or abstraction buys one quality with another or with money; a conflict settled when it arrives, under a deadline, is settled by whoever is in the room; \"fast\", \"secure\" and \"easy to change\" mean different things to different people until they carry a number; a ranking agreed once drifts from the product as the market, the regulator and the load change; and a decision that quietly gives up a quality is found out only when that quality fails. The numbers themselves are set in the packs that own each quality (Availability, Capacity and scaling, Backup and recovery, Encryption in transit and at rest, Authentication, Delivery metrics and the others); this pack decides which of them gives way. Legal obligations (the Personal data pack, a regulator's rules) are constraints, not qualities to rank: no ranking lowers them.",
-      "decision": "The characteristics are ranked and nothing more: this pack adds no scenarios. In the ranking file, each of the three highest-ranked characteristics points to the requirement of the architecture model that holds its number, set by the pack that owns that quality. The limits are recorded here: a ranking says which quality wins a conflict, not by how much; two neighbours in the ranking are decided as if one were far above the other; and nothing checks that the numbers of the other packs fit the order. The first conflict the ranking cannot settle supersedes this decision with scenarios or a utility tree.",
+      "decision": "The characteristics are ranked and nothing more: this pack adds no scenarios. In the ranking file, each of the three highest-ranked characteristics points to the requirement of the architecture model that holds its number, set by the pack that owns that quality. The limits are recorded here: a ranking says which quality wins a conflict, not by how much; two neighbours in the ranking are decided as if one were far above the other; and nothing checks that the numbers of the other packs fit the order. The first conflict the ranking cannot settle supersedes this decision with scenarios or a utility tree. Trade-offs: {{TRADEOFFS}}.",
       "consequences": "• Cheap to set up: one file, signed.\n• Conflicts between neighbouring qualities are decided by their order alone, which can be wrong when the higher one is already well met.\n• Below the top three, nothing ties a quality to a number.\n• Favours: none / At the cost of: none",
       "alternatives": "1. Quality attribute scenarios written by the architects: numbers for every quality that matters.\n2. An ATAM utility tree: numbers, weights and the stakeholders' agreement.",
       "hubWhen": {

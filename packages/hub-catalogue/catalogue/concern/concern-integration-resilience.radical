@@ -22,24 +22,88 @@
       "applyTo": "source",
       "why": "these elements call systems outside your control, so what happens when those are slow, down or answer twice has to be decided.",
       "group": "architecture",
-      "fits": [
-        {
-          "SCALE": [
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "IMPACT": [
-            "critical"
-          ]
-        },
-        {
-          "TEAM": [
-            "teams"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "architecture",
+        "questions": [
+          {
+            "key": "TEAMS",
+            "label": "How many teams build it?",
+            "default": "one",
+            "hint": "Several teams need the system cut into parts each can own and change alone.",
+            "options": [
+              {
+                "value": "one",
+                "label": "one team or fewer",
+                "description": "One person or one team builds all of it."
+              },
+              {
+                "value": "several",
+                "label": "several teams",
+                "description": "Several teams each own parts of it."
+              }
+            ]
+          },
+          {
+            "key": "SCALE",
+            "label": "How large is it?",
+            "default": "small",
+            "hint": "Caches, queues and split services pay for themselves only at some scale.",
+            "options": [
+              {
+                "value": "small",
+                "label": "small",
+                "description": "One site or one team's users; up to some thousands of users or requests a day."
+              },
+              {
+                "value": "medium",
+                "label": "medium",
+                "description": "Several sites or a region; tens of thousands of users a day, or peaks it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large",
+                "description": "Hundreds of thousands of users or more, several regions, load that scales out and back."
+              }
+            ]
+          },
+          {
+            "key": "INTEGRATIONS",
+            "label": "How many other systems does it depend on?",
+            "default": "few",
+            "hint": "Every system it calls can be slow or down; many of them need resilience patterns.",
+            "options": [
+              {
+                "value": "few",
+                "label": "a few",
+                "description": "Up to two or three external systems (a payment provider, an e-mail service)."
+              },
+              {
+                "value": "many",
+                "label": "many",
+                "description": "Many external or internal systems it calls or exchanges data with."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SCALE": [
+              "medium",
+              "large"
+            ]
+          },
+          {
+            "TEAMS": [
+              "several"
+            ]
+          },
+          {
+            "INTEGRATIONS": [
+              "many"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -113,7 +177,12 @@
             "label": "the service mesh, in configuration",
             "description": "Timeouts, retries and outlier detection (the mesh's circuit breaker) are set per outside host in Istio or Linkerd configuration, the same for every language. Pick it when a mesh already carries all traffic on Kubernetes and many services in several languages call the same outside systems; fallbacks stay in the code."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "INTEGRATIONS": [
+            "many"
+          ]
+        }
       },
       {
         "key": "IDEMPOTENCY",
@@ -224,7 +293,13 @@
       "ears_type": "unwanted-behaviour",
       "unwanted_condition": "more than {{BREAKER_PERCENT}} % of at least 20 calls to one outside system within 30 seconds fail or time out",
       "action": "stop calling it for 30 seconds (open the circuit), treat each call in that time as if the system were down, then let at most 3 trial calls through and resume only when they succeed",
-      "rationale": "Calling a system that is down wastes the caller's time and keeps the other side down; the breaker fails at once and probes for recovery (microservices.io, Circuit Breaker; Azure Architecture Center)."
+      "rationale": "Calling a system that is down wastes the caller's time and keeps the other side down; the breaker fails at once and probes for recovery (microservices.io, Circuit Breaker; Azure Architecture Center).",
+      "hubWhen": {
+        "PROTECTION": [
+          "library",
+          "mesh"
+        ]
+      }
     },
     {
       "id": "req-fail",
@@ -410,7 +485,13 @@
       "y": 260,
       "given": "an outside system that fails every call",
       "when": "20 calls have failed within 30 seconds and more are made",
-      "then": "the further calls fail at once without reaching it, after 30 seconds at most 3 trial calls reach it, and calls resume once trial calls succeed"
+      "then": "the further calls fail at once without reaching it, after 30 seconds at most 3 trial calls reach it, and calls resume once trial calls succeed",
+      "hubWhen": {
+        "PROTECTION": [
+          "library",
+          "mesh"
+        ]
+      }
     },
     {
       "id": "sc-fail",
@@ -694,7 +775,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "A black-box test against a running instance (with its library or its sidecar) points the outside host at a WireMockServer started by the test, drives calls through the instance, and counts what reaches the stub before, during and after the open period.\n\nThreshold: With every call failing (above {{BREAKER_PERCENT}} %), after 20 calls within 30 s 0 of the next 50 calls reach the outside system; after 30 s at most 3 of 10 calls reach it while it still fails; once it answers, calls resume\n\nTool: WireMockServer (JUnit 5; or the stub server of your stack) against the running instance\n\n```java\n// wiremock: new WireMockServer(options().port(8089)), the instance under test points its outside host at it\n@Test\nvoid circuitOpensThenProbes() throws Exception {\n  wiremock.stubFor(get(anyUrl()).willReturn(serviceUnavailable()));\n  for (int i = 0; i < 20; i++) app.get(\"/quote\");               // calls through the instance under test\n  wiremock.resetRequests();\n  for (int i = 0; i < 50; i++) app.get(\"/quote\");\n  assertEquals(0, wiremock.findAll(getRequestedFor(anyUrl())).size(), \"circuit is open\");\n\n  Thread.sleep(30_000);\n  wiremock.resetRequests();\n  for (int i = 0; i < 10; i++) app.get(\"/quote\");               // half-open: only trial calls reach the stub\n  assertTrue(wiremock.findAll(getRequestedFor(anyUrl())).size() <= 3, \"at most 3 trial calls\");\n\n  wiremock.stubFor(get(anyUrl()).willReturn(ok(\"{}\")));\n  Thread.sleep(30_000);\n  for (int i = 0; i < 3; i++) app.get(\"/quote\");                // trial calls succeed\n  assertEquals(200, app.get(\"/quote\").statusCode(), \"circuit closed after successful trials\");\n}\n```"
+      "description": "A black-box test against a running instance (with its library or its sidecar) points the outside host at a WireMockServer started by the test, drives calls through the instance, and counts what reaches the stub before, during and after the open period.\n\nThreshold: With every call failing (above {{BREAKER_PERCENT}} %), after 20 calls within 30 s 0 of the next 50 calls reach the outside system; after 30 s at most 3 of 10 calls reach it while it still fails; once it answers, calls resume\n\nTool: WireMockServer (JUnit 5; or the stub server of your stack) against the running instance\n\n```java\n// wiremock: new WireMockServer(options().port(8089)), the instance under test points its outside host at it\n@Test\nvoid circuitOpensThenProbes() throws Exception {\n  wiremock.stubFor(get(anyUrl()).willReturn(serviceUnavailable()));\n  for (int i = 0; i < 20; i++) app.get(\"/quote\");               // calls through the instance under test\n  wiremock.resetRequests();\n  for (int i = 0; i < 50; i++) app.get(\"/quote\");\n  assertEquals(0, wiremock.findAll(getRequestedFor(anyUrl())).size(), \"circuit is open\");\n\n  Thread.sleep(30_000);\n  wiremock.resetRequests();\n  for (int i = 0; i < 10; i++) app.get(\"/quote\");               // half-open: only trial calls reach the stub\n  assertTrue(wiremock.findAll(getRequestedFor(anyUrl())).size() <= 3, \"at most 3 trial calls\");\n\n  wiremock.stubFor(get(anyUrl()).willReturn(ok(\"{}\")));\n  Thread.sleep(30_000);\n  for (int i = 0; i < 3; i++) app.get(\"/quote\");                // trial calls succeed\n  assertEquals(200, app.get(\"/quote\").statusCode(), \"circuit closed after successful trials\");\n}\n```",
+      "hubWhen": {
+        "PROTECTION": [
+          "library",
+          "mesh"
+        ]
+      }
     },
     {
       "id": "ff-fail",

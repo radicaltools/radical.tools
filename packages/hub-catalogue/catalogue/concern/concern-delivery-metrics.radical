@@ -18,14 +18,65 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code in these elements is changed and deployed, so how the team measures its delivery, and what it does about the figures, has to be decided.",
       "group": "sdlc",
-      "fits": [
-        {
-          "TEAM": [
-            "team",
-            "teams"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "sdlc",
+        "questions": [
+          {
+            "key": "USE",
+            "label": "What is the software for?",
+            "default": "business",
+            "hint": "Software for one's own use can be built by hand; an organisation that runs or ships it needs a repeatable way to build, release and deploy.",
+            "options": [
+              {
+                "value": "personal",
+                "label": "our own or home use",
+                "description": "A hobby project or a tool for oneself or a household; nobody else depends on it."
+              },
+              {
+                "value": "business",
+                "label": "a system an organisation runs",
+                "description": "A company or public body runs it for its staff or customers (an internal tool, an online shop, a booking system)."
+              },
+              {
+                "value": "product",
+                "label": "a product we ship to others",
+                "description": "Software sold or handed to customers who install or run it themselves, or offered to many organisations."
+              }
+            ]
+          },
+          {
+            "key": "TEAM",
+            "label": "Who builds it?",
+            "default": "small",
+            "hint": "Review, a Definition of Done and delivery metrics need more than one or two people.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams contributing to it."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -127,7 +178,13 @@
             "label": "a line in the weekly report only",
             "description": "The miss and how many weeks it has lasted are shown in the weekly report; nothing else starts by itself. Pick it while the targets are new and the team is still learning its baseline, or when another forum decides the work; the decision records that a missed target obliges nobody."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "WINDOW_DAYS",
@@ -219,6 +276,11 @@
       "hubWhen": {
         "SOURCE": [
           "script"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -251,6 +313,11 @@
         "SOURCE": [
           "script",
           "platform"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -266,6 +333,11 @@
       "hubWhen": {
         "SOURCE": [
           "script"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -281,6 +353,11 @@
       "hubWhen": {
         "SOURCE": [
           "platform"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -398,6 +475,11 @@
       "hubWhen": {
         "SOURCE": [
           "script"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -430,6 +512,11 @@
         "SOURCE": [
           "script",
           "platform"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -445,6 +532,11 @@
       "hubWhen": {
         "SOURCE": [
           "script"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -460,6 +552,11 @@
       "hubWhen": {
         "SOURCE": [
           "platform"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -555,7 +652,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is changed and deployed week after week, and the team wants to know whether it is getting faster and safer at it, not to guess. The forces: what is not measured is argued from anecdote, while a metric turned into a goal gets gamed (DORA warns of Goodhart's law): counting deployments rewards splitting them, counting failures rewards not calling them failures; throughput and instability have to be read together, because either can be bought with the other; the metrics mean something for one application or service, and blended across teams they hide more than they show; the definitions decide the numbers (what is a deployment, when a change starts, what is a failure, when it is recovered) and tools disagree on them; a team that deploys a few times a month has too few events for a rate to mean much; and a number nobody acts on is decoration. How a release rolls out, how fast it rolls back and how often the element releases are decided in the Deployment pack; the availability objective and the error budget in the Availability pack; the time for repaying technical debt in the Technical debt pack; who responds to an incident, and how, is the incident process.",
-      "decision": "Our own job computes the five DORA software delivery metrics for {{SCOPE}} from the GitHub Deployments API, every Monday over the last {{WINDOW_DAYS}} days (scripts/delivery-flow.mjs and scripts/delivery-failures.mjs, run by scripts/delivery-metrics.sh in a scheduled GitHub Actions workflow that keeps reports/ as an artifact for 90 days). Definitions: a deployment is a GitHub deployment to environment production whose payload names the service and team and that has a success status, posted once the new version serves all production traffic; a rollout that never got there is not a deployment (the Deployment pack's rollback handles it). A change starts at the committer date of its commit on the main branch (with squash merges, the merge) and ends at the success status of the first production deployment that brings it. A deployment failed when it needed immediate intervention (a rollback, a hotfix, or a feature or setting switched off because of it) and carries a failure status posted after its success status: rollback and hotfix deploy jobs post it on the deployment they repair, the incident process posts it for any other intervention. It recovered at that failure status, so recovery time runs from going live to recovery and includes the time to notice. A deployment is rework when its kind is hotfix or rollback. Targets: at least {{DEPLOYS_PER_WEEK}} deployments a week; median change lead time at most {{LEAD_TIME_HOURS}} hours; change fail rate at most {{CHANGE_FAIL_PCT}}%; median failed deployment recovery time at most {{RECOVERY_HOURS}} hours; deployment rework rate at most {{REWORK_PCT}}%. The targets are the team's own, set from its baseline, not DORA's performance clusters. A metric off target in {{MISS_WEEKS}} weekly measurements in a row gets: {{RESPONSE}}.",
+      "decision": "Our own job computes the five DORA software delivery metrics for {{SCOPE}} from the GitHub Deployments API, every Monday over the last {{WINDOW_DAYS}} days (scripts/delivery-flow.mjs and scripts/delivery-failures.mjs, run by scripts/delivery-metrics.sh in a scheduled GitHub Actions workflow that keeps reports/ as an artifact for 90 days). Definitions: a deployment is a GitHub deployment to environment production whose payload names the service and team and that has a success status, posted once the new version serves all production traffic; a rollout that never got there is not a deployment (the Deployment pack's rollback handles it). A change starts at the committer date of its commit on the main branch (with squash merges, the merge) and ends at the success status of the first production deployment that brings it. A deployment failed when it needed immediate intervention (a rollback, a hotfix, or a feature or setting switched off because of it) and carries a failure status posted after its success status: rollback and hotfix deploy jobs post it on the deployment they repair, the incident process posts it for any other intervention. It recovered at that failure status, so recovery time runs from going live to recovery and includes the time to notice. A deployment is rework when its kind is hotfix or rollback. Targets: at least {{DEPLOYS_PER_WEEK}} deployments a week; median change lead time at most {{LEAD_TIME_HOURS}} hours; change fail rate at most {{CHANGE_FAIL_PCT}}%; median failed deployment recovery time at most {{RECOVERY_HOURS}} hours; deployment rework rate at most {{REWORK_PCT}}%. The targets are the team's own, set from its baseline, not DORA's performance clusters.",
       "consequences": "• The definitions are exactly ours and written down; every figure can be traced to deployments and statuses.\n• The pipeline must record deployments faithfully: a deploy job that skips the record, or posts success before the rollout ends, distorts every figure; a weekly check catches the first.\n• Failures that need no deployment to fix (a flag switched off) count only if the incident process remembers to mark them.\n• Recovery time includes the time to notice, so a failure found days later shows as a long recovery; that is intended.\n• GitHub deletes deployment statuses after 90 days, so the window and the streak have to fit in 90 days, and longer history lives only in the kept reports.\n• About fifty lines of script to keep, and API calls in proportion to the number of deployments.",
       "alternatives": "1. A delivery-insights platform: dashboards without a script, but the vendor's definitions and a licence.\n2. A quarterly review without measurement: no tooling at all, but estimates instead of figures.\n3. Google's Four Keys project: archived by its owners in 2024, so no longer a base to build on.",
       "hubWhen": {
@@ -574,7 +671,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is changed and deployed week after week, and the team wants to know whether it is getting faster and safer at it, not to guess. The forces: what is not measured is argued from anecdote, while a metric turned into a goal gets gamed (DORA warns of Goodhart's law): counting deployments rewards splitting them, counting failures rewards not calling them failures; throughput and instability have to be read together, because either can be bought with the other; the metrics mean something for one application or service, and blended across teams they hide more than they show; the definitions decide the numbers (what is a deployment, when a change starts, what is a failure, when it is recovered) and tools disagree on them; a team that deploys a few times a month has too few events for a rate to mean much; and a number nobody acts on is decoration. How a release rolls out, how fast it rolls back and how often the element releases are decided in the Deployment pack; the availability objective and the error budget in the Availability pack; the time for repaying technical debt in the Technical debt pack; who responds to an incident, and how, is the incident process.",
-      "decision": "A delivery-insights platform computes the DORA metrics for {{SCOPE}}: GitLab's DORA metrics (GitLab Ultimate) when the code is on GitLab, for one element per project or for a team per group; otherwise the platform the organisation runs (LinearB, Swarmia, DX or Sleuth), fed with the pipeline's production deployments and the incidents. We take the platform's definitions and record where they differ from DORA's guide: GitLab counts successful deployments to environments of the production tier, starts lead time when the merge request is merged rather than at the commit, counts a failure as a GitLab incident and recovery as the time the incident was open, and reports no deployment rework rate. Every deploy job declares its environment's tier. A weekly job reads the figures over the last {{WINDOW_DAYS}} days from the platform's API and compares them with the targets: at least {{DEPLOYS_PER_WEEK}} deployments a week; median change lead time at most {{LEAD_TIME_HOURS}} hours; change fail rate at most {{CHANGE_FAIL_PCT}}%; median recovery time at most {{RECOVERY_HOURS}} hours; and, where the platform reports it, deployment rework rate at most {{REWORK_PCT}}%. The targets are the team's own, not DORA's performance clusters. A metric off target in {{MISS_WEEKS}} weekly measurements in a row gets: {{RESPONSE}}.",
+      "decision": "A delivery-insights platform computes the DORA metrics for {{SCOPE}}: GitLab's DORA metrics (GitLab Ultimate) when the code is on GitLab, for one element per project or for a team per group; otherwise the platform the organisation runs (LinearB, Swarmia, DX or Sleuth), fed with the pipeline's production deployments and the incidents. We take the platform's definitions and record where they differ from DORA's guide: GitLab counts successful deployments to environments of the production tier, starts lead time when the merge request is merged rather than at the commit, counts a failure as a GitLab incident and recovery as the time the incident was open, and reports no deployment rework rate. Every deploy job declares its environment's tier. A weekly job reads the figures over the last {{WINDOW_DAYS}} days from the platform's API and compares them with the targets: at least {{DEPLOYS_PER_WEEK}} deployments a week; median change lead time at most {{LEAD_TIME_HOURS}} hours; change fail rate at most {{CHANGE_FAIL_PCT}}%; median recovery time at most {{RECOVERY_HOURS}} hours; and, where the platform reports it, deployment rework rate at most {{REWORK_PCT}}%. The targets are the team's own, not DORA's performance clusters.",
       "consequences": "• Dashboards, history and drill-down without a script of our own; several teams see their figures the same way.\n• The definitions are the vendor's: GitLab's lead time leaves out the time before the merge, and its failure figures are only as good as the incidents opened in GitLab.\n• A licence (GitLab Ultimate, or the platform's per-developer price) and one more system with access to the code.\n• Platforms tempt managers to compare teams and people; the figures stay at the decided unit and never per person.\n• The deployment rework rate is missing where the platform does not report it.",
       "alternatives": "1. Our own job over the GitHub deployment records: exact definitions and no licence, but a script to keep.\n2. A quarterly review without measurement: no tooling, but estimates instead of figures.",
       "hubWhen": {
@@ -593,7 +690,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is changed and deployed week after week, and the team wants to know whether it is getting faster and safer at it, not to guess. The forces: what is not measured is argued from anecdote, while a metric turned into a goal gets gamed (DORA warns of Goodhart's law): counting deployments rewards splitting them, counting failures rewards not calling them failures; throughput and instability have to be read together, because either can be bought with the other; the metrics mean something for one application or service, and blended across teams they hide more than they show; the definitions decide the numbers (what is a deployment, when a change starts, what is a failure, when it is recovered) and tools disagree on them; a team that deploys a few times a month has too few events for a rate to mean much; and a number nobody acts on is decoration. How a release rolls out, how fast it rolls back and how often the element releases are decided in the Deployment pack; the availability objective and the error budget in the Availability pack; the time for repaying technical debt in the Technical debt pack; who responds to an incident, and how, is the incident process.",
-      "decision": "Delivery performance of {{SCOPE}} is not measured by a tool. Within 14 days after each quarter the team holds a review that estimates, from its records and memory, the deployments a week, the change lead time from commit to production, the change fail rate (deployments that needed immediate intervention), the failed deployment recovery time and the deployment rework rate (deployments that were hotfixes or rollbacks), and compares each with its target: at least {{DEPLOYS_PER_WEEK}} deployments a week; lead time at most {{LEAD_TIME_HOURS}} hours; change fail rate at most {{CHANGE_FAIL_PCT}}%; recovery at most {{RECOVERY_HOURS}} hours; rework at most {{REWORK_PCT}}%. The review is kept in docs/delivery-reviews/<year>-Q<n>.md, one section per figure with an Answer: and a Target: line, and an Actions section. A figure worse than its target gets: {{RESPONSE}}. We revisit this decision when the team deploys more than once a week.",
+      "decision": "Delivery performance of {{SCOPE}} is not measured by a tool. Within 14 days after each quarter the team holds a review that estimates, from its records and memory, the deployments a week, the change lead time from commit to production, the change fail rate (deployments that needed immediate intervention), the failed deployment recovery time and the deployment rework rate (deployments that were hotfixes or rollbacks), and compares each with its target: at least {{DEPLOYS_PER_WEEK}} deployments a week; lead time at most {{LEAD_TIME_HOURS}} hours; change fail rate at most {{CHANGE_FAIL_PCT}}%; recovery at most {{RECOVERY_HOURS}} hours; rework at most {{REWORK_PCT}}%. The review is kept in docs/delivery-reviews/<year>-Q<n>.md, one section per figure with an Answer: and a Target: line, and an Actions section. We revisit this decision when the team deploys more than once a week.",
       "consequences": "• No tooling and no recording discipline in the pipeline; an hour a quarter.\n• The figures are estimates: memory flatters, and a slow drift goes unnoticed for up to three months.\n• Nothing checks a target between reviews; a bad month is seen at the end of the quarter.\n• The same five questions keep the team ready to measure later without changing what it talks about.",
       "alternatives": "1. Our own job over the GitHub deployment records: real figures every week, once the pipeline records deployments.\n2. A delivery-insights platform: figures without a script, at a licence cost.\n3. No review at all: delivery performance becomes a matter of impression.",
       "hubWhen": {
@@ -635,6 +732,11 @@
       "hubWhen": {
         "SOURCE": [
           "script"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -671,6 +773,11 @@
       "hubWhen": {
         "SOURCE": [
           "script"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -707,6 +814,11 @@
       "hubWhen": {
         "SOURCE": [
           "platform"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },
@@ -726,6 +838,11 @@
         "SOURCE": [
           "script",
           "platform"
+        ],
+        "RESPONSE": [
+          "retro",
+          "reserve",
+          "report"
         ]
       }
     },

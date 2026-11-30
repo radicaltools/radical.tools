@@ -18,18 +18,92 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "these elements will run in production, so what must be ready before their first production traffic, and how the team keeps practising running them, has to be decided.",
       "group": "operability",
-      "fits": [
-        {
-          "TEAM": [
-            "teams"
-          ]
-        },
-        {
-          "IMPACT": [
-            "critical"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "operability",
+        "questions": [
+          {
+            "key": "DOWNTIME",
+            "label": "If it stops, what happens, and how soon must it be back?",
+            "default": "hours",
+            "hint": "The longest outage the business can bear decides how much redundancy, backup and response it needs (BSI 200-2 protection needs, ISO 22301).",
+            "options": [
+              {
+                "value": "workaround",
+                "label": "people wait or work around it; a day is fine",
+                "description": "People wait, use paper or the phone, and catch up later; one to three days down is bearable (BSI normal)."
+              },
+              {
+                "value": "hours",
+                "label": "customers cannot work or buy; back within hours",
+                "description": "Customers cannot do what they came for and some go elsewhere; it must be back within hours (BSI high)."
+              },
+              {
+                "value": "critical",
+                "label": "safety, an essential service or large losses; back within an hour",
+                "description": "People's safety, an essential service, a contract (SLA) or large sums are at stake within minutes (BSI very high)."
+              }
+            ]
+          },
+          {
+            "key": "LOAD",
+            "label": "What load does it carry?",
+            "default": "light",
+            "hint": "Only a load that grows or peaks needs sizing, autoscaling and load tests.",
+            "options": [
+              {
+                "value": "light",
+                "label": "light and steady",
+                "description": "Up to some thousands of users or requests a day, no peaks that matter."
+              },
+              {
+                "value": "peaks",
+                "label": "peaks or tens of thousands",
+                "description": "Tens of thousands of users a day, or peaks (a sale, a deadline, a season) it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large, scaling out",
+                "description": "Hundreds of thousands of users or more, several regions, load that has to scale out and back."
+              }
+            ]
+          },
+          {
+            "key": "ONCALL",
+            "label": "Who answers when it breaks?",
+            "default": "builders",
+            "hint": "An incident process and game days pay off once someone is expected to answer out of hours.",
+            "options": [
+              {
+                "value": "builders",
+                "label": "the people who build it, in working hours",
+                "description": "The developers look at it when they are at work; nobody is on call."
+              },
+              {
+                "value": "outofhours",
+                "label": "someone answers out of hours",
+                "description": "Someone is reachable evenings and weekends, though not a full rota."
+              },
+              {
+                "value": "rota",
+                "label": "an on-call rota round the clock",
+                "description": "An on-call rota answers at any hour, with escalation."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "ONCALL": [
+              "rota"
+            ]
+          },
+          {
+            "DOWNTIME": [
+              "critical"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -170,7 +244,12 @@
             "label": "an ownership section in the README",
             "description": "The repository's README.md has an Ownership section naming the owning GitHub team, its channel and the on-call schedule to escalate to. Pick it for a few teams without a service catalogue; move to a catalogue when people start asking which repository is whose."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "ONCALL": [
+            "rota"
+          ]
+        }
       },
       {
         "key": "PRR_TEAM",
@@ -371,6 +450,10 @@
       "hubWhen": {
         "PRACTICE": [
           "gameday"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -386,6 +469,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -402,6 +489,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -581,6 +672,10 @@
       "hubWhen": {
         "PRACTICE": [
           "gameday"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -596,6 +691,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -611,6 +710,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -654,7 +757,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element will run in production, and somebody will be paged for it. The forces: the team that has just built something is the worst judge of what it forgot; a review held after launch reviews nothing; a checklist that copies every number goes stale the day a neighbouring decision changes; a review that blocks every launch until it is perfect is soon skipped; a runbook not linked from the alert is not found at three in the morning, and one nobody has followed is a guess; a game day costs the rotation an afternoon each quarter, while automated experiments cost the platform work to run them safely; and an element whose owner is unknown is fixed by whoever happens to be nearest. The availability target is decided in the Availability pack; the alerts, their routing and the on-call rotation in the Observability pack; load tests in the Capacity and scaling pack; restore drills in the Backup and recovery pack; rollout and rollback in the Deployment and rollback pack; incident handling and postmortems in the Incident management pack; and who approves each change in the Definition of Done pack. The readiness review approves the element, not a change.",
-      "decision": "Before the element takes its first production traffic, after each major change (a new dependency or data store, a new region, a higher availability target, a new owning team) and at the latest {{PRR_MONTHS}} months after the last review, it passes a production readiness review. The owning team fills in the checklist docs/operations/prr-checklist.md with evidence for each item and opens a pull request adding the record docs/operations/prr/YYYY-MM-DD.md (result, reviewer, the dependencies reviewed, the gaps); an engineer of {{PRR_TEAM}} who is not in the owning team checks it and approves the pull request, which CODEOWNERS and the main-branch ruleset make required. Items not met are listed as gaps with a ticket and a due date at most {{GAP_DAYS}} days away. The production deployment job stops when no approved record younger than {{PRR_MONTHS}} months exists, and a check on every pull request fails when the architecture model shows a dependency the newest review did not list. The checklist links to the decisions and latest records of the Availability, Observability, Capacity and scaling, Backup and recovery, Deployment and rollback and Incident management packs, never copying their numbers. Runbooks: {{RUNBOOKS}}. Practice: {{PRACTICE}}. Owner and escalation contact: {{OWNERSHIP}}.",
+      "decision": "Before the element takes its first production traffic, after each major change (a new dependency or data store, a new region, a higher availability target, a new owning team) and at the latest {{PRR_MONTHS}} months after the last review, it passes a production readiness review. The owning team fills in the checklist docs/operations/prr-checklist.md with evidence for each item and opens a pull request adding the record docs/operations/prr/YYYY-MM-DD.md (result, reviewer, the dependencies reviewed, the gaps); an engineer of {{PRR_TEAM}} who is not in the owning team checks it and approves the pull request, which CODEOWNERS and the main-branch ruleset make required. Items not met are listed as gaps with a ticket and a due date at most {{GAP_DAYS}} days away. The production deployment job stops when no approved record younger than {{PRR_MONTHS}} months exists, and a check on every pull request fails when the architecture model shows a dependency the newest review did not list. The checklist links to the decisions and latest records of the Availability, Observability, Capacity and scaling, Backup and recovery, Deployment and rollback and Incident management packs, never copying their numbers. Runbooks: {{RUNBOOKS}}. Practice: {{PRACTICE}}. ",
       "consequences": "• A second team sees the element before users do, and knows it before it is asked to help run it.\n• Launches wait for the reviewer: {{PRR_TEAM}} needs time for reviews, or the review becomes the queue every launch stands in.\n• Approving with dated gaps keeps launches moving only if the gaps are closed; the gap tickets are debt the owning team carries.\n• A review older than {{PRR_MONTHS}} months stops production deployments until it is renewed, which has to be planned, not discovered on release day.\n• The dependency check ties the review to the architecture model, so the model has to be kept current.",
       "alternatives": "1. A self-assessment by the owning team: no queue, but nobody outside the team checks what it forgot.\n2. A launch meeting without a written checklist: depends on who attends, and leaves no record to compare reviews by.\n3. A full hand-over in which SRE takes the pager: the deepest review, but Google reserves it for the services that need it most, and most elements stay with the team that builds them (Google SRE book, chapter 32).",
       "hubWhen": {
@@ -673,7 +776,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element will run in production, and somebody will be paged for it. The forces: the team that has just built something is the worst judge of what it forgot; a review held after launch reviews nothing; a checklist that copies every number goes stale the day a neighbouring decision changes; a review that blocks every launch until it is perfect is soon skipped; a runbook not linked from the alert is not found at three in the morning, and one nobody has followed is a guess; a game day costs the rotation an afternoon each quarter, while automated experiments cost the platform work to run them safely; and an element whose owner is unknown is fixed by whoever happens to be nearest. The availability target is decided in the Availability pack; the alerts, their routing and the on-call rotation in the Observability pack; load tests in the Capacity and scaling pack; restore drills in the Backup and recovery pack; rollout and rollback in the Deployment and rollback pack; incident handling and postmortems in the Incident management pack; and who approves each change in the Definition of Done pack. The readiness review approves the element, not a change.",
-      "decision": "Before the element takes its first production traffic, after each major change (a new dependency or data store, a new region, a higher availability target, a new owning team) and at the latest {{PRR_MONTHS}} months after the last review, the owning team assesses it against the checklist docs/operations/prr-checklist.md, with evidence for each item, and its lead signs the record docs/operations/prr/YYYY-MM-DD.md (result, reviewer, the dependencies reviewed, the gaps) in a pull request reviewed like any other. Items not met are listed as gaps with a ticket and a due date at most {{GAP_DAYS}} days away. The production deployment job stops when no approved record younger than {{PRR_MONTHS}} months exists, and a check on every pull request fails when the architecture model shows a dependency the newest review did not list. The checklist is the one an SRE or platform team would use, and links to the decisions and latest records of the Availability, Observability, Capacity and scaling, Backup and recovery, Deployment and rollback and Incident management packs, never copying their numbers. Runbooks: {{RUNBOOKS}}. Practice: {{PRACTICE}}. Owner and escalation contact: {{OWNERSHIP}}.",
+      "decision": "Before the element takes its first production traffic, after each major change (a new dependency or data store, a new region, a higher availability target, a new owning team) and at the latest {{PRR_MONTHS}} months after the last review, the owning team assesses it against the checklist docs/operations/prr-checklist.md, with evidence for each item, and its lead signs the record docs/operations/prr/YYYY-MM-DD.md (result, reviewer, the dependencies reviewed, the gaps) in a pull request reviewed like any other. Items not met are listed as gaps with a ticket and a due date at most {{GAP_DAYS}} days away. The production deployment job stops when no approved record younger than {{PRR_MONTHS}} months exists, and a check on every pull request fails when the architecture model shows a dependency the newest review did not list. The checklist is the one an SRE or platform team would use, and links to the decisions and latest records of the Availability, Observability, Capacity and scaling, Backup and recovery, Deployment and rollback and Incident management packs, never copying their numbers. Runbooks: {{RUNBOOKS}}. Practice: {{PRACTICE}}. ",
       "consequences": "• No queue behind another team: the review happens when the owning team is ready.\n• Nobody outside the team checks the answers, so what the team does not know it does not know stays unseen; the evidence links are what keep it honest.\n• Approving with dated gaps keeps launches moving only if the gaps are closed.\n• A review older than {{PRR_MONTHS}} months stops production deployments until it is renewed.\n• Moving to an SRE sign-off later needs no new checklist, only a new code owner for the records.",
       "alternatives": "1. A review signed off by SRE or the platform team: a second pair of eyes, at the cost of a queue.\n2. No review: nothing to fill in, and the gaps are found by the first incident.\n3. A one-off launch checklist in the ticket system: no record beside the code, and nothing to repeat after a major change.",
       "hubWhen": {
@@ -692,7 +795,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element will run in production, and somebody will be paged for it. The forces: the team that has just built something is the worst judge of what it forgot; a review held after launch reviews nothing; a checklist that copies every number goes stale the day a neighbouring decision changes; a review that blocks every launch until it is perfect is soon skipped; a runbook not linked from the alert is not found at three in the morning, and one nobody has followed is a guess; a game day costs the rotation an afternoon each quarter, while automated experiments cost the platform work to run them safely; and an element whose owner is unknown is fixed by whoever happens to be nearest. The availability target is decided in the Availability pack; the alerts, their routing and the on-call rotation in the Observability pack; load tests in the Capacity and scaling pack; restore drills in the Backup and recovery pack; rollout and rollback in the Deployment and rollback pack; incident handling and postmortems in the Incident management pack; and who approves each change in the Definition of Done pack. The readiness review approves the element, not a change. Here the element is a prototype or an internal tool that only the owning team uses.",
-      "decision": "The element runs in production without a readiness review. This holds while only the owning team uses it and its availability target is 99.0 % or less; the first user outside the team, or a higher target, supersedes this decision with a review against a checklist as the other answers of this pack describe. Runbooks: {{RUNBOOKS}}. Practice: {{PRACTICE}}. Owner and escalation contact: {{OWNERSHIP}}. These are kept even without a review, since they are what makes a later review short.",
+      "decision": "The element runs in production without a readiness review. This holds while only the owning team uses it and its availability target is 99.0 % or less; the first user outside the team, or a higher target, supersedes this decision with a review against a checklist as the other answers of this pack describe. Runbooks: {{RUNBOOKS}}. Practice: {{PRACTICE}}. These are kept even without a review, since they are what makes a later review short.",
       "consequences": "• Nothing waits for a review, and nothing records what was never checked.\n• The first outage may also be the first time anyone asks who owns it and what to do; the runbooks and the ownership record are the only preparation.\n• The exemption ends by a decision, not by drift: the team's lead confirms each quarter that nobody else uses the element.",
       "alternatives": "1. A self-assessment by the owning team: an afternoon with the checklist, and a record to start from.\n2. A review signed off by SRE or the platform team: more than a prototype needs.",
       "hubWhen": {
@@ -717,6 +820,10 @@
       "hubWhen": {
         "PRACTICE": [
           "gameday"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -736,6 +843,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -874,6 +985,10 @@
       "hubWhen": {
         "PRACTICE": [
           "gameday"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -892,6 +1007,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },
@@ -910,6 +1029,10 @@
       "hubWhen": {
         "PRACTICE": [
           "chaos"
+        ],
+        "OWNERSHIP": [
+          "catalog",
+          "readme"
         ]
       }
     },

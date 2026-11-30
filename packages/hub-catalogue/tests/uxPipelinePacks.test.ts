@@ -21,10 +21,10 @@ const defaults = (d: HubRadicalDoc): Record<string, string> =>
   Object.fromEntries((d.hub.templateParams ?? []).filter((p) => p.defaultValue !== undefined).map((p) => [p.key, String(p.defaultValue)]))
 
 /** What the pack brings into a model for `answers` (its defaults by default). */
-function imported(id: string, answers: Record<string, string> = defaults(doc(id))): C4Node[] {
+function imported(id: string, answers: Record<string, string> = defaults(doc(id)), scope?: Record<string, string>): C4Node[] {
   let n = 0
   const insert = buildConcernInsert(docToConcept(doc(id)), {
-    answers, elements: [], metamodel: builtInGovernanceMetamodel(), today: '2026-11-24',
+    answers, ...(scope ? { scope } : {}), elements: [], metamodel: builtInGovernanceMetamodel(), today: '2026-11-24',
     newId: () => `n-${++n}`, place: () => ({ x: 0, y: 0 }),
   })
   return Object.values(insert.nodes)
@@ -69,12 +69,16 @@ describe('Web Vitals and accessibility have one owner', () => {
 
 describe('CI/CD pipeline pack', () => {
   it('brings the pipeline as code, required checks, building once and OIDC, measured by the github-actions sensor', () => {
-    const nodes = imported('concern-ci-cd-pipeline')
+    // One or two people in a business: the team's questions of the second level are not asked.
+    const nodes = imported('concern-ci-cd-pipeline', defaults(doc('concern-ci-cd-pipeline')), { USE: 'business', TEAM: 'small' })
     const labels = nodes.filter((x) => x.type === 'requirement').map((x) => x.label)
     expect(labels).toEqual(expect.arrayContaining(['Pipeline defined as code', 'Built once, promoted by digest', 'Cloud reached without stored keys']))
     const measured = fitness(nodes).filter((f) => f.measure === 'github-actions')
     expect(measured.map((f) => f.metrics).join('\n')).toMatch(/^ci\.required-checks >= 1$/m)
-    expect(measured.map((f) => f.metrics).join('\n')).toMatch(/^ci\.pr\.duration\.p90 <= \d+ min$/m)
+    // The pipeline's speed and reliability are a team's concern: one or two people get the gate alone.
+    expect(measured.map((f) => f.metrics).join('\n')).not.toMatch(/^ci\.pr\.duration\.p90/m)
+    const team = fitness(imported('concern-ci-cd-pipeline', defaults(doc('concern-ci-cd-pipeline')), { USE: 'business', TEAM: 'team' })).filter((f) => f.measure === 'github-actions')
+    expect(team.map((f) => f.metrics).join('\n')).toMatch(/^ci\.pr\.duration\.p90 <= \d+ min$/m)
   })
 })
 

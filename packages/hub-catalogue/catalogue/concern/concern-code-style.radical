@@ -18,9 +18,60 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements, so how it is formatted, named and laid out has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "coding",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "coding",
+        "questions": [
+          {
+            "key": "TEAM",
+            "label": "Who writes the code?",
+            "default": "small",
+            "hint": "Code others must read and change needs written conventions and documentation.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers who know all of it."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own, with people joining and leaving."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams working in the same codebase or in parts of it."
+              }
+            ]
+          },
+          {
+            "key": "LIFETIME",
+            "label": "How long must the code live?",
+            "default": "years",
+            "hint": "A prototype thrown away soon needs little; code kept for years needs its debt paid down.",
+            "options": [
+              {
+                "value": "short",
+                "label": "a prototype or a short-lived tool",
+                "description": "A trial, a demo or a tool for a few months, then thrown away."
+              },
+              {
+                "value": "years",
+                "label": "years",
+                "description": "It will be kept and changed for years."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -125,7 +176,13 @@
             "label": "our own short guide built on a published one",
             "description": "A short guide of the team's own in docs/STYLE.md (30 rules at most by default), each rule naming the published rule it adopts or changes and whether a lint rule or the reviewer checks it. Pick it when the team has conventions no published guide covers (domain terms in names, module layout, test naming), or several languages need one voice."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "NAMING",
@@ -144,7 +201,13 @@
             "label": "written rules checked in review",
             "description": "The naming rules are written in the guide with an example of a right and a wrong name for each kind of identifier, and the reviewer checks them. Pick it when the linter of a language has no naming rule that expresses the convention (domain terms, abbreviations), or for short-lived code."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "EDITOR",
@@ -163,7 +226,13 @@
             "label": ".editorconfig alone",
             "description": "Only .editorconfig is shared (charset, line endings, indentation, final newline, line width); no editor-specific settings are committed, and each developer configures format on save in their own editor. Pick it when the team uses many different editors, or settings in the repository have caused conflicts."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "LINE_WIDTH",
@@ -220,7 +289,13 @@
       "y": 130,
       "ears_type": "ubiquitous",
       "action": "run each formatter in one exact version pinned in the repository (Prettier or Biome without a range in package.json, ruff==x.y.z among the Python development dependencies), with the commit hook and the editor using that same version, so that 0 files change when another machine runs the formatter",
-      "rationale": "Even a patch release of Prettier can format differently, which is why Prettier and Biome both install with an exact version (Prettier, Install); pre-commit installs a hook's own copy at the rev in .pre-commit-config.yaml, which drifts from the project's version unless it is kept equal (pre-commit)."
+      "rationale": "Even a patch release of Prettier can format differently, which is why Prettier and Biome both install with an exact version (Prettier, Install); pre-commit installs a hook's own copy at the rev in .pre-commit-config.yaml, which drifts from the project's version unless it is kept equal (pre-commit).",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "req-blame-ignore",
@@ -231,7 +306,13 @@
       "ears_type": "event-driven",
       "trigger": "a commit that changes a formatter's settings or version, with the reformatting it causes, reaches the main branch",
       "action": "list its full SHA, under a comment saying what it changed, in .git-blame-ignore-revs at the repository root within {{BLAME_DAYS}} days, so that git blame with blame.ignoreRevsFile set and the forge's blame view skip it",
-      "rationale": "A reformatting commit touches thousands of lines and hides who changed each one and why; GitHub's blame view skips the commits listed in .git-blame-ignore-revs at the root (GitHub Docs, Ignore commits in the blame view), and git blame does the same with blame.ignoreRevsFile, one unabbreviated object name per line (git-blame)."
+      "rationale": "A reformatting commit touches thousands of lines and hides who changed each one and why; GitHub's blame view skips the commits listed in .git-blame-ignore-revs at the root (GitHub Docs, Ignore commits in the blame view), and git blame does the same with blame.ignoreRevsFile, one unabbreviated object name per line (git-blame).",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "req-editorconfig",
@@ -241,7 +322,13 @@
       "y": 390,
       "ears_type": "ubiquitous",
       "action": "keep a root .editorconfig (root = true) whose [*] section sets charset utf-8, end_of_line lf, insert_final_newline true, trim_trailing_whitespace true and max_line_length {{LINE_WIDTH}}, with indentation per file type, agreeing with every formatter setting it overlaps, and keep 0 tracked text files that break it",
-      "rationale": "EditorConfig makes every editor, and the files no formatter covers (shell scripts, Makefiles, Dockerfiles), follow the same basic style (EditorConfig Specification); Prettier reads indentation, line endings and line width from it, so setting them once there leaves no second value to drift (Prettier, Configuration File)."
+      "rationale": "EditorConfig makes every editor, and the files no formatter covers (shell scripts, Makefiles, Dockerfiles), follow the same basic style (EditorConfig Specification); Prettier reads indentation, line endings and line width from it, so setting them once there leaves no second value to drift (Prettier, Configuration File).",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "req-defaults",
@@ -382,7 +469,13 @@
       "y": 130,
       "given": "package.json with \"prettier\": \"^3.6.0\", and a pre-commit rev of ruff one release behind the version pyproject.toml pins",
       "when": "the check runs",
-      "then": "it fails on both, naming the version to pin"
+      "then": "it fails on both, naming the version to pin",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "sc-blame-ignore",
@@ -392,7 +485,13 @@
       "y": 260,
       "given": "a commit on main that raised the Prettier version and reformatted 40 files",
       "when": "the daily check runs {{BLAME_DAYS}} days later and the SHA is not in .git-blame-ignore-revs",
-      "then": "the check fails naming the commit; once the SHA is listed it passes and git blame skips the commit"
+      "then": "the check fails naming the commit; once the SHA is listed it passes and git blame skips the commit",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "sc-editorconfig",
@@ -402,7 +501,13 @@
       "y": 390,
       "given": "the root .editorconfig and pyproject.toml",
       "when": "a pull request adds a shell script with CRLF line endings, and another sets Ruff's line-length to 120 while .editorconfig says {{LINE_WIDTH}}",
-      "then": "the first fails the .editorconfig check naming the file, and the second fails the consistency check naming both values"
+      "then": "the first fails the .editorconfig check naming the file, and the second fails the consistency check naming both values",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "sc-defaults",
@@ -534,7 +639,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and is read far more often than it is written, by people who did not write it; how it looks decides whether a diff shows what changed in meaning or drowns it in moved braces, and whether review time goes to design or to taste. The forces: a formatter ends the arguments about layout, but every option it offers starts a new argument about the option; adopting or upgrading a formatter rewrites thousands of lines at once and buries who wrote what under one commit; two versions of the same formatter, or a second configuration file in a subfolder, format the same file two ways and every save produces a diff; a published style guide costs nothing to adopt but leaves the team's own conventions unwritten, while a guide of the team's own grows until nobody reads it; naming rules nobody checks are kept by whoever reviews; and editors that format on save in one way and the commit hook in another fight over every file. Running the formatter on commit and checking it in CI, and the lint rules that find bugs, are the Code quality gate's decision; comments and documentation are the Code documentation pack's; how errors and logs are written is the Error handling and logging pack's; the review itself is the Code review and branching pack's.",
-      "decision": "Each language is formatted by its opinionated formatter on its defaults: Prettier for TypeScript, JavaScript, JSON, CSS and Markdown (or Biome, which formats and lints in one tool), Ruff format for Python (Black-compatible; Black where Ruff is not used), gofmt for Go, ktlint with the ktlint_official code style for Kotlin, google-java-format for Java, dotnet format for C#. A formatter's configuration file sets no more than {{MAX_FORMAT_OPTIONS}} formatting options besides the files it ignores; the line width ({{LINE_WIDTH}}), indentation and line endings are set once in the root .editorconfig, which Prettier, ktlint and dotnet format read, and Ruff's line-length is set to the same value. Each formatter is pinned to one exact version, used alike by the commit hook, CI and the editor. Adopting the formatter, upgrading it or changing an option is a pull request of its own that reformats the whole tree and changes nothing else, and its commit is listed in .git-blame-ignore-revs. That the formatter runs on commit and is checked in CI is the Code quality gate's decision. Style guide: {{GUIDE}}. Naming: {{NAMING}}. Editors: {{EDITOR}}.",
+      "decision": "Each language is formatted by its opinionated formatter on its defaults: Prettier for TypeScript, JavaScript, JSON, CSS and Markdown (or Biome, which formats and lints in one tool), Ruff format for Python (Black-compatible; Black where Ruff is not used), gofmt for Go, ktlint with the ktlint_official code style for Kotlin, google-java-format for Java, dotnet format for C#. A formatter's configuration file sets no more than {{MAX_FORMAT_OPTIONS}} formatting options besides the files it ignores; the line width ({{LINE_WIDTH}}), indentation and line endings are set once in the root .editorconfig, which Prettier, ktlint and dotnet format read, and Ruff's line-length is set to the same value. Each formatter is pinned to one exact version, used alike by the commit hook, CI and the editor. Adopting the formatter, upgrading it or changing an option is a pull request of its own that reformats the whole tree and changes nothing else, and its commit is listed in .git-blame-ignore-revs. That the formatter runs on commit and is checked in CI is the Code quality gate's decision. ",
       "consequences": "• Layout is never discussed in review again; every file looks the same whoever wrote it.\n• The first adoption reformats most lines at once: every open branch conflicts and has to be rebased with the formatter run on it, and blame needs the ignore file to stay useful.\n• Some defaults will annoy someone (Prettier's 80 columns, Biome's tabs); the decision accepts that, and the line width is the one setting the team chose.\n• A formatter upgrade can change hundreds of lines; with an exact pin it arrives as one reviewed, blame-ignored pull request instead of noise in unrelated changes.\n• The exact pin of the formatter is an exception to any range policy for dependencies, which the formatters' own install guides ask for.",
       "alternatives": "1. A formatter configured to match the existing code: fewer lines change at adoption, but every option is a style argument kept alive and a setting to maintain.\n2. No formatter, style left to the reviewer: no adoption cost, and a style comment in every review for as long as the code lives.\n3. A different formatter per team or folder: each team gets its taste, and every cross-team change reformats the files it touches.",
       "hubWhen": {
@@ -553,7 +658,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and is read far more often than it is written, by people who did not write it; how it looks decides whether a diff shows what changed in meaning or drowns it in moved braces, and whether review time goes to design or to taste. The forces: a formatter ends the arguments about layout, but every option it offers starts a new argument about the option; adopting or upgrading a formatter rewrites thousands of lines at once and buries who wrote what under one commit; two versions of the same formatter, or a second configuration file in a subfolder, format the same file two ways and every save produces a diff; a published style guide costs nothing to adopt but leaves the team's own conventions unwritten, while a guide of the team's own grows until nobody reads it; naming rules nobody checks are kept by whoever reviews; and editors that format on save in one way and the commit hook in another fight over every file. Running the formatter on commit and checking it in CI, and the lint rules that find bugs, are the Code quality gate's decision; comments and documentation are the Code documentation pack's; how errors and logs are written is the Error handling and logging pack's; the review itself is the Code review and branching pack's.",
-      "decision": "Each language is formatted by one formatter (Prettier or Biome, Ruff format, gofmt, ktlint, google-java-format, dotnet format), configured so that the existing code changes as little as possible: an option is set only to keep a convention the code already follows (quote style, indentation, trailing commas, the line width of {{LINE_WIDTH}}), and each is preceded by a comment naming that convention, so the settings live in files that hold comments (.prettierrc.yaml, pyproject.toml, .editorconfig). Formatters without options (gofmt, google-java-format) run on their defaults. Each formatter is pinned to one exact version, used alike by the commit hook, CI and the editor. Changing an option, or upgrading a formatter, is a pull request of its own that reformats the whole tree, and its commit is listed in .git-blame-ignore-revs. That the formatter runs on commit and is checked in CI is the Code quality gate's decision. Style guide: {{GUIDE}}. Naming: {{NAMING}}. Editors: {{EDITOR}}.",
+      "decision": "Each language is formatted by one formatter (Prettier or Biome, Ruff format, gofmt, ktlint, google-java-format, dotnet format), configured so that the existing code changes as little as possible: an option is set only to keep a convention the code already follows (quote style, indentation, trailing commas, the line width of {{LINE_WIDTH}}), and each is preceded by a comment naming that convention, so the settings live in files that hold comments (.prettierrc.yaml, pyproject.toml, .editorconfig). Formatters without options (gofmt, google-java-format) run on their defaults. Each formatter is pinned to one exact version, used alike by the commit hook, CI and the editor. Changing an option, or upgrading a formatter, is a pull request of its own that reformats the whole tree, and its commit is listed in .git-blame-ignore-revs. That the formatter runs on commit and is checked in CI is the Code quality gate's decision. ",
       "consequences": "• Adoption changes few lines, so long-lived branches keep merging and blame stays mostly intact.\n• Every option is a style choice the team made and may argue about again; the comment on each says why it is there and when it could go.\n• Options interact with formatter upgrades: a new release may treat an option differently, and the configuration needs reading at each major version.\n• Code copied from elsewhere, or from tools that write code (generators, assistants), arrives in the formatter's defaults and is reformatted on commit.\n• The exact pin of the formatter is an exception to any range policy for dependencies, which the formatters' own install guides ask for.",
       "alternatives": "1. An opinionated formatter on its defaults: nothing to argue about or maintain, at the cost of one large reformatting commit.\n2. Formatting only the files a change touches: no big commit, but the code stays in two styles for years and every touched file shows unrelated reformatting in its diff.\n3. No formatter: no adoption cost, and layout argued in every review.",
       "hubWhen": {
@@ -624,7 +729,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "A CI step reads the formatter versions from package.json and compares the rev of the ruff-pre-commit hook with the version pyproject.toml pins. On the Node side the hook (lint-staged) and the editor (the Prettier and Biome extensions use the project's installed copy first) run the version in node_modules, so an exact pin is enough; on the Python side pre-commit installs a copy of its own, which this keeps equal, and the Ruff extension finds Ruff in the environment first (ruff.importStrategy fromEnvironment, its default).\n\nThreshold: Prettier and Biome pinned without a range in package.json; the ruff-pre-commit rev equal to the ruff==x.y.z pinned in pyproject.toml; the step fails on any difference\n\nTool: jq, grep and sed in a CI step (for Kotlin and Java: the ktlint or Spotless version in libs.versions.toml; for C#: the SDK version in global.json)\n\n```bash\n#!/usr/bin/env bash\n# CI step: one exact formatter version, for the commit hook, CI and the editor alike\nset -euo pipefail\nfail=0\nfor tool in prettier @biomejs/biome; do\n  v=$(jq -r --arg t \"$tool\" '(.devDependencies // {})[$t] // empty' package.json 2>/dev/null || true)\n  [ -z \"$v\" ] || [[ \"$v\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || { echo \"package.json: $tool is $v; pin it exactly (npm i -D -E $tool)\"; fail=1; }\ndone\nif [ -f .pre-commit-config.yaml ] && grep -q 'astral-sh/ruff-pre-commit' .pre-commit-config.yaml; then\n  hook=$(grep -A2 'astral-sh/ruff-pre-commit' .pre-commit-config.yaml | sed -n 's/^ *rev: *v\\{0,1\\}\\([0-9.]*\\).*/\\1/p')\n  pinned=$(grep -oE '\"ruff==[0-9.]+\"' pyproject.toml | grep -oE '[0-9.]*[0-9]' || true)\n  [ \"$hook\" = \"$pinned\" ] || { echo \"pre-commit runs ruff $hook, pyproject.toml pins ruff==$pinned; make them equal\"; fail=1; }\nfi\nexit $fail\n```"
+      "description": "A CI step reads the formatter versions from package.json and compares the rev of the ruff-pre-commit hook with the version pyproject.toml pins. On the Node side the hook (lint-staged) and the editor (the Prettier and Biome extensions use the project's installed copy first) run the version in node_modules, so an exact pin is enough; on the Python side pre-commit installs a copy of its own, which this keeps equal, and the Ruff extension finds Ruff in the environment first (ruff.importStrategy fromEnvironment, its default).\n\nThreshold: Prettier and Biome pinned without a range in package.json; the ruff-pre-commit rev equal to the ruff==x.y.z pinned in pyproject.toml; the step fails on any difference\n\nTool: jq, grep and sed in a CI step (for Kotlin and Java: the ktlint or Spotless version in libs.versions.toml; for C#: the SDK version in global.json)\n\n```bash\n#!/usr/bin/env bash\n# CI step: one exact formatter version, for the commit hook, CI and the editor alike\nset -euo pipefail\nfail=0\nfor tool in prettier @biomejs/biome; do\n  v=$(jq -r --arg t \"$tool\" '(.devDependencies // {})[$t] // empty' package.json 2>/dev/null || true)\n  [ -z \"$v\" ] || [[ \"$v\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || { echo \"package.json: $tool is $v; pin it exactly (npm i -D -E $tool)\"; fail=1; }\ndone\nif [ -f .pre-commit-config.yaml ] && grep -q 'astral-sh/ruff-pre-commit' .pre-commit-config.yaml; then\n  hook=$(grep -A2 'astral-sh/ruff-pre-commit' .pre-commit-config.yaml | sed -n 's/^ *rev: *v\\{0,1\\}\\([0-9.]*\\).*/\\1/p')\n  pinned=$(grep -oE '\"ruff==[0-9.]+\"' pyproject.toml | grep -oE '[0-9.]*[0-9]' || true)\n  [ \"$hook\" = \"$pinned\" ] || { echo \"pre-commit runs ruff $hook, pyproject.toml pins ruff==$pinned; make them equal\"; fail=1; }\nfi\nexit $fail\n```",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "ff-blame-ignore",
@@ -637,7 +748,13 @@
       "cadence": "triggered",
       "trigger": "nightly",
       "invocation": "automated",
-      "description": "A daily job on main lists every commit whose diff changes a formatter version or a formatting setting in package.json, pyproject.toml, the formatter configuration or .editorconfig, and looks for its full SHA in .git-blame-ignore-revs. Listing a version bump that reformatted nothing is harmless: blame skips only the lines that commit changed. Each developer runs git config blame.ignoreRevsFile .git-blame-ignore-revs once (or the repository's setup script does); GitHub reads the file by itself.\n\nThreshold: 0 commits older than {{BLAME_DAYS}} days that changed a formatter's settings or version and are missing from .git-blame-ignore-revs; younger ones are reported as warnings\n\nTool: git log -G in a scheduled GitHub Actions job (actions/checkout with fetch-depth: 0)\n\n```bash\n#!/usr/bin/env bash\n# run daily on main by .github/workflows/blame-ignore.yml (actions/checkout with fetch-depth: 0)\nset -euo pipefail\n# changed lines that mean \"a formatter's settings or version changed\"\nSETTINGS='\"(prettier|@biomejs/biome)\": \"|ruff==|black==|printWidth|tabWidth|useTabs|lineWidth|indentWidth|indentStyle|line-length|quote-style|indent-style|indent_size|indent_style|max_line_length'\ncutoff=$(( $(date +%s) - {{BLAME_DAYS}} * 86400 ))\nlate=0\nwhile read -r sha committed; do\n  grep -qx \"$sha\" .git-blame-ignore-revs 2>/dev/null && continue\n  if [ \"$committed\" -lt \"$cutoff\" ]; then\n    echo \"::error::$sha changed a formatter's settings or version and is not in .git-blame-ignore-revs\"; late=1\n  else\n    echo \"::warning::$sha changed a formatter's settings or version; list it in .git-blame-ignore-revs\"\n  fi\ndone < <(git log --format='%H %ct' -G \"$SETTINGS\" HEAD -- package.json pyproject.toml .prettierrc.json .prettierrc.yaml biome.json .editorconfig)\nexit $late\n```"
+      "description": "A daily job on main lists every commit whose diff changes a formatter version or a formatting setting in package.json, pyproject.toml, the formatter configuration or .editorconfig, and looks for its full SHA in .git-blame-ignore-revs. Listing a version bump that reformatted nothing is harmless: blame skips only the lines that commit changed. Each developer runs git config blame.ignoreRevsFile .git-blame-ignore-revs once (or the repository's setup script does); GitHub reads the file by itself.\n\nThreshold: 0 commits older than {{BLAME_DAYS}} days that changed a formatter's settings or version and are missing from .git-blame-ignore-revs; younger ones are reported as warnings\n\nTool: git log -G in a scheduled GitHub Actions job (actions/checkout with fetch-depth: 0)\n\n```bash\n#!/usr/bin/env bash\n# run daily on main by .github/workflows/blame-ignore.yml (actions/checkout with fetch-depth: 0)\nset -euo pipefail\n# changed lines that mean \"a formatter's settings or version changed\"\nSETTINGS='\"(prettier|@biomejs/biome)\": \"|ruff==|black==|printWidth|tabWidth|useTabs|lineWidth|indentWidth|indentStyle|line-length|quote-style|indent-style|indent_size|indent_style|max_line_length'\ncutoff=$(( $(date +%s) - {{BLAME_DAYS}} * 86400 ))\nlate=0\nwhile read -r sha committed; do\n  grep -qx \"$sha\" .git-blame-ignore-revs 2>/dev/null && continue\n  if [ \"$committed\" -lt \"$cutoff\" ]; then\n    echo \"::error::$sha changed a formatter's settings or version and is not in .git-blame-ignore-revs\"; late=1\n  else\n    echo \"::warning::$sha changed a formatter's settings or version; list it in .git-blame-ignore-revs\"\n  fi\ndone < <(git log --format='%H %ct' -G \"$SETTINGS\" HEAD -- package.json pyproject.toml .prettierrc.json .prettierrc.yaml biome.json .editorconfig)\nexit $late\n```",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "ff-editorconfig",
@@ -650,7 +767,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "The root .editorconfig carries what every editor and every file must agree on; editorconfig-checker runs over the tracked files on every pull request and fails on any file that breaks it, which covers the files no formatter touches. Its line-length check is off, because the formatters decide where lines break and leave long strings and URLs whole.\n\nThreshold: 0 tracked text files that break the root .editorconfig (charset, line endings, final newline, trailing whitespace, indentation); line length is left to the formatters\n\nTool: editorconfig-checker (npm package editorconfig-checker, or its Docker image) in a CI step\n\n```ini\n# .editorconfig, at the repository root\nroot = true\n\n[*]\ncharset = utf-8\nend_of_line = lf\ninsert_final_newline = true\ntrim_trailing_whitespace = true\nindent_style = space\nindent_size = 2\nmax_line_length = {{LINE_WIDTH}}\n\n[*.py]\nindent_size = 4\n\n[{*.go,Makefile}]\nindent_style = tab\n\n[*.md]\ntrim_trailing_whitespace = false\n\n# CI step: npx --yes editorconfig-checker@7.0.0 -format github-actions -disable-max-line-length\n```"
+      "description": "The root .editorconfig carries what every editor and every file must agree on; editorconfig-checker runs over the tracked files on every pull request and fails on any file that breaks it, which covers the files no formatter touches. Its line-length check is off, because the formatters decide where lines break and leave long strings and URLs whole.\n\nThreshold: 0 tracked text files that break the root .editorconfig (charset, line endings, final newline, trailing whitespace, indentation); line length is left to the formatters\n\nTool: editorconfig-checker (npm package editorconfig-checker, or its Docker image) in a CI step\n\n```ini\n# .editorconfig, at the repository root\nroot = true\n\n[*]\ncharset = utf-8\nend_of_line = lf\ninsert_final_newline = true\ntrim_trailing_whitespace = true\nindent_style = space\nindent_size = 2\nmax_line_length = {{LINE_WIDTH}}\n\n[*.py]\nindent_size = 4\n\n[{*.go,Makefile}]\nindent_style = tab\n\n[*.md]\ntrim_trailing_whitespace = false\n\n# CI step: npx --yes editorconfig-checker@7.0.0 -format github-actions -disable-max-line-length\n```",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "ff-editorconfig-consistent",
@@ -663,7 +786,13 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "A script reads .editorconfig (with a section added for its preamble, so Python's configparser accepts it), checks the [*] section, refuses Prettier settings that .editorconfig already carries (Prettier reads them from it, so a second value could only disagree), and compares Ruff's line-length, which does not read .editorconfig, with the width set for Python files. For ktlint and dotnet format nothing needs comparing: they read their settings from .editorconfig itself.\n\nThreshold: .editorconfig has root = true and its [*] section sets charset utf-8, end_of_line lf, insert_final_newline, trim_trailing_whitespace and max_line_length {{LINE_WIDTH}}; .prettierrc.json sets none of printWidth, tabWidth, useTabs, endOfLine; Ruff's line-length equals the .editorconfig width for Python\n\nTool: Python 3.11 or later (configparser, tomllib) in a CI step\n\n```python\n# scripts/check_editorconfig.py (CI: python3 scripts/check_editorconfig.py): .editorconfig and the formatters agree\nimport configparser, json, pathlib, sys, tomllib\n\nec = configparser.ConfigParser(interpolation=None)\nec.read_string(\"[preamble]\\n\" + pathlib.Path(\".editorconfig\").read_text())\nstar = ec[\"*\"] if ec.has_section(\"*\") else {}\nproblems = [] if ec.get(\"preamble\", \"root\", fallback=\"\") == \"true\" else [\".editorconfig: no root = true before the first section\"]\nfor key, value in {\"charset\": \"utf-8\", \"end_of_line\": \"lf\", \"insert_final_newline\": \"true\", \"trim_trailing_whitespace\": \"true\", \"max_line_length\": \"{{LINE_WIDTH}}\"}.items():\n    if star.get(key) != value:\n        problems.append(f\".editorconfig [*]: {key} is {star.get(key)}, should be {value}\")\nprettier = pathlib.Path(\".prettierrc.json\")\nfor key in json.loads(prettier.read_text()) if prettier.exists() else []:\n    if key in (\"printWidth\", \"tabWidth\", \"useTabs\", \"endOfLine\"):\n        problems.append(f\".prettierrc.json sets {key}; set it once in .editorconfig, which Prettier reads\")\npyproject = pathlib.Path(\"pyproject.toml\")\nruff = tomllib.loads(pyproject.read_text()).get(\"tool\", {}).get(\"ruff\", {}) if pyproject.exists() else {}\npy_width = ec.get(\"*.py\", \"max_line_length\", fallback=star.get(\"max_line_length\"))\nif ruff and str(ruff.get(\"line-length\", 88)) != py_width:\n    problems.append(f\"pyproject.toml [tool.ruff] line-length is {ruff.get('line-length', 88)}, .editorconfig says {py_width} for *.py\")\nprint(\"\\n\".join(problems) or \".editorconfig agrees with the formatters\")\nsys.exit(1 if problems else 0)\n```"
+      "description": "A script reads .editorconfig (with a section added for its preamble, so Python's configparser accepts it), checks the [*] section, refuses Prettier settings that .editorconfig already carries (Prettier reads them from it, so a second value could only disagree), and compares Ruff's line-length, which does not read .editorconfig, with the width set for Python files. For ktlint and dotnet format nothing needs comparing: they read their settings from .editorconfig itself.\n\nThreshold: .editorconfig has root = true and its [*] section sets charset utf-8, end_of_line lf, insert_final_newline, trim_trailing_whitespace and max_line_length {{LINE_WIDTH}}; .prettierrc.json sets none of printWidth, tabWidth, useTabs, endOfLine; Ruff's line-length equals the .editorconfig width for Python\n\nTool: Python 3.11 or later (configparser, tomllib) in a CI step\n\n```python\n# scripts/check_editorconfig.py (CI: python3 scripts/check_editorconfig.py): .editorconfig and the formatters agree\nimport configparser, json, pathlib, sys, tomllib\n\nec = configparser.ConfigParser(interpolation=None)\nec.read_string(\"[preamble]\\n\" + pathlib.Path(\".editorconfig\").read_text())\nstar = ec[\"*\"] if ec.has_section(\"*\") else {}\nproblems = [] if ec.get(\"preamble\", \"root\", fallback=\"\") == \"true\" else [\".editorconfig: no root = true before the first section\"]\nfor key, value in {\"charset\": \"utf-8\", \"end_of_line\": \"lf\", \"insert_final_newline\": \"true\", \"trim_trailing_whitespace\": \"true\", \"max_line_length\": \"{{LINE_WIDTH}}\"}.items():\n    if star.get(key) != value:\n        problems.append(f\".editorconfig [*]: {key} is {star.get(key)}, should be {value}\")\nprettier = pathlib.Path(\".prettierrc.json\")\nfor key in json.loads(prettier.read_text()) if prettier.exists() else []:\n    if key in (\"printWidth\", \"tabWidth\", \"useTabs\", \"endOfLine\"):\n        problems.append(f\".prettierrc.json sets {key}; set it once in .editorconfig, which Prettier reads\")\npyproject = pathlib.Path(\"pyproject.toml\")\nruff = tomllib.loads(pyproject.read_text()).get(\"tool\", {}).get(\"ruff\", {}) if pyproject.exists() else {}\npy_width = ec.get(\"*.py\", \"max_line_length\", fallback=star.get(\"max_line_length\"))\nif ruff and str(ruff.get(\"line-length\", 88)) != py_width:\n    problems.append(f\"pyproject.toml [tool.ruff] line-length is {ruff.get('line-length', 88)}, .editorconfig says {py_width} for *.py\")\nprint(\"\\n\".join(problems) or \".editorconfig agrees with the formatters\")\nsys.exit(1 if problems else 0)\n```",
+      "hubWhen": {
+        "EDITOR": [
+          "shared",
+          "editorconfig"
+        ]
+      }
     },
     {
       "id": "ff-minimal-config",

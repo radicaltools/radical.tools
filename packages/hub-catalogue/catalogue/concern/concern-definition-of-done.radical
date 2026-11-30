@@ -18,14 +18,65 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code in these elements changes and reaches production, so what a change must carry before it counts as done, and who or what approves it going to production, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "sdlc",
-      "fits": [
-        {
-          "TEAM": [
-            "team",
-            "teams"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "sdlc",
+        "questions": [
+          {
+            "key": "USE",
+            "label": "What is the software for?",
+            "default": "business",
+            "hint": "Software for one's own use can be built by hand; an organisation that runs or ships it needs a repeatable way to build, release and deploy.",
+            "options": [
+              {
+                "value": "personal",
+                "label": "our own or home use",
+                "description": "A hobby project or a tool for oneself or a household; nobody else depends on it."
+              },
+              {
+                "value": "business",
+                "label": "a system an organisation runs",
+                "description": "A company or public body runs it for its staff or customers (an internal tool, an online shop, a booking system)."
+              },
+              {
+                "value": "product",
+                "label": "a product we ship to others",
+                "description": "Software sold or handed to customers who install or run it themselves, or offered to many organisations."
+              }
+            ]
+          },
+          {
+            "key": "TEAM",
+            "label": "Who builds it?",
+            "default": "small",
+            "hint": "Review, a Definition of Done and delivery metrics need more than one or two people.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams contributing to it."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -115,7 +166,13 @@
             "label": "no separation beyond the peer review",
             "description": "The review the Code review and branching pack requires is the only separation; administrators may bypass the rules, and every bypass is posted to the team the next day. Pick it for an unregulated team small enough that an administrator is often the only person awake during an incident."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "EMERGENCY",
@@ -134,7 +191,13 @@
             "label": "a break-glass deployment reviewed afterwards",
             "description": "A separate break-glass workflow deploys a hotfix branch without waiting for the review, the board or the release approver, with a second on-call engineer approving the run; it opens a review issue at once, and the change must be reviewed and merged to main within a set number of hours (24 by default). Pick it when the normal path takes hours (a manual approval, a long pipeline) and incidents cannot wait for it."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "TRACE",
@@ -153,7 +216,13 @@
             "label": "no required ticket id",
             "description": "The pull request's description says why; nothing links it to a tracker. Pick it for a small team without a tracker, or where the pull request itself is the unit of planning."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "DOD",
@@ -258,6 +327,10 @@
       "hubWhen": {
         "DOD": [
           "agreement"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -269,7 +342,13 @@
       "y": 390,
       "ears_type": "ubiquitous",
       "action": "link every production deployment to the commit it deployed, the merged pull request that commit belongs to, at least one approving review by someone other than that pull request's author, and the pipeline run that deployed it, in the platform's deployment history",
-      "rationale": "An approval that leaves no record can be shown neither to an auditor nor to the next incident. The EU Digital Operational Resilience Act (DORA, Regulation (EU) 2022/2554), Article 9(4)(e), asks that changes to ICT systems be recorded, tested, assessed, approved, implemented and verified in a controlled manner; DORA's capability guidance recommends recording peer review in the development platform (DORA: Streamlining change approval)."
+      "rationale": "An approval that leaves no record can be shown neither to an auditor nor to the next incident. The EU Digital Operational Resilience Act (DORA, Regulation (EU) 2022/2554), Article 9(4)(e), asks that changes to ICT systems be recorded, tested, assessed, approved, implemented and verified in a controlled manner; DORA's capability guidance recommends recording peer review in the development platform (DORA: Streamlining change approval).",
+      "hubWhen": {
+        "TRACE": [
+          "ticket",
+          "none"
+        ]
+      }
     },
     {
       "id": "req-peer-approval",
@@ -299,6 +378,10 @@
       "hubWhen": {
         "APPROVAL": [
           "cab"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -315,6 +398,10 @@
       "hubWhen": {
         "APPROVAL": [
           "cab"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -331,6 +418,10 @@
       "hubWhen": {
         "APPROVAL": [
           "release-approver"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -449,6 +540,10 @@
       "hubWhen": {
         "DOD": [
           "agreement"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -460,7 +555,13 @@
       "y": 390,
       "given": "the production deployments of the last 30 days, one of them from a pull request approved only by its author",
       "when": "the daily change-record job runs",
-      "then": "it fails naming that deployment's commit and pull request, and passes for the others"
+      "then": "it fails naming that deployment's commit and pull request, and passes for the others",
+      "hubWhen": {
+        "TRACE": [
+          "ticket",
+          "none"
+        ]
+      }
     },
     {
       "id": "sc-peer-approval",
@@ -489,6 +590,10 @@
       "hubWhen": {
         "APPROVAL": [
           "cab"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -504,6 +609,10 @@
       "hubWhen": {
         "APPROVAL": [
           "cab"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -519,6 +628,10 @@
       "hubWhen": {
         "APPROVAL": [
           "release-approver"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -607,7 +720,7 @@
       "status": "accepted",
       "date": "",
       "context": "Every change to this element travels from a pull request to production, and somewhere on the way someone decides that it is done and may go. The forces: a Definition of Done kept in people's heads is applied unevenly, and one that repeats the rules of other packs drifts away from them; approval by people outside the team feels safe, but DORA's research (dora.dev) finds that it slows delivery and leads to larger, riskier batches without lowering the change failure rate; regulators and auditors still ask that no one can put a change into production alone, and that every change is recorded and approved; an incident is exactly when a slow path gets skipped, so the emergency path has to be designed rather than improvised; and a change nobody can trace back to its reason costs hours in the next incident. The snippets assume GitHub: rulesets on main (kept by the Code review and branching pack), a deployment environment for production, GitHub Actions workflows under .github/workflows/ and the GitHub CLI with jq in scheduled jobs; GitLab's protected environments with deployment approvals do the same.",
-      "decision": "A change is approved for production by its pull request: the approving reviews the Code review and branching decision requires, and a green pipeline. No further sign-off stands between the merge and the deployment: the {{PROD_ENV}} GitHub environment has no required reviewers and no wait timer (on GitLab, the protected environment has no approval rules). The deployment history links each deployed commit to its pull request, its approvers and the pipeline run, and that is the change record an auditor reads. The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written \"(check: <status check name>)\" and is a required status check on main. Segregation of duties: {{SEGREGATION}}. Emergency fixes: {{EMERGENCY}}. Traceability: {{TRACE}}.",
+      "decision": "A change is approved for production by its pull request: the approving reviews the Code review and branching decision requires, and a green pipeline. No further sign-off stands between the merge and the deployment: the {{PROD_ENV}} GitHub environment has no required reviewers and no wait timer (on GitLab, the protected environment has no approval rules). The deployment history links each deployed commit to its pull request, its approvers and the pipeline run, and that is the change record an auditor reads. The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written \"(check: <status check name>)\" and is a required status check on main. ",
       "consequences": "• Nothing waits for a meeting or a signature: a reviewed change reaches production as fast as the pipeline and the rollout allow.\n• The review carries the weight of the approval, so a rubber-stamp review is a rubber-stamp approval; the Code review and branching pack's limits on size and turnaround are what keep reviews real.\n• An auditor who expects a separate approval has to accept the review recorded in the platform as the approval; agree on that before the audit, not during it.\n• A class of changes that keeps failing despite review gets no extra gate until this decision is revisited.",
       "alternatives": "1. A change advisory board for high-risk changes only: extra scrutiny where review keeps missing problems, at the price of a wait for those changes.\n2. A named release approver for every deployment: a signature on every release, and a queue in front of every deployment.\n3. A change advisory board for every change: DORA's research finds it slows delivery without lowering the change failure rate.",
       "hubWhen": {
@@ -626,7 +739,7 @@
       "status": "accepted",
       "date": "",
       "context": "Every change to this element travels from a pull request to production, and somewhere on the way someone decides that it is done and may go. The forces: a Definition of Done kept in people's heads is applied unevenly, and one that repeats the rules of other packs drifts away from them; approval by people outside the team feels safe, but DORA's research (dora.dev) finds that it slows delivery and leads to larger, riskier batches without lowering the change failure rate; regulators and auditors still ask that no one can put a change into production alone, and that every change is recorded and approved; an incident is exactly when a slow path gets skipped, so the emergency path has to be designed rather than improvised; and a change nobody can trace back to its reason costs hours in the next incident. The snippets assume GitHub: rulesets on main (kept by the Code review and branching pack), a deployment environment for production, GitHub Actions workflows under .github/workflows/ and the GitHub CLI with jq in scheduled jobs; GitLab's protected environments with deployment approvals do the same.",
-      "decision": "A change is approved for production by its pull request (the reviews the Code review and branching decision requires and a green pipeline), and a change that touches {{HIGH_RISK_PATHS}} is approved by the change advisory board as well. The deploy workflow labels such a pull request change:high-risk on merge and deploys it through the {{PROD_ENV}}-high-risk GitHub environment, whose required reviewers are the board's members (on GitLab, a protected environment with an approval rule for the board's group); every other change deploys through {{PROD_ENV}} without waiting. The board decides within {{APPROVAL_HOURS}} working hours from the pull request, its pipeline run and the rollout plan, with no separate form, and once a quarter compares the change failure rate of the changes it approved with the rest and drops a path whose changes fail no more often. The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written \"(check: <status check name>)\" and is a required status check on main. Segregation of duties: {{SEGREGATION}}. Emergency fixes: {{EMERGENCY}}. Traceability: {{TRACE}}.",
+      "decision": "A change is approved for production by its pull request (the reviews the Code review and branching decision requires and a green pipeline), and a change that touches {{HIGH_RISK_PATHS}} is approved by the change advisory board as well. The deploy workflow labels such a pull request change:high-risk on merge and deploys it through the {{PROD_ENV}}-high-risk GitHub environment, whose required reviewers are the board's members (on GitLab, a protected environment with an approval rule for the board's group); every other change deploys through {{PROD_ENV}} without waiting. The board decides within {{APPROVAL_HOURS}} working hours from the pull request, its pipeline run and the rollout plan, with no separate form, and once a quarter compares the change failure rate of the changes it approved with the rest and drops a path whose changes fail no more often. The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written \"(check: <status check name>)\" and is a required status check on main. ",
       "consequences": "• Most changes flow as with peer review; only the classified ones wait, up to {{APPROVAL_HOURS}} working hours.\n• The board sees what review keeps missing only if the classification is right: a list of paths is coarse, and a risky change outside it goes through unseen.\n• Changes that wait tend to grow into larger batches, which DORA's research links to more risk; the quarterly comparison is what keeps the list short.\n• The board's members must be reachable within the deadline, holidays included.",
       "alternatives": "1. Peer review and a green pipeline as the only approval: the fastest, and enough when review catches what goes wrong.\n2. A named release approver for every deployment: one gate for every change instead of a board for some.\n3. A board for every change: DORA's research finds no lower change failure rate for it, and slower delivery.",
       "hubWhen": {
@@ -645,7 +758,7 @@
       "status": "accepted",
       "date": "",
       "context": "Every change to this element travels from a pull request to production, and somewhere on the way someone decides that it is done and may go. The forces: a Definition of Done kept in people's heads is applied unevenly, and one that repeats the rules of other packs drifts away from them; approval by people outside the team feels safe, but DORA's research (dora.dev) finds that it slows delivery and leads to larger, riskier batches without lowering the change failure rate; regulators and auditors still ask that no one can put a change into production alone, and that every change is recorded and approved; an incident is exactly when a slow path gets skipped, so the emergency path has to be designed rather than improvised; and a change nobody can trace back to its reason costs hours in the next incident. The snippets assume GitHub: rulesets on main (kept by the Code review and branching pack), a deployment environment for production, GitHub Actions workflows under .github/workflows/ and the GitHub CLI with jq in scheduled jobs; GitLab's protected environments with deployment approvals do the same.",
-      "decision": "Every deployment to production waits for one of the named release approvers: the {{PROD_ENV}} GitHub environment lists them as required reviewers (up to six people or teams, of whom one must approve), and the deployment job waits until one does; on GitLab, the protected environment has an approval rule naming them. The approver decides within {{APPROVAL_HOURS}} working hours from the pull requests in the release, their pipeline runs and the rollout plan, and the approval stays on the run. The change itself is still approved for merge by the reviews the Code review and branching decision requires. The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written \"(check: <status check name>)\" and is a required status check on main. Segregation of duties: {{SEGREGATION}}. Emergency fixes: {{EMERGENCY}}. Traceability: {{TRACE}}.",
+      "decision": "Every deployment to production waits for one of the named release approvers: the {{PROD_ENV}} GitHub environment lists them as required reviewers (up to six people or teams, of whom one must approve), and the deployment job waits until one does; on GitLab, the protected environment has an approval rule naming them. The approver decides within {{APPROVAL_HOURS}} working hours from the pull requests in the release, their pipeline runs and the rollout plan, and the approval stays on the run. The change itself is still approved for merge by the reviews the Code review and branching decision requires. The Definition of Done is kept as {{DOD}}. Each of its items names the decision that owns it instead of setting it again: the tests of the Test strategy decision, the Code quality gate, the reviews and their number of the Code review and branching decision, the open findings of the Secure coding decision, the documentation of the Code documentation decision and the rollout of the Deployment and rollback decision. Every item a machine can check is written \"(check: <status check name>)\" and is a required status check on main. ",
       "consequences": "• Every release carries a named person's approval, which is what some contracts and auditors ask for.\n• Every deployment waits for a person: continuous deployment of every merge without a manual step, as the Deployment and rollback pack may decide, is ruled out, and releases tend to batch up, which DORA's research links to more failures, not fewer.\n• The approver sees a release, not each change; the approval adds little to the reviews unless the approver checks something they cannot (a business date, a customer notice).\n• The approvers become a queue and a single point of failure; keep at least three, across time zones if the team spans them.",
       "alternatives": "1. Peer review and a green pipeline as the approval: no wait, and the same evidence in the platform.\n2. A change advisory board for high-risk changes only: the wait only where it buys something.\n3. A sign-off by e-mail or in a ticket: no wait in the pipeline, but nothing stops a deployment without it.",
       "hubWhen": {
@@ -665,7 +778,7 @@
       "date": "",
       "context": "Every change to this element travels from a pull request to production, and somewhere on the way someone decides that it is done and may go. The forces: a Definition of Done kept in people's heads is applied unevenly, and one that repeats the rules of other packs drifts away from them; approval by people outside the team feels safe, but DORA's research (dora.dev) finds that it slows delivery and leads to larger, riskier batches without lowering the change failure rate; regulators and auditors still ask that no one can put a change into production alone, and that every change is recorded and approved; an incident is exactly when a slow path gets skipped, so the emergency path has to be designed rather than improvised; and a change nobody can trace back to its reason costs hours in the next incident. The snippets assume GitHub: rulesets on main (kept by the Code review and branching pack), a deployment environment for production, GitHub Actions workflows under .github/workflows/ and the GitHub CLI with jq in scheduled jobs; GitLab's protected environments with deployment approvals do the same. Here segregation of duties is asked for, by an auditor, a regulator or the team's own view of the risk.",
       "decision": "No person can put a change into production alone. The author of a change never approves it: the rulesets on main require an approval from someone else (the Code review and branching decision) and list no bypass actors, so neither repository nor organisation administrators can merge past them. No one approves a deployment they started: every GitHub environment with required reviewers has Prevent self-review on (on GitLab, \"Allow pipeline triggerer to approve deployment\" stays off), and \"Allow administrators to bypass configured protection rules\" is off for {{PROD_ENV}}. No person holds credentials that deploy to production outside the pipeline, which deploys with its own short-lived OpenID Connect identity. This is the separation PCI DSS Requirement 6.5.4 and the technical standard under the EU Digital Operational Resilience Act (Delegated Regulation (EU) 2024/1774, Article 17(1)(b)) ask for, met with peer review recorded in the platform as DORA's capability guidance recommends.",
-      "consequences": "• An administrator cannot fix a broken ruleset or a stuck deployment alone; that takes a second person, at night too, so the emergency path ({{EMERGENCY}}) must not depend on a bypass.\n• A team of one or two cannot ship while one of them is away; segregation needs at least three people who can review and approve.\n• Bypassing is impossible rather than reported, so a mistake in the rules blocks everyone until two people fix it.\n• The daily check needs a token with write access to the rulesets, a secret to guard in its own right.",
+      "consequences": "• An administrator cannot fix a broken ruleset or a stuck deployment alone; that takes a second person, at night too, so the emergency path must not depend on a bypass.\n• A team of one or two cannot ship while one of them is away; segregation needs at least three people who can review and approve.\n• Bypassing is impossible rather than reported, so a mistake in the rules blocks everyone until two people fix it.\n• The daily check needs a token with write access to the rulesets, a secret to guard in its own right.",
       "alternatives": "1. No separation beyond the peer review, with every bypass reported: simpler for a small team, and not what a regulator accepts.\n2. A quarterly manual review of who can bypass: finds a bypass months after it was used.",
       "hubWhen": {
         "SEGREGATION": [
@@ -738,6 +851,10 @@
       "hubWhen": {
         "DOD": [
           "agreement"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -752,7 +869,13 @@
       "cadence": "triggered",
       "trigger": "nightly",
       "invocation": "automated",
-      "description": "A daily job lists the deployments to {{PROD_ENV}} through the deployments API (GitHub Actions creates one for every job that names the environment), finds the merged pull request of each deployed commit and its reviews, and fails naming every deployment without an approval from someone other than the author. Deployments younger than {{BREAK_GLASS_HOURS}} hours are left to a later run, so that a break-glass change has its time to be reviewed and merged. The deployment, its run and its pull request together are the change record.\n\nThreshold: Every deployment to {{PROD_ENV}} of the last 30 days and older than {{BREAK_GLASS_HOURS}} hours belongs to a merged pull request with at least 1 approving review by someone other than its author; 0 without\n\nTool: GitHub CLI (gh api) and jq in a scheduled GitHub Actions job (GNU date)\n\n```bash\n#!/usr/bin/env bash\n# daily: every production deployment of the last 30 days leads to a merged pull request approved by someone other than its author\nset -euo pipefail\nrepo=$GITHUB_REPOSITORY\nsince=$(date -u -d '30 days ago' +%FT%TZ)                 # GNU date, as on ubuntu-latest\ngrace=$(date -u -d '{{BREAK_GLASS_HOURS}} hours ago' +%FT%TZ)   # a break-glass change has this long to be reviewed and merged\nfailed=0\nfor sha in $(gh api --paginate \"repos/$repo/deployments?environment={{PROD_ENV}}&per_page=100\" \\\n    --jq \".[] | select(.created_at >= \\\"$since\\\" and .created_at <= \\\"$grace\\\") | .sha\" | sort -u); do\n  pr=$(gh api \"repos/$repo/commits/$sha/pulls\" --jq '[.[] | select(.merged_at != null)][0] | \"\\(.number) \\(.user.login)\"')\n  if [ \"$pr\" = \"null null\" ]; then echo \"::error::$sha was deployed without a merged pull request\"; failed=1; continue; fi\n  read -r number author <<< \"$pr\"\n  approvers=$(gh api --paginate \"repos/$repo/pulls/$number/reviews\" \\\n    --jq \".[] | select(.state == \\\"APPROVED\\\" and .user.login != \\\"$author\\\") | .user.login\")\n  [ -n \"$approvers\" ] || { echo \"::error::$sha (#$number) has no approval from anyone but its author $author\"; failed=1; }\ndone\nexit $failed\n```"
+      "description": "A daily job lists the deployments to {{PROD_ENV}} through the deployments API (GitHub Actions creates one for every job that names the environment), finds the merged pull request of each deployed commit and its reviews, and fails naming every deployment without an approval from someone other than the author. Deployments younger than {{BREAK_GLASS_HOURS}} hours are left to a later run, so that a break-glass change has its time to be reviewed and merged. The deployment, its run and its pull request together are the change record.\n\nThreshold: Every deployment to {{PROD_ENV}} of the last 30 days and older than {{BREAK_GLASS_HOURS}} hours belongs to a merged pull request with at least 1 approving review by someone other than its author; 0 without\n\nTool: GitHub CLI (gh api) and jq in a scheduled GitHub Actions job (GNU date)\n\n```bash\n#!/usr/bin/env bash\n# daily: every production deployment of the last 30 days leads to a merged pull request approved by someone other than its author\nset -euo pipefail\nrepo=$GITHUB_REPOSITORY\nsince=$(date -u -d '30 days ago' +%FT%TZ)                 # GNU date, as on ubuntu-latest\ngrace=$(date -u -d '{{BREAK_GLASS_HOURS}} hours ago' +%FT%TZ)   # a break-glass change has this long to be reviewed and merged\nfailed=0\nfor sha in $(gh api --paginate \"repos/$repo/deployments?environment={{PROD_ENV}}&per_page=100\" \\\n    --jq \".[] | select(.created_at >= \\\"$since\\\" and .created_at <= \\\"$grace\\\") | .sha\" | sort -u); do\n  pr=$(gh api \"repos/$repo/commits/$sha/pulls\" --jq '[.[] | select(.merged_at != null)][0] | \"\\(.number) \\(.user.login)\"')\n  if [ \"$pr\" = \"null null\" ]; then echo \"::error::$sha was deployed without a merged pull request\"; failed=1; continue; fi\n  read -r number author <<< \"$pr\"\n  approvers=$(gh api --paginate \"repos/$repo/pulls/$number/reviews\" \\\n    --jq \".[] | select(.state == \\\"APPROVED\\\" and .user.login != \\\"$author\\\") | .user.login\")\n  [ -n \"$approvers\" ] || { echo \"::error::$sha (#$number) has no approval from anyone but its author $author\"; failed=1; }\ndone\nexit $failed\n```",
+      "hubWhen": {
+        "TRACE": [
+          "ticket",
+          "none"
+        ]
+      }
     },
     {
       "id": "ff-no-manual-gate",
@@ -787,6 +910,10 @@
       "hubWhen": {
         "APPROVAL": [
           "cab"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },
@@ -806,6 +933,10 @@
         "APPROVAL": [
           "cab",
           "release-approver"
+        ],
+        "TRACE": [
+          "ticket",
+          "none"
         ]
       }
     },

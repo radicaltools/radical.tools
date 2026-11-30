@@ -16,7 +16,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements and several people change it, so how a change is branched, reviewed and merged has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'Google Engineering Practices: Code Review Developer Guide', url: 'https://google.github.io/eng-practices/review/' },
     { title: 'Paul Hammant: Trunk Based Development', url: 'https://trunkbaseddevelopment.com/' },
@@ -50,7 +49,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'OWNERSHIP', title: 'Ownership', label: 'Who owns which code?',
+      key: 'OWNERSHIP', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Ownership', label: 'Who owns which code?',
       hint: 'Ownership decides who is asked to review and who may say no; without it, reviews go to whoever is free and nobody is accountable for a directory. Other packs refer to this answer where they need an owner.',
       default: 'codeowners',
       options: [
@@ -59,7 +58,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'SIZE', title: 'Size', label: 'Is there a limit on the size of a change?',
+      key: 'SIZE', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Size', label: 'Is there a limit on the size of a change?',
       hint: 'Reviewers find most defects in the first 200 to 400 lines and little after that; a limit forces the split that reviewers would otherwise have to ask for.',
       default: 'limit',
       options: [
@@ -68,7 +67,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'COMMITS', title: 'Commits', label: 'What must a commit message say?',
+      key: 'COMMITS', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Commits', label: 'What must a commit message say?',
       hint: 'The history of main is what the next incident is debugged from and, with a convention, what the changelog and version number are computed from.',
       default: 'conventional',
       options: [
@@ -109,21 +108,21 @@ const pack: PackSpec = {
       scenario: { label: 'Stale approval dismissed', given: 'a pull request approved by a reviewer', when: 'the author pushes another commit', then: 'the approval is dismissed and the merge button stays disabled until someone approves again' },
     },
     {
-      id: 'req-two-critical', label: 'Two reviews on critical paths', when: { REVIEW: ['two-critical'] }, ears_type: 'state-driven',
+      id: 'req-two-critical', label: 'Two reviews on critical paths', when: { REVIEW: ['two-critical'], SIZE: ['limit', 'none'] }, ears_type: 'state-driven',
       precondition: 'a pull request changes a file under {{CRITICAL_PATHS}}',
       action: 'require two current approving reviews from people other than the author before it merges; one approval elsewhere',
       rationale: 'Where a mistake moves money, grants access or loses data, a second reviewer is cheaper than the incident; everywhere else a second review only lengthens the queue (SmartBear, review study: inspection rate and defect density).',
       scenario: { label: 'Second approval required', given: 'a pull request changing a file under {{CRITICAL_PATHS}} with one approval', when: 'the merge is attempted', then: 'the required check "critical-paths-review" fails naming the files and the missing second approval' },
     },
     {
-      id: 'req-pairing', label: 'Pair counts as review', when: { REVIEW: ['pairing'] }, ears_type: 'event-driven',
+      id: 'req-pairing', label: 'Pair counts as review', when: { REVIEW: ['pairing'], SIZE: ['limit', 'none'] }, ears_type: 'event-driven',
       trigger: 'a pull request is opened',
       action: 'merge it on an approval from someone other than the author when every commit carries a Co-authored-by trailer, and otherwise only on an approval from someone who authored or co-authored none of its commits',
       rationale: 'Two people at one keyboard have reviewed every line as it was written; the trailer makes that visible and auditable, and a solo change gets the review it did not have (Fowler, Patterns for Managing Source Code Branches: pre-integration review vs. pairing).',
       scenario: { label: 'Solo change still reviewed', given: 'two pull requests, one with Co-authored-by trailers on all commits and one without', when: 'each is approved by a co-author of the first', then: 'the first may merge; the second waits for a review from someone who did not write it' },
     },
     {
-      id: 'req-turnaround', label: 'First review within hours', ears_type: 'event-driven',
+      id: 'req-turnaround', label: 'First review within hours', when: { SIZE: ['limit', 'none'] }, ears_type: 'event-driven',
       trigger: 'a pull request is marked ready for review',
       action: 'give it a first review, review comment or comment from someone other than the author within {{REVIEW_HOURS}} working hours, with the median over the pull requests merged in the last 30 days under {{REVIEW_HOURS}} working hours and the 90th percentile under one working day (8 hours)',
       rationale: 'A review that waits a day stalls the change, grows it while it waits, and pushes the author to start another branch; Google asks for a reply within one business day at most and prefers hours (Google, Speed of Code Reviews; DORA, lead time for changes).',
@@ -158,7 +157,7 @@ const pack: PackSpec = {
       scenario: { label: 'Size posted', given: 'a pull request changing 900 lines', when: 'the size step runs', then: 'the check summary shows 900 changed lines and the check passes' },
     },
     {
-      id: 'req-branch-age', label: 'Old branches flagged', ears_type: 'unwanted-behaviour',
+      id: 'req-branch-age', label: 'Old branches flagged', when: { SIZE: ['limit', 'none'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a branch other than main, develop or a release or hotfix branch has not been merged {{MAX_BRANCH_DAYS}} days after its first commit',
       action: 'flag it in the daily report with its last author, so that it is merged, split or deleted; bot branches (renovate/, dependabot/) are listed apart and not counted',
       rationale: 'The cost of a merge grows with the time apart; a branch older than a few days is already a merge nobody wants to do (Hammant, Trunk Based Development: short-lived feature branches; DORA: lead time).',
@@ -177,7 +176,7 @@ const pack: PackSpec = {
       scenario: { label: 'Squash merge only', given: 'a pull request with five commits', when: 'it is merged and the weekly history check runs', then: 'the integration branch gained exactly one commit whose subject is under 72 characters and ends with the pull request number' },
     },
     {
-      id: 'req-trunk', label: 'Branches merge within days', when: { BRANCHING: ['trunk'] }, ears_type: 'ubiquitous',
+      id: 'req-trunk', label: 'Branches merge within days', when: { BRANCHING: ['trunk'], SIZE: ['limit', 'none'] }, ears_type: 'ubiquitous',
       action: 'merge every branch to main within {{MAX_BRANCH_DAYS}} days of its first commit, hide unfinished work behind a feature flag (as the Deployment decision sets) or a branch by abstraction, and have every developer integrate to main on at least 80% of the days they commit',
       rationale: 'Daily integration is the practice behind the DORA findings on lead time and change failure rate; a change that waits a week is a week of other people\'s changes to merge against (Hammant, Trunk Based Development; DORA, Trunk-based development capability).',
       scenario: { label: 'Daily integration', given: 'the commits and merges of the last 14 days', when: 'they are grouped by author and day', then: 'every active developer merged to main on at least 80% of the days they committed, and the daily report lists no branch older than {{MAX_BRANCH_DAYS}} days' },
@@ -189,7 +188,7 @@ const pack: PackSpec = {
       scenario: { label: 'Every commit of main came through a pull request', given: 'the commits on main in the last 30 days and the branches of the repository', when: 'the weekly history check and the daily branch report run', then: 'every commit on main belongs to a merged pull request, and no branch is older than {{MAX_BRANCH_DAYS}} days' },
     },
     {
-      id: 'req-gitflow', label: 'Releases and hotfixes branched', when: { BRANCHING: ['gitflow'] }, ears_type: 'event-driven',
+      id: 'req-gitflow', label: 'Releases and hotfixes branched', when: { BRANCHING: ['gitflow'], SIZE: ['limit', 'none'] }, ears_type: 'event-driven',
       trigger: 'a version is about to ship, or a shipped version needs a fix',
       action: 'create release/x.y from develop (fixes only, no features), merge it to main with a merge commit and an annotated tag vX.Y.Z and back into develop, and for a fix branch hotfix/x.y.z from the tag on main and merge it to both main and develop, so that main holds only tagged release and hotfix merges and develop is protected like main',
       rationale: 'Customers who installed version 2.3 need a 2.3.1 without the features of 2.4; release and hotfix branches give each supported version a place to be fixed (Driessen, A successful Git branching model).',
@@ -199,20 +198,20 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-trunk', label: 'Trunk-based development', when: { BRANCHING: ['trunk'] },
-      decision: 'The element is developed trunk-based on GitHub: a change is a branch of at most {{MAX_BRANCH_DAYS}} days merged to main through a short pull request, and unfinished work ships behind a feature flag (OpenFeature with the provider the Deployment decision names) or a branch by abstraction. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history by squash merge. Review: {{REVIEW}}. Ownership: {{OWNERSHIP}}. Size: {{SIZE}}. Commits: {{COMMITS}}. A first review is due within {{REVIEW_HOURS}} working hours; a daily job lists branches older than {{MAX_BRANCH_DAYS}} days.',
+      decision: 'The element is developed trunk-based on GitHub: a change is a branch of at most {{MAX_BRANCH_DAYS}} days merged to main through a short pull request, and unfinished work ships behind a feature flag (OpenFeature with the provider the Deployment decision names) or a branch by abstraction. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history by squash merge. Review: {{REVIEW}}. A first review is due within {{REVIEW_HOURS}} working hours; a daily job lists branches older than {{MAX_BRANCH_DAYS}} days.',
       consequences: '• Merges are small and conflicts rare, because nobody is more than two days away from main; lead time for a change is hours.\n• Unfinished work needs flags or abstraction seams, and flags need clean-up (the Deployment pack\'s stale-flag check).\n• Every developer must split work into steps that each leave main releasable, which is a skill the team has to build.\n• There is no branch to stabilise a release on: the test suite and the rollout checks are the only safety net.',
       alternatives: '1. Feature branches with a pull request each: no flags needed for unfinished work, but branches live longer and merges hurt more.\n2. GitFlow: a branch per release, right for installed products, needless ceremony for a service deployed continuously.\n3. Direct commits to main without pull requests: faster still, but the review and the checks have nowhere to run before the code lands.',
     },
     {
       id: 'adr-feature-pr', label: 'Feature branches with pull requests', when: { BRANCHING: ['feature-pr'] },
-      decision: 'Every change to the element is a branch from main and a pull request on GitHub, rebased on main before merge and merged by squash when reviewed and green; main is always releasable and nothing reaches it any other way. Branches stay under {{MAX_BRANCH_DAYS}} days, and a daily job flags the ones that do not. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history. Review: {{REVIEW}}. Ownership: {{OWNERSHIP}}. Size: {{SIZE}}. Commits: {{COMMITS}}. A first review is due within {{REVIEW_HOURS}} working hours.',
+      decision: 'Every change to the element is a branch from main and a pull request on GitHub, rebased on main before merge and merged by squash when reviewed and green; main is always releasable and nothing reaches it any other way. Branches stay under {{MAX_BRANCH_DAYS}} days, and a daily job flags the ones that do not. Main is protected by a ruleset: no direct push or force push, required checks (the Code quality gate and Test strategy jobs), linear history. Review: {{REVIEW}}. A first review is due within {{REVIEW_HOURS}} working hours.',
       consequences: '• Every change gets its review and its checks before it lands; main is releasable at any commit.\n• Unfinished work can stay on its branch, so no feature flags are needed for it, but a branch past a week drifts and merges with pain: the age check is what keeps this model honest.\n• Two branches that touch the same files find out at merge time, later than trunk-based development would.\n• Pull requests are the unit of history and discussion; the squash commit links to it.',
       alternatives: '1. Trunk-based development: shorter lead time and fewer merge conflicts, at the price of feature flags and smaller steps.\n2. GitFlow: adds develop, release and hotfix branches that a continuously deployed service does not need.\n3. Long-lived feature branches merged when the feature is done: the merges become projects of their own and main stops reflecting the team\'s work.',
     },
     {
       id: 'adr-gitflow', label: 'GitFlow with release and hotfix branches', when: { BRANCHING: ['gitflow'] },
       context: `${FORCES} Here the element ships in numbered versions that customers install and keep running, so a version in support needs a branch of its own to be fixed on.`,
-      decision: 'The element follows GitFlow on GitHub: feature branches merge to develop through pull requests; a release/x.y branch is cut from develop for each version, takes fixes only, and is merged to main with a merge commit and an annotated tag vX.Y.Z and back into develop; a hotfix/x.y.z branch is cut from the tag on main and merged to both. Main and develop are protected by rulesets (no direct or force push, a pull request with an approval, required checks from the Code quality gate and Test strategy decisions); main accepts merges from release/* and hotfix/* only, so its history holds merge commits and is not linear. Review: {{REVIEW}}. Ownership: {{OWNERSHIP}}. Size: {{SIZE}}. Commits: {{COMMITS}}. Feature branches stay under {{MAX_BRANCH_DAYS}} days; a first review is due within {{REVIEW_HOURS}} working hours. The git-flow AVH command-line extension does the branching; a GitHub Actions job checks main\'s history and develop\'s protection.',
+      decision: 'The element follows GitFlow on GitHub: feature branches merge to develop through pull requests; a release/x.y branch is cut from develop for each version, takes fixes only, and is merged to main with a merge commit and an annotated tag vX.Y.Z and back into develop; a hotfix/x.y.z branch is cut from the tag on main and merged to both. Main and develop are protected by rulesets (no direct or force push, a pull request with an approval, required checks from the Code quality gate and Test strategy decisions); main accepts merges from release/* and hotfix/* only, so its history holds merge commits and is not linear. Review: {{REVIEW}}. Feature branches stay under {{MAX_BRANCH_DAYS}} days; a first review is due within {{REVIEW_HOURS}} working hours. The git-flow AVH command-line extension does the branching; a GitHub Actions job checks main\'s history and develop\'s protection.',
       consequences: '• Each supported version has a branch to fix on; customers on 2.3 get 2.3.1 without 2.4\'s features.\n• Two long-lived branches (main, develop) and a release branch per version mean double merges and the occasional fix forgotten on one side; the back-merge is checked, not trusted.\n• Integration happens on develop, later than on a trunk; the age limit on feature branches keeps it from drifting further.\n• The model\'s own author advises against it for software deployed continuously; if the element ever becomes a service, this decision is superseded by trunk-based development.',
       alternatives: '1. Trunk-based development with release branches cut from main and fixes cherry-picked back: fewer long-lived branches, enough for most versioned products (Hammant: branch for release).\n2. Feature branches with pull requests and tags on main only: no place to fix a version in support once main has moved on.\n3. One branch per customer version kept forever: unbounded maintenance.',
     },
@@ -361,7 +360,7 @@ echo "::notice::$lines changed lines of source"
 echo "Changed lines of source: **$lines**" >> "$GITHUB_STEP_SUMMARY"`,
     },
     {
-      id: 'ff-branch-age', label: 'No long-lived branches', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: MODELS,
+      id: 'ff-branch-age', when: { SIZE: ['limit', 'none'] }, label: 'No long-lived branches', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: MODELS,
       checks: ['req-branch-age'],
       threshold: '0 branches older than {{MAX_BRANCH_DAYS}} days (first commit not on main) other than main, develop, release/* and hotfix/*; bot branches (renovate/, dependabot/) reported apart and not counted',
       description: 'A daily job lists every branch, computes the age of its first commit not on main, and fails naming the branches over the limit and their last authors; Renovate and Dependabot branches are listed separately so a stale dependency update does not hide a stale feature branch, and the other way round.',
@@ -442,7 +441,7 @@ done < <(git log --since='30 days ago' --no-merges --first-parent --format=%s or
 [ "$bad" -eq 0 ]`,
     },
     {
-      id: 'ff-review-turnaround', label: 'Reviews come within hours', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: MODELS,
+      id: 'ff-review-turnaround', when: { SIZE: ['limit', 'none'] }, label: 'Reviews come within hours', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: MODELS,
       checks: ['req-turnaround'],
       threshold: 'Over the pull requests merged in the last 30 days, working hours from ready-for-review to the first review, review comment or comment by someone else: median under {{REVIEW_HOURS}}, 90th percentile under 8',
       description: 'A weekly job reads the last 100 merged pull requests through the GraphQL API, keeps the ones merged in the last 30 days, takes the later of each one\'s creation and its last ready-for-review event as the start and the first review (which also covers review comments) or conversation comment by someone other than the author as the end, counts working hours (Mon–Fri, 9–17 in the runner\'s TZ) between them, and fails on the percentiles; the numbers go to the team\'s dashboard beside the DORA lead time.',
@@ -475,7 +474,7 @@ console.log({ prs: hours.length, p50: p(0.5), p90: p(0.9) })
 if (p(0.5) > REVIEW_HOURS || p(0.9) > 8) process.exit(1)`,
     },
     {
-      id: 'ff-critical-two-approvals', label: 'Critical paths get two approvals', when: { REVIEW: ['two-critical'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'manual', implements: MODELS,
+      id: 'ff-critical-two-approvals', label: 'Critical paths get two approvals', when: { REVIEW: ['two-critical'], SIZE: ['limit', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'manual', implements: MODELS,
       checks: ['req-two-critical'],
       threshold: 'A pull request touching {{CRITICAL_PATHS}} merges only with 2 current approvals from non-authors; 0 such merges with fewer',
       description: 'GitHub rulesets cannot vary the approval count by path, so a required check does it: on every review and push it lists the changed files, and when one is under a critical path it counts the latest review per reviewer (so a reviewer who later requested changes no longer counts) by people other than the author and fails below two. With CODEOWNERS, the ruleset requires the owning team\'s approval on top.',
@@ -503,7 +502,7 @@ jobs:
           [ "$approvals" -ge 2 ] || { echo "::error::critical path changed; $approvals of 2 approvals"; exit 1; }`,
     },
     {
-      id: 'ff-pair-trailer', label: 'Pair changes name their partner', when: { REVIEW: ['pairing'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'manual', implements: MODELS,
+      id: 'ff-pair-trailer', label: 'Pair changes name their partner', when: { REVIEW: ['pairing'], SIZE: ['limit', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'manual', implements: MODELS,
       checks: ['req-pairing'],
       threshold: 'A pull request with a Co-authored-by trailer on 100% of its commits merges on any current approval by a non-author; one without merges only on an approval from someone whose e-mail is neither the author\'s nor in any trailer',
       description: 'A required check reads the pull request\'s commits and its latest review per reviewer: when every commit carries a Co-authored-by trailer, an approval from anyone but the author is enough (the partner\'s included); otherwise the approver must have written none of the commits, so each approver\'s login is resolved to e-mail addresses through the users API (the public e-mail and the two noreply forms) and compared with the trailers. Pairs set the trailer once with git-mob or a commit template.',
@@ -531,7 +530,7 @@ done
 echo "::error::not every commit names a partner, and every approver co-wrote the change; ask someone else to review"; exit 1`,
     },
     {
-      id: 'ff-gitflow-history', label: 'Main holds only releases, develop is protected', when: { BRANCHING: ['gitflow'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-gitflow'],
+      id: 'ff-gitflow-history', label: 'Main holds only releases, develop is protected', when: { BRANCHING: ['gitflow'], SIZE: ['limit', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-gitflow'],
       checks: ['req-gitflow'],
       threshold: '100% of merge commits on main come from release/* or hotfix/*; every merge to main carries an annotated tag vX.Y.Z; 0 tags on main absent from develop; the rules on develop include pull_request and non_fast_forward',
       description: 'A job on every push to main checks that each merged branch was a release or hotfix branch, that the merge is tagged with a semantic version, and that the tagged commit is reachable from develop (the back-merge happened); it fails otherwise, so a forgotten back-merge is found the same day and not in the next release. It also reads the rules on develop and fails when develop takes direct or force pushes.',
@@ -553,7 +552,7 @@ gh api "repos/$GITHUB_REPOSITORY/rules/branches/develop" | jq -e '(map(select(.t
 echo "main holds tagged releases, all back-merged; develop is protected"`,
     },
     {
-      id: 'ff-daily-integration', label: 'Everyone integrates daily', when: { BRANCHING: ['trunk'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: ['adr-trunk'],
+      id: 'ff-daily-integration', label: 'Everyone integrates daily', when: { BRANCHING: ['trunk'], SIZE: ['limit', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: ['adr-trunk'],
       checks: ['req-trunk'],
       threshold: 'Over the last 14 days, every developer with a commit merged to main on at least 80% of the days they committed',
       description: 'A weekly job groups the merges to main by author and day and compares them with the days each person committed anywhere; a developer committing for days without merging is working on a hidden branch, which is what trunk-based development is meant to prevent. The branch age itself is the daily branch report\'s job. The result sits beside the DORA lead time on the team\'s dashboard.',

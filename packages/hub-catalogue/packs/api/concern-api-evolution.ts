@@ -16,7 +16,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'systems outside yours call these elements, so how their API may change without breaking them has to be decided.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }, { USERS: ['public'] }],
   sources: [
     { title: 'OpenAPI Specification (latest)', url: 'https://spec.openapis.org/oas/latest.html' },
     { title: 'GraphQL Specification (October 2021), @deprecated', url: 'https://spec.graphql.org/October2021/#sec--deprecated' },

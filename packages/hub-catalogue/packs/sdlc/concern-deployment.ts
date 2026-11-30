@@ -14,7 +14,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are deployed and changed in production, so how a change rolls out, and how it is taken back, has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'DORA: DevOps Research and Assessment', url: 'https://dora.dev/' },
     { title: 'Google SRE workbook: Canarying Releases', url: 'https://sre.google/workbook/canarying-releases/' },
@@ -50,7 +49,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'FLAGS', title: 'Feature flags', label: 'Is deploying separate from releasing?',
+      key: 'FLAGS', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Feature flags', label: 'Is deploying separate from releasing?',
       hint: 'With feature flags, code reaches production switched off and is turned on for some users, then all, without a deploy; turning it off is the fastest rollback. A flag left behind after its rollout is a debt item, removed by a deadline.',
       default: 'yes',
       options: [
@@ -88,7 +87,7 @@ const pack: PackSpec = {
       scenario: { label: 'Rollback timed', given: 'a release that raises the error rate', when: 'the rollback is started', then: 'the previous version serves all traffic within {{ROLLBACK_MINUTES}} minutes and nothing was rebuilt' },
     },
     {
-      id: 'req-graceful', label: 'Deploys drop no requests', ears_type: 'ubiquitous',
+      id: 'req-graceful', label: 'Deploys drop no requests', when: { FLAGS: ['yes', 'no'] }, ears_type: 'ubiquitous',
       action: 'leave the load balancer and let its requests in flight finish, for up to 30 seconds, before an instance stops, and receive traffic on a new instance only once its readiness check (decided in the Observability pack) passes, so that a deployment under steady load fails 0 requests',
       rationale: 'Requests cut off at shutdown and traffic sent to instances still starting are the errors every deployment causes unless they are designed out (Kubernetes documentation, Pod Lifecycle: termination of pods).',
       scenario: { label: 'Release under load', given: 'steady traffic at the usual rate against staging', when: 'a new version is deployed', then: 'no request fails because of the deployment' },
@@ -162,19 +161,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-rolling', label: 'Rolling updates', when: { STRATEGY: ['rolling'] },
-      decision: 'New versions roll out as a rolling update: on Kubernetes a Deployment with maxUnavailable 0 and maxSurge 1, a preStop delay, a progress deadline of 5 minutes and the readiness probes decided in the Observability pack; on other platforms the equivalent (ECS rolling deployments with the deployment circuit breaker, Azure App Service or Cloud Run revisions). The pipeline watches the error rate during the rollout and runs kubectl rollout undo (or the platform\'s rollback) when it rises. The previous version\'s image stays in the registry, so rollback takes {{ROLLBACK_MINUTES}} minutes at most. Schema changes: {{MIGRATIONS}}. Feature flags: {{FLAGS}}. Cadence: {{CADENCE}}.',
+      decision: 'New versions roll out as a rolling update: on Kubernetes a Deployment with maxUnavailable 0 and maxSurge 1, a preStop delay, a progress deadline of 5 minutes and the readiness probes decided in the Observability pack; on other platforms the equivalent (ECS rolling deployments with the deployment circuit breaker, Azure App Service or Cloud Run revisions). The pipeline watches the error rate during the rollout and runs kubectl rollout undo (or the platform\'s rollback) when it rises. The previous version\'s image stays in the registry, so rollback takes {{ROLLBACK_MINUTES}} minutes at most. Schema changes: {{MIGRATIONS}}. Cadence: {{CADENCE}}.',
       consequences: '• Nothing to install beyond the platform; the cheapest strategy.\n• Old and new versions serve together for minutes: both must work with the same schema and messages.\n• A bad version reaches a growing share of users until someone or something notices.\n• Rollback is another rolling update, minutes rather than seconds.',
       alternatives: '1. Canary with automatic analysis: limits a bad version to 5 % of traffic, but needs Argo Rollouts or Flagger and metrics per version.\n2. Blue-green: instant switch back, at double capacity during each release.',
     },
     {
       id: 'adr-bluegreen', label: 'Blue-green deployments', when: { STRATEGY: ['bluegreen'] },
-      decision: 'New versions deploy beside the live one and take traffic all at once after their smoke tests pass: on Kubernetes with Argo Rollouts (blueGreen strategy with pre-promotion analysis), elsewhere with AWS CodeDeploy blue/green, Azure App Service deployment slots or two target groups behind the load balancer. The previous version keeps running for 60 minutes after the switch, so switching back takes seconds and always within {{ROLLBACK_MINUTES}} minutes. Schema changes: {{MIGRATIONS}}. Feature flags: {{FLAGS}}. Cadence: {{CADENCE}}. Choose the tool by the platform the element runs on.',
+      decision: 'New versions deploy beside the live one and take traffic all at once after their smoke tests pass: on Kubernetes with Argo Rollouts (blueGreen strategy with pre-promotion analysis), elsewhere with AWS CodeDeploy blue/green, Azure App Service deployment slots or two target groups behind the load balancer. The previous version keeps running for 60 minutes after the switch, so switching back takes seconds and always within {{ROLLBACK_MINUTES}} minutes. Schema changes: {{MIGRATIONS}}. Cadence: {{CADENCE}}. Choose the tool by the platform the element runs on.',
       consequences: '• Rollback is a switch: seconds, not a redeploy.\n• Users never see two versions at once, but the database does: the schema must still suit both.\n• Double the capacity during each release, and a full environment to warm up.\n• All users get the new version at once; smoke tests are the only gate before them.',
       alternatives: '1. Canary: exposes a bad version to a few users first, with gradual traffic shifting.\n2. Rolling update: no extra capacity, but rollback is slower and versions mix.',
     },
     {
       id: 'adr-canary', label: 'Canary with automatic analysis', when: { STRATEGY: ['canary'] },
-      decision: 'New versions roll out as a canary: 5 %, 25 %, 50 %, then 100 % of traffic, 10 minutes per step, with an automatic analysis at every step from Prometheus (or the metrics backend): the canary\'s success rate must stay at or above {{CANARY_SUCCESS_PERCENT}} % and its 95th percentile latency within 20 % of the stable version\'s, or the rollout aborts. Tooling: Argo Rollouts or Flagger on Kubernetes, with traffic split by the ingress or service mesh (NGINX, Istio, Linkerd, Gateway API); AWS CodeDeploy or App Mesh canaries on ECS and Lambda. Choose Argo Rollouts when the team already uses Argo CD, Flagger when it uses Flux. An abort returns all traffic to the stable version within {{ROLLBACK_MINUTES}} minutes. Schema changes: {{MIGRATIONS}}. Feature flags: {{FLAGS}}. Cadence: {{CADENCE}}.',
+      decision: 'New versions roll out as a canary: 5 %, 25 %, 50 %, then 100 % of traffic, 10 minutes per step, with an automatic analysis at every step from Prometheus (or the metrics backend): the canary\'s success rate must stay at or above {{CANARY_SUCCESS_PERCENT}} % and its 95th percentile latency within 20 % of the stable version\'s, or the rollout aborts. Tooling: Argo Rollouts or Flagger on Kubernetes, with traffic split by the ingress or service mesh (NGINX, Istio, Linkerd, Gateway API); AWS CodeDeploy or App Mesh canaries on ECS and Lambda. Choose Argo Rollouts when the team already uses Argo CD, Flagger when it uses Flux. An abort returns all traffic to the stable version within {{ROLLBACK_MINUTES}} minutes. Schema changes: {{MIGRATIONS}}. Cadence: {{CADENCE}}.',
       consequences: '• A bad version reaches 5 % of users for minutes, not everyone.\n• Rollback is automatic and does not wait for a person.\n• Needs metrics per version and enough traffic for the analysis to be meaningful; at low traffic the steps judge noise.\n• A rollout takes 30 minutes or more; urgent fixes need a documented fast path.',
       alternatives: '1. Rolling update with a person watching: simpler, but slower to notice and a bad version reaches everyone.\n2. Blue-green: instant switch back, but everyone gets the new version at once.',
     },
@@ -211,14 +210,14 @@ const pack: PackSpec = {
       alternatives: '1. Feature flags through OpenFeature with a provider: releases apart from deploys, at the cost of flags and their removal.\n2. Flags in configuration: a half-way that still needs a deploy to flip.',
     },
     {
-      id: 'adr-continuous', label: 'Continuous deployment', when: { CADENCE: ['continuous'] },
+      id: 'adr-continuous', label: 'Continuous deployment', when: { CADENCE: ['continuous'], FLAGS: ['yes', 'no'] },
       decision: 'Every change merged to the main branch goes to production through the pipeline without a manual step, the same day: trunk-based development with short-lived branches and the rollout strategy above as the safety net. Feature flags: {{FLAGS}}; what is not ready for users either ships switched off behind a flag or stays small enough to finish in one change. The DORA metrics: a weekly job checks deployment frequency (a production deployment on at least 5 days a week) and lead time (every merge in production within 1 day); the change failure rate and the recovery time ({{ROLLBACK_MINUTES}} minutes by rollback) come from the incident tracker and the rollback drill, and all four are reviewed every month (Apache DevLake, Sleuth, LinearB or the CI system\'s own reports).',
       consequences: '• Small batches: each release is easy to understand and to undo.\n• The pipeline\'s tests and rollout checks are the only gate; their quality is the release process.\n• Users see changes continuously; announcements are tied to flags or to dark routes, not to deploys.',
       alternatives: '1. A weekly release train: more coordination, larger batches.\n2. Manual approval of each production deploy: a person as the gate, slower without being safer.',
     },
     {
-      id: 'adr-release-train', label: 'Weekly release train', when: { CADENCE: ['train'] },
-      decision: 'Changes merged before a weekly cut-off are released together within 2 working days, through the same automated pipeline and rollout strategy; urgent fixes can leave outside the train. Feature flags: {{FLAGS}}. The DORA metrics: a weekly job checks deployment frequency (at least one production release every 7 days) and lead time (every merge in production within 7 days); the change failure rate and the recovery time ({{ROLLBACK_MINUTES}} minutes by rollback) come from the incident tracker and the rollback drill, and all four are reviewed every month (Apache DevLake, Sleuth, LinearB or the CI system\'s own reports).',
+      id: 'adr-release-train', label: 'Weekly release train', when: { CADENCE: ['train'], FLAGS: ['yes', 'no'] },
+      decision: 'Changes merged before a weekly cut-off are released together within 2 working days, through the same automated pipeline and rollout strategy; urgent fixes can leave outside the train. The DORA metrics: a weekly job checks deployment frequency (at least one production release every 7 days) and lead time (every merge in production within 7 days); the change failure rate and the recovery time ({{ROLLBACK_MINUTES}} minutes by rollback) come from the incident tracker and the rollback drill, and all four are reviewed every month (Apache DevLake, Sleuth, LinearB or the CI system\'s own reports).',
       consequences: '• Releases are predictable for customers, support and app stores.\n• Batches are a week of changes: a failure is harder to pin on one change.\n• Lead time is up to a week by design; moving to continuous deployment later is a change of policy, not of tooling.',
       alternatives: '1. Continuous deployment: smaller batches and shorter lead time, with full trust in the pipeline.\n2. Monthly or quarterly releases: big batches that fail more often and are hard to undo (DORA).',
     },
@@ -252,7 +251,7 @@ jobs:
           kubectl -n shop-staging rollout status deployment/order-api --timeout={{ROLLBACK_MINUTES}}m`,
     },
     {
-      id: 'ff-graceful', label: 'Deploy under load drops nothing', characteristic: 'reliability', scope: 'holistic', cadence: 'triggered', trigger: 'deploy', invocation: 'automated', implements: STRATEGY_ADRS,
+      id: 'ff-graceful', when: { FLAGS: ['yes', 'no'] }, label: 'Deploy under load drops nothing', characteristic: 'reliability', scope: 'holistic', cadence: 'triggered', trigger: 'deploy', invocation: 'automated', implements: STRATEGY_ADRS,
       checks: ['req-graceful'],
       threshold: '0 failed requests (connection errors, 502, 503, 504) in a k6 run that spans a staging deployment at a steady rate',
       description: 'The staging pipeline starts a k6 run at a steady rate, deploys the new version while it runs, and lets the run end two minutes after the rollout finished; the threshold fails the run, and the pipeline, on any failed request. It catches instances stopped with requests in flight and traffic routed before readiness.',
@@ -599,7 +598,7 @@ module.exports = {
 }`,
     },
     {
-      id: 'ff-dora-continuous', label: 'Deploys daily, merges live within a day', when: { CADENCE: ['continuous'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: ['adr-continuous'],
+      id: 'ff-dora-continuous', label: 'Deploys daily, merges live within a day', when: { CADENCE: ['continuous'], FLAGS: ['yes', 'no'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: ['adr-continuous'],
       checks: ['req-continuous'],
       threshold: 'Production deployments on at least 5 days of every week; the longest lead time from merge to production in the last 7 days at most 24 hours',
       description: 'A weekly job reads the repository\'s production deployments and merged pull requests of the last 7 days: it fails below 5 deployment days, and when any merge waited more than 24 hours for the first production deployment after it. Change failure rate and recovery come from the incident tracker and the rollback drill, reviewed monthly.',
@@ -629,7 +628,7 @@ jobs:
                 | (max // 0) as $worst | "Longest lead time: \\($worst | floor) h" | stderr | $worst <= 24'`,
     },
     {
-      id: 'ff-dora-train', label: 'Train leaves weekly, merges live within a week', when: { CADENCE: ['train'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: ['adr-release-train'],
+      id: 'ff-dora-train', label: 'Train leaves weekly, merges live within a week', when: { CADENCE: ['train'], FLAGS: ['yes', 'no'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'weekly', invocation: 'automated', implements: ['adr-release-train'],
       checks: ['req-train'],
       threshold: 'At least 1 production deployment in every 7 days; the longest lead time from merge to production in the last 14 days at most 7 days',
       description: 'A weekly job reads the repository\'s production deployments and merged pull requests: it fails when no production deployment happened in the last 7 days, and when any merge of the last 14 days waited more than 7 days for the first production deployment after it. Change failure rate and recovery come from the incident tracker and the rollback drill, reviewed monthly.',

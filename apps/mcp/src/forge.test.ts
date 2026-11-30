@@ -80,18 +80,8 @@ describe('Radical Forge over MCP', () => {
 
       const clarify = await call(client, 'forge_clarify', { stage: 'requirements' })
       expect(clarify).toContain('"Requirements" stage')
-      // The Hub's concern packs to pick from, with their questions.
-      expect(clarify).toContain('Concern packs of the Hub')
-      expect(clarify).toContain('- concern-authentication | Authentication: ')
-      expect(clarify).toContain('propose the answer,\nquoting the words of the description it rests on')
-      expect(clarify).toContain('one pack at a time')
-      // Their questions only for the packs the user kept: all of them ran to 99,000 characters.
-      expect(clarify).not.toContain('  - IDENTITY: How do people sign in? [idp = ')
-      expect(clarify).toContain('call forge_clarify again with this\nstage and concerns')
-      const questions = await call(client, 'forge_clarify', { stage: 'requirements', concerns: ['concern-authentication'] })
-      expect(questions).toContain('  - IDENTITY: How do people sign in? [idp = ')
-      expect(questions).not.toContain('- concern-authorization (')
-      expect(questions.length).toBeLessThan(clarify.length)
+      // Concern packs are no part of clarify: forge_hub_check after each stage brings them.
+      expect(clarify).not.toContain('Concern packs of the Hub')
       expect(clarify).toContain('Ask the user those questions')
       expect(clarify).not.toContain('Respond with ONLY a JSON array')
 
@@ -106,6 +96,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'r1', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await call(client, 'add_relation', { sourceId: 'r1', targetId: need.id, relationType: 'derives' })
       const done = await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement for reserving.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(done).toContain('+1 nodes (requirement 1), +1 relations')
       expect(done).toContain('forge_clarify with stage "domain"')
 
@@ -121,15 +112,18 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'r2', type: 'requirement', label: 'Pick up in store', properties: { ears_type: 'ubiquitous', action: 'hand over reserved products' } })
       await deriveFromBrief(client, 'r2')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'Pick-up requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
 
       // The domain model comes next, before the fitness functions.
       expect(await refused(client, 'forge_clarify', { stage: 'fitness' })).toContain('Domain model')
       await call(client, 'forge_clarify', { stage: 'domain' })
       expect(await call(client, 'forge_generate', { stage: 'domain' })).toContain('stage 2 of 9: Domain model')
       await call(client, 'forge_complete_stage', { stage: 'domain', summary: 'No domain model needed.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
 
       await call(client, 'forge_clarify', { stage: 'fitness' })
-      expect(await refused(client, 'forge_generate', { stage: 'fitness', concerns: [{ id: 'concern-authentication' }] })).toContain('concerns are settled in the Requirements and Review stages')
+      // Packs come with forge_hub_check, not with a stage.
+      expect(await refused(client, 'forge_generate', { stage: 'fitness', concerns: [{ id: 'concern-authentication' }] })).toContain('Input validation error')
       const fitness = await call(client, 'forge_generate', { stage: 'fitness' })
       expect(fitness).toContain('- Requirements: Pick-up requirement.')
       expect(await refused(client, 'forge_generate', { stage: 'scenarios' })).toContain('still open')
@@ -155,6 +149,7 @@ describe('Radical Forge over MCP', () => {
       }
       await deriveFromBrief(client, 'r0')
       const done = await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'Three requirements.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(done).toContain(`Conceptual (${conceptual.id}) shows 3 new elements.`)
       expect(done).toContain('Keep its 3 new elements on Conceptual in a row, a column or a grid?')
       expect(done).toContain('Run Smart Layout on Conceptual?')
@@ -186,6 +181,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_relation', { sourceId: 'line', targetId: 'res', relationType: 'part-of' })
       expect(await call(client, 'get_issues', {})).toContain('No issues')
       const domainDone = await call(client, 'forge_complete_stage', { stage: 'domain', summary: 'One context, one aggregate.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(domainDone).toMatch(/Domain \(.+\) shows 3 new elements\./)
       data = await read()
       const modelIds = data.nodes.filter((n) => n.type === 'domain' || n.type === 'entity').map((n) => n.id)
@@ -196,6 +192,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'forge_generate', { stage: 'fitness' })
       await call(client, 'add_node', { tempId: 'f1', type: 'fitness-fn', label: 'Ready within 2 h', properties: { characteristic: 'performance-efficiency', scope: 'holistic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', metrics: 'ready.duration <= 2 h' } })
       const fitness = await call(client, 'forge_complete_stage', { stage: 'fitness', summary: 'Pick-up time.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(fitness).not.toContain('row, a column or a grid')
       expect(fitness).toContain('Run Smart Layout on Governance?')
       data = await read()
@@ -215,19 +212,23 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'req')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       await call(client, 'forge_clarify', { stage: 'domain' })
       await call(client, 'forge_generate', { stage: 'domain' })
       await call(client, 'add_node', { tempId: 'shop', type: 'domain', label: 'Click & collect' })
       await call(client, 'add_node', { tempId: 'order', type: 'entity', label: 'Order', parentId: 'shop' })
       await call(client, 'forge_complete_stage', { stage: 'domain', summary: 'The order.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       await call(client, 'forge_clarify', { stage: 'fitness' })
       await call(client, 'forge_generate', { stage: 'fitness' })
       await call(client, 'forge_complete_stage', { stage: 'fitness', summary: 'None needed.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       await call(client, 'forge_clarify', { stage: 'scenarios' })
       await call(client, 'forge_generate', { stage: 'scenarios' })
       await call(client, 'add_node', { tempId: 'sc', type: 'scenario', label: 'Order is ready', properties: { given: 'a reserved order', when: 'staff confirm it is ready', then: 'the order is ready for pick-up' } })
       await call(client, 'add_relation', { sourceId: 'sc', targetId: 'req', relationType: 'verifies' })
       await call(client, 'forge_complete_stage', { stage: 'scenarios', summary: 'One scenario.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       // Mockups wait for the state machines.
       expect(await refused(client, 'forge_clarify', { stage: 'mockups' })).toContain('State machines')
 
@@ -250,6 +251,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_relation', { sourceId: 'sc', targetId: 'm', relationType: 'verifies' })
       expect(await call(client, 'get_issues', {})).toContain('No issues')
       const done = await call(client, 'forge_complete_stage', { stage: 'states', summary: 'The order lifecycle.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(brief).toContain("Made the stage's views before it begins: States.")
       expect(done).toMatch(/States \(.+\) shows \d+ new elements\./)
 
@@ -279,21 +281,25 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'req')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       for (const stage of ['domain', 'fitness']) {
         await call(client, 'forge_clarify', { stage })
         await call(client, 'forge_generate', { stage })
         await call(client, 'forge_complete_stage', { stage, summary: 'Nothing.' })
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       await call(client, 'forge_clarify', { stage: 'scenarios' })
       await call(client, 'forge_generate', { stage: 'scenarios' })
       await call(client, 'add_node', { tempId: 'sc', type: 'scenario', label: 'Reserve and collect', properties: { given: 'a product in stock', when: 'a shopper reserves it', then: 'staff pick it and the shopper collects it' } })
       await call(client, 'add_relation', { sourceId: 'sc', targetId: 'req', relationType: 'verifies' })
       await call(client, 'forge_complete_stage', { stage: 'scenarios', summary: 'One scenario.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       // The processes wait for the state machines.
       expect(await refused(client, 'forge_clarify', { stage: 'processes' })).toContain('State machines')
       await call(client, 'forge_clarify', { stage: 'states' })
       await call(client, 'forge_generate', { stage: 'states' })
       await call(client, 'forge_complete_stage', { stage: 'states', summary: 'No entity has a lifecycle.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
 
       await call(client, 'forge_clarify', { stage: 'processes' })
       const brief = await call(client, 'forge_generate', { stage: 'processes' })
@@ -308,6 +314,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_relation', { sourceId: 'p', targetId: 'req', relationType: 'satisfies' })
       expect(await call(client, 'get_issues', {})).toContain('No issues')
       const done = await call(client, 'forge_complete_stage', { stage: 'processes', summary: 'Click and collect.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(brief).toContain("Made the stage's views before it begins: Processes.")
       expect(done).not.toContain('Made the view')
       expect(done).not.toContain('forge_arrange')
@@ -336,16 +343,19 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'req2', type: 'requirement', label: 'Hand over', properties: { ears_type: 'ubiquitous', action: 'hand over reserved products' } })
       await call(client, 'add_relation', { sourceId: 'req2', targetId: need.id, relationType: 'derives' })
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'Two requirements.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       for (const stage of ['domain', 'fitness']) {
         await call(client, 'forge_clarify', { stage })
         await call(client, 'forge_generate', { stage })
         await call(client, 'forge_complete_stage', { stage, summary: 'Nothing.' })
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       await call(client, 'forge_clarify', { stage: 'scenarios' })
       expect(await call(client, 'forge_generate', { stage: 'scenarios' })).toContain('Refine the whole model as you go.')
       await call(client, 'add_node', { tempId: 'sc', type: 'scenario', label: 'Reserve', properties: { given: 'a product in stock', when: 'a shopper reserves it', then: 'it is held for two hours' } })
       await call(client, 'add_relation', { sourceId: 'sc', targetId: 'req', relationType: 'verifies' })
       const scenarios = await call(client, 'forge_complete_stage', { stage: 'scenarios', summary: 'One scenario.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       // The rules of the stages done find what the scenarios left out.
       expect(scenarios).toContain('Gaps the model has now (1)')
       expect(scenarios).toContain('No scenario verifies requirement "Hand over".')
@@ -353,6 +363,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'forge_clarify', { stage: 'states' })
       await call(client, 'forge_generate', { stage: 'states' })
       await call(client, 'forge_complete_stage', { stage: 'states', summary: 'No lifecycle.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
 
       await call(client, 'forge_clarify', { stage: 'processes' })
       const brief = await call(client, 'forge_generate', { stage: 'processes' })
@@ -418,6 +429,7 @@ describe('Radical Forge over MCP', () => {
       expect((await read()).nodes.some((n) => n.label === 'Cancel a reservation')).toBe(false)
 
       const done = await call(client, 'forge_complete_stage', { stage: 'processes', summary: 'Click and collect; added the notification it needs.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(done).toContain('It refined earlier stages as the user accepted (3)')
       expect(done).toContain('- changed requirement "Reserve online" (action)')
       expect(done).toContain('added requirement "Notify when ready"')
@@ -449,10 +461,12 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await call(client, 'add_relation', { sourceId: 'req', targetId: need.id, relationType: 'derives' })
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       for (const stage of ['domain', 'fitness']) {
         await call(client, 'forge_clarify', { stage })
         await call(client, 'forge_generate', { stage })
         await call(client, 'forge_complete_stage', { stage, summary: 'Nothing.' })
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       await call(client, 'forge_clarify', { stage: 'scenarios' })
       await call(client, 'forge_generate', { stage: 'scenarios' })
@@ -471,6 +485,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'sc', type: 'scenario', label: 'Reserve', properties: { given: 'a product in stock', when: 'a shopper reserves it', then: 'it is held for two hours' } })
       await call(client, 'add_relation', { sourceId: 'sc', targetId: reqId, relationType: 'verifies' })
       const done = await call(client, 'forge_complete_stage', { stage: 'scenarios', summary: 'One scenario.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(done).not.toContain('refined earlier stages')
       const status = parseForgeRun(await readFile(join(folder, '.state/forge-run.json'), 'utf8'))!
       expect(status.stages.find((s) => s.id === 'scenarios')?.refined ?? 0).toBe(0)
@@ -524,6 +539,7 @@ describe('Radical Forge over MCP', () => {
         }
         if (stage === 'c4') await call(client, 'add_node', { tempId: 'shop', type: 'system', label: 'Shop' })
         await call(client, 'forge_complete_stage', { stage, summary: 'Done.' })
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       expect(await refused(client, 'forge_generate', { stage: 'review' })).toContain('forge_clarify')
       await call(client, 'forge_clarify', { stage: 'review' })
@@ -539,6 +555,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'forge_propose_refinement', { stage: 'review', reason: 'Nothing satisfies "Reserve online".', changes: [{ tool: 'add_relation', input: { sourceId: shop.id, targetId: req.id, relationType: 'satisfies' } }] })
       await call(client, 'forge_answer_refinement', { stage: 'review', proposal: 'p1', accept: true })
       const done = await call(client, 'forge_complete_stage', { stage: 'review', summary: 'Linked the shop to its requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(done).toContain('It refined earlier stages as the user accepted (1)')
       expect(done).toContain('added satisfies Shop → Reserve online')
       // The relation is the refinement's, not counted as added as well.
@@ -572,6 +589,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'r', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await call(client, 'add_relation', { sourceId: 'r', targetId: need.id, relationType: 'derives' })
       const requirements = await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(requirements).toMatch(/Traceability \(.+\) shows 1 new element; it lays itself out\./)
       expect(requirements).toMatch(/Requirement coverage \(.+\) shows 1 new element; it lays itself out\./)
       expect(requirements).not.toContain('forge_arrange')
@@ -582,6 +600,7 @@ describe('Radical Forge over MCP', () => {
         await call(client, 'forge_clarify', { stage })
         await call(client, 'forge_generate', { stage })
         await call(client, 'forge_complete_stage', { stage, summary: 'Nothing.' })
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       await call(client, 'forge_clarify', { stage: 'c4' })
       expect(await call(client, 'forge_generate', { stage: 'c4' })).toContain("Made the stage's views before it begins: Containers, System context.")
@@ -590,6 +609,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'shop', type: 'system', label: 'Shop' })
       await call(client, 'add_relation', { sourceId: 'shopper', targetId: 'shop', relationType: 'interacts', label: 'Reserves' })
       const c4 = await call(client, 'forge_complete_stage', { stage: 'c4', summary: 'The shop.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(c4).toMatch(/System context \(.+\) shows 2 new elements\./)
       expect(c4).toContain('Keep its 2 new elements on System context and 2 new elements on Containers in a row, a column or a grid?')
       expect(c4).toContain('Run Smart Layout on System context and Containers?')
@@ -616,6 +636,7 @@ describe('Radical Forge over MCP', () => {
         await call(client, 'forge_clarify', { stage })
         await call(client, 'forge_generate', { stage })
         await call(client, 'forge_complete_stage', { stage, summary: 'Nothing.' })
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       await call(client, 'forge_clarify', { stage: 'c4' })
       await call(client, 'forge_generate', { stage: 'c4' })
@@ -632,6 +653,7 @@ describe('Radical Forge over MCP', () => {
       // One more added after the layout, which the view has no place for.
       await call(client, 'add_node', { tempId: 'store', type: 'system', label: 'Store system', properties: { external: true } })
       await call(client, 'forge_complete_stage', { stage: 'c4', summary: 'The shop.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       data = await read()
       const positions = data.views!.find((v) => v.id === contextId)!.positions
       for (const id of ids) expect({ x: positions[id].x, y: positions[id].y }).toEqual({ x: laidOut[id].x, y: laidOut[id].y })
@@ -664,6 +686,7 @@ describe('Radical Forge over MCP', () => {
       await call(client, 'add_node', { tempId: 'r', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'r')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect((await status()).stages[0]).toEqual({ id: 'requirements', status: 'done', summary: 'One requirement.', added: { nodes: 1, relations: 1 } })
 
       await call(client, 'forge_skip_stage', { stages: ['domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups', 'c4', 'review'], reason: 'the user finishes here' })
@@ -821,7 +844,8 @@ describe('forge_import_hub_concept', () => {
     expect(adr).toMatchObject({ concern: 'authentication', status: 'accepted' })
     expect(data.nodes.filter((n) => n.type === 'adr').map((n) => n.label).sort()).toEqual(['A second factor for risky operations', 'Users sign in through an identity provider'])
     expect(adr.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(adr.decision).toContain('Calls from other systems: mutual TLS.')
+    // The callers' answer, a question of the second level, is the requirement's (the Hub's own import asks every question).
+    expect(String((data.nodes.find((n) => n.label === 'Calling systems authenticate') as unknown as { action: string }).action)).toContain('mutual TLS')
     // The answers picked the slice: no own user store, no public-by-design.
     const labels = data.nodes.map((n) => n.label)
     expect(labels).toContain('Calling systems authenticate')
@@ -877,27 +901,42 @@ describe('forge_import_hub_concept', () => {
 })
 
 describe('concern packs in a Forge run', () => {
-  it('imports the picked packs whole in Requirements and binds them after C4', async () => {
+  it('brings in a pack the agent proposes after Requirements, unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)', async () => {
     const { client, read } = await connect()
     try {
       await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
       await call(client, 'forge_clarify', { stage: 'requirements' })
-      expect(await refused(client, 'forge_generate', { stage: 'requirements', concerns: [{ id: 'concern-authentication', answers: { IDENTITY: 'passkeys' } }] })).toContain('"passkeys" is not an answer to IDENTITY')
-      const brief = await call(client, 'forge_generate', { stage: 'requirements', concerns: [{ id: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' } }] })
-      expect(brief).toContain('Imported the concern packs the user confirmed, whole and unbound: Authentication.')
-      const adr = (await read()).nodes.find((n) => n.type === 'adr')!
-      expect(adr).toMatchObject({ label: 'Nobody signs in', concern: 'authentication', status: 'accepted' })
-      expect(brief).toContain(`- Authentication: ${adr.id} "Nobody signs in"`)
-      expect((await read()).relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(false)
+      await call(client, 'forge_generate', { stage: 'requirements' })
       await call(client, 'add_node', { tempId: 'own', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'own')
-      await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'The Authentication pack.' })
-
+      await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      // The next stage waits for the Hub check.
+      expect(await refused(client, 'forge_clarify', { stage: 'domain' })).toContain('call forge_hub_check first')
+      const bare = await call(client, 'forge_hub_check', {})
+      expect(bare).toContain('Other packs of the Hub, whose triggers do not fire on the model yet')
+      expect(bare).toContain('- concern-authentication | Authentication (security): ')
+      expect(bare).toContain('EXPOSURE: Who can reach it?')
+      // A proposed pack's group answers its scope questions first.
+      expect(await refused(client, 'forge_hub_check', { propose: ['concern-authentication'] })).toContain('answer the scope questions of')
+      const scope = { security: { EXPOSURE: 'customers', DATA: 'ordinary', TENANCY: 'one', CAPACITY: 'ig1' } }
+      const preview = await call(client, 'forge_hub_check', { scope, propose: ['concern-authentication'] })
+      expect(preview).toContain("The groups' rules pick 1 pack for these answers:")
+      expect(preview).toContain('- concern-authentication | Authentication (proposed; comes in unbound until the C4 stage binds it)')
+      expect(preview).toContain('  - IDENTITY: ')
+      expect(await refused(client, 'forge_hub_check', { scope, propose: ['concern-authentication'], apply: true, answers: { 'concern-authentication': { IDENTITY: 'passkeys' } } })).toContain('"passkeys" is not an answer to IDENTITY')
+      const applied = await call(client, 'forge_hub_check', { scope, propose: ['concern-authentication'], apply: true, answers: { 'concern-authentication': { IDENTITY: 'none', MACHINE: 'none' } } })
+      expect(applied).toContain('Authentication (unbound: nothing it applies to)')
+      const adr = (await read()).nodes.find((n) => n.type === 'adr')!
+      expect(adr).toMatchObject({ label: 'Nobody signs in', concern: 'authentication', status: 'accepted' })
+      expect((await read()).relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(false)
+      // Decided: the next Hub check does not offer it again.
       for (const stage of ['domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups']) {
         await call(client, 'forge_clarify', { stage })
         const task = await call(client, 'forge_generate', { stage })
-        expect(task).toContain('Concerns already decided by Hub concern packs')
+        expect(task).toContain(`- Authentication: ${adr.id} "Nobody signs in"`)
         await call(client, 'forge_complete_stage', { stage, summary: 'Nothing.' })
+        expect(await call(client, 'forge_hub_check', {})).not.toContain('- concern-authentication |')
+        await call(client, 'forge_hub_check', { apply: true, keep: [] })
       }
       await call(client, 'forge_clarify', { stage: 'c4' })
       const c4 = await call(client, 'forge_generate', { stage: 'c4' })
@@ -909,7 +948,6 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'add_relation', { sourceId: 'user', targetId: 'web', relationType: 'interacts' })
       const done = await call(client, 'forge_complete_stage', { stage: 'c4', summary: 'The shop.' })
       expect(done).toContain('Authentication: the stage linked it to nothing, so it was bound to "Storefront", where its concern applies.')
-
       const data = await read()
       const web = data.nodes.find((n) => n.label === 'Storefront')!
       expect(data.relations.some((r) => r.sourceId === adr.id && r.targetId === web.id && r.relationType === 'constrains')).toBe(true)
@@ -919,77 +957,47 @@ describe('concern packs in a Forge run', () => {
     }
   }, 60_000)
 
-  it('proposes the baseline packs in the Requirements clarify, and generates without those the user dropped (Baseline packs proposed)', async () => {
-    const { client, read } = await connect()
-    try {
-      await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
-      const clarify = await call(client, 'forge_clarify', { stage: 'requirements' })
-      expect(clarify).toContain('Always include the baseline packs: ')
-      for (const id of ['concern-ci-cd-pipeline', 'concern-test-strategy', 'concern-release-versioning', 'concern-code-quality-gate']) expect(clarify).toContain(`- ${id} | `)
-      expect(clarify).toContain('When people use the system through screens (a web, mobile or desktop app), also include ')
-      expect(clarify).toContain('your picks, those the description calls for, checked; the baseline packs proposed')
-      expect(clarify).toContain('a pack the user dropped is left out')
-      // The user unchecked every baseline pack: only what they kept comes in.
-      const brief = await call(client, 'forge_generate', { stage: 'requirements', concerns: [{ id: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' } }] })
-      expect(brief).toContain('Imported the concern packs the user confirmed, whole and unbound: Authentication.')
-      const concerns = (await read()).nodes.filter((n) => n.type === 'adr').map((n) => (n as unknown as { concern?: string }).concern)
-      expect(new Set(concerns)).toEqual(new Set(['authentication']))
-    } finally {
-      await client.close()
-    }
-  }, 60_000)
-
-  it('settles in Review the open concerns a web app raises, bound at once to the web app, and a regenerate takes them out (Open concerns settled in Review)', async () => {
+  it('after C4 the Hub check asks the scope questions of the groups the model raises, picks by their rules, and records the raised ones left out in one ADR (Hub check picks by the groups\' rules)', async () => {
     const { client, read } = await connect()
     try {
       await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
       await call(client, 'forge_skip_stage', { stages: ['requirements', 'domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups'], reason: 'only the C4 model here' })
       await call(client, 'forge_clarify', { stage: 'c4' })
       await call(client, 'forge_generate', { stage: 'c4' })
-      // The C4 stage makes a web app people use and settles no UX concern.
       await call(client, 'add_node', { tempId: 'user', type: 'person', label: 'Shopper' })
       await call(client, 'add_node', { tempId: 'shop', type: 'system', label: 'Shop' })
       await call(client, 'add_node', { tempId: 'web', type: 'webapp', label: 'Storefront', parentId: 'shop' })
       await call(client, 'add_relation', { sourceId: 'user', targetId: 'web', relationType: 'interacts' })
       await call(client, 'forge_complete_stage', { stage: 'c4', summary: 'The shop.' })
-      expect(await call(client, 'get_issues', { concept: 'concern-usability' })).toContain('Unaddressed concerns')
-
-      const clarify = await call(client, 'forge_clarify', { stage: 'review' })
-      expect(clarify).toContain('These concerns the model raises are still open')
-      expect(clarify).toContain('Settle them')
-      expect(clarify).toMatch(/- concern-usability \| Usability: .* Open for: "Storefront"\./)
-      expect(clarify).not.toContain('  - NAVIGATION: ')
-      expect(await call(client, 'forge_clarify', { stage: 'review', concerns: ['concern-usability'] })).toContain('  - NAVIGATION: ')
-      expect(clarify).toContain('Present all of them to the user, checked those the description calls for and those of the security and operability')
-      // Requirements was skipped: the profile's defaults (a small system of one organisation) decide.
-      expect(clarify).toContain('groups the system profile fits (USERS = known (people we know), TENANTS = one (one organisation)')
-      const fitting = clarify.slice(clarify.indexOf('groups the system profile fits'), clarify.indexOf('the others unchecked'))
-      expect(fitting).toContain('Authentication')
-      expect(fitting).not.toContain('Rate limiting')
-      expect(fitting).not.toContain('Threat modelling')
-      expect(clarify).toContain('Record those the user leaves unchecked as not needed, all in one accepted ADR labelled "Concerns not needed"')
-      expect(clarify).not.toContain('Always include the baseline packs')
-
-      const brief = await call(client, 'forge_generate', { stage: 'review', concerns: [{ id: 'concern-usability', answers: { NAVIGATION: 'shared' } }] })
-      expect(brief).toContain('Settled the open concerns the user confirmed, each bound where its concern applies: Usability ("Storefront").')
-      expect(brief).toContain('Concerns already decided by Hub concern packs')
+      const bare = await call(client, 'forge_hub_check', {})
+      expect(bare).toContain('Packs the model raises (their trigger finds elements no decision settles):')
+      expect(bare).toMatch(/- concern-usability \| Usability \(ux\): .* Open for: "Storefront"\./)
+      expect(bare).toContain('USERS: Who uses its screens?')
+      // Every group the model raises, at its defaults but UX for staff on desktops.
+      const raised = concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))).filter((p) => bare.includes(`- ${p.id} | `) && bare.slice(bare.indexOf(`- ${p.id} | `)).split('\n')[0].includes('Open for:'))
+      const scope: Record<string, Record<string, string>> = {}
+      for (const p of raised) { const sc = p.concern.scope!; scope[sc.group] = Object.fromEntries(sc.questions.map((q) => [q.key, q.default])) }
+      scope.ux = { USERS: 'staff', ACCESSIBILITY_LAW: 'no', MOBILE: 'rarely' }
+      const preview = await call(client, 'forge_hub_check', { scope })
+      expect(preview).toContain('- concern-usability | Usability')
+      const notPicked = preview.slice(preview.indexOf('Not picked'))
+      expect(notPicked).toContain('- concern-accessibility | Accessibility (raised by the model)')
+      expect(notPicked).toContain('- concern-mobile-performance | Mobile and perceived performance (raised by the model)')
+      const applied = await call(client, 'forge_hub_check', { scope, apply: true, answers: { 'concern-usability': { NAVIGATION: 'shared' } } })
+      expect(applied).toContain('Usability ("Storefront")')
+      expect(applied).toContain('Recorded as not needed, in the ADR "Concerns not needed": ')
       const data = await read()
       const web = data.nodes.find((n) => n.label === 'Storefront')!
-      const adrs = data.nodes.filter((n) => n.type === 'adr' && (n as unknown as { concern?: string }).concern === 'usability')
-      expect(adrs.length).toBeGreaterThan(0)
-      for (const adr of adrs) {
-        expect(adr).toMatchObject({ status: 'accepted' })
+      for (const adr of data.nodes.filter((n) => n.type === 'adr' && (n as unknown as { concern?: string }).concern === 'usability')) {
         expect(data.relations.some((r) => r.sourceId === adr.id && r.targetId === web.id && r.relationType === 'constrains')).toBe(true)
       }
-      expect(await call(client, 'get_issues', { concept: 'concern-usability' })).not.toContain('Unaddressed concerns')
-      const usability = concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))).filter((p) => p.id === 'concern-usability')
-      const findings = checkModel(data, {}, { concerns: usability }).findings
-      expect(findings.filter((f) => f.rule === 'concern-unaddressed' || f.rule === 'concern-unbound')).toEqual([])
-      await call(client, 'forge_complete_stage', { stage: 'review', summary: 'Usability settled.' })
-
-      // A regenerate takes out what the stage imported.
-      await call(client, 'forge_generate', { stage: 'review', regenerate: true, concerns: [] })
-      expect((await read()).nodes.some((n) => (n as unknown as { concern?: string }).concern === 'usability')).toBe(false)
+      const notNeeded = data.nodes.filter((n) => n.type === 'adr' && n.label === 'Concerns not needed')
+      expect(notNeeded).toHaveLength(1)
+      expect(String((notNeeded[0] as unknown as { concern: string }).concern)).toContain('accessibility')
+      // Nothing raised is left open.
+      const findings = checkModel(data, {}, { concerns: concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))) }).findings
+      expect(findings.filter((f) => f.rule === 'concern-unaddressed')).toEqual([])
+      expect(await call(client, 'forge_hub_check', {})).not.toContain('Packs the model raises')
     } finally {
       await client.close()
     }
@@ -1005,6 +1013,7 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'req')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       // Before any skip, a later stage waits for the ones before it, and says how to leave them out.
       expect(await refused(client, 'forge_clarify', { stage: 'c4' })).toContain('leave it out with forge_skip_stage')
 
@@ -1052,6 +1061,7 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'req')
       const done = await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       expect(done).not.toContain('No scenario verifies')
       await call(client, 'forge_skip_stage', { stages: ['domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups'], reason: 'scenarios come with the code' })
       await call(client, 'forge_clarify', { stage: 'c4' })
@@ -1100,14 +1110,14 @@ describe('concern packs in a Forge run', () => {
     try {
       await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
       await call(client, 'forge_clarify', { stage: 'requirements' })
-      expect(await refused(client, 'forge_generate', { stage: 'requirements', profile: { SIZE: 'big' } })).toContain('SIZE is none of USERS')
-      await call(client, 'forge_generate', { stage: 'requirements', profile: { USERS: 'public', TEAM: 'teams' }, concerns: [{ id: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' } }] })
-      expect(await refused(client, 'forge_generate', { stage: 'domain', profile: { USERS: 'public' } })).toBeTruthy()
-      // Only the pack's requirements, which derive from the pack's need: the description has none of its own.
-      expect(await refused(client, 'forge_complete_stage', { stage: 'requirements', summary: 'The pack.' })).toContain('no requirement derives from the description')
+      await call(client, 'forge_generate', { stage: 'requirements' })
+      // A requirement that derives from no need: the description has none of its own yet.
+      await call(client, 'add_node', { tempId: 'loose', type: 'requirement', label: 'Fast pages', properties: { ears_type: 'ubiquitous', action: 'answer within a second' } })
+      expect(await refused(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })).toContain('no requirement derives from the description')
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Reserve online', properties: { ears_type: 'ubiquitous', action: 'let shoppers reserve products' } })
       await deriveFromBrief(client, 'req')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement and the pack.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
 
       // Begun, then found not needed: left out with why, not completed empty.
       await call(client, 'forge_clarify', { stage: 'domain' })
@@ -1132,6 +1142,7 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'add_node', { tempId: 'req', type: 'requirement', label: 'Pay by card', properties: { ears_type: 'ubiquitous', action: 'take card payments' } })
       await deriveFromBrief(client, 'req')
       await call(client, 'forge_complete_stage', { stage: 'requirements', summary: 'One requirement.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       await call(client, 'forge_clarify', { stage: 'domain' })
       await call(client, 'forge_generate', { stage: 'domain' })
       const reqId = (await read()).nodes.find((n) => n.label === 'Pay by card')!.id
@@ -1148,6 +1159,7 @@ describe('concern packs in a Forge run', () => {
       expect((await runFile()).state).toBe('active')
 
       await call(client, 'forge_complete_stage', { stage: 'domain', summary: 'Nothing.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       await call(client, 'forge_skip_stage', { stages: ['fitness', 'scenarios', 'states', 'processes', 'mockups', 'c4', 'review'], reason: 'the user finishes here' })
       await call(client, 'forge_finish', {})
       const status = await runFile()
@@ -1184,6 +1196,7 @@ describe('Forge and the model\'s check.json', () => {
       await call(client, 'forge_clarify', { stage: 'review' })
       await call(client, 'forge_generate', { stage: 'review' })
       const done = await call(client, 'forge_complete_stage', { stage: 'review', summary: 'Nothing to add.' })
+      await call(client, 'forge_hub_check', { apply: true, keep: [] })
       for (const said of [done, await call(client, 'forge_finish', {})]) {
         expect(said).toContain('The model does not pass the model\'s check.json yet (radical check, the implementation left out)')
         expect(said).toMatch(new RegExp(`- requirement-unsatisfied: [^\\n]*Reserve online[^\\n]*\\(node ${req.id}\\)`))

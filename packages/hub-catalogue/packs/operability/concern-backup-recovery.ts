@@ -16,12 +16,11 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these stores hold what may not be recomputable, so how much may be lost, how fast it comes back and where the copies are kept has to be decided.',
   },
-  fits: [{}],
-  profileAnswers: [
-    { when: { IMPACT: ['workaround'] }, answers: { METHOD: 'snapshot', DR: 'single' } },
-    { when: { IMPACT: ['customers'] }, answers: { METHOD: 'pitr', DR: 'restore' } },
-    { when: { IMPACT: ['critical'] }, answers: { METHOD: 'pitr', DR: 'standby', DRILL: 'auto' } },
-    { when: { TEAM: ['few'] }, answers: { DRILL: 'manual' } },
+  scopeAnswers: [
+    { when: { DOWNTIME: ['workaround'] }, answers: { METHOD: 'snapshot', DR: 'single' } },
+    { when: { DOWNTIME: ['hours'] }, answers: { METHOD: 'pitr', DR: 'restore' } },
+    { when: { DOWNTIME: ['critical'] }, answers: { METHOD: 'pitr', DR: 'standby', DRILL: 'auto' } },
+    { when: { ONCALL: ['builders'] }, answers: { DRILL: 'manual' } },
   ],
   sources: [
     { title: 'Google SRE book, chapter 26: Data Integrity: What You Read Is What You Wrote', url: 'https://sre.google/sre-book/data-integrity/' },
@@ -44,7 +43,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'COPIES', title: 'Copy location', label: 'Where are the copies kept?',
+      key: 'COPIES', scopeWhen: { DOWNTIME: ['critical'] }, title: 'Copy location', label: 'Where are the copies kept?',
       hint: 'A copy that the same credentials can delete, or that sits in the same region, is lost together with the store; the 3-2-1 rule asks for three copies on two kinds of media, one of them off-site. Only when the store is copied (not with rebuilt from its sources).',
       default: 'vault',
       options: [
@@ -54,7 +53,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DR', title: 'Region outage', label: 'What happens when the whole region or site is lost?',
+      key: 'DR', scopeWhen: { DOWNTIME: ['critical'] }, title: 'Region outage', label: 'What happens when the whole region or site is lost?',
       hint: 'The disaster recovery strategy decides the RTO for the worst case: from hours (backup and restore) to minutes (warm standby). Its cost rises in the same order. Only when the store is copied (not with rebuilt from its sources).',
       default: 'restore',
       options: [
@@ -188,19 +187,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-sync', label: 'Synchronous replication and backups', when: { METHOD: ['sync'] },
-      decision: 'Writes are replicated synchronously and acknowledged only when a second zone or region has them: PostgreSQL with synchronous_standby_names and synchronous_commit = on (managed by Patroni or CloudNativePG), or a managed service that does it (Amazon Aurora, Azure SQL Business Critical, Cloud SQL high availability; Spanner or CockroachDB across regions). A lost store loses no acknowledged write. Replication copies mistakes, so continuous backups with point-in-time recovery cover them, with a recovery point of {{RPO_MINUTES}} minutes, kept {{RETAIN_DAYS}} days in {{COPIES}}. Region loss: {{DR}}. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose a managed service unless the database must run on premises; choose cross-region synchronous replication only when the added latency of every write (tens of milliseconds) is acceptable.',
+      decision: 'Writes are replicated synchronously and acknowledged only when a second zone or region has them: PostgreSQL with synchronous_standby_names and synchronous_commit = on (managed by Patroni or CloudNativePG), or a managed service that does it (Amazon Aurora, Azure SQL Business Critical, Cloud SQL high availability; Spanner or CockroachDB across regions). A lost store loses no acknowledged write. Replication copies mistakes, so continuous backups with point-in-time recovery cover them, with a recovery point of {{RPO_MINUTES}} minutes, kept {{RETAIN_DAYS}} days. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose a managed service unless the database must run on premises; choose cross-region synchronous replication only when the added latency of every write (tens of milliseconds) is acceptable.',
       consequences: '• No acknowledged write is lost when a zone (or region) is.\n• Every write waits for the second copy: higher latency, and writes stop if no synchronous standby is available.\n• Twice the database cost, plus the backups that still guard against mistakes.\n• Failover must be automatic and tested, or the zero loss comes with a long RTO.',
       alternatives: '1. Continuous backup with point-in-time recovery: minutes of loss, cheaper and faster writes.\n2. Asynchronous replication: fast writes, but what was in flight is lost on failover.\n3. Scheduled snapshots: hours of loss.',
     },
     {
       id: 'adr-pitr', label: 'Point-in-time recovery', when: { METHOD: ['pitr'] },
-      decision: 'The store archives its write-ahead log continuously and restores to any second of the last {{RETAIN_DAYS}} days, the newest archived change no older than {{RPO_MINUTES}} minutes: the managed service\'s point-in-time recovery (Amazon RDS and Aurora automated backups, Azure Database for PostgreSQL, Cloud SQL, MongoDB Atlas continuous backup), or pgBackRest or WAL-G to object storage for self-managed PostgreSQL. Copies are kept in {{COPIES}}. Region loss: {{DR}}. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose the managed service\'s own feature when there is one; pgBackRest when you run PostgreSQL yourself and need parallel restore and verification.',
+      decision: 'The store archives its write-ahead log continuously and restores to any second of the last {{RETAIN_DAYS}} days, the newest archived change no older than {{RPO_MINUTES}} minutes: the managed service\'s point-in-time recovery (Amazon RDS and Aurora automated backups, Azure Database for PostgreSQL, Cloud SQL, MongoDB Atlas continuous backup), or pgBackRest or WAL-G to object storage for self-managed PostgreSQL. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose the managed service\'s own feature when there is one; pgBackRest when you run PostgreSQL yourself and need parallel restore and verification.',
       consequences: '• At most {{RPO_MINUTES}} minutes of loss, and a way back from a mistake to the second before it.\n• Cheap: most managed databases include it.\n• Restoring a large store replays a lot of log: the restore time must be measured, not assumed, against {{RTO_MINUTES}} minutes.\n• Copies to another account or region are a separate step the managed feature does not always do.',
       alternatives: '1. Synchronous replication: no loss, slower and dearer writes, and still needs backups.\n2. Scheduled snapshots: simpler, hours of loss.',
     },
     {
       id: 'adr-snapshot', label: 'Scheduled snapshots', when: { METHOD: ['snapshot'] },
-      decision: 'The store is snapshotted at least every {{RPO_MINUTES}} minutes and each snapshot is kept {{RETAIN_DAYS}} days in {{COPIES}}: AWS Backup or Azure Backup plans for managed stores and volumes, Velero for Kubernetes volumes, pg_dump or mysqldump for small databases. Snapshots are taken application-consistent (quiesced or from the database\'s own tool). Region loss: {{DR}}. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. The changes since the last snapshot are lost and must be redone or re-imported; the owner of the data agrees to that.',
+      decision: 'The store is snapshotted at least every {{RPO_MINUTES}} minutes and each snapshot is kept {{RETAIN_DAYS}} days: AWS Backup or Azure Backup plans for managed stores and volumes, Velero for Kubernetes volumes, pg_dump or mysqldump for small databases. Snapshots are taken application-consistent (quiesced or from the database\'s own tool). Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. The changes since the last snapshot are lost and must be redone or re-imported; the owner of the data agrees to that.',
       consequences: '• Simple and cheap to run.\n• Up to {{RPO_MINUTES}} minutes of changes is lost: the business must be able to redo them.\n• Crash-consistent volume snapshots of a running database may not restore: consistency must be checked in the drill.',
       alternatives: '1. Point-in-time recovery: minutes of loss for little more.\n2. Synchronous replication: no loss, far dearer.',
     },

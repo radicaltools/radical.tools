@@ -14,7 +14,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so which of its parts may depend on which, and how the build keeps it that way, has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'ISO/IEC 25010, Maintainability: modularity, analysability, modifiability, testability', url: 'https://iso25000.com/index.php/en/iso-25000-standards/iso-25010' },
     { title: 'Ford, Parsons, Kua, Sadalage: Building Evolutionary Architectures, 2nd ed. (fitness functions)', url: 'https://www.oreilly.com/library/view/building-evolutionary-architectures/9781492097532/' },
@@ -38,7 +37,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'ENFORCE', title: 'Enforcement', label: 'How are the rules enforced on the code there is today?',
+      key: 'ENFORCE', scopeWhen: { TEAMS: ['several'] }, title: 'Enforcement', label: 'How are the rules enforced on the code there is today?',
       hint: 'Rules that only fail on new code can be adopted on an old codebase today; rules that fail on everything need a clean codebase first.',
       default: 'fail',
       options: [
@@ -47,7 +46,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'SHARED', title: 'Shared code', label: 'What may the parts share?',
+      key: 'SHARED', scopeWhen: { TEAMS: ['several'] }, title: 'Shared code', label: 'What may the parts share?',
       hint: 'Shared code couples the parts that use it: a change to it is a change to each of them. The policy decides how much coupling is accepted, and who decides.',
       default: 'kernel',
       options: [
@@ -128,13 +127,13 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-allowlist', label: 'Declared dependencies only', when: { RULES: ['allowlist'] },
-      decision: 'Each part (src/modules/<name>) declares in its module.json the parts it may depend on ("uses") and exposes a published API in its index.ts; any other dependency, any import of another part\'s file but its index, and any cycle through more than one part fails the dependency check, which runs in every build ({{ENFORCE}}). Shared code: {{SHARED}}. The checker is dependency-cruiser with rules generated from the module.json files; on Spring Boot the same is Spring Modulith (@ApplicationModule(allowedDependencies = …) with ApplicationModules.verify()), on other JVM code ArchUnit slices, in Python import-linter contracts, on .NET NetArchTest. Pick the one that runs in the existing build, so a violation shows up like any failing test.',
+      decision: 'Each part (src/modules/<name>) declares in its module.json the parts it may depend on ("uses") and exposes a published API in its index.ts; any other dependency, any import of another part\'s file but its index, and any cycle through more than one part fails the dependency check, which runs in every build. The checker is dependency-cruiser with rules generated from the module.json files; on Spring Boot the same is Spring Modulith (@ApplicationModule(allowedDependencies = …) with ApplicationModules.verify()), on other JVM code ArchUnit slices, in Python import-linter contracts, on .NET NetArchTest. Pick the one that runs in the existing build, so a violation shows up like any failing test.',
       consequences: '• Every dependency between parts is a visible decision, reviewed when it is added.\n• The declarations are code to maintain: adding a dependency means changing one line in module.json and convincing a reviewer.\n• Boundaries hold only while the check runs in every build.\n• With many parts the lists become noise; levels scale better.',
       alternatives: '1. Levels: one rule for many parts, but less precise between peers.\n2. Only forbidding known-bad dependencies: easy to start, but anything not foreseen is allowed.\n3. No checked rules: fastest to start, and boundaries erode within months.',
     },
     {
       id: 'adr-levels', label: 'Parts ranked in levels', when: { RULES: ['levels'] },
-      decision: 'Each part (src/modules/<name>) declares its level in its module.json (util, domain, data-access, feature, app; or the levels the codebase needs) and may depend only on parts of lower levels and only through their index.ts; cycles through more than one part are forbidden. The dependency check runs in every build ({{ENFORCE}}). Shared code: {{SHARED}}. The checker is dependency-cruiser with rules generated from the levels; in an Nx workspace the same is @nx/enforce-module-boundaries with type tags, on the JVM ArchUnit\'s layeredArchitecture() over module packages, in Python import-linter\'s layers contract.',
+      decision: 'Each part (src/modules/<name>) declares its level in its module.json (util, domain, data-access, feature, app; or the levels the codebase needs) and may depend only on parts of lower levels and only through their index.ts; cycles through more than one part are forbidden. The dependency check runs in every build. The checker is dependency-cruiser with rules generated from the levels; in an Nx workspace the same is @nx/enforce-module-boundaries with type tags, on the JVM ArchUnit\'s layeredArchitecture() over module packages, in Python import-linter\'s layers contract.',
       consequences: '• One rule covers dozens of parts; a new part only needs its level.\n• Peers at the same level cannot use each other, which pushes shared code down a level.\n• Says nothing about which domain may use which; add scope tags or an allowlist when that matters.\n• Boundaries hold only while the check runs in every build.',
       alternatives: '1. Per-part lists: precise, but unmaintainable for dozens of parts.\n2. Separate repositories per part: strong boundaries, slow cross-part changes.\n3. No checked rules: boundaries erode within months.',
     },

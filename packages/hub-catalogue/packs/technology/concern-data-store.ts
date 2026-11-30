@@ -38,7 +38,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "database" AND external != true',
     why: 'these elements keep the system\'s data, so the kind of store, the product, who runs it and how its schema changes have to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'Pramod Sadalage, Martin Fowler: Evolutionary Database Design', url: 'https://martinfowler.com/articles/evodb.html' },
     { title: 'Martin Fowler: PolyglotPersistence', url: 'https://martinfowler.com/bliki/PolyglotPersistence.html' },
@@ -72,7 +71,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'HOSTING', title: 'Hosting', label: 'Who runs the engine?',
+      key: 'HOSTING', scopeWhen: { STANDARDS: ['yes'] }, title: 'Hosting', label: 'Who runs the engine?',
       hint: 'Running a database well means patching, failover, backups, monitoring and tuning, at any hour. The engine\'s hosting is decided here, not in the Infrastructure pack.',
       default: 'managed',
       options: [
@@ -108,7 +107,7 @@ const pack: PackSpec = {
       scenario: { label: 'Scan on request path refused', given: 'the access-pattern catalogue and the request-handling code', when: 'a change calls Scan or KEYS outside a batch job', then: 'the lint fails naming the call' },
     },
     {
-      id: 'req-indexed-reads', label: 'Request paths read by index', when: { MODEL: ['relational', 'document'] }, ears_type: 'ubiquitous',
+      id: 'req-indexed-reads', label: 'Request paths read by index', when: { MODEL: ['relational', 'document'], HOSTING: ['managed', 'self'] }, ears_type: 'ubiquitous',
       action: 'serve every query on a request path from a key or an index, with 0 whole-table or whole-collection scans over a table or collection above 10,000 rows on a request path',
       rationale: 'A full scan that is fast at launch is a time-out a year later; small tables are scanned by design and are not the problem (Fowler, PolyglotPersistence; Kleppmann, Designing Data-Intensive Applications, ch. 3).',
       scenario: { label: 'No scan on request path', given: 'the store loaded with production-sized data and its scan counters reset', when: 'the request-path test suite runs and the counters are read', then: 'no table or collection above 10,000 rows was scanned whole' },
@@ -160,7 +159,7 @@ const pack: PackSpec = {
       scenario: { label: 'Failure leaves nothing', given: 'an operation that writes three records', when: 'it fails after the second write', then: 'none of the three records is changed and no reader saw the first two' },
     },
     {
-      id: 'req-staleness', label: 'Staleness is bounded', when: { CONSISTENCY: ['eventual'] }, ears_type: 'state-driven',
+      id: 'req-staleness', label: 'Staleness is bounded', when: { CONSISTENCY: ['eventual'], HOSTING: ['managed', 'self'] }, ears_type: 'state-driven',
       precondition: 'replicas or secondary indexes lag behind the primary',
       action: 'serve reads at most {{STALE_SECONDS}} seconds old, and read from the primary wherever a user must see their own write',
       rationale: 'Eventual consistency is acceptable only with a known bound and with read-your-writes where users notice (Kleppmann, Designing Data-Intensive Applications, ch. 5: replication lag).',
@@ -183,19 +182,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-relational', label: 'A relational database', when: { MODEL: ['relational'] },
-      decision: 'The data is kept in a relational database: PostgreSQL by default, MySQL where the team or platform already runs it. Consistency: {{CONSISTENCY}}; where it is eventual, reads are at most {{STALE_SECONDS}} seconds old. Hosting: {{HOSTING}} (managed: Amazon RDS or Aurora, Azure Database for PostgreSQL or for MySQL flexible server, Google Cloud SQL; self-hosted: CloudNativePG on Kubernetes or Patroni on virtual machines). Schema changes: {{MIGRATIONS}}; whether a change ships as expand and contract or in a window, and how migrations are linted for it, is decided in the Deployment and rollback pack. Constraints, not only code, enforce the invariants; JSONB columns hold the parts whose shape varies. Choosing PostgreSQL or MySQL: PostgreSQL for richer types (JSONB, arrays, ranges), extensions (PostGIS, pgvector) and transactional DDL; MySQL when existing operations know it. Choosing managed or self-hosted: managed unless data residency, cost at scale or an on-premises platform rules it out.',
+      decision: 'The data is kept in a relational database: PostgreSQL by default, MySQL where the team or platform already runs it. Consistency: {{CONSISTENCY}}; where it is eventual, reads are at most {{STALE_SECONDS}} seconds old. Schema changes: {{MIGRATIONS}}; whether a change ships as expand and contract or in a window, and how migrations are linted for it, is decided in the Deployment and rollback pack. Constraints, not only code, enforce the invariants; JSONB columns hold the parts whose shape varies. Choosing PostgreSQL or MySQL: PostgreSQL for richer types (JSONB, arrays, ranges), extensions (PostGIS, pgvector) and transactional DDL; MySQL when existing operations know it. Choosing managed or self-hosted: managed unless data residency, cost at scale or an on-premises platform rules it out.',
       consequences: '• Any query can be written later, including the reports and back-office searches nobody listed today.\n• Transactions and constraints keep the data consistent across entities without application code.\n• Scaling writes past one primary needs partitioning, sharding (Citus, Vitess) or a different store for the hot path.\n• Every schema change is a migration, planned with the code version still running.',
       alternatives: '1. A document database: aggregates read whole and flexible shapes, at the cost of joins and cross-document constraints.\n2. A key-value store: scale and latency for known lookups, no ad hoc queries.\n3. A distributed SQL database (CockroachDB, YugabyteDB, Spanner): relational with horizontal write scale, more cost and latency per write.',
     },
     {
       id: 'adr-document', label: 'A document database', when: { MODEL: ['document'] },
-      decision: 'The data is kept in a document database, MongoDB, one document per aggregate, with a JSON Schema validator on every collection. Consistency: {{CONSISTENCY}} (majority write concern; reads from the primary or with majority read concern where it must be strong); where it is eventual, secondaries serve reads at most {{STALE_SECONDS}} seconds old. Hosting: {{HOSTING}} (managed: MongoDB Atlas; self-hosted: the MongoDB or Percona operator on Kubernetes). Schema changes: {{MIGRATIONS}}; whether a change ships as expand and contract or in a window is decided in the Deployment and rollback pack. References between aggregates by id; multi-document transactions only where one operation must change two aggregates. Choosing MongoDB or a PostgreSQL JSONB column: MongoDB when most data is documents and scale-out by sharding is likely; JSONB when only a part of a mostly relational model varies in shape. Amazon DocumentDB or Azure Cosmos DB for MongoDB only after checking the features you need are compatible.',
+      decision: 'The data is kept in a document database, MongoDB, one document per aggregate, with a JSON Schema validator on every collection. Consistency: {{CONSISTENCY}} (majority write concern; reads from the primary or with majority read concern where it must be strong); where it is eventual, secondaries serve reads at most {{STALE_SECONDS}} seconds old. Schema changes: {{MIGRATIONS}}; whether a change ships as expand and contract or in a window is decided in the Deployment and rollback pack. References between aggregates by id; multi-document transactions only where one operation must change two aggregates. Choosing MongoDB or a PostgreSQL JSONB column: MongoDB when most data is documents and scale-out by sharding is likely; JSONB when only a part of a mostly relational model varies in shape. Amazon DocumentDB or Azure Cosmos DB for MongoDB only after checking the features you need are compatible.',
       consequences: '• An aggregate is read and written in one operation, with no mapping to tables.\n• Shapes can vary between records, and the validator still stops malformed writes.\n• Joins and constraints across documents are the application\'s job; queries not planned for need new indexes or pipelines.\n• Data duplicated across documents for read speed must be kept in step by code.',
       alternatives: '1. A relational database with JSONB columns: constraints and joins with flexible parts.\n2. A key-value store: simpler and faster for lookups by key, no queries on content.\n3. A search engine (OpenSearch) as the main store: great for text search, weak as a system of record.',
     },
     {
       id: 'adr-keyvalue', label: 'A key-value store', when: { MODEL: ['keyvalue'] },
-      decision: 'The data is kept in a key-value store designed from its access patterns: Amazon DynamoDB (single-table design, keys and global secondary indexes per listed access pattern, on-demand or provisioned capacity) for durable data on AWS; Redis (or Valkey) with persistence only for small, short-lived or rebuildable data such as sessions, counters and rate limits. Key reads and writes answer within {{P99_MS}} ms at the 99th percentile, measured by the store. Consistency: {{CONSISTENCY}} (DynamoDB strongly consistent reads and TransactWriteItems where it must be strong); where it is eventual, replicas and global tables lag at most {{STALE_SECONDS}} seconds. Hosting: {{HOSTING}} (managed: DynamoDB, ElastiCache or MemoryDB; self-hosted: Redis with Sentinel or Valkey cluster). Schema changes: tables and indexes are infrastructure code applied by the pipeline; item shapes carry a schema version and old items are upgraded in code when read. No Scan on a request path. Choosing DynamoDB or Redis: DynamoDB when the data must survive and grow without limit; Redis when it fits in memory and losing the last second is acceptable. Outside AWS: Azure Cosmos DB or Google Bigtable play DynamoDB\'s part.',
+      decision: 'The data is kept in a key-value store designed from its access patterns: Amazon DynamoDB (single-table design, keys and global secondary indexes per listed access pattern, on-demand or provisioned capacity) for durable data on AWS; Redis (or Valkey) with persistence only for small, short-lived or rebuildable data such as sessions, counters and rate limits. Key reads and writes answer within {{P99_MS}} ms at the 99th percentile, measured by the store. Consistency: {{CONSISTENCY}} (DynamoDB strongly consistent reads and TransactWriteItems where it must be strong); where it is eventual, replicas and global tables lag at most {{STALE_SECONDS}} seconds. Schema changes: tables and indexes are infrastructure code applied by the pipeline; item shapes carry a schema version and old items are upgraded in code when read. No Scan on a request path. Choosing DynamoDB or Redis: DynamoDB when the data must survive and grow without limit; Redis when it fits in memory and losing the last second is acceptable. Outside AWS: Azure Cosmos DB or Google Bigtable play DynamoDB\'s part.',
       consequences: '• Single-digit-millisecond latency at any scale, with capacity that scales without re-architecture.\n• Every query must be designed up front; a new access pattern means a new index or a backfill.\n• No joins and limited transactions; reports and analytics go to an export (DynamoDB to S3, Athena) rather than the store.\n• DynamoDB ties the element to AWS; the item and transaction limits shape the design.',
       alternatives: '1. A relational database: any query, transactions and constraints, with less headroom for scale.\n2. A document database: richer queries on content, more operational work.\n3. A cache in front of a relational database: keeps queries flexible and lookups fast, adds invalidation.',
     },
@@ -293,7 +292,7 @@ behind=$(aws dynamodb scan --table-name "$TABLE" --select COUNT \\
 [ "$behind" -eq 0 ] || { echo "$behind items more than 2 schema versions behind"; exit 1; }`,
     },
     {
-      id: 'ff-seq-scan', label: 'No sequential scan on request paths', when: { MODEL: ['relational'] }, characteristic: 'performance-efficiency', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-relational'], checks: ['req-indexed-reads'],
+      id: 'ff-seq-scan', label: 'No sequential scan on request paths', when: { MODEL: ['relational'], HOSTING: ['managed', 'self'] }, characteristic: 'performance-efficiency', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-relational'], checks: ['req-indexed-reads'],
       threshold: '0 sequential scans over a table above 10,000 rows during the request-path test suite',
       description: 'The integration pipeline loads a database with production-sized data, resets the statistics, runs the request-path test suite, then reads pg_stat_user_tables: a table above 10,000 rows with a sequential scan since the reset fails the job.',
       tool: 'psql (PostgreSQL); MySQL: sys.schema_tables_with_full_table_scans after the same suite',
@@ -424,7 +423,7 @@ it('a failure after the second write leaves nothing of the operation', async () 
 })`,
     },
     {
-      id: 'ff-replica-lag', label: 'Replica lag within bound', when: { CONSISTENCY: ['eventual'], MODEL: ['relational'] }, characteristic: 'reliability', scope: 'atomic', cadence: 'continual', invocation: 'automated', implements: ['adr-relational'], checks: ['req-staleness'],
+      id: 'ff-replica-lag', label: 'Replica lag within bound', when: { CONSISTENCY: ['eventual'], MODEL: ['relational'], HOSTING: ['managed', 'self'] }, characteristic: 'reliability', scope: 'atomic', cadence: 'continual', invocation: 'automated', implements: ['adr-relational'], checks: ['req-staleness'],
       threshold: 'Replica lag at most {{STALE_SECONDS}} seconds; an alert fires after 2 minutes above it',
       description: 'An alert on postgres_exporter\'s replication-lag metric pages when a replica falls further behind than the bound.',
       tool: 'Prometheus with postgres_exporter (PostgreSQL); MySQL: mysqld_exporter\'s mysql_slave_status_seconds_behind_master',

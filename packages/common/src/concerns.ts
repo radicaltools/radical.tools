@@ -20,7 +20,7 @@ import { runModelQuery } from './ai/queryLanguage'
 import type { ConcernMeta, HubConcept, HubConceptMeta, HubRadicalDoc, TemplateParam } from './hubFormat'
 import { buildConceptInsert, resolveParamValues, type ConceptInsert, type ConceptInsertOptions } from './hubImport'
 import type { Metamodel } from './metamodel'
-import { profileRuleProblems } from './systemProfile'
+import { fullScopeAnswers, scopeProblems, type ScopeAnswers, type ScopeQuestion } from './concernScope'
 import { RADICAL_METAMODEL_NAME } from './metamodel/presets/governance'
 
 /** What the check and the dialogs need of a pack: its hub block. */
@@ -224,8 +224,20 @@ function picked(node: Record<string, unknown>, values: Record<string, string>): 
   return Object.entries(when).every(([key, wanted]) => wanted.includes(values[key] ?? ''))
 }
 
+/** The pack's questions asked for its group's scope answers: those of the
+ *  second level whose scopeWhen the answers hold (the scope's defaults
+ *  where unanswered), and every one without a condition. Without scope
+ *  answers (the Hub's own wizard), every question. */
+export function askedParams(params: TemplateParam[] | undefined, questions: ScopeQuestion[] | undefined, scope: ScopeAnswers | undefined): TemplateParam[] {
+  if (!params) return []
+  if (!scope) return params
+  const full = fullScopeAnswers(questions ?? [], scope)
+  return params.filter((p) => !p.scopeWhen || Object.entries(p.scopeWhen).every(([key, wanted]) => wanted.includes(full[key] ?? '')))
+}
+
 /** The pack with only the elements the answers pick, and the relations
- *  between them; hubWhen removed. */
+ *  between them; hubWhen removed. A question not asked (askedParams) has
+ *  no value, so the elements it picks stay out. */
 export function pickVariant(concept: HubConcept, values: Record<string, string>): HubConcept {
   const nodes = concept.nodes.filter((n) => picked(n, values)).map((n) => {
     const { [HUB_WHEN_KEY]: _when, ...rest } = n
@@ -336,6 +348,9 @@ export interface ConcernInsertOptions extends Omit<ConceptInsertOptions, 'paramV
   /** The model's elements, to place the bound elements' outermost
    *  containers in the pack's view. */
   nodes?: Record<string, C4Node>
+  /** The pack's group's scope answers: its questions of the second level
+   *  they do not open are not asked (askedParams). */
+  scope?: ScopeAnswers
 }
 
 /** The folder of the views concern packs bring. */
@@ -353,10 +368,14 @@ export function buildConcernInsert(concept: HubConcept, options: ConcernInsertOp
   const problem = metamodelProblem(concept, options.metamodel) ?? answersProblem(concept, options.answers)
     ?? options.elements.map((e) => bindProblem(e, options.metamodel)).find(Boolean) ?? null
   if (problem) throw new Error(problem)
-  const values = resolveParamValues(concept.templateParams, options.answers)
+  // A question of the second level its group's scope answers do not open is
+  // not asked: no answer, no default, so the elements it picks stay out.
+  const asked = askedParams(concept.templateParams, concept.concern?.scope?.questions, options.scope)
+  const askedKeys = new Set(asked.map((p) => p.key))
+  const values = resolveParamValues(asked, Object.fromEntries(Object.entries(options.answers).filter(([k]) => askedKeys.has(k) || !concept.templateParams?.some((p) => p.key === k))))
   const insert = buildConceptInsert({ ...pickVariant(concept, values), templateParams: undefined }, {
     ...options,
-    paramValues: answerTexts(concept.templateParams, values),
+    paramValues: answerTexts(asked, values),
   })
   const bind = (relationType: string, sourceId: string, targetId: string): void => {
     const id = options.newId()
@@ -449,7 +468,14 @@ export function concernPackProblems(doc: HubRadicalDoc): string[] {
   try { runModelQuery(concern.trigger, { nodes: {}, relations: {} }) } catch (error) {
     errors.push(`hub.concern.trigger does not run: ${(error as Error).message}`)
   }
-  errors.push(...profileRuleProblems(concern.fits, concern.profileAnswers, meta.templateParams))
+  errors.push(...scopeProblems(concern.scope, concern.scopeAnswers, meta.templateParams))
+  for (const p of meta.templateParams ?? []) {
+    for (const [key, values] of Object.entries(p.scopeWhen ?? {})) {
+      const q = concern.scope?.questions.find((x) => x.key === key)
+      if (!q) { errors.push(`question ${p.key}: scopeWhen names ${key}, which is no scope question of the group`); continue }
+      for (const v of values) if (!q.options.some((o) => o.value === v)) errors.push(`question ${p.key}: scopeWhen ${key} = "${v}" is none of its answers`)
+    }
+  }
   if (!CONCERN_GROUPS.some((g) => g.id === concern.group)) errors.push(`hub.concern.group must be one of ${CONCERN_GROUPS.map((g) => g.id).join(', ')}`)
   const params = meta.templateParams ?? []
   const questions = params.filter((p) => p.options?.length)

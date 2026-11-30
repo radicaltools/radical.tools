@@ -28,7 +28,7 @@
 // the stage refined beside the gaps left, and Regenerate undoes the previous
 // attempt's refinements as well as its additions.
 
-import { profileAnswersFor, type SystemProfile } from '@radical/common/systemProfile'
+import { fullScopeAnswers, type ScopeAnswers } from '@radical/common/concernScope'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -59,10 +59,7 @@ import {
   bindUnboundConcerns,
   buildConcernsBlock,
   concernBindTargets,
-  concernsStageOf,
   decidedConcern,
-  openConcernsForReview,
-  reviewConcernLine,
   type DecidedConcern,
   formatClarificationAnswers,
   formatForgeGaps,
@@ -92,14 +89,27 @@ import {
   type ModelSnapshot,
   forgeModelCheck,
   formatForgeCheck,
-  profileArg,
+  planHubCheck,
+  buildHubCheckPrompt,
+  hubCandidates,
+  groupsToAsk,
+  pickedByRules,
+  decideHubCheck,
+  settledConcernsLine,
+  notNeededAdrOf,
+  notNeededConcernsAdr,
+  NOT_NEEDED_LABEL,
+  concernAnswersOf,
+  concernQuestionLines,
+  emptyHubCheckState,
+  type HubCheckState,
 } from '@radical/common/ai/forge'
 import type { CheckConfig } from '@radical/common/check'
 import { buildMetamodelMessage } from '@radical/common/ai/metamodelContext'
 import type { ModelFacade } from '@radical/common/ai/modelFacade'
 import { AI_MODELLING_RULES, buildContextMessage } from '@radical/common/ai/systemPrompt'
 import type { ToolDef, ToolResult, ToolRunContext } from '@radical/common/ai/tools'
-import type { C4Node, DiagramData } from '@radical/common/c4'
+import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 import type { Metamodel } from '@radical/common/metamodel'
 import { runPipeline } from '@radical/common/viewPipeline'
 import { buildGherkinFiles } from '@radical/common/formats/exportGherkin'
@@ -130,17 +140,8 @@ export const FORGE_PROCEDURE = [
   '   user chose. The description is kept in the model as a need. From then on talk to the user in the one language',
   '   and write the model in the other.',
   '2. For each stage, in order:',
-  '   a. forge_clarify: read it and ask the user the clarifying questions it calls for, if any. In the',
-  '      Requirements stage it also lists the Hub\'s concern packs: pick those the description calls for, the',
-  '      baseline packs every system needs always among them, present them to the user as proposed, let the user',
-  '      drop any and ask the questions of the packs kept one pack at a time, naming the pack, its answers taken',
-  '      from the description shown on that pack for the user to accept, and the six questions of the system profile (who',
-  '      uses it, tenants, the cost of an hour down, scale, data about people, who runs it), passed to forge_generate as',
-  '      profile: it decides which open concerns Review proposes. In the Review stage it lists the concerns the model',
-  '      raises that are still open, to settle the same way. Wait for the answers.',
-  '   b. forge_generate with those answers (in Requirements and Review, the packs the user kept with their',
-  '      answers as concerns: in Requirements they come into the model whole, unbound, before the stage; in',
-  '      Review bound at once where their concern applies). It returns the stage task:',
+  '   a. forge_clarify: read it and ask the user the clarifying questions it calls for, if any. Wait for the answers.',
+  '   b. forge_generate with those answers. It returns the stage task:',
   '      carry it out with the model tools (add_node, add_relation, update_node, search_model, …).',
   '      A stage may also close gaps in earlier stages within the description (a requirement or scenario a',
   '      process shows is missing, a wrong name), but only by proposing it: forge_propose_refinement returns',
@@ -153,11 +154,17 @@ export const FORGE_PROCEDURE = [
   '      on their view? Run Smart Layout on that view? Do what they choose with forge_arrange. Then ask whether',
   '      to continue, regenerate the stage (forge_generate with regenerate: true, which first removes what the',
   '      stage added) or finish here (forge_skip_stage for the stages left, with the user\'s reason).',
+  '   e. forge_hub_check (the next stage waits for it): what the model needs from the Hub\'s concern packs now. It',
+  '      lists the packs the model raises, the scope questions of their groups not answered yet and the other packs:',
+  '      ask the user the scope questions (propose answers from the description, quoting it) and propose the other',
+  '      packs the system plainly needs, with reasons; call it with scope and propose to see which packs the groups\'',
+  '      rules pick, confirm them with the user, and call it with apply: true to bring them in. A pack brought in',
+  '      before the elements it is about comes in unbound; the C4 stage links it.',
   '   After the mockups stage, offer to draw the wireframes (forge_wireframe). The C4 stage links the',
   '   concern packs\' decisions to the elements they are about; forge_complete_stage binds any it left unbound.',
   '   Completing the Review stage checks the whole model with its check.json, as radical check does, the',
   '   implementation left out (test results, the tests bound to scenarios, measurements): fix every finding it',
-  '   lists, the open concerns too (forge_import_hub_concept with the answers the description gives), and call',
+  '   lists, the open concerns too (forge_hub_check, or forge_import_hub_concept with the answers the description gives), and call',
   '   get_issues again. The run ends with a model that passes its check.json.',
   '3. forge_finish: what each stage added, whether the model passes its check.json, and the Gherkin .feature',
   '   files of the scenarios.',
@@ -199,12 +206,11 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'forge_clarify',
-    description: 'Before generating a Forge stage: returns what to clarify with the user first; in the Requirements stage the Hub\'s concern packs to pick from (the baseline packs every system needs always proposed), and in the Review stage the concerns the model raises that are still open. Called again with concerns (the packs the user kept), it lists their questions. Ask the user, then call forge_generate with the answers.',
+    description: 'Before generating a Forge stage: returns what to clarify with the user first. Ask the user, then call forge_generate with the answers. (Concern packs come with forge_hub_check after each stage.)',
     inputSchema: {
       type: 'object',
       properties: {
         stage: { ...stageEnum, description: 'The next stage of the run, or one already generated (to regenerate it with new answers).' },
-        concerns: { type: 'array', items: { type: 'string' }, description: 'Requirements and Review stages: the ids of the concern packs the user kept, for their questions. The first call lists the packs without their questions.' },
       },
       required: ['stage'],
       additionalProperties: false,
@@ -227,18 +233,7 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
             additionalProperties: false,
           },
         },
-        concerns: {
-          type: 'array',
-          description: 'Requirements and Review stages only: the concern packs (from forge_clarify) the user kept, each with the user\'s answers by question key (option values); leave out those the user dropped. In Requirements they come into the model whole and unbound before the stage, and the C4 stage binds them; in Review each comes in bound at once where its concern applies. Omit to keep the last run\'s; [] imports none.',
-          items: {
-            type: 'object',
-            properties: { id: { type: 'string' }, answers: { type: 'object', additionalProperties: { type: 'string' } } },
-            required: ['id'],
-            additionalProperties: false,
-          },
-        },
         regenerate: { type: 'boolean', description: 'Required to run a stage again: removes what its previous run added first.' },
-        profile: { type: 'object', additionalProperties: { type: 'string' }, description: 'Requirements stage only: the system profile the user confirmed, { KEY: value } (forge_clarify lists the six questions); a question left out takes its default. It decides which open concerns Review and the check propose to settle.' },
       },
       required: ['stage'],
       additionalProperties: false,
@@ -324,6 +319,21 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
     },
   },
   {
+    name: 'forge_hub_check',
+    description: 'After each completed stage (the next stage waits for it): what the model needs from the Hub\'s concern packs now. Called bare, it lists the packs the model raises (their trigger finds elements no decision settles), the scope questions of their groups not answered yet, and the other packs to propose from: ask the user the scope questions (propose answers from the description) and propose the other packs this system plainly needs, with reasons. Called with scope and propose, it says which packs the groups\' rules pick, with their questions, for the user to confirm. With apply: true it brings in those kept (keep, by default the picked ones; answers per pack), bound where they apply or unbound until the C4 stage binds them, and records the raised packs left out as not needed in the one ADR "Concerns not needed".',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        scope: { type: 'object', additionalProperties: { type: 'object', additionalProperties: { type: 'string' } }, description: 'The scope answers the user confirmed, by group id then question key: { "security": { "EXPOSURE": "public" } }. A question left out takes its default.' },
+        propose: { type: 'array', items: { type: 'string' }, description: 'Ids of other packs (not raised by the model) the user agreed the system needs.' },
+        keep: { type: 'array', items: { type: 'string' }, description: 'With apply: the pack ids to bring in; by default those the rules pick.' },
+        answers: { type: 'object', additionalProperties: { type: 'object', additionalProperties: { type: 'string' } }, description: 'With apply: the answers to each kept pack\'s own questions, by pack id then key (option values); a question left out takes what the scope answers propose, or its default.' },
+        apply: { type: 'boolean', description: 'Bring in the packs kept and record the raised ones left out.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'forge_skip_stage',
     description: 'Leave stages of the Forge run out, with why: a system of this size does not need them (a back end without screens needs no mockups; one whose entities have no real lifecycle no state machines). Any stages not begun (or begun with nothing added), in one call; also the stages left when the user chooses to finish early; the later stages then run without them, and forge_finish and Studio\'s view of the run name them with the reason. Clarifying or generating a skipped stage later runs it after all.',
     inputSchema: {
@@ -388,9 +398,6 @@ interface StageState {
   declined: number
   summary?: string
   clarifications?: string
-  /** Requirements and Review stages: the concern packs it imported, with
-   *  the answers. */
-  concernPicks?: Array<{ id: string; answers: Record<string, string> }>
 }
 
 interface ForgeRun {
@@ -410,8 +417,10 @@ interface ForgeRun {
   stages: Partial<Record<ForgeStageId, StageState>>
   /** The stages the agent left out (forge_skip_stage), with why. */
   skipped: Map<ForgeStageId, string>
-  /** The system profile the Requirements stage settled (forge_generate's profile). */
-  profile?: SystemProfile
+  /** What the Hub checks decided: the groups' scope answers, the packs decided. */
+  hub: HubCheckState
+  /** A stage was completed and no Hub check has run since: the next stage waits for one. */
+  hubDue: boolean
 }
 
 /** The Hub catalogue the build copies next to the bundle (see tsup.config.ts);
@@ -534,7 +543,7 @@ export class Forge {
       views: Object.values(facade.getViews?.() ?? {}),
       ...(facade.getMetamodel?.() ? { metamodel: facade.getMetamodel!() } : {}),
     }
-    return formatForgeCheck(forgeModelCheck(data, await this.checkConfig(), { concerns: this.concernPacks() }), undefined, this.concernPacks(), this.run?.profile)
+    return formatForgeCheck(forgeModelCheck(data, await this.checkConfig(), { concerns: this.concernPacks() }), undefined, this.concernPacks(), this.run?.hub.scope)
   }
 
   /** The catalogue's concern packs, for get_issues. */
@@ -571,6 +580,7 @@ export class Forge {
       case 'forge_arrange': return this.arrange(args, facade)
       case 'forge_wireframe': return this.wireframe(args, ctx, facade)
       case 'forge_import_hub_concept': return this.importConcept(args, facade)
+      case 'forge_hub_check': return this.hubCheck(args, facade)
       case 'forge_skip_stage': return this.skip(args, facade)
       case 'forge_finish': return this.finish(args, facade)
       default: return fail(`Unknown tool ${name}`)
@@ -589,6 +599,7 @@ export class Forge {
   private blocked(run: ForgeRun, stage: ForgeStageId): string | null {
     const generating = STAGE_IDS.find((id) => run.stages[id]?.status === 'generating' && id !== stage)
     if (generating) return `The ${stageTitle(generating)} stage is still open; finish it with forge_complete_stage first.`
+    if (run.hubDue) return 'A stage was completed: call forge_hub_check first, for what the model needs from the Hub before the next stage.'
     const missing = STAGE_IDS.slice(0, STAGE_IDS.indexOf(stage)).find((id) => run.stages[id]?.status !== 'done' && !run.skipped.has(id))
     if (missing) return `Stages run in order: generate ${stageTitle(missing)} (${missing}) first, or leave it out with forge_skip_stage.`
     return null
@@ -653,6 +664,8 @@ export class Forge {
       needLabel: need ? facade.getNodes()[need]?.label : undefined,
       startedAt: new Date().toISOString(),
       concerns: [],
+      hub: emptyHubCheckState(),
+      hubDue: false,
       structure,
       languages,
       clarified: new Set(),
@@ -712,20 +725,12 @@ export class Forge {
     const id = stage as ForgeStageId
     const blocked = this.blocked(run, id)
     if (blocked) return fail(`forge_clarify: ${blocked}`)
-    // Requirements offers the Hub's packs; Review the concerns the model
-    // raises by now that no decision settles.
-    const concernsStage = concernsStageOf(id)
-    const offered = concernsStage === 'review'
-      ? openConcernsForReview(this.concernPacks(), facade.getNodes(), facade.getRelations(), facade.getMetamodel?.())
-      : { packs: concernsStage ? this.concernPacks() : [], appliesTo: {} }
-    const packs = offered.packs
     const priorQA = STAGE_IDS.slice(0, STAGE_IDS.indexOf(id))
       .map((prior) => run.stages[prior]?.clarifications ?? '')
       .filter(Boolean)
       .join('\n\n')
-    const questionsOf = Array.isArray(args.concerns) ? args.concerns.filter((c): c is string => typeof c === 'string') : undefined
-    const lines = [buildClarifyPrompt(stageTitle(id), run.description, packs, priorQA, 'ask', { stage: concernsStage, appliesTo: offered.appliesTo, profile: run.profile, ...(questionsOf ? { questionsOf } : {}) }), '', ...forgeLanguageRules(run.languages)]
-    lines.push('', `Then call forge_generate with stage "${id}"${packs.length ? ', the answers and the concerns' : ' and the answers'}.`)
+    const lines = [buildClarifyPrompt(stageTitle(id), run.description, priorQA, 'ask'), '', ...forgeLanguageRules(run.languages)]
+    lines.push('', `Then call forge_generate with stage "${id}" and the answers.`)
     return ok(lines.join('\n'), { readOnly: true, commit: () => { run.clarified.add(id); run.skipped.delete(id) } })
   }
 
@@ -757,32 +762,6 @@ export class Forge {
       })
       clarifications = formatClarificationAnswers(questions, answers)
     }
-    // The system profile, settled with the Requirements stage.
-    let profile = run.profile
-    if (args.profile !== undefined) {
-      if (id !== 'requirements') return fail('forge_generate: the system profile is settled in the Requirements stage')
-      const parsed = profileArg(args.profile)
-      if (typeof parsed === 'string') return fail(`forge_generate: ${parsed}`)
-      profile = parsed
-    }
-    // The concern packs to import with the Requirements or Review stage.
-    let concernPicks = previous?.concernPicks
-    if (args.concerns !== undefined) {
-      if (!concernsStageOf(id)) return fail('forge_generate: concerns are settled in the Requirements and Review stages')
-      if (!Array.isArray(args.concerns)) return fail('forge_generate: concerns must be an array of { id, answers }')
-      const picks: Array<{ id: string; answers: Record<string, string> }> = []
-      for (const raw of args.concerns) {
-        const { id: packId, answers = {} } = (raw ?? {}) as { id?: unknown; answers?: unknown }
-        const pack = this.concernPacks().find((p) => p.id === packId)
-        if (!pack) return fail(`forge_generate: no concern pack "${String(packId)}"; forge_clarify lists them`)
-        if (!answers || typeof answers !== 'object' || Object.values(answers).some((v) => typeof v !== 'string')) return fail(`forge_generate: the answers of ${pack.id} must map question keys to strings`)
-        const problem = answersProblem(pack, answers as Record<string, string>)
-        if (problem) return fail(`forge_generate: ${pack.id}: ${problem}`)
-        picks.push({ id: pack.id, answers: answers as Record<string, string> })
-      }
-      concernPicks = picks
-    }
-
     // Regenerate replaces the previous attempt instead of adding a second copy.
     let readOnly = true
     if (previous) {
@@ -803,42 +782,10 @@ export class Forge {
     const views = facade.getViews?.() ?? {}
     const openedNames = opened.map((v) => views[v]?.name).filter(Boolean)
 
-    // The picked concern packs come in whole, unbound, as part of the stage
-    // (so a regenerate takes them out too); C4 binds them. In Review, the
-    // open concerns the user settled come in bound at once
-    // where each pack's trigger points; the stage is told they are decided.
-    let data: DiagramData | undefined
-    let decided = run.concerns
-    const stageDecided: DecidedConcern[] = []
-    const settled: Array<{ name: string; boundTo: string[] }> = []
-    if (concernsStageOf(id)) {
-      if (id === 'requirements') decided = []
-      if (concernPicks?.length) {
-        data = facade.toDiagramData()
-        const roots = data.nodes.filter((n) => !n.parentId)
-        let top = roots.length ? Math.max(...roots.map((n) => n.y + n.height)) + IMPORT_GAP : 0
-        const metamodel = facade.getMetamodel?.()
-        const modelNodes = facade.getNodes()
-        for (const pick of concernPicks) {
-          const pack = this.concernPacks().find((p) => p.id === pick.id)!
-          const concept = docToConcept(this.hub().docs.get(pick.id)!)
-          const bindTo = id === 'review' ? concernBindTargets(pack, modelNodes, facade.getRelations(), metamodel) : []
-          const insert = buildConcernInsert(concept, {
-            answers: id === 'review' ? { ...profileAnswersFor(pack.concern.profileAnswers, profile), ...pick.answers } : pick.answers, elements: bindTo.map((el) => modelNodes[el]), nodes: modelNodes, metamodel, today: new Date().toISOString().slice(0, 10),
-            newId: () => crypto.randomUUID(), place: ({ height }) => { const at = { x: 0, y: top }; top += height + IMPORT_GAP; return at },
-            takenNames: { views: (data.views ?? []).map((v) => v.name) },
-          })
-          data.nodes.push(...Object.values(insert.nodes))
-          data.relations.push(...Object.values(insert.relations))
-          data.views = [...(data.views ?? []), ...insert.views]
-          ;(id === 'requirements' ? decided : stageDecided).push(decidedConcern(pack, insert))
-          settled.push({ name: pack.name, boundTo: bindTo })
-        }
-        readOnly = false
-      }
-    }
-    const nodes: Record<string, C4Node> = data ? Object.fromEntries(data.nodes.map((n) => [n.id, n])) : facade.getNodes()
-    const relations = data ? Object.fromEntries(data.relations.map((r) => [r.id, r])) : facade.getRelations()
+    // The packs the Hub checks brought in are decided; the stage builds on them.
+    const decided = run.concerns
+    const nodes: Record<string, C4Node> = facade.getNodes()
+    const relations = facade.getRelations()
     const stageIdx = STAGE_IDS.indexOf(id)
     const priorSummaries = buildPriorStagesBlock(
       FORGE_STAGES.slice(0, stageIdx).map((s) => ({ title: s.title, summary: run.stages[s.id]?.summary ?? '' })),
@@ -846,7 +793,7 @@ export class Forge {
     const needNode = run.needId ? nodes[run.needId] : undefined
     // The rules of the stages done: a skipped stage's rules find no gaps.
     const gaps = forgeGaps(STAGE_IDS.slice(0, stageIdx).filter((s) => run.stages[s]?.status === 'done'), nodes, relations, facade.getMetamodel?.())
-    const prompt = buildForgeStagePrompt(id, run.description, buildConcernsBlock(id, [...decided, ...stageDecided], nodes), clarifications, priorSummaries,
+    const prompt = buildForgeStagePrompt(id, run.description, buildConcernsBlock(id, decided, nodes), clarifications, priorSummaries,
       needNode ? { id: needNode.id, label: needNode.label } : undefined, formatForgeGaps(gaps), 'forge_propose_refinement')
     const metamodelMessage = buildMetamodelMessage(facade.getMetamodel?.(), new Set(PRIMARY_TYPE_IDS_FOR_STAGE[id]), nodes)
     // Bounded as in Studio: a large model goes as an index or as counts.
@@ -855,8 +802,6 @@ export class Forge {
       `Radical Forge — stage ${stageIdx + 1} of ${STAGE_IDS.length}: ${stageTitle(id)}${previous ? ' (regenerating; what it added before has been removed)' : ''}`,
       FORGE_STAGES[stageIdx].blurb,
       ...(openedNames.length ? [`Made the stage's views before it begins: ${openedNames.join(', ')}. What you add shows up in them as you add it.`] : []),
-      ...(id === 'requirements' && decided.length ? [`Imported the concern packs the user confirmed, whole and unbound: ${decided.map((d) => d.name).join(', ')}. The C4 stage links them.`] : []),
-      ...(id === 'review' && settled.length ? [reviewConcernLine(settled, nodes)] : []),
       '',
       'Carry out the task at the end with the model tools (add_node, add_relation, update_node, move_node, search_model, …).',
       'A Forge stage only builds the model: do not change the metamodel, presentations or milestones.',
@@ -874,11 +819,11 @@ export class Forge {
     ].join('\n')
 
     const state: StageState = {
-      status: 'generating', before, opened, snapshot: snapshotOf(facade), clarifications, concernPicks,
+      status: 'generating', before, opened, snapshot: snapshotOf(facade), clarifications,
       proposed: new Set(), accepted: [], proposals: 0, declined: 0,
     }
     // A stage begun after forge_finish goes on with the run.
-    return ok(brief, { readOnly, ...(data ? { data } : {}), commit: () => { run.stages[id] = state; run.concerns = decided; run.profile = profile; run.finished = false } })
+    return ok(brief, { readOnly, commit: () => { run.stages[id] = state; run.finished = false } })
   }
 
   private complete(args: Record<string, unknown>, facade: ModelFacade): ForgeResult {
@@ -958,7 +903,7 @@ export class Forge {
     return ok(lines.join('\n'), {
       readOnly: !changed,
       data: changed ? placeInViews(facade.toDiagramData(), filed, facade.getMetamodel?.()) : undefined,
-      commit: () => { run.stages[id] = { ...state, status: 'done', added, refinements, summary } },
+      commit: () => { run.stages[id] = { ...state, status: 'done', added, refinements, summary }; run.hubDue = true },
     })
   }
 
@@ -1147,6 +1092,7 @@ export class Forge {
     const pending = open && run.stages[open]!.pending
     if (pending) return fail(`forge_finish: proposal ${pending.id} waits for the user's answer; ask them and call forge_answer_refinement first`)
     if (open) return fail(`forge_finish: the ${stageTitle(open)} stage is open; complete it with forge_complete_stage first`)
+    if (run.hubDue) return fail('forge_finish: a stage was completed: call forge_hub_check first, for the concern packs the model raises now.')
     // Every stage is run or left out with why: a run that ends with stages
     // neither done nor skipped (a haiku agent stopped after 4 of 9, "given
     // token limits") says nothing about what it left.
@@ -1176,6 +1122,123 @@ export class Forge {
     }
     lines.push('', `The elements are in the run's views (${describeForgeStructure(run.structure, facade.getMetamodel?.())}); smart_layout with a viewId arranges a canvas.`)
     return ok(lines.join('\n'), { readOnly: true, commit: () => { run.finished = true } })
+  }
+
+  /** The Hub check after a completed stage (forge_hub_check). */
+  private hubCheck(args: Record<string, unknown>, facade: ModelFacade): ForgeResult {
+    const run = this.run
+    if (!run) return fail('forge_hub_check: no Forge run; call forge_start first')
+    const open = STAGE_IDS.find((stage) => run.stages[stage]?.status === 'generating')
+    if (open) return fail(`forge_hub_check: the ${stageTitle(open)} stage is open; complete it with forge_complete_stage first`)
+    const packs = this.concernPacks()
+    const metamodel = facade.getMetamodel?.()
+    const plan = planHubCheck(packs, facade.getNodes(), facade.getRelations(), metamodel, run.hub)
+    const last = [...STAGE_IDS].reverse().find((stage) => run.stages[stage]?.status === 'done')
+    const stageName = last ? stageTitle(last) : 'Start'
+    const scopeArg = (args.scope ?? {}) as Record<string, unknown>
+    if (typeof scopeArg !== 'object' || Array.isArray(scopeArg)) return fail('forge_hub_check: scope must be { group: { KEY: value } }')
+    const propose = Array.isArray(args.propose) ? args.propose.filter((p): p is string => typeof p === 'string') : []
+    const unknown = propose.filter((id) => !plan.others.some((p) => p.id === id))
+    if (unknown.length) return fail(`forge_hub_check: ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} none of the other packs this check lists (raised or decided ones are not proposed)`)
+    const bare = args.scope === undefined && args.propose === undefined && args.apply === undefined
+    if (bare) {
+      if (!plan.woken.length && !plan.others.length) {
+        return ok('Nothing new from the Hub: every pack is decided. Go on with the next stage.', { readOnly: true, commit: () => { run.hubDue = false } })
+      }
+      const summary = buildContextMessage(facade.getNodes(), facade.getRelations(), null, facade.getViews?.(), 20_000)
+      return ok([buildHubCheckPrompt(run.description, stageName, plan, run.hub, summary, 'ask'), '', ...forgeLanguageRules(run.languages)].join('\n'), { readOnly: true })
+    }
+    // The scope answers: the run's, with these over them.
+    const candidates = hubCandidates(plan, { scope: [], packs: propose.map((id) => ({ id, because: '' })), answers: [] })
+    const scope: Record<string, ScopeAnswers> = { ...run.hub.scope }
+    for (const [group, raw] of Object.entries(scopeArg)) {
+      const questions = candidates.map((c) => c.pack.concern.scope).find((sc) => sc?.group === group)?.questions
+        ?? packs.map((p) => p.concern.scope).find((sc) => sc?.group === group)?.questions
+      if (!questions) return fail(`forge_hub_check: no group "${group}" asks scope questions`)
+      if (!raw || typeof raw !== 'object') return fail(`forge_hub_check: scope.${group} must map question keys to answers`)
+      const answers: ScopeAnswers = { ...(scope[group] ?? {}) }
+      for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+        const q = questions.find((x) => x.key === key)
+        if (!q) return fail(`forge_hub_check: ${group} asks no scope question ${key}; it asks ${questions.map((x) => x.key).join(', ')}`)
+        const option = q.options.find((o) => o.value === value || o.label === value)
+        if (!option) return fail(`forge_hub_check: ${group}.${key} must be one of ${q.options.map((o) => o.value).join(', ')}`)
+        answers[key] = option.value
+      }
+      scope[group] = answers
+    }
+    const unanswered = groupsToAsk(candidates.map((c) => c.pack), { ...run.hub, scope })
+    // The rules need the scope answers; a list the user gave (keep) does not.
+    if (unanswered.length && !Array.isArray(args.keep)) {
+      return fail(`forge_hub_check: answer the scope questions of ${unanswered.map((g) => `${g.name} (${g.group}): ${g.questions.map((q) => q.key).join(', ')}`).join('; ')} first (pass them in scope)`)
+    }
+    for (const c of candidates) { const sc = c.pack.concern.scope; if (sc) scope[sc.group] = fullScopeAnswers(sc.questions, scope[sc.group]) }
+    const picked = pickedByRules(candidates, scope)
+    if (args.apply !== true) {
+      const left = candidates.filter((c) => !picked.includes(c))
+      return ok([
+        picked.length ? `The groups' rules pick ${picked.length} pack${picked.length === 1 ? '' : 's'} for these answers:` : 'The groups\' rules pick no pack for these answers.',
+        ...picked.map((c) => `- ${c.pack.id} | ${c.pack.name}${c.openFor.length ? '' : ' (proposed; comes in unbound until the C4 stage binds it)'}`),
+        ...(left.length ? ['Not picked (the raised ones are recorded as not needed if left out):', ...left.map((c) => `- ${c.pack.id} | ${c.pack.name}${c.openFor.length ? ' (raised by the model)' : ''}`)] : []),
+        ...concernQuestionLines(picked.map((c) => c.pack), scope),
+        '',
+        'Show the user the picked packs and ask them to confirm or change the list, and to accept or change the answers to the picked packs\' questions (propose what the description settles). Then call forge_hub_check with the same scope and propose, apply: true, keep (if the user changed the list) and answers.',
+      ].join('\n'), { readOnly: true })
+    }
+    const keepIds = Array.isArray(args.keep) ? args.keep.filter((k): k is string => typeof k === 'string') : picked.map((c) => c.pack.id)
+    const stray = keepIds.filter((id) => !candidates.some((c) => c.pack.id === id))
+    if (stray.length) return fail(`forge_hub_check: keep names ${stray.join(', ')}, none of this check's packs`)
+    const answersArg = (args.answers ?? {}) as Record<string, Record<string, string>>
+    const { bring, notNeeded, state } = decideHubCheck(candidates, keepIds, scope, run.hub)
+    for (const c of bring) {
+      const problem = answersProblem(c.pack, answersArg[c.pack.id] ?? {})
+      if (problem) return fail(`forge_hub_check: ${c.pack.id}: ${problem}`)
+    }
+    const data = facade.toDiagramData()
+    const roots = data.nodes.filter((n) => !n.parentId)
+    let top = roots.length ? Math.max(...roots.map((n) => n.y + n.height)) + IMPORT_GAP : 0
+    const modelNodes = facade.getNodes()
+    const decided: DecidedConcern[] = []
+    const settled: Array<{ name: string; boundTo: string[] }> = []
+    for (const c of bring) {
+      const concept = docToConcept(this.hub().docs.get(c.pack.id)!)
+      const bindTo = c.openFor.length ? concernBindTargets(c.pack, modelNodes, facade.getRelations(), metamodel) : []
+      const insert = buildConcernInsert(concept, {
+        answers: { ...concernAnswersOf(c.pack, undefined, scope), ...(answersArg[c.pack.id] ?? {}) }, scope: scope[c.pack.concern.scope?.group ?? ''], elements: bindTo.map((el) => modelNodes[el]), nodes: modelNodes, metamodel, today: new Date().toISOString().slice(0, 10),
+        newId: () => crypto.randomUUID(), place: ({ height }) => { const at = { x: 0, y: top }; top += height + IMPORT_GAP; return at },
+        takenNames: { views: (data.views ?? []).map((v) => v.name) },
+      })
+      data.nodes.push(...Object.values(insert.nodes))
+      data.relations.push(...Object.values(insert.relations))
+      data.views = [...(data.views ?? []), ...insert.views]
+      decided.push(decidedConcern(c.pack, insert))
+      settled.push({ name: c.pack.name, boundTo: bindTo })
+    }
+    if (notNeeded.length) {
+      const nodes = Object.fromEntries(data.nodes.map((n) => [n.id, n]))
+      const existing = notNeededAdrOf(nodes)
+      const { node, constrains } = notNeededConcernsAdr(notNeeded.map((c) => ({ pack: c.pack, openFor: c.openFor })), new Date().toISOString().slice(0, 10), existing)
+      let adrId = existing?.id
+      if (existing) Object.assign(existing, node.properties)
+      else {
+        adrId = crypto.randomUUID()
+        data.nodes.push({ id: adrId, type: node.type, label: node.label, x: 0, y: top, width: 220, height: 90, collapsed: false, ...node.properties } as unknown as C4Node)
+      }
+      for (const target of constrains) {
+        if (!data.relations.some((r) => r.sourceId === adrId && r.targetId === target && r.relationType === 'constrains')) data.relations.push({ id: crypto.randomUUID(), sourceId: adrId!, targetId: target, relationType: 'constrains' } as C4Relation)
+      }
+    }
+    const changed = bring.length > 0 || notNeeded.length > 0
+    const lines = [
+      ...(settled.length ? [settledConcernsLine(settled, Object.fromEntries(data.nodes.map((n) => [n.id, n])))] : ['Brought in no pack.']),
+      ...(settled.some((s) => !s.boundTo.length) ? ['Those unbound come in before the elements they are about; the C4 stage links them.'] : []),
+      ...(notNeeded.length ? [`Recorded as not needed, in the ADR "${NOT_NEEDED_LABEL}": ${notNeeded.map((c) => c.pack.name).join(', ')}.`] : []),
+      'Go on with the next stage (forge_clarify), or forge_finish after Review.',
+    ]
+    return ok(lines.join('\n'), {
+      readOnly: !changed,
+      ...(changed ? { data } : {}),
+      commit: () => { run.hub = state; run.hubDue = false; run.concerns = [...run.concerns, ...decided] },
+    })
   }
 
   /** Where the run stands, for Studio (see forgeRunStatus); null without a

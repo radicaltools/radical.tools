@@ -8,18 +8,13 @@
 // provider-agnostic — same pattern AISettingsModal.tsx already uses for its
 // "Test connection" button: getAdapter(id).chat({...}, cfg) then textOf(res.content).
 
-import { buildClarifyPrompt, forgeLanguageRules, parseClarifyReply, withConcernQuestions, withProfileQuestions, type ClarifyStageQuestion, type ConcernsClarifyOptions } from '@radical/common/ai/forge'
+import { buildClarifyPrompt, forgeLanguageRules, parseClarifyReply, readHubProposal, type ClarifyStageQuestion, type HubProposal } from '@radical/common/ai/forge'
 import type { ConcernPack } from '@radical/common/concerns'
 import { getAdapter } from './registry'
 import { textOf, type AISettings, type TokenUsage } from './types'
 
 export interface ClarifyResult {
   questions: ClarifyStageQuestion[]
-  /** The concern packs proposed (Requirements stage: the model's picks and
-   *  the baseline packs; Review: the open concerns); the concerns question
-   *  in which the user unchecks them, and their questions, are among
-   *  `questions`. */
-  picked: ConcernPack[]
   /** From this call alone — the caller sums it into whatever running total
    *  it's tracking (the clarify call is real token spend too, same as any
    *  generation round; it just doesn't touch the diagram). */
@@ -28,15 +23,15 @@ export interface ClarifyResult {
 
 /** Fires the clarify call and returns parsed questions (never throws for a
  *  malformed model response — only for a genuine network/auth failure,
- *  which the caller surfaces the same way a generation failure would). */
+ *  which the caller surfaces the same way a generation failure would).
+ *  Concern packs are no part of it: the Hub check after each stage brings
+ *  them in (askHubCheck). */
 export async function askClarifyingQuestions(
   stageTitle: string,
   description: string,
-  concernPacks: ConcernPack[] | undefined,
   settings: AISettings,
   signal?: AbortSignal,
   priorQA?: string,
-  concerns: ConcernsClarifyOptions = {},
 ): Promise<ClarifyResult> {
   const adapter = getAdapter(settings.active)
   const cfg = settings.providers[settings.active]
@@ -48,16 +43,29 @@ export async function askClarifyingQuestions(
   const res = await adapter.chat({
     model: adapter.defaultModel,
     // The languages as over MCP; Studio asks for none, so the defaults.
-    messages: [{ role: 'user', content: [buildClarifyPrompt(stageTitle, description, concernPacks, priorQA, 'json', concerns), '', ...forgeLanguageRules()].join('\n') }],
-    // The system profile's six answers come in Requirements too.
-    maxTokens: 1600,
+    messages: [{ role: 'user', content: [buildClarifyPrompt(stageTitle, description, priorQA, 'json'), '', ...forgeLanguageRules()].join('\n') }],
+    maxTokens: 900,
     temperature: 0.3,
     signal,
   }, cfg)
-  // A reply that is no JSON array asks nothing, but the packs proposed
-  // whatever the model picks (the baseline packs) still are.
-  const reply = parseClarifyReply(textOf(res.content)) ?? []
-  const { questions, picked } = withConcernQuestions(reply, concernPacks ?? [], concerns.stage, concerns.profile)
-  // Requirements asks the system profile, whatever packs there are.
-  return { questions: concerns.stage === 'requirements' ? withProfileQuestions(questions) : questions, picked, usage: res.usage }
+  // A reply that is no JSON array asks nothing.
+  return { questions: parseClarifyReply(textOf(res.content)) ?? [], usage: res.usage }
+}
+
+/** The Hub check's AI call after a stage: one cheap, tool-less call on the
+ *  prompt buildHubCheckPrompt made, whose answer proposes the scope answers,
+ *  the packs the triggers cannot see yet, and the woken packs' answers. An
+ *  answer it cannot read proposes nothing; one that quotes no words of the
+ *  description is dropped (readHubProposal). */
+export async function askHubCheck(prompt: string, packs: ConcernPack[], description: string, settings: AISettings, signal?: AbortSignal): Promise<{ proposal: HubProposal; usage?: TokenUsage }> {
+  const adapter = getAdapter(settings.active)
+  const cfg = settings.providers[settings.active]
+  const res = await adapter.chat({
+    model: adapter.defaultModel,
+    messages: [{ role: 'user', content: prompt }],
+    maxTokens: 2000,
+    temperature: 0.2,
+    signal,
+  }, cfg)
+  return { proposal: readHubProposal(textOf(res.content), packs, description), usage: res.usage }
 }

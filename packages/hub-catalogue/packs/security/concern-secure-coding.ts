@@ -18,7 +18,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code is written for these elements, so the standard it is held to, where input is validated, how it is tested for vulnerabilities and what happens to a finding has to be decided.',
   },
-  fits: [{ USERS: ['public'] }, { IMPACT: ['critical'] }, { PERSONAL_DATA: ['sensitive'] }, { TEAM: ['team', 'teams'] }],
   sources: [
     { title: 'OWASP Application Security Verification Standard (ASVS) 4.0.3 and 5.0', url: 'https://owasp.org/www-project-application-security-verification-standard/' },
     { title: 'OWASP Top 10:2021', url: 'https://owasp.org/Top10/' },

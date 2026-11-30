@@ -16,7 +16,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'other systems or other parts call these elements, so which API guideline their interfaces follow, and how that is checked, has to be decided.',
   },
-  fits: [{ TEAM: ['team', 'teams'] }, { USERS: ['public'] }],
   sources: [
     { title: 'Microsoft Azure REST API Guidelines (microsoft/api-guidelines, azure/Guidelines.md)', url: 'https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md' },
     { title: 'Microsoft REST API Guidelines repository: the general guide deprecated, the Azure and Microsoft Graph guidelines current', url: 'https://github.com/microsoft/api-guidelines' },

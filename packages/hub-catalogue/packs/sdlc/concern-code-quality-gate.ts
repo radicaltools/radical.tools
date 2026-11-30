@@ -16,7 +16,8 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'code lives in these elements, so what a change must pass before it is merged, beyond the tests, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{}],
+  // One or two people: the lighter answer, proposed on the card.
+  scopeAnswers: [{ when: { TEAM: ['small'] }, answers: { COMPLEXITY: 'none' } }],
   sources: [
     { title: 'SonarSource: Clean as You Code', url: 'https://docs.sonarsource.com/sonarqube-server/latest/core-concepts/clean-as-you-code/introduction/' },
     { title: 'Google Engineering Practices: The Code Reviewer\'s Guide', url: 'https://google.github.io/eng-practices/review/reviewer/' },
@@ -41,7 +42,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'TYPES', title: 'Types', label: 'How strict are the types?',
+      key: 'TYPES', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Types', label: 'How strict are the types?',
       hint: 'A type checker is the cheapest reviewer there is, but turning it to strict on an old codebase produces thousands of errors at once. Dynamic languages have the same choice with mypy, Sorbet or Psalm.',
       default: 'strict',
       options: [
@@ -61,7 +62,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DEBT', title: 'Findings', label: 'How are new findings treated against the old ones?',
+      key: 'DEBT', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Findings', label: 'How are new findings treated against the old ones?',
       hint: 'Only when static analysis is a linter or a platform: with only a formatter there are no findings. On an existing codebase the first run of a linter reports thousands of findings; what the gate does with the old ones decides whether the new rules are kept or switched off within a week.',
       default: 'zero-new',
       options: [
@@ -71,7 +72,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'DUPLICATION', title: 'Duplication', label: 'What happens to duplicated code?',
+      key: 'DUPLICATION', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Duplication', label: 'What happens to duplicated code?',
       hint: 'Copied code is the most common way a fix is applied in one place and missed in the others; the question is whether the gate stops it or only shows it.',
       default: 'report',
       options: [
@@ -120,7 +121,7 @@ const pack: PackSpec = {
       scenario: { label: 'New bug fails the gate', given: 'a pull request adding a function with a bug the analyser detects', when: 'the analysis runs', then: 'the quality gate fails on new code, the pipeline waits for it and fails, and the merge is blocked' },
     },
     {
-      id: 'req-format-only-revisit', label: 'Formatter only, until the element grows', when: { STATIC: ['format-only'] }, ears_type: 'event-driven',
+      id: 'req-format-only-revisit', label: 'Formatter only, until the element grows', when: { STATIC: ['format-only'], TYPES: ['strict', 'ratchet', 'loose'] }, ears_type: 'event-driven',
       trigger: 'the element passes 5,000 source lines or gains a third regular contributor',
       action: 'revisit this decision and introduce a linter with a recommended rule set through a new decision within one month',
       rationale: 'The case for no lint rules is a small codebase that review can hold in its head; past that size the obvious mistakes slip through, and the decision says so before it happens (Google, Small CLs; ISO 25010 analysability).',
@@ -197,20 +198,20 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-linter', label: 'A linter and a formatter gate every change', when: { STATIC: ['linter'] },
-      decision: 'Every pull request runs the stack\'s linter, and the format check of the formatter the Code style and conventions pack decides, as required checks within {{LINT_MINUTES}} minutes: ESLint (flat config, eslint:recommended plus typescript-eslint recommended-type-checked) or Biome\'s linter on TypeScript, ruff check on Python, golangci-lint on Go, detekt on Kotlin. Every rule is an error; unused disable comments are errors; a disable comment needs a description naming the reason. The same versions run on staged files at commit through husky and lint-staged (or pre-commit on Python). Types: {{TYPES}}. Size and complexity: {{COMPLEXITY}}. New findings: {{DEBT}}. Duplicated code: {{DUPLICATION}}. Tests and coverage follow the Test strategy decision.',
+      decision: 'Every pull request runs the stack\'s linter, and the format check of the formatter the Code style and conventions pack decides, as required checks within {{LINT_MINUTES}} minutes: ESLint (flat config, eslint:recommended plus typescript-eslint recommended-type-checked) or Biome\'s linter on TypeScript, ruff check on Python, golangci-lint on Go, detekt on Kotlin. Every rule is an error; unused disable comments are errors; a disable comment needs a description naming the reason. The same versions run on staged files at commit through husky and lint-staged (or pre-commit on Python). Size and complexity: {{COMPLEXITY}}. Tests and coverage follow the Test strategy decision.',
       consequences: '• Obvious mistakes and formatting never reach review; reviewers read for design and correctness.\n• Feedback in seconds locally and in minutes in CI, with no service to run.\n• Rule sets drift unless someone owns them; the recommended set is upgraded with the tool, and each upgrade is a pull request of its own.\n• No history or dashboard across repositories; a team that wants one needs the platform variant.\n• Type-aware ESLint rules need the TypeScript program and are the slowest part; keeping under {{LINT_MINUTES}} minutes needs a cache (eslint --cache) on a large element.',
       alternatives: '1. A code-analysis platform (SonarQube) with a gate on new code: cross-repository view and evidence, but a service to run or pay for and a slower loop.\n2. Only a formatter: nothing to maintain, but every mistake a linter finds is left to the reviewer.\n3. Lint rules at warning severity: easier to adopt, but warnings are ignored within a month and the rule set becomes noise.',
     },
     {
       id: 'adr-sonar', label: 'A code-analysis platform gates new code', when: { STATIC: ['sonar'] },
-      decision: 'Every pull request is analysed by SonarQube Server (or SonarCloud) and the pipeline waits for its quality gate (sonar.qualitygate.wait=true); the gate holds conditions on new code only, with new code defined against the main branch: 0 new bugs, 0 new vulnerabilities, 100% of new security hotspots reviewed, maintainability rating A, and the duplication condition where duplication is blocked. The stack\'s linter (ESLint or Biome, ruff check, golangci-lint) and the formatter the Code style and conventions pack decides still run locally on commit and as a first CI step, because the platform\'s round trip is too slow to be the only feedback; the findings rule below applies to the linter\'s findings, and the gate on new code carries it for the platform\'s. The whole check finishes within {{LINT_MINUTES}} minutes. Types: {{TYPES}}. Size and complexity: {{COMPLEXITY}}. New findings: {{DEBT}}. Duplicated code: {{DUPLICATION}}. Tests and coverage follow the Test strategy decision; coverage conditions live in the same gate.',
+      decision: 'Every pull request is analysed by SonarQube Server (or SonarCloud) and the pipeline waits for its quality gate (sonar.qualitygate.wait=true); the gate holds conditions on new code only, with new code defined against the main branch: 0 new bugs, 0 new vulnerabilities, 100% of new security hotspots reviewed, maintainability rating A, and the duplication condition where duplication is blocked. The stack\'s linter (ESLint or Biome, ruff check, golangci-lint) and the formatter the Code style and conventions pack decides still run locally on commit and as a first CI step, because the platform\'s round trip is too slow to be the only feedback; the findings rule below applies to the linter\'s findings, and the gate on new code carries it for the platform\'s. The whole check finishes within {{LINT_MINUTES}} minutes. Size and complexity: {{COMPLEXITY}}. Tests and coverage follow the Test strategy decision; coverage conditions live in the same gate.',
       consequences: '• One standard and one dashboard across repositories and teams, with history, and a report to show an auditor or a customer.\n• The gate on new code can be passed by every pull request from the first day, so it stays on.\n• A service to run and upgrade (or a subscription per line of code), and one more thing between a push and a green check.\n• Two rule sets to keep aligned: what Sonar flags and what the local linter flags; a finding seen only in the platform is found late.\n• Developers need the SonarLint plugin connected to the server to see the same rules in the editor.',
       alternatives: '1. A linter and a formatter in CI only: faster and free, but no cross-repository view and no evidence trail.\n2. GitHub code scanning with CodeQL: strong on security findings, weak on maintainability; a complement, not a replacement.\n3. A gate on the whole codebase instead of new code: it is failed from day one on any existing code and switched off within a week.',
     },
     {
       id: 'adr-format-only', label: 'Only a formatter is enforced', when: { STATIC: ['format-only'] },
       context: `${FORCES} Here the element is small enough for review to hold: a prototype, a set of scripts or an internal tool with one or two owners.`,
-      decision: 'Only the formatter the Code style and conventions pack decides is enforced, run on staged files at commit and checked in CI within {{LINT_MINUTES}} minutes. No lint rule set and no analysis platform; what a linter would find is left to the author and the reviewer, and the only single rules that run are the ones the types and complexity decisions below name. Types: {{TYPES}}. Size and complexity: {{COMPLEXITY}} (without a linter, lizard carries the limits). There are no linter findings to treat, so the findings rule chosen ({{DEBT}}) takes effect when a linter is introduced. Duplicated code: {{DUPLICATION}}. The decision is revisited, and a linter introduced through a new decision, when the element passes 5,000 source lines or gains a third regular contributor; a monthly count checks both. Tests follow the Test strategy decision.',
+      decision: 'Only the formatter the Code style and conventions pack decides is enforced, run on staged files at commit and checked in CI within {{LINT_MINUTES}} minutes. No lint rule set and no analysis platform; what a linter would find is left to the author and the reviewer, and the only single rules that run are the ones the types and complexity decisions below name. Size and complexity: {{COMPLEXITY}} (without a linter, lizard carries the limits). There are no linter findings to treat, so the findings rule chosen takes effect when a linter is introduced. The decision is revisited, and a linter introduced through a new decision, when the element passes 5,000 source lines or gains a third regular contributor; a monthly count checks both. Tests follow the Test strategy decision.',
       consequences: '• Nothing to configure or maintain beyond the formatter, and a pull request check that takes seconds.\n• Unused variables, unreachable code, wrong equality and the other mistakes a linter finds for free reach review and sometimes production.\n• The element is cheap to start and must be cheap to leave: the revisit trigger is written down so growth does not pass unnoticed.\n• Anything in this decision that depends on a linter (enforced complexity limits, boundary types) is carried by a standalone tool or a single rule instead and costs more to set up than it would with one.',
       alternatives: '1. A linter and a formatter in CI: an hour to set up with a recommended rule set, and the right choice as soon as a third person contributes.\n2. A code-analysis platform: far more than a prototype needs.\n3. Nothing enforced at all: formatting arguments in review within a week.',
     },
@@ -329,7 +330,7 @@ sonar.qualitygate.timeout=300
 #   Duplicated lines (%) on new code > {{DUPLICATION_PCT}} -> failed   (when duplication is blocked)`,
     },
     {
-      id: 'ff-size-watch', label: 'Growth is counted monthly', when: { STATIC: ['format-only'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '30d', invocation: 'automated', implements: ['adr-format-only'],
+      id: 'ff-size-watch', label: 'Growth is counted monthly', when: { STATIC: ['format-only'], TYPES: ['strict', 'ratchet', 'loose'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'temporal', every: '30d', invocation: 'automated', implements: ['adr-format-only'],
       checks: ['req-format-only-revisit'],
       threshold: 'Source lines below 5,000 and regular contributors (5 or more commits in 90 days) below 3; the monthly job opens an issue and fails otherwise',
       description: 'A scheduled job counts source lines with cloc and contributors with 5 or more commits in the last 90 days from git; when either passes the limit it opens an issue to introduce a linter (once, linking this decision) and fails, and keeps failing every month until the decision is superseded, so the schedule stays red for as long as the element has outgrown this decision.',

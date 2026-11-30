@@ -19,8 +19,81 @@
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
       "why": "code lives in these elements, so what a change must pass before it is merged, beyond the tests, has to be decided; one decision usually covers a whole repository and is bound to every element built from it.",
       "group": "sdlc",
-      "fits": [
-        {}
+      "scope": {
+        "group": "sdlc",
+        "questions": [
+          {
+            "key": "USE",
+            "label": "What is the software for?",
+            "default": "business",
+            "hint": "Software for one's own use can be built by hand; an organisation that runs or ships it needs a repeatable way to build, release and deploy.",
+            "options": [
+              {
+                "value": "personal",
+                "label": "our own or home use",
+                "description": "A hobby project or a tool for oneself or a household; nobody else depends on it."
+              },
+              {
+                "value": "business",
+                "label": "a system an organisation runs",
+                "description": "A company or public body runs it for its staff or customers (an internal tool, an online shop, a booking system)."
+              },
+              {
+                "value": "product",
+                "label": "a product we ship to others",
+                "description": "Software sold or handed to customers who install or run it themselves, or offered to many organisations."
+              }
+            ]
+          },
+          {
+            "key": "TEAM",
+            "label": "Who builds it?",
+            "default": "small",
+            "hint": "Review, a Definition of Done and delivery metrics need more than one or two people.",
+            "options": [
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two developers."
+              },
+              {
+                "value": "team",
+                "label": "a team",
+                "description": "A team of its own."
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams contributing to it."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "USE": [
+              "product"
+            ]
+          },
+          {
+            "TEAM": [
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      },
+      "scopeAnswers": [
+        {
+          "when": {
+            "TEAM": [
+              "small"
+            ]
+          },
+          "answers": {
+            "COMPLEXITY": "none"
+          }
+        }
       ]
     },
     "sources": [
@@ -112,7 +185,13 @@
             "label": "types only at module boundaries",
             "description": "Dynamic typing inside modules, with type annotations required and checked only on the parameters and return values of exported or public functions, by one lint rule that runs even where only a formatter is enforced. Pick it for scripts, notebooks and glue code, or a language without a mature checker."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "COMPLEXITY",
@@ -160,7 +239,13 @@
             "label": "every finding fixed before merge",
             "description": "No baseline: the whole element has zero findings on the main branch, and a change with one cannot merge. Pick it for a new codebase, or after a one-time clean-up; it is the only option that keeps the rule set from drifting into a list of exceptions."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "DUPLICATION",
@@ -179,7 +264,13 @@
             "label": "reported in the pull request",
             "description": "Duplication is measured on every pull request and the clones are posted as a comment, and the reviewer decides. Pick it as the default: some duplication is better than a wrong abstraction, and the reviewer can tell the two apart."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "TEAM": [
+            "team",
+            "teams"
+          ]
+        }
       },
       {
         "key": "LINT_MINUTES",
@@ -289,6 +380,11 @@
       "hubWhen": {
         "STATIC": [
           "format-only"
+        ],
+        "TYPES": [
+          "strict",
+          "ratchet",
+          "loose"
         ]
       }
     },
@@ -523,6 +619,11 @@
       "hubWhen": {
         "STATIC": [
           "format-only"
+        ],
+        "TYPES": [
+          "strict",
+          "ratchet",
+          "loose"
         ]
       }
     },
@@ -698,7 +799,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and is changed by several people, soon by people who did not write it; what a change must pass before it is merged, beyond its tests, decides whether the code stays readable or decays one pull request at a time. The forces: review time is the scarcest resource and arguing about formatting and obvious mistakes wastes it, while a machine finds those in seconds; a rule that is not enforced is a wish, and a rule that blocks on old code nobody is touching teaches people to switch it off; strict types and complexity limits catch defects early but cost effort on code that was written without them; a baseline that is never lowered becomes permanent; and every check added to the pull request makes the feedback slower, so the whole gate has to finish in minutes. Tests, coverage and mutation score are decided by the Test strategy concern, not here. The snippets assume one repository layout: source in src/, tests in test/, the workflow files under .github/workflows/, and GitHub as the platform (on GitLab the same jobs run in a required pipeline with allow_failure false and the merge-request setting \"pipelines must succeed\").",
-      "decision": "Every pull request runs the stack's linter, and the format check of the formatter the Code style and conventions pack decides, as required checks within {{LINT_MINUTES}} minutes: ESLint (flat config, eslint:recommended plus typescript-eslint recommended-type-checked) or Biome's linter on TypeScript, ruff check on Python, golangci-lint on Go, detekt on Kotlin. Every rule is an error; unused disable comments are errors; a disable comment needs a description naming the reason. The same versions run on staged files at commit through husky and lint-staged (or pre-commit on Python). Types: {{TYPES}}. Size and complexity: {{COMPLEXITY}}. New findings: {{DEBT}}. Duplicated code: {{DUPLICATION}}. Tests and coverage follow the Test strategy decision.",
+      "decision": "Every pull request runs the stack's linter, and the format check of the formatter the Code style and conventions pack decides, as required checks within {{LINT_MINUTES}} minutes: ESLint (flat config, eslint:recommended plus typescript-eslint recommended-type-checked) or Biome's linter on TypeScript, ruff check on Python, golangci-lint on Go, detekt on Kotlin. Every rule is an error; unused disable comments are errors; a disable comment needs a description naming the reason. The same versions run on staged files at commit through husky and lint-staged (or pre-commit on Python). Size and complexity: {{COMPLEXITY}}. Tests and coverage follow the Test strategy decision.",
       "consequences": "• Obvious mistakes and formatting never reach review; reviewers read for design and correctness.\n• Feedback in seconds locally and in minutes in CI, with no service to run.\n• Rule sets drift unless someone owns them; the recommended set is upgraded with the tool, and each upgrade is a pull request of its own.\n• No history or dashboard across repositories; a team that wants one needs the platform variant.\n• Type-aware ESLint rules need the TypeScript program and are the slowest part; keeping under {{LINT_MINUTES}} minutes needs a cache (eslint --cache) on a large element.",
       "alternatives": "1. A code-analysis platform (SonarQube) with a gate on new code: cross-repository view and evidence, but a service to run or pay for and a slower loop.\n2. Only a formatter: nothing to maintain, but every mistake a linter finds is left to the reviewer.\n3. Lint rules at warning severity: easier to adopt, but warnings are ignored within a month and the rule set becomes noise.",
       "hubWhen": {
@@ -717,7 +818,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and is changed by several people, soon by people who did not write it; what a change must pass before it is merged, beyond its tests, decides whether the code stays readable or decays one pull request at a time. The forces: review time is the scarcest resource and arguing about formatting and obvious mistakes wastes it, while a machine finds those in seconds; a rule that is not enforced is a wish, and a rule that blocks on old code nobody is touching teaches people to switch it off; strict types and complexity limits catch defects early but cost effort on code that was written without them; a baseline that is never lowered becomes permanent; and every check added to the pull request makes the feedback slower, so the whole gate has to finish in minutes. Tests, coverage and mutation score are decided by the Test strategy concern, not here. The snippets assume one repository layout: source in src/, tests in test/, the workflow files under .github/workflows/, and GitHub as the platform (on GitLab the same jobs run in a required pipeline with allow_failure false and the merge-request setting \"pipelines must succeed\").",
-      "decision": "Every pull request is analysed by SonarQube Server (or SonarCloud) and the pipeline waits for its quality gate (sonar.qualitygate.wait=true); the gate holds conditions on new code only, with new code defined against the main branch: 0 new bugs, 0 new vulnerabilities, 100% of new security hotspots reviewed, maintainability rating A, and the duplication condition where duplication is blocked. The stack's linter (ESLint or Biome, ruff check, golangci-lint) and the formatter the Code style and conventions pack decides still run locally on commit and as a first CI step, because the platform's round trip is too slow to be the only feedback; the findings rule below applies to the linter's findings, and the gate on new code carries it for the platform's. The whole check finishes within {{LINT_MINUTES}} minutes. Types: {{TYPES}}. Size and complexity: {{COMPLEXITY}}. New findings: {{DEBT}}. Duplicated code: {{DUPLICATION}}. Tests and coverage follow the Test strategy decision; coverage conditions live in the same gate.",
+      "decision": "Every pull request is analysed by SonarQube Server (or SonarCloud) and the pipeline waits for its quality gate (sonar.qualitygate.wait=true); the gate holds conditions on new code only, with new code defined against the main branch: 0 new bugs, 0 new vulnerabilities, 100% of new security hotspots reviewed, maintainability rating A, and the duplication condition where duplication is blocked. The stack's linter (ESLint or Biome, ruff check, golangci-lint) and the formatter the Code style and conventions pack decides still run locally on commit and as a first CI step, because the platform's round trip is too slow to be the only feedback; the findings rule below applies to the linter's findings, and the gate on new code carries it for the platform's. The whole check finishes within {{LINT_MINUTES}} minutes. Size and complexity: {{COMPLEXITY}}. Tests and coverage follow the Test strategy decision; coverage conditions live in the same gate.",
       "consequences": "• One standard and one dashboard across repositories and teams, with history, and a report to show an auditor or a customer.\n• The gate on new code can be passed by every pull request from the first day, so it stays on.\n• A service to run and upgrade (or a subscription per line of code), and one more thing between a push and a green check.\n• Two rule sets to keep aligned: what Sonar flags and what the local linter flags; a finding seen only in the platform is found late.\n• Developers need the SonarLint plugin connected to the server to see the same rules in the editor.",
       "alternatives": "1. A linter and a formatter in CI only: faster and free, but no cross-repository view and no evidence trail.\n2. GitHub code scanning with CodeQL: strong on security findings, weak on maintainability; a complement, not a replacement.\n3. A gate on the whole codebase instead of new code: it is failed from day one on any existing code and switched off within a week.",
       "hubWhen": {
@@ -736,7 +837,7 @@
       "status": "accepted",
       "date": "",
       "context": "Code lives in this element and is changed by several people, soon by people who did not write it; what a change must pass before it is merged, beyond its tests, decides whether the code stays readable or decays one pull request at a time. The forces: review time is the scarcest resource and arguing about formatting and obvious mistakes wastes it, while a machine finds those in seconds; a rule that is not enforced is a wish, and a rule that blocks on old code nobody is touching teaches people to switch it off; strict types and complexity limits catch defects early but cost effort on code that was written without them; a baseline that is never lowered becomes permanent; and every check added to the pull request makes the feedback slower, so the whole gate has to finish in minutes. Tests, coverage and mutation score are decided by the Test strategy concern, not here. The snippets assume one repository layout: source in src/, tests in test/, the workflow files under .github/workflows/, and GitHub as the platform (on GitLab the same jobs run in a required pipeline with allow_failure false and the merge-request setting \"pipelines must succeed\"). Here the element is small enough for review to hold: a prototype, a set of scripts or an internal tool with one or two owners.",
-      "decision": "Only the formatter the Code style and conventions pack decides is enforced, run on staged files at commit and checked in CI within {{LINT_MINUTES}} minutes. No lint rule set and no analysis platform; what a linter would find is left to the author and the reviewer, and the only single rules that run are the ones the types and complexity decisions below name. Types: {{TYPES}}. Size and complexity: {{COMPLEXITY}} (without a linter, lizard carries the limits). There are no linter findings to treat, so the findings rule chosen ({{DEBT}}) takes effect when a linter is introduced. Duplicated code: {{DUPLICATION}}. The decision is revisited, and a linter introduced through a new decision, when the element passes 5,000 source lines or gains a third regular contributor; a monthly count checks both. Tests follow the Test strategy decision.",
+      "decision": "Only the formatter the Code style and conventions pack decides is enforced, run on staged files at commit and checked in CI within {{LINT_MINUTES}} minutes. No lint rule set and no analysis platform; what a linter would find is left to the author and the reviewer, and the only single rules that run are the ones the types and complexity decisions below name. Size and complexity: {{COMPLEXITY}} (without a linter, lizard carries the limits). There are no linter findings to treat, so the findings rule chosen takes effect when a linter is introduced. The decision is revisited, and a linter introduced through a new decision, when the element passes 5,000 source lines or gains a third regular contributor; a monthly count checks both. Tests follow the Test strategy decision.",
       "consequences": "• Nothing to configure or maintain beyond the formatter, and a pull request check that takes seconds.\n• Unused variables, unreachable code, wrong equality and the other mistakes a linter finds for free reach review and sometimes production.\n• The element is cheap to start and must be cheap to leave: the revisit trigger is written down so growth does not pass unnoticed.\n• Anything in this decision that depends on a linter (enforced complexity limits, boundary types) is carried by a standalone tool or a single rule instead and costs more to set up than it would with one.",
       "alternatives": "1. A linter and a formatter in CI: an hour to set up with a recommended rule set, and the right choice as soon as a third person contributes.\n2. A code-analysis platform: far more than a prototype needs.\n3. Nothing enforced at all: formatting arguments in review within a week.",
       "hubWhen": {
@@ -822,6 +923,11 @@
       "hubWhen": {
         "STATIC": [
           "format-only"
+        ],
+        "TYPES": [
+          "strict",
+          "ratchet",
+          "loose"
         ]
       }
     },

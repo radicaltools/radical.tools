@@ -55,7 +55,7 @@ function studioRun(brief: ForgeBrief, out: string): { data: DiagramData; summary
   if (r.status !== 0 || !fs.existsSync(path.join(out, 'model.json'))) return { failed: `the Studio run did not finish (playwright exited ${r.status})` }
   const data = withMetamodel(JSON.parse(fs.readFileSync(path.join(out, 'model.json'), 'utf8')) as DiagramData)
   const run = JSON.parse(fs.readFileSync(path.join(out, 'run.json'), 'utf8')) as { stopped: string[]; errors: string[]; tokens: string | null; minutes: number }
-  return { data, summary: summarize('studio', data, null, { stopped: run.stopped, errors: run.errors, usage: { minutes: run.minutes, ...(run.tokens ? { tokens: Number.parseFloat(run.tokens) * (/K/.test(run.tokens) ? 1000 : /M/.test(run.tokens) ? 1_000_000 : 1) } : {}) } }) }
+  return { data, summary: summarize('studio', data, null, { stopped: run.stopped, errors: run.errors, usage: { minutes: run.minutes, ...(run.tokens ? { tokens: Number.parseFloat(run.tokens) * (/K/.test(run.tokens) ? 1000 : /M/.test(run.tokens) ? 1_000_000 : 1) } : {}) } }, brief.brief) }
 }
 
 interface BriefResult { brief: ForgeBrief; studio?: RunSummary; agent?: RunSummary; agentAuth?: string | null; judgements: Partial<Record<RunSummary['side'], Judgement>>; problems: Problem[] }
@@ -74,7 +74,7 @@ for (const brief of briefs) {
     try {
       const a = await runAgent({ repo: REPO, brief, model, out: path.join(RUN, brief.id, 'agent') })
       const data = withMetamodel(a.data)
-      result.agent = summarize('agent', data, a.config, { stopped: [], errors: a.errors, usage: a.usage })
+      result.agent = summarize('agent', data, a.config, { stopped: [], errors: a.errors, usage: a.usage }, brief.brief)
       result.agentAuth = a.auth
       models.agent = data
     } catch (e) {
@@ -91,6 +91,7 @@ for (const brief of briefs) {
       const verdict = await judge(brief, data, key, model)
       result.judgements[side] = verdict
       if (verdict.score < brief.threshold) result.problems.push({ check: 'judge', side, message: `scored ${verdict.score}/10, under ${brief.threshold}: ${verdict.reasons}` })
+      if (verdict.hub && verdict.hub.score < brief.threshold) result.problems.push({ check: 'judge', side, message: `the Hub's packs scored ${verdict.hub.score}/10, under ${brief.threshold}: ${verdict.hub.reasons}` })
     } catch (e) {
       result.problems.push({ check: 'judge', side, message: (e as Error).message })
     }
@@ -107,9 +108,17 @@ for (const r of results) {
   const types = [...new Set([...Object.keys(r.studio?.counts ?? {}), ...Object.keys(r.agent?.counts ?? {})])].sort()
   for (const t of types) lines.push(`| ${t} | ${r.studio?.counts[t] ?? '–'} | ${r.agent?.counts[t] ?? '–'} |`)
   lines.push(`| check | ${r.studio ? (r.studio.check.passes ? 'passes' : `fails (${r.studio.check.toFix.length})`) : '–'} | ${r.agent ? (r.agent.check.passes ? 'passes' : `fails (${r.agent.check.toFix.length})`) : '–'} |`)
-  lines.push(`| judged | ${r.judgements.studio?.score ?? '–'}/10 | ${r.judgements.agent?.score ?? '–'}/10 |`)
+  const w = (side: 'studio' | 'agent', f: (x: NonNullable<RunSummary['weight']>) => string | number): string | number => (r[side]?.weight ? f(r[side]!.weight!) : '–')
+  lines.push(`| requirements from the brief | ${w('studio', (x) => x.fromBrief)} | ${w('agent', (x) => x.fromBrief)} |`)
+  lines.push(`| other requirements | ${w('studio', (x) => x.otherRequirements)} | ${w('agent', (x) => x.otherRequirements)} |`)
+  lines.push(`| Hub packs | ${w('studio', (x) => x.packs.length)} | ${w('agent', (x) => x.packs.length)} |`)
+  lines.push(`| elements of the packs | ${w('studio', (x) => x.packElements.length)} | ${w('agent', (x) => x.packElements.length)} |`)
+  lines.push(`| judged: the brief | ${r.judgements.studio?.score ?? '–'}/10 | ${r.judgements.agent?.score ?? '–'}/10 |`)
+  lines.push(`| judged: the packs | ${r.judgements.studio?.hub?.score ?? '–'}/10 | ${r.judgements.agent?.hub?.score ?? '–'}/10 |`)
   lines.push(`| usage | API: ${JSON.stringify(r.studio?.usage ?? {})} | ${r.agentAuth === 'none' ? 'Claude Code login' : `Claude Code (${r.agentAuth ?? '?'})`}: ${JSON.stringify(r.agent?.usage ?? {})} |`, '')
   for (const side of ['studio', 'agent'] as const) if (r.judgements[side]) lines.push(`- ${side} judged: ${r.judgements[side]!.reasons}`)
+  for (const side of ['studio', 'agent'] as const) if (r.judgements[side]?.hub) lines.push(`- ${side}'s packs judged: ${r.judgements[side]!.hub!.reasons}`)
+  for (const side of ['studio', 'agent'] as const) if (r[side]?.weight?.packs.length) lines.push(`- ${side}'s packs: ${r[side]!.weight!.packs.join(', ')}`)
   if (r.problems.length) lines.push('', ...r.problems.map((p) => `- **${p.check}**${p.side ? ` (${p.side})` : ''}: ${p.message}`))
   lines.push('')
 }

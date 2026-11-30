@@ -18,13 +18,84 @@
       "trigger": "LIST NODES WHERE type = \"database\" AND external != true",
       "why": "these stores hold what may not be recomputable, so how much may be lost, how fast it comes back and where the copies are kept has to be decided.",
       "group": "operability",
-      "fits": [
-        {}
-      ],
-      "profileAnswers": [
+      "scope": {
+        "group": "operability",
+        "questions": [
+          {
+            "key": "DOWNTIME",
+            "label": "If it stops, what happens, and how soon must it be back?",
+            "default": "hours",
+            "hint": "The longest outage the business can bear decides how much redundancy, backup and response it needs (BSI 200-2 protection needs, ISO 22301).",
+            "options": [
+              {
+                "value": "workaround",
+                "label": "people wait or work around it; a day is fine",
+                "description": "People wait, use paper or the phone, and catch up later; one to three days down is bearable (BSI normal)."
+              },
+              {
+                "value": "hours",
+                "label": "customers cannot work or buy; back within hours",
+                "description": "Customers cannot do what they came for and some go elsewhere; it must be back within hours (BSI high)."
+              },
+              {
+                "value": "critical",
+                "label": "safety, an essential service or large losses; back within an hour",
+                "description": "People's safety, an essential service, a contract (SLA) or large sums are at stake within minutes (BSI very high)."
+              }
+            ]
+          },
+          {
+            "key": "LOAD",
+            "label": "What load does it carry?",
+            "default": "light",
+            "hint": "Only a load that grows or peaks needs sizing, autoscaling and load tests.",
+            "options": [
+              {
+                "value": "light",
+                "label": "light and steady",
+                "description": "Up to some thousands of users or requests a day, no peaks that matter."
+              },
+              {
+                "value": "peaks",
+                "label": "peaks or tens of thousands",
+                "description": "Tens of thousands of users a day, or peaks (a sale, a deadline, a season) it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large, scaling out",
+                "description": "Hundreds of thousands of users or more, several regions, load that has to scale out and back."
+              }
+            ]
+          },
+          {
+            "key": "ONCALL",
+            "label": "Who answers when it breaks?",
+            "default": "builders",
+            "hint": "An incident process and game days pay off once someone is expected to answer out of hours.",
+            "options": [
+              {
+                "value": "builders",
+                "label": "the people who build it, in working hours",
+                "description": "The developers look at it when they are at work; nobody is on call."
+              },
+              {
+                "value": "outofhours",
+                "label": "someone answers out of hours",
+                "description": "Someone is reachable evenings and weekends, though not a full rota."
+              },
+              {
+                "value": "rota",
+                "label": "an on-call rota round the clock",
+                "description": "An on-call rota answers at any hour, with escalation."
+              }
+            ]
+          }
+        ]
+      },
+      "scopeAnswers": [
         {
           "when": {
-            "IMPACT": [
+            "DOWNTIME": [
               "workaround"
             ]
           },
@@ -35,8 +106,8 @@
         },
         {
           "when": {
-            "IMPACT": [
-              "customers"
+            "DOWNTIME": [
+              "hours"
             ]
           },
           "answers": {
@@ -46,7 +117,7 @@
         },
         {
           "when": {
-            "IMPACT": [
+            "DOWNTIME": [
               "critical"
             ]
           },
@@ -58,8 +129,8 @@
         },
         {
           "when": {
-            "TEAM": [
-              "few"
+            "ONCALL": [
+              "builders"
             ]
           },
           "answers": {
@@ -146,7 +217,12 @@
             "label": "offline media at a second site",
             "description": "A copy on tape or removable disks, disconnected after writing and kept at a second site under separate administration. Pick it for on-premises systems, or as the third copy where regulation demands an air gap."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "DOWNTIME": [
+            "critical"
+          ]
+        }
       },
       {
         "key": "DR",
@@ -170,7 +246,12 @@
             "label": "one region across zones",
             "description": "The store survives the loss of a zone, but a region outage is waited out. Pick it when the business accepts that, and it is written down where customers can see it (the service level agreement)."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "DOWNTIME": [
+            "critical"
+          ]
+        }
       },
       {
         "key": "DRILL",
@@ -765,7 +846,7 @@
       "status": "accepted",
       "date": "",
       "context": "This store keeps data that the system cannot work without. The forces: stores are lost to broken disks, bad deployments, mistaken deletes, ransomware and region outages, and replication copies the mistakes as faithfully as the data; the less data may be lost (the recovery point objective, RPO) and the faster it must be back (the recovery time objective, RTO), the more every write and every month costs; copies in the same account and region go down, or get encrypted, together with the store; and a backup that has never been restored is a hope, not a copy.",
-      "decision": "Writes are replicated synchronously and acknowledged only when a second zone or region has them: PostgreSQL with synchronous_standby_names and synchronous_commit = on (managed by Patroni or CloudNativePG), or a managed service that does it (Amazon Aurora, Azure SQL Business Critical, Cloud SQL high availability; Spanner or CockroachDB across regions). A lost store loses no acknowledged write. Replication copies mistakes, so continuous backups with point-in-time recovery cover them, with a recovery point of {{RPO_MINUTES}} minutes, kept {{RETAIN_DAYS}} days in {{COPIES}}. Region loss: {{DR}}. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose a managed service unless the database must run on premises; choose cross-region synchronous replication only when the added latency of every write (tens of milliseconds) is acceptable.",
+      "decision": "Writes are replicated synchronously and acknowledged only when a second zone or region has them: PostgreSQL with synchronous_standby_names and synchronous_commit = on (managed by Patroni or CloudNativePG), or a managed service that does it (Amazon Aurora, Azure SQL Business Critical, Cloud SQL high availability; Spanner or CockroachDB across regions). A lost store loses no acknowledged write. Replication copies mistakes, so continuous backups with point-in-time recovery cover them, with a recovery point of {{RPO_MINUTES}} minutes, kept {{RETAIN_DAYS}} days. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose a managed service unless the database must run on premises; choose cross-region synchronous replication only when the added latency of every write (tens of milliseconds) is acceptable.",
       "consequences": "• No acknowledged write is lost when a zone (or region) is.\n• Every write waits for the second copy: higher latency, and writes stop if no synchronous standby is available.\n• Twice the database cost, plus the backups that still guard against mistakes.\n• Failover must be automatic and tested, or the zero loss comes with a long RTO.",
       "alternatives": "1. Continuous backup with point-in-time recovery: minutes of loss, cheaper and faster writes.\n2. Asynchronous replication: fast writes, but what was in flight is lost on failover.\n3. Scheduled snapshots: hours of loss.",
       "hubWhen": {
@@ -784,7 +865,7 @@
       "status": "accepted",
       "date": "",
       "context": "This store keeps data that the system cannot work without. The forces: stores are lost to broken disks, bad deployments, mistaken deletes, ransomware and region outages, and replication copies the mistakes as faithfully as the data; the less data may be lost (the recovery point objective, RPO) and the faster it must be back (the recovery time objective, RTO), the more every write and every month costs; copies in the same account and region go down, or get encrypted, together with the store; and a backup that has never been restored is a hope, not a copy.",
-      "decision": "The store archives its write-ahead log continuously and restores to any second of the last {{RETAIN_DAYS}} days, the newest archived change no older than {{RPO_MINUTES}} minutes: the managed service's point-in-time recovery (Amazon RDS and Aurora automated backups, Azure Database for PostgreSQL, Cloud SQL, MongoDB Atlas continuous backup), or pgBackRest or WAL-G to object storage for self-managed PostgreSQL. Copies are kept in {{COPIES}}. Region loss: {{DR}}. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose the managed service's own feature when there is one; pgBackRest when you run PostgreSQL yourself and need parallel restore and verification.",
+      "decision": "The store archives its write-ahead log continuously and restores to any second of the last {{RETAIN_DAYS}} days, the newest archived change no older than {{RPO_MINUTES}} minutes: the managed service's point-in-time recovery (Amazon RDS and Aurora automated backups, Azure Database for PostgreSQL, Cloud SQL, MongoDB Atlas continuous backup), or pgBackRest or WAL-G to object storage for self-managed PostgreSQL. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. Choose the managed service's own feature when there is one; pgBackRest when you run PostgreSQL yourself and need parallel restore and verification.",
       "consequences": "• At most {{RPO_MINUTES}} minutes of loss, and a way back from a mistake to the second before it.\n• Cheap: most managed databases include it.\n• Restoring a large store replays a lot of log: the restore time must be measured, not assumed, against {{RTO_MINUTES}} minutes.\n• Copies to another account or region are a separate step the managed feature does not always do.",
       "alternatives": "1. Synchronous replication: no loss, slower and dearer writes, and still needs backups.\n2. Scheduled snapshots: simpler, hours of loss.",
       "hubWhen": {
@@ -803,7 +884,7 @@
       "status": "accepted",
       "date": "",
       "context": "This store keeps data that the system cannot work without. The forces: stores are lost to broken disks, bad deployments, mistaken deletes, ransomware and region outages, and replication copies the mistakes as faithfully as the data; the less data may be lost (the recovery point objective, RPO) and the faster it must be back (the recovery time objective, RTO), the more every write and every month costs; copies in the same account and region go down, or get encrypted, together with the store; and a backup that has never been restored is a hope, not a copy.",
-      "decision": "The store is snapshotted at least every {{RPO_MINUTES}} minutes and each snapshot is kept {{RETAIN_DAYS}} days in {{COPIES}}: AWS Backup or Azure Backup plans for managed stores and volumes, Velero for Kubernetes volumes, pg_dump or mysqldump for small databases. Snapshots are taken application-consistent (quiesced or from the database's own tool). Region loss: {{DR}}. Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. The changes since the last snapshot are lost and must be redone or re-imported; the owner of the data agrees to that.",
+      "decision": "The store is snapshotted at least every {{RPO_MINUTES}} minutes and each snapshot is kept {{RETAIN_DAYS}} days: AWS Backup or Azure Backup plans for managed stores and volumes, Velero for Kubernetes volumes, pg_dump or mysqldump for small databases. Snapshots are taken application-consistent (quiesced or from the database's own tool). Service comes back within {{RTO_MINUTES}} minutes. Proven by {{DRILL}}. The changes since the last snapshot are lost and must be redone or re-imported; the owner of the data agrees to that.",
       "consequences": "• Simple and cheap to run.\n• Up to {{RPO_MINUTES}} minutes of changes is lost: the business must be able to redo them.\n• Crash-consistent volume snapshots of a running database may not restore: consistency must be checked in the drill.",
       "alternatives": "1. Point-in-time recovery: minutes of loss for little more.\n2. Synchronous replication: no loss, far dearer.",
       "hubWhen": {

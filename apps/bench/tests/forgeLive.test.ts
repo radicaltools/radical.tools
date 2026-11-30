@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
-import { compareRuns, missingExpectations, readJudgement, runProblems, summarize, type ForgeBrief, type RunSummary } from '../forge-live/evaluate'
+import { compareRuns, judgePrompt, missingExpectations, readJudgement, runProblems, summarize, weightOf, type ForgeBrief, type RunSummary } from '../forge-live/evaluate'
 
 const node = (id: string, type: string, label: string, extra: Record<string, unknown> = {}): C4Node =>
   ({ id, type, label, x: 0, y: 0, width: 200, height: 80, collapsed: false, ...extra }) as unknown as C4Node
@@ -58,6 +58,40 @@ describe('a live Forge run is judged without a model, but for the judging model'
     expect(readJudgement('Here: {"score": 7, "reasons": "Good."}')).toEqual({ score: 7, reasons: 'Good.' })
     expect(readJudgement('{"score": 11}')).toBeNull()
     expect(readJudgement('no json')).toBeNull()
+    expect(readJudgement('{"score": 7, "reasons": "Good.", "hub": {"score": 4, "reasons": "Too much."}}')).toEqual({ score: 7, reasons: 'Good.', hub: { score: 4, reasons: 'Too much.' } })
+    expect(readJudgement('{"score": 7, "reasons": "Good.", "hub": {"score": 0}}')).toEqual({ score: 7, reasons: 'Good.' })
+  })
+
+  it('weighs what the brief asked for against what the Hub\'s packs brought, and the judge sees the two apart (Hub weight judged apart)', () => {
+    const pack = {
+      nodes: [
+        node('pn', 'need', 'Callers are who they claim', { source: 'Hub concern pack: Authentication', kind: 'brief' }),
+        node('pr', 'requirement', 'Every route guarded', { ears_type: 'ubiquitous', action: 'refuse a call without a credential' }),
+        node('pa', 'adr', 'Sign in with an identity provider', { concern: 'authentication', status: 'accepted' }),
+        node('pf', 'fitness-fn', 'No route unguarded'),
+        node('ps', 'scenario', 'Call without credential'),
+        node('nn', 'adr', 'Concerns not needed', { concern: 'eu-dora, tenant-isolation', status: 'accepted' }),
+      ],
+      relations: [
+        rel('p1', 'pr', 'pn', 'derives', { quote: 'Callers are who they claim' }), rel('p2', 'pf', 'pa', 'implements'),
+        rel('p3', 'ps', 'pr', 'verifies'), rel('p4', 'pr', 'pa', 'traces-to'),
+      ],
+    }
+    const data = model(pack)
+    const weight = weightOf(data, brief.brief)
+    expect(weight).toMatchObject({ fromBrief: 1, otherRequirements: 1, packs: ['authentication'] })
+    expect([...weight.packElements].sort()).toEqual(['pa', 'pf', 'pn', 'pr', 'ps'])
+    expect(summarize('agent', data, null, { stopped: [], errors: [], usage: {} }, brief.brief).weight).toEqual(weight)
+    const prompt = judgePrompt(brief, data)
+    expect(prompt).toContain('The packs brought in: 1, with 5 elements, beside the 1 requirements that quote the description')
+    expect(prompt).toContain('- Sign in with an identity provider (authentication)')
+    expect(prompt).toContain('"hub": {"score"')
+    // The model of the brief shows none of the packs' elements.
+    const brief_ = prompt.slice(prompt.indexOf('The model of what the description asks for:'), prompt.indexOf('The packs brought in:'))
+    expect(brief_).toContain('Send the e-mail')
+    expect(brief_).not.toContain('Every route guarded')
+    // A model without packs is judged on the brief alone.
+    expect(judgePrompt(brief, model())).not.toContain('"hub"')
   })
 })
 

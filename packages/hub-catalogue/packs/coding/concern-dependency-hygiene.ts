@@ -15,7 +15,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE (type = "container" OR type = "webapp") AND external != true',
     why: 'these elements are built from third-party packages that keep moving, so how updates arrive, how versions are locked and what happens to unused, abandoned or wrongly licensed dependencies has to be decided; one decision usually covers a whole repository and is bound to every element built from it.',
   },
-  fits: [{}],
   sources: [
     { title: 'Renovate docs: Automerge configuration and troubleshooting', url: 'https://docs.renovatebot.com/key-concepts/automerge/' },
     { title: 'Renovate docs: Configuration options, packageRules', url: 'https://docs.renovatebot.com/configuration-options/#packagerules' },
@@ -52,7 +51,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'UNUSED', title: 'Unused', label: 'What happens to a dependency nobody imports?',
+      key: 'UNUSED', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Unused', label: 'What happens to a dependency nobody imports?',
       hint: 'A dependency nobody uses is still installed, scanned, patched and licensed; one that is imported but not declared works only by accident.',
       default: 'forbidden',
       options: [
@@ -61,7 +60,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'LICENCES', title: 'Licences', label: 'Which licences may a dependency carry?',
+      key: 'LICENCES', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Licences', label: 'Which licences may a dependency carry?',
       hint: 'A copyleft licence in a product that is shipped, or an unknown one, is a legal finding found late; what counts depends on whether the element leaves the organisation.',
       default: 'allowlist',
       options: [
@@ -71,7 +70,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'AGE', title: 'Freshness', label: 'How far behind upstream may the element fall?',
+      key: 'AGE', scopeWhen: { TEAM: ['team', 'teams'] }, title: 'Freshness', label: 'How far behind upstream may the element fall?',
       hint: 'libyear counts, for each dependency, the time between the version used and the latest release; the total shows the upgrade debt in one number.',
       default: 'max-age',
       options: [
@@ -132,13 +131,13 @@ const pack: PackSpec = {
       scenario: { label: 'Drifted lockfile fails', given: 'a manifest changed without regenerating the lockfile', when: 'CI installs dependencies', then: 'the install fails naming the package and the working tree is unchanged' },
     },
     {
-      id: 'req-exact-versions', label: 'No ranges in the manifest', when: { PINNING: ['exact'] }, ears_type: 'ubiquitous',
+      id: 'req-exact-versions', label: 'No ranges in the manifest', when: { PINNING: ['exact'], AGE: ['max-age', 'none'] }, ears_type: 'ubiquitous',
       action: 'declare every dependency in the manifest with one exact version (workspace and alias protocols resolving to one version included), 0 caret, tilde, wildcard, comparison or hyphen ranges and 0 dist-tags, so that every version change is a visible line in a reviewed diff',
       rationale: 'With exact versions a change in what is installed is always a change in the manifest; a range lets the lockfile move without a line in the file people read (semver.org; npm Docs, save-exact).',
       scenario: { label: 'Range refused', given: 'a pull request that adds a dependency as ^2.1.0', when: 'the manifest test runs', then: 'it fails naming the dependency, and passes once the version is 2.1.0' },
     },
     {
-      id: 'req-floating-range', label: 'Declared ranges are tested at both ends', when: { PINNING: ['floating'] }, ears_type: 'ubiquitous',
+      id: 'req-floating-range', label: 'Declared ranges are tested at both ends', when: { PINNING: ['floating'], AGE: ['max-age', 'none'] }, ears_type: 'ubiquitous',
       action: 'commit no lockfile, declare for every dependency the lowest version the code works with as the range\'s lower bound, and test on every pull request against both the lowest and the highest resolution of the declared ranges',
       rationale: 'A library imposes its ranges on every consumer; a lower bound nobody tested is a promise nobody kept (semver.org 8, 9; Cox et al., Measuring Dependency Freshness).',
       scenario: { label: 'Lower bound tested', given: 'a library declaring a dependency as >=1.4', when: 'the pull-request build runs', then: 'one job installs 1.4 exactly and one the latest in range, both run the tests, and no lockfile is in the repository' },
@@ -158,7 +157,7 @@ const pack: PackSpec = {
       scenario: { label: 'Entry does not come back', given: 'a report naming an unused package', when: 'the next report is published {{REVIEW_CADENCE_DAYS}} days later', then: 'the package is gone from the manifest or dependency-exceptions.json carries its reason; otherwise the job fails naming it' },
     },
     {
-      id: 'req-abandoned', label: 'Abandoned dependencies replaced', ears_type: 'state-driven',
+      id: 'req-abandoned', label: 'Abandoned dependencies replaced', when: { AGE: ['max-age', 'none'] }, ears_type: 'state-driven',
       precondition: 'a direct dependency is marked deprecated on its registry, or its latest version was released more than 24 months ago',
       action: 'fail the daily check naming it until it is replaced, forked or removed within {{REPLACE_DAYS}} days, or listed with an issue in dependency-exceptions.json',
       rationale: 'A package nobody maintains gets no fix when the next vulnerability or runtime version arrives; finding out then is too late (OpenSSF Scorecard, Maintained check; Cox et al., Measuring Dependency Freshness).',
@@ -194,19 +193,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-automerge', label: 'Renovate merges patch and minor updates on its own', when: { UPDATES: ['automerge-patch'] },
-      decision: 'Renovate (the Mend-hosted GitHub app, or the self-hosted runner) opens one pull request per dependency update from renovate.json in the repository, labelled dependencies. Patch and minor updates of packages at 1.0.0 or above merge automatically once the required checks pass and the release has been public for 3 days (minimumReleaseAge); major updates and updates of 0.x packages get a label and wait for a reviewer. Lockfile maintenance runs weekly. Pinning: {{PINNING}}. Unused dependencies: {{UNUSED}}. Licences: {{LICENCES}}. Freshness: {{AGE}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. Renovate over Dependabot here because Dependabot cannot merge on its own (its cooldown covers the release age, not the merge).',
+      decision: 'Renovate (the Mend-hosted GitHub app, or the self-hosted runner) opens one pull request per dependency update from renovate.json in the repository, labelled dependencies. Patch and minor updates of packages at 1.0.0 or above merge automatically once the required checks pass and the release has been public for 3 days (minimumReleaseAge); major updates and updates of 0.x packages get a label and wait for a reviewer. Lockfile maintenance runs weekly. Pinning: {{PINNING}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. Renovate over Dependabot here because Dependabot cannot merge on its own (its cooldown covers the release age, not the merge).',
       consequences: '• Most updates land the day after release, in steps small enough that a failing one is easy to read.\n• The build is the only reviewer of a minor update: it has to be one the team would release on (Test strategy concern), or automerge is a way to ship breakage unattended.\n• A package that breaks semantic versioning in a minor release can still get through; the minimum release age and the tests are the defence, and such a package gets a packageRule that turns automerge off.\n• Renovate needs the app installed and permission to merge; the dependency dashboard issue is where paused and rate-limited updates show up.',
       alternatives: '1. One weekly grouped pull request a person merges: more control, more drift, one more chore a week.\n2. Dependabot with automerge through a GitHub Actions workflow: works, with the cooldown as the release age, but the merge logic lives in a workflow of our own.\n3. Manual updates from an outdated report: fine for a frozen codebase, a year of drift for a living one.',
     },
     {
       id: 'adr-weekly-batch', label: 'One grouped update pull request a week', when: { UPDATES: ['weekly-batch'] },
-      decision: 'An update bot opens one pull request every {{UPDATE_DAY}} with all pending patch and minor updates grouped, and a separate one per major update, labelled dependencies: Dependabot version updates with groups in .github/dependabot.yml on GitHub, or Renovate with a single groupName and a weekly schedule elsewhere. A person reviews the batch, reads the changelogs of anything that touches the public behaviour, and merges or closes it within 7 days; nothing merges without the required checks, and a daily job fails on an update pull request older than 7 days. Pinning: {{PINNING}}. Unused dependencies: {{UNUSED}}. Licences: {{LICENCES}}. Freshness: {{AGE}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days.',
+      decision: 'An update bot opens one pull request every {{UPDATE_DAY}} with all pending patch and minor updates grouped, and a separate one per major update, labelled dependencies: Dependabot version updates with groups in .github/dependabot.yml on GitHub, or Renovate with a single groupName and a weekly schedule elsewhere. A person reviews the batch, reads the changelogs of anything that touches the public behaviour, and merges or closes it within 7 days; nothing merges without the required checks, and a daily job fails on an update pull request older than 7 days. Pinning: {{PINNING}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days.',
       consequences: '• A week of drift at most, and the team sees what changed.\n• One batch is bisected by hand when it breaks: with many updates in it, finding the culprit takes a while, which is why majors stay separate.\n• The batch needs an owner each week or it goes stale and the next one conflicts with it.\n• Dependabot groups cannot merge on their own; moving to automerge later means moving to Renovate or adding a workflow.',
       alternatives: '1. Automerge of patch and minor updates with Renovate: less drift and no weekly chore, but the tests must be trusted.\n2. One pull request per update, unmerged: dozens of open pull requests that nobody reads.\n3. Manual updates from an outdated report: the same drift with more work.',
     },
     {
       id: 'adr-manual', label: 'Dependencies updated by hand on a cadence', when: { UPDATES: ['manual'] },
-      decision: 'No bot opens pull requests. A scheduled job runs every {{MANUAL_CADENCE_DAYS}} days, produces the outdated report (npm outdated --json; pip list --outdated --format=json; go list -m -u all; mvn versions:display-dependency-updates; dotnet list package --outdated) and opens an issue with it labelled dependencies; a person updates or explicitly defers every line in one reviewed change, labelled dependencies, before the next report, and the job fails if the previous report\'s issue is still open. Pinning: {{PINNING}}. Unused dependencies: {{UNUSED}}. Licences: {{LICENCES}}. Freshness: {{AGE}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. This decision fits a small or frozen codebase; when the element returns to active development it is superseded by a bot.',
+      decision: 'No bot opens pull requests. A scheduled job runs every {{MANUAL_CADENCE_DAYS}} days, produces the outdated report (npm outdated --json; pip list --outdated --format=json; go list -m -u all; mvn versions:display-dependency-updates; dotnet list package --outdated) and opens an issue with it labelled dependencies; a person updates or explicitly defers every line in one reviewed change, labelled dependencies, before the next report, and the job fails if the previous report\'s issue is still open. Pinning: {{PINNING}}. Deprecated or dormant dependencies (no release for 24 months) are replaced, forked or removed within {{REPLACE_DAYS}} days. This decision fits a small or frozen codebase; when the element returns to active development it is superseded by a bot.',
       consequences: '• No bot, no app permissions, no stream of pull requests.\n• Up to {{MANUAL_CADENCE_DAYS}} days of drift, and the update is one larger change rather than many small ones.\n• Depends on a person doing the chore; the failing report job is the only thing that notices when they do not.\n• Security fixes in dependencies wait for the cadence unless the Software supply chain concern\'s deadlines pull them forward.',
       alternatives: '1. Renovate with automerge of patch and minor updates: continuous, needs trusted tests.\n2. A weekly grouped bot pull request: the same cadence with the diff prepared for you; preferable wherever a bot may run.',
     },
@@ -306,7 +305,7 @@ npm ci --ignore-scripts                     # fails when package.json and the lo
 git diff --exit-code -- '*package-lock.json' # and nothing may have rewritten it`,
     },
     {
-      id: 'ff-exact-versions', label: 'Manifest holds exact versions', when: { PINNING: ['exact'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: UPDATES,
+      id: 'ff-exact-versions', label: 'Manifest holds exact versions', when: { PINNING: ['exact'], AGE: ['max-age', 'none'] }, characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: UPDATES,
       checks: ['req-exact-versions'],
       threshold: '0 dependencies declared with anything but one exact version (a workspace: or npm: alias resolving to one version counts as exact); save-exact is set so new installs stay exact',
       description: 'A unit test reads the manifest and fails on any dependency whose version is not exactly one semver version: caret, tilde, wildcard, comparison and hyphen ranges, dist-tags such as next, and aliases without a version all fail; workspace:* and npm:pkg@1.2.3 pass, as a monorepo needs. .npmrc sets save-exact so that npm install writes exact versions. Python: pin with == in pyproject; Go modules are exact by construction.',
@@ -326,7 +325,7 @@ it('every dependency is declared with one exact version', () => {
 // .npmrc: save-exact=true`,
     },
     {
-      id: 'ff-range-matrix', label: 'Ranges tested at both ends', when: { PINNING: ['floating'] }, characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: UPDATES,
+      id: 'ff-range-matrix', label: 'Ranges tested at both ends', when: { PINNING: ['floating'], AGE: ['max-age', 'none'] }, characteristic: 'compatibility', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: UPDATES,
       checks: ['req-floating-range'],
       threshold: 'The tests pass with the lowest-direct and with the highest resolution of the declared ranges; 0 lockfiles tracked in the repository',
       description: 'A pull-request job fails when a lockfile is tracked, then installs the library twice, once resolving every direct dependency to the lowest version its range allows and once to the highest, and runs the tests on each. For a JavaScript library the same is pnpm install --config.resolution-mode=lowest-direct against the default.',
@@ -454,7 +453,7 @@ total=$(libyear -r requirements.txt | awk '/libyears behind/ { print $(NF-2) }')
 awk -v t="$total" 'BEGIN { exit (t > {{MAX_LIBYEARS}}) }' || { echo "$total libyears behind, limit {{MAX_LIBYEARS}}"; exit 1; }`,
     },
     {
-      id: 'ff-abandoned', label: 'No deprecated or dormant dependency', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: UPDATES,
+      id: 'ff-abandoned', when: { AGE: ['max-age', 'none'] }, label: 'No deprecated or dormant dependency', characteristic: 'maintainability', scope: 'atomic', cadence: 'triggered', trigger: 'nightly', invocation: 'automated', implements: UPDATES,
       checks: ['req-abandoned'],
       threshold: '0 direct dependencies marked deprecated on the registry or whose latest version was released more than 24 months ago, unless listed with an issue in dependency-exceptions.json',
       description: 'A daily job asks the registry about every direct dependency and fails on one that is deprecated or whose latest version (dist-tags.latest, not the metadata\'s modified date, which moves on any change) was released more than 24 months ago; each hit gets an issue and a deadline of {{REPLACE_DAYS}} days, recorded in dependency-exceptions.json while the replacement is under way. Python: the PyPI JSON API (releases and yanked flags); Go: go list -m -u -json for the latest version\'s time; .NET: dotnet list package --deprecated.',

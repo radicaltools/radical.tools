@@ -19,19 +19,83 @@
       "applyTo": "source",
       "why": "these elements write to stores or queues, so how an operation that changes several records stays consistent, and what readers may see meanwhile, has to be decided.",
       "group": "architecture",
-      "fits": [
-        {
-          "SCALE": [
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "TEAM": [
-            "teams"
-          ]
-        }
-      ]
+      "scope": {
+        "group": "architecture",
+        "questions": [
+          {
+            "key": "TEAMS",
+            "label": "How many teams build it?",
+            "default": "one",
+            "hint": "Several teams need the system cut into parts each can own and change alone.",
+            "options": [
+              {
+                "value": "one",
+                "label": "one team or fewer",
+                "description": "One person or one team builds all of it."
+              },
+              {
+                "value": "several",
+                "label": "several teams",
+                "description": "Several teams each own parts of it."
+              }
+            ]
+          },
+          {
+            "key": "SCALE",
+            "label": "How large is it?",
+            "default": "small",
+            "hint": "Caches, queues and split services pay for themselves only at some scale.",
+            "options": [
+              {
+                "value": "small",
+                "label": "small",
+                "description": "One site or one team's users; up to some thousands of users or requests a day."
+              },
+              {
+                "value": "medium",
+                "label": "medium",
+                "description": "Several sites or a region; tens of thousands of users a day, or peaks it must be sized for."
+              },
+              {
+                "value": "large",
+                "label": "large",
+                "description": "Hundreds of thousands of users or more, several regions, load that scales out and back."
+              }
+            ]
+          },
+          {
+            "key": "INTEGRATIONS",
+            "label": "How many other systems does it depend on?",
+            "default": "few",
+            "hint": "Every system it calls can be slow or down; many of them need resilience patterns.",
+            "options": [
+              {
+                "value": "few",
+                "label": "a few",
+                "description": "Up to two or three external systems (a payment provider, an e-mail service)."
+              },
+              {
+                "value": "many",
+                "label": "many",
+                "description": "Many external or internal systems it calls or exchanges data with."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SCALE": [
+              "medium",
+              "large"
+            ]
+          },
+          {
+            "TEAMS": [
+              "several"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -130,7 +194,12 @@
             "label": "replicas with bounded staleness",
             "description": "Reads may be a few seconds old, never more than a stated bound, and decisions that write are taken on the primary. Pick it for catalogues, dashboards and feeds where a few seconds do not matter."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "SCALE": [
+            "large"
+          ]
+        }
       },
       {
         "key": "PROPAGATION_SECONDS",
@@ -476,7 +545,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element writes to stores and queues, and one business operation often changes several records, sometimes in several stores or services. The forces: a crash between two writes leaves half an operation behind; writing to a database and then to a broker (a dual write) loses or invents events when either fails; concurrent transactions at the default isolation level lose updates and break invariants that span rows; brokers deliver at least once, so every message may come twice; replicas and caches lag, so a user may not see what they just saved; and when several elements write the same data, nobody knows which copy is the truth.",
-      "decision": "Each business operation runs in one database transaction (PostgreSQL, MySQL InnoDB or SQL Server), opened and committed by one unit of work at the application's edge: Spring @Transactional, EF Core SaveChanges, Prisma $transaction or a hand-written withTransaction. No call to another service or broker happens inside it. Isolation: {{ISOLATION}}. Reads: {{READS}}. Which element writes each table is decided in the Decomposition pack. Rules that span rows are database constraints where SQL can state them.",
+      "decision": "Each business operation runs in one database transaction (PostgreSQL, MySQL InnoDB or SQL Server), opened and committed by one unit of work at the application's edge: Spring @Transactional, EF Core SaveChanges, Prisma $transaction or a hand-written withTransaction. No call to another service or broker happens inside it. Isolation: {{ISOLATION}}. Which element writes each table is decided in the Decomposition pack. Rules that span rows are database constraints where SQL can state them.",
       "consequences": "• All-or-nothing comes from the database, with no extra machinery.\n• Every record the operation changes must stay in that database: splitting it into services later means revisiting this decision.\n• Long transactions hold locks: work that is slow or calls out happens before or after, not inside.\n• Nothing outside the database learns of the change atomically; once events are needed, an outbox is.",
       "alternatives": "1. A transactional outbox: the same transaction plus reliable events for others.\n2. A saga: when the data is spread over services.\n3. Distributed transactions (XA, two-phase commit): atomic across stores, but blocking, rarely supported by brokers and cloud services.",
       "hubWhen": {
@@ -495,7 +564,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element writes to stores and queues, and one business operation often changes several records, sometimes in several stores or services. The forces: a crash between two writes leaves half an operation behind; writing to a database and then to a broker (a dual write) loses or invents events when either fails; concurrent transactions at the default isolation level lose updates and break invariants that span rows; brokers deliver at least once, so every message may come twice; replicas and caches lag, so a user may not see what they just saved; and when several elements write the same data, nobody knows which copy is the truth.",
-      "decision": "State changes and the events that announce them are written in one local transaction: the event goes to an outbox table, and a relay publishes it to the broker within {{PROPAGATION_SECONDS}} seconds, then marks it sent. The relay is change data capture with Debezium (its outbox event router) when Kafka Connect is already run, otherwise a polling publisher, or the framework's outbox (Spring Modulith event publication registry, MassTransit or NServiceBus outbox). Nothing publishes to the broker directly. Delivery is at least once; consumers absorb duplicates as decided in the Messaging pack. Isolation: {{ISOLATION}}. Reads: {{READS}}. Which element writes each table is decided in the Decomposition pack.",
+      "decision": "State changes and the events that announce them are written in one local transaction: the event goes to an outbox table, and a relay publishes it to the broker within {{PROPAGATION_SECONDS}} seconds, then marks it sent. The relay is change data capture with Debezium (its outbox event router) when Kafka Connect is already run, otherwise a polling publisher, or the framework's outbox (Spring Modulith event publication registry, MassTransit or NServiceBus outbox). Nothing publishes to the broker directly. Delivery is at least once; consumers absorb duplicates as decided in the Messaging pack. Isolation: {{ISOLATION}}. Which element writes each table is decided in the Decomposition pack.",
       "consequences": "• No lost or invented events: an event exists if and only if its change committed.\n• Delivery is at least once, so every consumer must be idempotent (the Messaging pack decides how).\n• Others see the change up to {{PROPAGATION_SECONDS}} seconds later; the relay's lag must be watched.\n• The outbox table needs cleaning up, and event order holds only per aggregate key.",
       "alternatives": "1. Publish after commit (dual write): simpler, but a crash between commit and publish loses the event.\n2. Event sourcing: the events are the state, which removes the dual write but changes the whole persistence model.\n3. Two-phase commit between database and broker: blocking and seldom supported.",
       "hubWhen": {
@@ -514,7 +583,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element writes to stores and queues, and one business operation often changes several records, sometimes in several stores or services. The forces: a crash between two writes leaves half an operation behind; writing to a database and then to a broker (a dual write) loses or invents events when either fails; concurrent transactions at the default isolation level lose updates and break invariants that span rows; brokers deliver at least once, so every message may come twice; replicas and caches lag, so a user may not see what they just saved; and when several elements write the same data, nobody knows which copy is the truth.",
-      "decision": "An operation that changes data in several services runs as an orchestrated saga: each step a local transaction in its own service, each with a compensating step, the saga's state durable so it resumes after a restart. The orchestrator is Temporal, AWS Step Functions, Camunda 8 or MassTransit state machines: Temporal when the team writes workflows in code and runs it itself or on Temporal Cloud, Step Functions on AWS for few steps and managed operation, Camunda when business owners read and change BPMN. Choreography by events only for two or three steps. Records the saga changes stay pending until it completes; a saga not done within {{SAGA_MINUTES}} minutes is compensated. The orchestrator calls each step over its own durable queue; each step's own state change and the events it emits go through that service's transactional outbox, and consumers absorb duplicates as decided in the Messaging pack. Isolation of each local transaction: {{ISOLATION}}. Reads: {{READS}}. Which element writes each table is decided in the Decomposition pack.",
+      "decision": "An operation that changes data in several services runs as an orchestrated saga: each step a local transaction in its own service, each with a compensating step, the saga's state durable so it resumes after a restart. The orchestrator is Temporal, AWS Step Functions, Camunda 8 or MassTransit state machines: Temporal when the team writes workflows in code and runs it itself or on Temporal Cloud, Step Functions on AWS for few steps and managed operation, Camunda when business owners read and change BPMN. Choreography by events only for two or three steps. Records the saga changes stay pending until it completes; a saga not done within {{SAGA_MINUTES}} minutes is compensated. The orchestrator calls each step over its own durable queue; each step's own state change and the events it emits go through that service's transactional outbox, and consumers absorb duplicates as decided in the Messaging pack. Isolation of each local transaction: {{ISOLATION}}. Which element writes each table is decided in the Decomposition pack.",
       "consequences": "• Each service keeps its own database and its own transactions.\n• No isolation between sagas: others see pending states, and the design has to say what they may do with them.\n• Every step needs a compensating step that cannot fail for good, which is real design work (refunds, releases, cancellation notices).\n• An orchestrator is one more system to run and to keep available.",
       "alternatives": "1. Put the data in one database and use one transaction: simpler, if the service boundaries allow.\n2. Distributed transactions (XA, two-phase commit): atomic but blocking, and rarely available across services and SaaS APIs.\n3. Choreography without an orchestrator: no central component, but the flow is hard to see and to change past three steps.",
       "hubWhen": {

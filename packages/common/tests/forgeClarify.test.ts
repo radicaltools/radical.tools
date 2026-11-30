@@ -53,36 +53,21 @@ const PACK: ConcernPack = {
 }
 
 describe('buildClarifyPrompt', () => {
-  it('asks for the concerns question only when there are concern packs', () => {
-    const withPacks = buildClarifyPrompt('Requirements', 'desc', [PACK])
-    const withoutPacks = buildClarifyPrompt('C4 model', 'desc', undefined)
-    expect(withPacks).toContain(`"${CONCERNS_QUESTION_ID}"`)
-    expect(withPacks).toContain('- concern-authentication | Authentication: Who is calling.')
-    expect(withoutPacks).not.toContain(CONCERNS_QUESTION_ID)
+  it('asks no concern packs: the Hub check after each stage brings them', () => {
+    const json = buildClarifyPrompt('Requirements', 'desc')
+    expect(json).not.toContain('concern')
+    const ask = buildClarifyPrompt('Requirements', 'desc', undefined, 'ask')
+    expect(ask).toContain('Ask the user those questions')
+    expect(ask).not.toContain('JSON')
   })
 
   it('includes prior-stage Q&A (and the do-not-repeat instruction) only when passed', () => {
     const priorQA = 'Q: Which auth mechanism?\nA: OAuth2'
-    const withPrior = buildClarifyPrompt('C4 model', 'desc', undefined, priorQA)
-    const withoutPrior = buildClarifyPrompt('C4 model', 'desc', undefined)
+    const withPrior = buildClarifyPrompt('C4 model', 'desc', priorQA)
+    const withoutPrior = buildClarifyPrompt('C4 model', 'desc')
     expect(withPrior).toContain(priorQA)
     expect(withPrior).toContain('do NOT ask about these')
     expect(withoutPrior).not.toContain('do NOT ask about these')
-  })
-
-  it("in 'ask' mode tells the model to ask the user, the questions of the packs the user kept on request, instead of answering with JSON", () => {
-    const ask = buildClarifyPrompt('Requirements', 'desc', [PACK], undefined, 'ask')
-    expect(ask).toContain('Ask the user those questions')
-    expect(ask).toContain('Pass the packs the user kept, with the answers the user accepted')
-    // All the packs' questions at once ran to 99,000 characters over MCP: only those of the packs kept.
-    expect(ask).not.toContain('  - IDENTITY:')
-    expect(ask).toContain('call forge_clarify again with this')
-    const kept = buildClarifyPrompt('Requirements', 'desc', [PACK], undefined, 'ask', { questionsOf: [PACK.id] })
-    expect(kept).toContain('  - IDENTITY: How do people sign in? [idp = a provider; none = nobody] (default idp)')
-    expect(kept).not.toContain('Concern packs of the Hub')
-    expect(buildClarifyPrompt('Requirements', 'desc', [PACK], undefined, 'ask', { questionsOf: ['concern-nope'] })).toContain('Not among the packs offered in this stage: concern-nope.')
-    expect(ask).not.toContain('JSON')
-    expect(ask).not.toContain(`"${CONCERNS_QUESTION_ID}"`)
   })
 
   it('tells a reply without questions from one that is not a reply', () => {

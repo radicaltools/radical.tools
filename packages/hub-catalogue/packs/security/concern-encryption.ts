@@ -17,7 +17,11 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'data reaches these elements from outside or is stored in them, so how it is encrypted on the wire and on disk, and who holds the keys, has to be decided.',
   },
-  fits: [{}],
+  // A small system with ordinary data, run by the people who build it: TLS ends at the edge of a private
+  // network and the provider's keys encrypt what is stored; a mesh and our own keys come with more at stake.
+  scopeAnswers: [
+    { when: { DATA: ['none', 'ordinary'], CAPACITY: ['ig1'] }, answers: { INTERNAL: 'private', AT_REST: 'provider' } },
+  ],
   sources: [
     { title: 'OWASP Transport Layer Security Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html' },
     { title: 'OWASP Cryptographic Storage Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html' },
@@ -68,7 +72,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'CERTS', title: 'Certificates', label: 'How are TLS certificates issued and renewed?',
+      key: 'CERTS', scopeWhen: { CAPACITY: ['ig2', 'ig3'] }, title: 'Certificates', label: 'How are TLS certificates issued and renewed?',
       hint: 'Expired certificates are one of the most common causes of outages; the cure is renewal nobody has to remember. About the certificates of the endpoints outside callers reach, as the TLS question.',
       default: 'acme',
       options: [
@@ -94,14 +98,14 @@ const pack: PackSpec = {
       scenario: { label: 'Plain HTTP upgraded', given: 'the element\'s public endpoint', when: 'it is called over plain HTTP, and its TLS configuration is scanned', then: 'the call is redirected to HTTPS with HSTS max-age of at least 31536000, and the scan finds only {{TLS}}' },
     },
     {
-      id: 'req-tls13', label: 'Older protocols refused', when: { TLS: ['modern'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-tls13', label: 'Older protocols refused', when: { TLS: ['modern'], CERTS: ['acme', 'managed-ca'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a client offers only TLS 1.2 or older',
       action: 'refuse the handshake',
       rationale: 'TLS 1.3 removes static RSA key exchange, CBC suites and renegotiation; accepting nothing older leaves nothing to downgrade to (RFC 8446; Mozilla "modern" profile).',
       scenario: { label: 'TLS 1.2 refused', given: 'the public endpoint', when: 'a client connects with TLS 1.2 at most, and then with TLS 1.3', then: 'the first handshake fails and the second succeeds' },
     },
     {
-      id: 'req-tls12', label: 'Weak suites refused', when: { TLS: ['intermediate'] }, ears_type: 'unwanted-behaviour',
+      id: 'req-tls12', label: 'Weak suites refused', when: { TLS: ['intermediate'], CERTS: ['acme', 'managed-ca'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'a client offers TLS 1.1 or older, or TLS 1.2 without an ECDHE key exchange and an AEAD cipher (AES-GCM or ChaCha20-Poly1305)',
       action: 'refuse the handshake',
       rationale: 'TLS 1.2 is safe only with forward-secret AEAD suites; CBC and static RSA suites are the ones attacks keep finding (NIST SP 800-52 Rev. 2, 3.3.1; Mozilla "intermediate" profile).',
@@ -185,19 +189,19 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-mtls', label: 'Mutual TLS in a service mesh', when: { INTERNAL: ['mtls'] },
-      decision: 'Outside callers get {{TLS}} at the edge (Mozilla profile, HSTS); certificates are issued {{CERTS}}. Between our own elements, an Istio service mesh with a mesh-wide PeerAuthentication in STRICT mode encrypts and authenticates every hop with mutual TLS and workload certificates that expire within 24 hours (Istio\'s default lifetime); databases and managed queues outside the mesh are reached with TLS and certificate verification. Istio runs with sidecars, or in ambient mode when the sidecars\' cost matters; its CA can chain to the company\'s PKI through a plugged-in intermediate.',
+      decision: 'Outside callers get {{TLS}} at the edge (Mozilla profile, HSTS). Between our own elements, an Istio service mesh with a mesh-wide PeerAuthentication in STRICT mode encrypts and authenticates every hop with mutual TLS and workload certificates that expire within 24 hours (Istio\'s default lifetime); databases and managed queues outside the mesh are reached with TLS and certificate verification. Istio runs with sidecars, or in ambient mode when the sidecars\' cost matters; its CA can chain to the company\'s PKI through a plugged-in intermediate.',
       consequences: '• Every hop is encrypted and authenticated without changes to the code.\n• Callers inside get identities that authorisation policies can use.\n• The mesh is on every request\'s path: its upgrades and its CA are now critical.\n• Traffic to managed services outside the mesh still needs its own TLS settings.\n• Where TLS 1.2 is still offered to outside callers, whether it can be dropped is reviewed once a year.',
       alternatives: '1. Linkerd: the least to run, mutual TLS on by default; its policy resources differ (Server, default inbound policy all-authenticated), so the checks would be rewritten for it.\n2. Cilium mutual authentication with WireGuard encryption: no sidecars where Cilium already runs as the network plugin, with a different identity model to check.\n3. TLS on every connection, configured per element: no mesh to run, but no caller identity and more places to get wrong.\n4. Clear text inside a private network: simplest, and safe only while the network is ours alone.',
     },
     {
       id: 'adr-internal-tls', label: 'TLS on every connection', when: { INTERNAL: ['tls'] },
-      decision: 'Outside callers get {{TLS}} at the edge (Mozilla profile, HSTS); certificates are issued {{CERTS}}. The load balancer re-encrypts to the element, and the element connects to databases, queues and other elements over TLS 1.2 or newer, verifying the certificate and host name against our internal CA or the provider\'s (for example Amazon RDS CA bundles, Azure Database certificates). Turning verification off is not allowed in any environment; tests run against real certificates from a local CA (mkcert or a test step-ca).',
+      decision: 'Outside callers get {{TLS}} at the edge (Mozilla profile, HSTS). The load balancer re-encrypts to the element, and the element connects to databases, queues and other elements over TLS 1.2 or newer, verifying the certificate and host name against our internal CA or the provider\'s (for example Amazon RDS CA bundles, Azure Database certificates). Turning verification off is not allowed in any environment; tests run against real certificates from a local CA (mkcert or a test step-ca).',
       consequences: '• No clear text on any network, without a mesh to operate.\n• Every element and driver must be configured and kept configured; a default that skips verification is a finding.\n• The connection proves the server, not the caller: who is calling is decided by authentication.\n• Where TLS 1.2 is still offered to outside callers, whether it can be dropped is reviewed once a year.',
       alternatives: '1. Mutual TLS in a service mesh: identity on every hop, a mesh to run.\n2. Clear text inside a private network: simplest, weakest.',
     },
     {
       id: 'adr-private', label: 'TLS ends at the edge', when: { INTERNAL: ['private'] },
-      decision: 'Outside callers get {{TLS}} at the edge (Mozilla profile, HSTS); certificates are issued {{CERTS}}. TLS ends at the load balancer; traffic between our elements stays in clear text inside one private network (VPC or VNet) with no peering, no public addresses and no shared tenants, relying on the provider\'s physical-layer encryption between its data centres. Any connection that leaves that network, or carries card or health data, uses TLS; peering or a shared tenant supersedes this decision.',
+      decision: 'Outside callers get {{TLS}} at the edge (Mozilla profile, HSTS). TLS ends at the load balancer; traffic between our elements stays in clear text inside one private network (VPC or VNet) with no peering, no public addresses and no shared tenants, relying on the provider\'s physical-layer encryption between its data centres. Any connection that leaves that network, or carries card or health data, uses TLS; peering or a shared tenant supersedes this decision.',
       consequences: '• Nothing to configure or rotate inside; the cheapest option.\n• A foothold on the network reads every internal call: one compromised host sees everything.\n• Audits (PCI DSS, HIPAA, ISO 27001) may not accept it; the conditions must stay true and be checked.\n• Where TLS 1.2 is still offered to outside callers, whether it can be dropped is reviewed once a year.',
       alternatives: '1. TLS on every connection: modest effort, removes the clear text.\n2. Mutual TLS in a service mesh: encryption and identity on every hop.',
     },

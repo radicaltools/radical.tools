@@ -17,7 +17,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or external systems reach these elements across a trust boundary, so how their threats are found and ended has to be decided.',
   },
-  fits: [{ IMPACT: ['critical'] }, { USERS: ['public'], TEAM: ['team', 'teams'] }, { PERSONAL_DATA: ['sensitive'] }],
   sources: [
     { title: 'Threat Modeling Manifesto', url: 'https://www.threatmodelingmanifesto.org/' },
     { title: 'OWASP Threat Modeling Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html' },

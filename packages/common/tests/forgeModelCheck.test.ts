@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { builtInGovernanceMetamodel } from '../src/metamodel'
 import { CHECK_RULES, FOLDER_RULES, strictCheckConfig } from '../src/check'
-import { CONCERNS_QUESTION_ID, FORGE_CHECK_PERSON_SETTLES, FORGE_CHECK_WAITS_FOR_CODE, REVIEW_CHECKED_GROUPS, SETTLE_CONCERN_TOOL, buildCheckFixPrompt, forgeCheckGuard, forgeCheckOf, forgeModelCheck, formatForgeCheck, isModelFinding, NOT_NEEDED_LABEL, buildClarifyPrompt, notNeededAdrOf, notNeededConcernsAdr, quotesDescription, skippedClarifyAnswers, withConcernQuestions } from '../src/ai/forge'
+import { CONCERNS_QUESTION_ID, FORGE_CHECK_PERSON_SETTLES, FORGE_CHECK_WAITS_FOR_CODE, SETTLE_CONCERN_TOOL, buildCheckFixPrompt, forgeCheckGuard, forgeCheckOf, forgeModelCheck, formatForgeCheck, isModelFinding, NOT_NEEDED_LABEL, notNeededAdrOf, notNeededConcernsAdr, quotesDescription,  } from '../src/ai/forge'
 import { checkModel } from '../src/check'
 import type { C4Node, C4Relation, DiagramData } from '../src/c4'
 
@@ -64,8 +64,9 @@ describe('a Forge run and the model\'s check.json (Forge fixes what the check fi
     expect(isModelFinding({ rule: 'concern-unaddressed' })).toBe(true)
   })
 
-  it('an open concern left after Review is settled when it is of the security or operability group or the description calls for it; the others are the person\'s and do not fail the run', () => {
-    const pack = { id: 'concern-backup', name: 'Backup', concern: { id: 'backup', why: 'Data is lost.', group: 'operability', fits: [{}] }, templateParams: [{ key: 'RPO', label: 'How much data may be lost?', options: [{ value: 'hour', label: 'An hour' }, { value: 'day', label: 'A day' }], defaultValue: 'day' }] }
+  it('an open concern left after Review is settled when its group\'s scope rule picks it or the description calls for it; the others are the person\'s and do not fail the run', () => {
+    const DOWNTIME = { key: 'DOWNTIME', label: 'Down?', default: 'hours', options: [{ value: 'day', label: 'a day', description: 'd' }, { value: 'hours', label: 'hours', description: 'h' }] }
+    const pack = { id: 'concern-backup', name: 'Backup', concern: { id: 'backup', why: 'Data is lost.', group: 'operability', scope: { group: 'operability', questions: [DOWNTIME] } }, templateParams: [{ key: 'RPO', label: 'How much data may be lost?', options: [{ value: 'hour', label: 'An hour' }, { value: 'day', label: 'A day' }], defaultValue: 'day' }] }
     const concern = { rule: 'concern-unaddressed', key: 'concern-unaddressed', severity: 'error' as const, code: 'concern-backup', message: 'Backup: Data is lost. No accepted ADR marked "backup" settles it for Orders.', nodeId: 'db' }
     const check = forgeCheckOf({ findings: [concern] } as never, 'check.json')
     // A live run settled every open concern and brought in 44 packs.
@@ -73,21 +74,19 @@ describe('a Forge run and the model\'s check.json (Forge fixes what the check fi
     expect(check.toSettle).toHaveLength(1)
     const prompt = buildCheckFixPrompt(check, new Set(), undefined, [pack as never])
     expect(prompt).toContain('passes the model\'s check.json but for the open concerns below')
-    expect(prompt).toContain('Settle with settle_concern those the system profile fits (USERS = known')
-    expect(prompt).toContain('): concern-backup; and any other only when the description calls for what it covers')
-    // A pack the profile does not fit is left to the description.
-    const tenants = { ...pack, id: 'concern-backup', concern: { ...pack.concern, fits: [{ TENANTS: ['several'] }] } }
-    expect(buildCheckFixPrompt(check, new Set(), undefined, [tenants as never])).toContain('): none; and any other')
-    expect(buildCheckFixPrompt(check, new Set(), undefined, [tenants as never], { TENANTS: 'several' })).toContain('): concern-backup; and any other')
+    expect(prompt).toContain("Settle with settle_concern those their groups' scope rules pick for this system: concern-backup; and any other only when the description calls for what it covers")
+    // A pack its group's rule does not pick for the answers is left to the description.
+    const narrow = { ...pack, concern: { ...pack.concern, scope: { group: 'operability', questions: [DOWNTIME], when: [{ DOWNTIME: ['hours'] }] } } }
+    expect(buildCheckFixPrompt(check, new Set(), undefined, [narrow as never], { operability: { DOWNTIME: 'day' } })).toContain('for this system: none; and any other')
+    expect(buildCheckFixPrompt(check, new Set(), undefined, [narrow as never], { operability: { DOWNTIME: 'hours' } })).toContain('for this system: concern-backup; and any other')
     expect(prompt).toContain('Leave the others alone: they are the person\'s to decide')
     expect(prompt).toContain('- concern-backup (Backup):')
     expect(prompt).toContain('  - RPO: How much data may be lost? [hour = An hour; day = A day] (default day)')
     expect(SETTLE_CONCERN_TOOL.inputSchema.required).toEqual(['packId'])
-    expect(REVIEW_CHECKED_GROUPS).toEqual(['security', 'operability'])
     const mcp = formatForgeCheck(check).join('\n')
     expect(mcp).toContain('The model passes the model\'s check.json')
-    expect(mcp).toContain('ask the person about them as in the Review stage, checked those the description calls for and those of the security and operability groups the system profile fits (none)')
-    expect(formatForgeCheck(check, undefined, [pack as never]).join('\n')).toContain('the system profile fits (concern-backup)')
+    expect(mcp).toContain("ask the person about them as in the Review stage, checked those the description calls for and those their groups' scope rules pick (none)")
+    expect(formatForgeCheck(check, undefined, [pack as never]).join('\n')).toContain("those their groups' scope rules pick (concern-backup)")
     expect(mcp).toContain('record those left out as not needed, all in the one accepted ADR labelled "Concerns not needed"')
     expect(mcp).toContain('they do not fail the run')
     // With a finding to fix too, the run fails on that finding alone.
@@ -106,24 +105,9 @@ describe('a Forge run and the model\'s check.json (Forge fixes what the check fi
     expect(quotesDescription(description, undefined)).toBe(false)
   })
 
-  it('Review checks the security and operability concerns the system profile fits, skipping takes them, and those left out are recorded as not needed in one ADR (Fitting concerns checked in Review)', () => {
-    const pack = (id: string, name: string, group: string, fits?: unknown) => ({ id, name, description: name, concern: { id: id.replace('concern-', ''), why: `${name} matters.`, trigger: 'LIST NODES WHERE type = "database"', group, ...(fits ? { fits } : {}) } })
-    const packs = [pack('concern-backup-recovery', 'Backup', 'operability', [{}]), pack('concern-tenant-isolation', 'Tenants', 'security', [{ TENANTS: ['several'] }]), pack('concern-api-errors', 'Errors', 'api', [{}]), pack('concern-retention', 'Retention', 'compliance')]
-    // The profile decides, whatever the model names: Backup fits every system; tenant isolation, with one
-    // customer organisation, does not; Errors fits too, but is not of security or operability.
-    const all = { id: CONCERNS_QUESTION_ID, question: 'Settle?', kind: 'select' as const, multiSelect: true, options: packs.map((p) => p.name), answers: [{ pack: 'concern-retention', key: 'K', answer: 'x', because: 'kept for a year' }] }
-    const { questions } = withConcernQuestions([all], packs as never, 'review', { TENANTS: 'one' })
-    expect(withConcernQuestions([all], packs as never, 'review', { TENANTS: 'several' }).questions.find((q) => q.id === CONCERNS_QUESTION_ID)!.defaultOptions).toContain('Tenants')
-    const choose = questions.find((q) => q.id === CONCERNS_QUESTION_ID)!
-    // Every open concern is shown; checked: the fitting one of security and operability, and what the description calls for.
-    expect([...choose.options!].sort()).toEqual(['Backup', 'Errors', 'Retention', 'Tenants'])
-    expect([...choose.defaultOptions!].sort()).toEqual(['Backup', 'Retention'])
-    expect(choose.question).toContain('those of security and operability your system profile fits; those left unchecked are recorded as not needed')
-    expect(skippedClarifyAnswers(questions, 'review')).toEqual({ [CONCERNS_QUESTION_ID]: choose.defaultOptions })
-    expect(skippedClarifyAnswers(questions, 'requirements')).toEqual({})
-    expect(buildClarifyPrompt('Review', 'A bookshop.', packs as never, undefined, 'ask', { stage: 'review', profile: { TENANTS: 'one' } })).toContain('the system profile fits (USERS = known (people we know), TENANTS = one (one organisation)')
-    expect(buildClarifyPrompt('Review', 'A bookshop.', packs as never, undefined, 'ask', { stage: 'review', profile: { TENANTS: 'one' } })).toContain('): Backup;')
-
+  it('the concerns left out are recorded as not needed in one ADR that settles each, and a concern left out later joins it (Concerns left out in one ADR)', () => {
+    const pack = (id: string, name: string, group: string) => ({ id, name, description: name, concern: { id: id.replace('concern-', ''), why: `${name} matters.`, trigger: 'LIST NODES WHERE type = "database"', group } })
+    const packs = [pack('concern-backup-recovery', 'Backup', 'operability'), pack('concern-tenant-isolation', 'Tenants', 'security'), pack('concern-api-errors', 'Errors', 'api')]
     // Not needed: one accepted ADR marked with all the concerns left out settles each, and asks for no fitness function.
     const db = node('db', 'database', 'Orders DB')
     const rules = { rules: { 'concern-unaddressed': 'error', 'adr-without-fitness-fn': 'error' } } as const

@@ -16,7 +16,6 @@ const pack: PackSpec = {
     applyTo: 'target',
     why: 'people or external systems reach these elements, so who is calling has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'OWASP ASVS 4.0.3, V2 Authentication and V3 Session Management', url: 'https://owasp.org/www-project-application-security-verification-standard/' },
     { title: 'NIST SP 800-63B-4, Digital Identity Guidelines: Authentication and Authenticator Management', url: 'https://pages.nist.gov/800-63-4/sp800-63b.html' },
@@ -36,7 +35,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'MACHINE', title: 'Other systems', label: 'How do other systems call it?',
+      key: 'MACHINE', scopeWhen: { CAPACITY: ['ig2', 'ig3'] }, title: 'Other systems', label: 'How do other systems call it?',
       hint: 'A call from inside the network is not a call from a known system: each caller needs an identity of its own, and its own list of what it may do. Independent of how people sign in.',
       default: 'oauth',
       options: [
@@ -47,7 +46,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'STEP_UP', title: 'Second factor', label: 'Do some operations need a second factor?',
+      key: 'STEP_UP', scopeWhen: { DATA: ['confidential', 'special'] }, title: 'Second factor', label: 'Do some operations need a second factor?',
       hint: 'A stolen session alone should not be enough for the operations that do the most harm: changing permissions, moving money, exporting data. Only when people sign in (not with nobody signs in).',
       default: 'yes',
       options: [
@@ -89,7 +88,7 @@ const pack: PackSpec = {
       scenario: { label: 'Revoked session stops', given: 'a signed-in session on two instances', when: 'the user signs out on one of them', then: 'within {{REVOKE_SECONDS}} seconds both instances refuse its credentials' },
     },
     {
-      id: 'req-audit', label: 'Sign-ins are audited', when: SIGN_IN, ears_type: 'ubiquitous',
+      id: 'req-audit', label: 'Sign-ins are audited', when: { ...SIGN_IN, STEP_UP: ['yes', 'no'] }, ears_type: 'ubiquitous',
       action: 'record every sign-in, failed sign-in, sign-out and revocation in the audit trail, with the account, the time, the client and the source address, and never record the credential itself; where the trail is kept and for how long is decided in the Audit trail pack',
       rationale: 'After an incident this is the record of who was in; with the credential in it, the log becomes the leak (ASVS V7.1).',
       scenario: { label: 'Sign-in leaves a record', given: 'an account', when: 'it signs in, fails to sign in, signs out and has a session revoked', then: 'the audit trail holds the four events with account, time, client and address, and no credential' },
@@ -122,6 +121,13 @@ const pack: PackSpec = {
       scenario: { label: 'Unknown system refused', given: 'a calling system with its own identity and list of operations', when: 'it calls an operation on its list, one off its list, and a third system calls without authenticating', then: 'only the first call runs' },
     },
     {
+      id: 'req-no-machines', label: 'No system calls it', when: { MACHINE: ['none'] }, ears_type: 'ubiquitous',
+      action: 'accept no call from another system: every operation it offers answers a person, as {{IDENTITY}} decides',
+      rationale: 'The team said no other system calls it; a requirement keeps a machine credential from being added on the quiet.',
+      unchecked: 'The reviewer of a pull request that adds a machine credential or a calling system asks for the decision of the second-level Other systems question first; whether a caller is a person is read in the review, not measured.',
+      scenario: { label: 'No machine caller', given: 'the element as deployed', when: 'every caller of its operations is listed', then: 'each is a person, and no machine credential is accepted' },
+    },
+    {
       id: 'req-public', label: 'Public by design', when: { IDENTITY: ['none'] }, ears_type: 'ubiquitous',
       action: 'offer people no sign-in and no session, keep no person\'s credential, and run for anyone who reaches it only operations that are safe for anyone',
       rationale: 'Nobody signs in, so nothing may depend on knowing which person is calling; this makes that a requirement instead of an accident.',
@@ -131,20 +137,20 @@ const pack: PackSpec = {
   adrs: [
     {
       id: 'adr-idp', label: 'Users sign in through an identity provider', when: { IDENTITY: ['idp'] },
-      decision: 'Users sign in through an external identity provider with OpenID Connect (authorization code flow with PKCE); we store no password. Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds. Revocation is a server-side check on every instance (a shared session or revocation store, or token introspection), not the token\'s lifetime: providers keep the shortest access-token lifetime at minutes, not seconds (Entra ID 10 minutes at the least), so access tokens live 5 to 10 minutes and refresh tokens are rotated on use. Calls from other systems: {{MACHINE}}. Step-up: {{STEP_UP}}. Operations open without sign-in are on a public list kept in the code. Choosing the provider: the one the users\' organisation already runs (Entra ID, Okta, Google Workspace) for business users; Auth0, Cognito or Keycloak for consumers, by cost per active user and where the data may be kept.',
+      decision: 'Users sign in through an external identity provider with OpenID Connect (authorization code flow with PKCE); we store no password. Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds. Revocation is a server-side check on every instance (a shared session or revocation store, or token introspection), not the token\'s lifetime: providers keep the shortest access-token lifetime at minutes, not seconds (Entra ID 10 minutes at the least), so access tokens live 5 to 10 minutes and refresh tokens are rotated on use. Operations open without sign-in are on a public list kept in the code. Choosing the provider: the one the users\' organisation already runs (Entra ID, Okta, Google Workspace) for business users; Auth0, Cognito or Keycloak for consumers, by cost per active user and where the data may be kept.',
       consequences: '• No passwords to store, reset or leak; MFA, lockout and breached-password checks come from the provider.\n• The provider is on the sign-in path: when it is down nobody new signs in, sessions already open keep working until they expire.\n• Revocation within {{REVOKE_SECONDS}} s means a revocation store or introspection call on every request, a little latency and one more thing every instance must reach.\n• Who may do what (authorisation) is still yours to design: a valid token says who, not what.',
       alternatives: '1. Our own user store: full control of the experience, but you own password storage, lockout, MFA and breach response.\n2. Server-side sessions only (cookies): simple for one web app, awkward for APIs called by other systems and mobile clients.\n3. Long-lived tokens without revocation: fewer calls to the provider, but a stolen token works until it expires.',
     },
     {
       id: 'adr-own', label: 'Users sign in with our own user store', when: { IDENTITY: ['own'] },
-      decision: 'Users sign in with an account in our own user store: passwords kept as Argon2id hashes, failed attempts slowed per account and per address, breached passwords refused (Have I Been Pwned range API). Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds; session state lives on the server, so revoking is deleting it. Calls from other systems: {{MACHINE}}. Step-up: {{STEP_UP}}. Operations open without sign-in are on a public list kept in the code. Use the framework\'s maintained identity library (ASP.NET Core Identity, Spring Security, Devise, Better Auth) rather than code of our own.',
+      decision: 'Users sign in with an account in our own user store: passwords kept as Argon2id hashes, failed attempts slowed per account and per address, breached passwords refused (Have I Been Pwned range API). Sessions end after {{SESSION_MINUTES}} minutes without a request and are revoked within {{REVOKE_SECONDS}} seconds; session state lives on the server, so revoking is deleting it. Operations open without sign-in are on a public list kept in the code. Use the framework\'s maintained identity library (ASP.NET Core Identity, Spring Security, Devise, Better Auth) rather than code of our own.',
       consequences: '• We own the whole of sign-in: password storage, resets, lockout, MFA and the response to a breach.\n• No third party on the sign-in path, and no per-user cost of a provider.\n• Server-side sessions make revocation immediate, but every instance needs the session store.\n• Single sign-on with customers\' own identity providers is a later project.',
       alternatives: '1. An external identity provider (OpenID Connect): no passwords to keep, MFA and lockout included, but a dependency on the sign-in path and a cost per user.\n2. Passwordless sign-in by e-mail link or passkeys only: nothing to guess, but sign-in is as safe as the mailbox or needs passkey support everywhere.',
     },
     {
       id: 'adr-none', label: 'Nobody signs in', when: { IDENTITY: ['none'] },
       context: `${FORCES} Here no person needs to be told apart: the element serves the same to everyone who reaches it.`,
-      decision: 'No person signs in: the element has no sign-in and no session for people and keeps no person\'s credential; everything people reach is public and safe for anyone. Other systems: {{MACHINE}}. Any credential the element checks belongs to a calling system, never to a person. Anything that would need to know which person is calling is out of scope until this decision is superseded.',
+      decision: 'No person signs in: the element has no sign-in and no session for people and keeps no person\'s credential; everything people reach is public and safe for anyone. Any credential the element checks belongs to a calling system, never to a person. Anything that would need to know which person is calling is out of scope until this decision is superseded.',
       consequences: '• Nothing to steal at sign-in and nothing to revoke for people.\n• Any feature that depends on who the user is (their own data, rights, an audit of who did what) needs this decision superseded first.\n• Abuse is limited by what the element offers, not by who asks: rate limits and the shape of the operations matter more.',
       alternatives: '1. Sign-in through an external identity provider, kept for later.\n2. A shared secret for everyone: no real identity, and a secret everyone knows is not one.',
     },
@@ -215,7 +221,7 @@ it('an idle session ends after the idle limit', async () => {
 })`,
     },
     {
-      id: 'ff-audit', label: 'Sign-in events recorded, credentials not', when: SIGN_IN, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-idp', 'adr-own'], checks: ['req-audit'],
+      id: 'ff-audit', label: 'Sign-in events recorded, credentials not', when: { ...SIGN_IN, STEP_UP: ['yes', 'no'] }, characteristic: 'security', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: ['adr-idp', 'adr-own'], checks: ['req-audit'],
       threshold: 'Each of sign-in, failed sign-in, sign-out and revocation produces 1 audit record naming the account as its target, with time, client and source address; 0 occurrences of the password or token in the audit trail and the application log',
       description: 'An integration test performs the four events for one account with a password and token of a known random value, reads back the audit records whose target is the account and checks their fields (action, at, source.client and source.address, as in the Audit trail pack\'s record format), then searches them and the captured application log for the credential values.',
       tool: 'Vitest with supertest, the logs captured to a file by the test harness',

@@ -20,9 +20,59 @@
       "trigger": "LIST NODES WHERE type = \"webapp\" AND external != true",
       "why": "these are web front ends, so what they are built with, how they render, how much JavaScript they may ship, and which browsers they support has to be decided.",
       "group": "technology",
-      "fits": [
-        {}
-      ]
+      "scope": {
+        "group": "technology",
+        "questions": [
+          {
+            "key": "STANDARDS",
+            "label": "Does the organisation keep technology standards?",
+            "default": "no",
+            "hint": "A tech radar records which technologies to adopt, try, hold or retire.",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Each system picks its own technologies."
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "The organisation keeps technology standards or a tech radar that systems follow."
+              }
+            ]
+          },
+          {
+            "key": "TEAMS",
+            "label": "How many teams choose technology?",
+            "default": "one",
+            "hint": "Several teams choosing alone end up with many stacks to keep up.",
+            "options": [
+              {
+                "value": "one",
+                "label": "one team",
+                "description": "One team chooses for the whole system."
+              },
+              {
+                "value": "several",
+                "label": "several teams",
+                "description": "Several teams each choose for their parts."
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "STANDARDS": [
+              "yes"
+            ]
+          },
+          {
+            "TEAMS": [
+              "several"
+            ]
+          }
+        ]
+      }
     },
     "sources": [
       {
@@ -123,7 +173,12 @@
             "label": "at build time (static generation)",
             "description": "Pages are built in advance and served from a CDN, rebuilt when content changes. Pick it for content that is the same for everyone and changes at most a few times an hour (marketing, documentation, catalogues). Not with htmx."
           }
-        ]
+        ],
+        "scopeWhen": {
+          "STANDARDS": [
+            "yes"
+          ]
+        }
       },
       {
         "key": "DESIGN",
@@ -308,6 +363,11 @@
       "hubWhen": {
         "DESIGN": [
           "own"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -323,6 +383,11 @@
       "hubWhen": {
         "DESIGN": [
           "library"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -338,6 +403,11 @@
       "hubWhen": {
         "DESIGN": [
           "utility"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -349,7 +419,14 @@
       "y": 1170,
       "ears_type": "ubiquitous",
       "action": "work in every browser of {{BROWSERS}}, with the main journeys tested in Chromium, Firefox and WebKit on every pull request and 0 unsupported language or web features shipped without a polyfill",
-      "rationale": "An explicit browser list lets the build ship only the transpilation and polyfills needed, and the lint catch a feature the list does not have (Browserslist)."
+      "rationale": "An explicit browser list lets the build ship only the transpilation and polyfills needed, and the lint catch a feature the list does not have (Browserslist).",
+      "hubWhen": {
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
+        ]
+      }
     },
     {
       "id": "req-unsupported",
@@ -364,6 +441,11 @@
       "hubWhen": {
         "BROWSERS": [
           "modern"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -491,6 +573,11 @@
       "hubWhen": {
         "DESIGN": [
           "own"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -506,6 +593,11 @@
       "hubWhen": {
         "DESIGN": [
           "library"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -521,6 +613,11 @@
       "hubWhen": {
         "DESIGN": [
           "utility"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -532,7 +629,14 @@
       "y": 1170,
       "given": "the browser list",
       "when": "a change uses a web feature a listed browser lacks",
-      "then": "the compatibility lint fails unless a polyfill is configured"
+      "then": "the compatibility lint fails unless a polyfill is configured",
+      "hubWhen": {
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
+        ]
+      }
     },
     {
       "id": "sc-unsupported",
@@ -546,6 +650,11 @@
       "hubWhen": {
         "BROWSERS": [
           "modern"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -574,7 +683,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is a web front end that people use in their own browsers, on their own devices and networks. The forces: every kilobyte of JavaScript is downloaded, parsed and run on the user's phone, and mid-range phones on mobile networks are where most budgets break; search engines and first visits reward content in the first HTML response, while app-like screens favour rendering in the browser; a framework brings its ecosystem, hiring pool and release cadence, and its majors reach end of support on published dates; a shared design system keeps screens consistent and accessible, but costs effort to build and keep; and the browsers to support decide which features and polyfills ship. How fast pages feel on phones and who can use them are decided in the packs of the UX & Accessibility group.",
-      "decision": "The front end is built with React in TypeScript (strict). Rendering: {{RENDERING}}: Next.js (App Router, server components) for server rendering and static generation, Vite with React Router for a single-page app. Data fetching with TanStack Query; forms with React Hook Form. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. Choosing Next.js or React Router (framework mode): Next.js for the widest ecosystem and hosting on Vercel or Node; React Router when you want web-standard loaders and fewer conventions. Versions tracked through endoflife.date (react, nextjs), each major replaced at least {{EOL_DAYS}} days before its end of support.",
+      "decision": "The front end is built with React in TypeScript (strict). Rendering: Next.js (App Router, server components) for server rendering and static generation, Vite with React Router for a single-page app. Data fetching with TanStack Query; forms with React Hook Form. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. Choosing Next.js or React Router (framework mode): Next.js for the widest ecosystem and hosting on Vercel or Node; React Router when you want web-standard loaders and fewer conventions. Versions tracked through endoflife.date (react, nextjs), each major replaced at least {{EOL_DAYS}} days before its end of support.",
       "consequences": "• The largest ecosystem of components and libraries, and the largest hiring pool.\n• React itself is only the view: routing, data, forms and state are choices to make and keep current.\n• Server components cut the JavaScript sent, but add a server and a new mental model.\n• Next.js majors arrive roughly yearly and change conventions; upgrades are planned work.",
       "alternatives": "1. Angular: everything included and one way of doing it, heavier.\n2. Vue with Nuxt: similar capabilities, gentler learning curve, smaller ecosystem.\n3. Svelte with SvelteKit: smaller bundles, smaller ecosystem.",
       "hubWhen": {
@@ -593,7 +702,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is a web front end that people use in their own browsers, on their own devices and networks. The forces: every kilobyte of JavaScript is downloaded, parsed and run on the user's phone, and mid-range phones on mobile networks are where most budgets break; search engines and first visits reward content in the first HTML response, while app-like screens favour rendering in the browser; a framework brings its ecosystem, hiring pool and release cadence, and its majors reach end of support on published dates; a shared design system keeps screens consistent and accessible, but costs effort to build and keep; and the browsers to support decide which features and polyfills ship. How fast pages feel on phones and who can use them are decided in the packs of the UX & Accessibility group.",
-      "decision": "The front end is built with Angular in TypeScript (strict), with standalone components, signals and the Angular CLI (esbuild). Rendering: {{RENDERING}}: Angular SSR with hydration for server rendering, prerendering for static pages, the default build for a single-page app. Design system: {{DESIGN}} (Angular Material and the CDK when adopting a library). Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. The JavaScript budget is also set in angular.json budgets. Each major is supported for 18 months (6 active, 12 LTS), so the front end moves one major at a time with ng update, at least {{EOL_DAYS}} days before the end of support tracked on endoflife.date (angular).",
+      "decision": "The front end is built with Angular in TypeScript (strict), with standalone components, signals and the Angular CLI (esbuild). Rendering: Angular SSR with hydration for server rendering, prerendering for static pages, the default build for a single-page app. Design system: {{DESIGN}} (Angular Material and the CDK when adopting a library). Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. The JavaScript budget is also set in angular.json budgets. Each major is supported for 18 months (6 active, 12 LTS), so the front end moves one major at a time with ng update, at least {{EOL_DAYS}} days before the end of support tracked on endoflife.date (angular).",
       "consequences": "• Routing, forms, HTTP, testing and i18n come with the framework: one way of doing things across teams.\n• Larger initial bundles than Svelte or Vue unless routes are lazy-loaded and deferrable views used.\n• A predictable release and support schedule makes the version policy easy to plan.\n• A steeper learning curve (dependency injection, RxJS) for people new to it.",
       "alternatives": "1. React with Next.js: larger ecosystem, more choices to make.\n2. Vue with Nuxt: lighter, less prescriptive.\n3. Server-rendered HTML with htmx: far less JavaScript for forms-and-tables applications.",
       "hubWhen": {
@@ -612,7 +721,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is a web front end that people use in their own browsers, on their own devices and networks. The forces: every kilobyte of JavaScript is downloaded, parsed and run on the user's phone, and mid-range phones on mobile networks are where most budgets break; search engines and first visits reward content in the first HTML response, while app-like screens favour rendering in the browser; a framework brings its ecosystem, hiring pool and release cadence, and its majors reach end of support on published dates; a shared design system keeps screens consistent and accessible, but costs effort to build and keep; and the browsers to support decide which features and polyfills ship. How fast pages feel on phones and who can use them are decided in the packs of the UX & Accessibility group.",
-      "decision": "The front end is built with Vue 3 in TypeScript, using the Composition API and single-file components. Rendering: {{RENDERING}}: Nuxt for server rendering and static generation, Vite with Vue Router for a single-page app. State in Pinia. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. Versions tracked through endoflife.date (vue, nuxt), each major replaced at least {{EOL_DAYS}} days before its end of support.",
+      "decision": "The front end is built with Vue 3 in TypeScript, using the Composition API and single-file components. Rendering: Nuxt for server rendering and static generation, Vite with Vue Router for a single-page app. State in Pinia. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. Versions tracked through endoflife.date (vue, nuxt), each major replaced at least {{EOL_DAYS}} days before its end of support.",
       "consequences": "• Gentle learning curve and good performance out of the box.\n• Can be adopted gradually inside existing server-rendered pages.\n• A smaller ecosystem and hiring pool than React.\n• Nuxt majors bring migration work; plan them like framework upgrades.",
       "alternatives": "1. React with Next.js: the largest ecosystem.\n2. Svelte with SvelteKit: smaller bundles.\n3. Angular: more included, more prescriptive.",
       "hubWhen": {
@@ -631,7 +740,7 @@
       "status": "accepted",
       "date": "",
       "context": "This element is a web front end that people use in their own browsers, on their own devices and networks. The forces: every kilobyte of JavaScript is downloaded, parsed and run on the user's phone, and mid-range phones on mobile networks are where most budgets break; search engines and first visits reward content in the first HTML response, while app-like screens favour rendering in the browser; a framework brings its ecosystem, hiring pool and release cadence, and its majors reach end of support on published dates; a shared design system keeps screens consistent and accessible, but costs effort to build and keep; and the browsers to support decide which features and polyfills ship. How fast pages feel on phones and who can use them are decided in the packs of the UX & Accessibility group.",
-      "decision": "The front end is built with Svelte 5 (runes) in TypeScript and SvelteKit, whose adapters cover every rendering mode. Rendering: {{RENDERING}}: adapter-node or a platform adapter for server rendering, adapter-static for static pages and single-page apps. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. Versions tracked through endoflife.date (svelte), each major replaced at least {{EOL_DAYS}} days before its end of support.",
+      "decision": "The front end is built with Svelte 5 (runes) in TypeScript and SvelteKit, whose adapters cover every rendering mode. Rendering: adapter-node or a platform adapter for server rendering, adapter-static for static pages and single-page apps. Design system: {{DESIGN}}. Browsers: {{BROWSERS}}. JavaScript budget: {{JS_KB}} KB per route, compressed. The Core Web Vitals budget, Reflow and touch target size are decided in the Mobile and perceived performance pack, and conformance to WCAG 2.2 AA in the Accessibility pack, both of the UX & Accessibility group. Dependency updates: as decided in the Dependency hygiene pack. Versions tracked through endoflife.date (svelte), each major replaced at least {{EOL_DAYS}} days before its end of support.",
       "consequences": "• Compiled components ship little JavaScript, which makes the budget easy to keep.\n• Simple syntax, quick to learn.\n• A smaller ecosystem: fewer ready-made components and integrations, more built in-house.\n• A smaller hiring pool than React, Angular or Vue.",
       "alternatives": "1. React with Next.js: the largest ecosystem, more JavaScript.\n2. Vue with Nuxt: similar simplicity, larger ecosystem.\n3. Server-rendered HTML with htmx: even less JavaScript, less interactivity.",
       "hubWhen": {
@@ -775,7 +884,14 @@
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "The browser list lives in package.json and drives the build's transpilation; eslint-plugin-compat fails on a web API one of the listed browsers lacks. Playwright runs the journeys in Chromium, Firefox and WebKit.\n\nThreshold: 0 uses of web features missing from a browser on the list without a configured polyfill\n\nTool: browserslist with eslint-plugin-compat\n\n```js\n// package.json: \"browserslist\" holds the query of the policy, e.g.\n//   modern:   [\"last 2 Chrome versions\", \"last 2 Edge versions\", \"last 2 Firefox versions\", \"last 2 Safari major versions\"]\n//   defaults: [\"defaults\"]\n//   extended: [\"> 0.2%\", \"last 3 versions\", \"Firefox ESR\", \"iOS >= 15\", \"not dead\"]\n// eslint.config.mjs\nimport compat from 'eslint-plugin-compat'\nexport default [\n  compat.configs['flat/recommended'],\n  { settings: { polyfills: ['fetch', 'Promise'] } },   // what the build polyfills\n]\n```"
+      "description": "The browser list lives in package.json and drives the build's transpilation; eslint-plugin-compat fails on a web API one of the listed browsers lacks. Playwright runs the journeys in Chromium, Firefox and WebKit.\n\nThreshold: 0 uses of web features missing from a browser on the list without a configured polyfill\n\nTool: browserslist with eslint-plugin-compat\n\n```js\n// package.json: \"browserslist\" holds the query of the policy, e.g.\n//   modern:   [\"last 2 Chrome versions\", \"last 2 Edge versions\", \"last 2 Firefox versions\", \"last 2 Safari major versions\"]\n//   defaults: [\"defaults\"]\n//   extended: [\"> 0.2%\", \"last 3 versions\", \"Firefox ESR\", \"iOS >= 15\", \"not dead\"]\n// eslint.config.mjs\nimport compat from 'eslint-plugin-compat'\nexport default [\n  compat.configs['flat/recommended'],\n  { settings: { polyfills: ['fetch', 'Promise'] } },   // what the build polyfills\n]\n```",
+      "hubWhen": {
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
+        ]
+      }
     },
     {
       "id": "ff-eol",
@@ -879,6 +995,11 @@
       "hubWhen": {
         "DESIGN": [
           "own"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -897,6 +1018,11 @@
       "hubWhen": {
         "DESIGN": [
           "library"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -921,6 +1047,11 @@
           "angular",
           "vue",
           "svelte"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     },
@@ -960,6 +1091,11 @@
       "hubWhen": {
         "BROWSERS": [
           "modern"
+        ],
+        "RENDERING": [
+          "spa",
+          "ssr",
+          "static"
         ]
       }
     }

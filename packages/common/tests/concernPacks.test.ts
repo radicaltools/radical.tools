@@ -17,7 +17,7 @@ function good(): HubRadicalDoc {
   return {
     hub: {
       id: 'concern-x', category: 'concern', name: 'X', description: 'd', tags: [],
-      concern: { id: 'x', trigger: 'LIST NODES WHERE type = "database"', why: 'w', group: 'compliance' },
+      concern: { id: 'x', trigger: 'LIST NODES WHERE type = "database"', why: 'w', group: 'compliance', scope: { group: 'compliance', questions: [{ key: 'PERSONAL', label: 'Data about people?', default: 'ordinary', options: [{ value: 'none', label: 'none', description: 'No data about people.' }, { value: 'ordinary', label: 'ordinary', description: 'Names and contacts.' }] }] } },
       sources: [{ title: 'One', url: 'https://example.org/1' }, { title: 'Two', url: 'https://example.org/2' }],
       templateParams: [question('A'), question('B'), question('C')],
     },

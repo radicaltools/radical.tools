@@ -139,7 +139,6 @@ const pack: PackSpec = {
     trigger: 'LIST NODES WHERE type = "webapp" AND external != true',
     why: 'these are web front ends that people open on phones and computers, so how fast they must feel, how that is measured, and how they must work on a small screen has to be decided.',
   },
-  fits: [{}],
   sources: [
     { title: 'web.dev: Web Vitals (LCP, INP, CLS, measured at the 75th percentile)', url: 'https://web.dev/articles/vitals' },
     { title: 'web.dev: How the Core Web Vitals metrics thresholds were defined', url: 'https://web.dev/articles/defining-core-web-vitals-thresholds' },

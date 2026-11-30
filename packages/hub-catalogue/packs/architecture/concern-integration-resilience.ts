@@ -16,7 +16,6 @@ const pack: PackSpec = {
     applyTo: 'source',
     why: 'these elements call systems outside your control, so what happens when those are slow, down or answer twice has to be decided.',
   },
-  fits: [{ SCALE: ['medium', 'large'] }, { IMPACT: ['critical'] }, { TEAM: ['teams'] }],
   sources: [
     { title: 'AWS Builders\' Library, Timeouts, retries, and backoff with jitter', url: 'https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/' },
     { title: 'AWS Builders\' Library, Making retries safe with idempotent APIs', url: 'https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/' },
@@ -38,7 +37,7 @@ const pack: PackSpec = {
       ],
     },
     {
-      key: 'PROTECTION', title: 'Where', label: 'Where do timeouts, retries and circuit breakers live?',
+      key: 'PROTECTION', scopeWhen: { INTEGRATIONS: ['many'] }, title: 'Where', label: 'Where do timeouts, retries and circuit breakers live?',
       hint: 'In the code they can see the call (is it safe to repeat? what is the fallback?); in the mesh they are the same for every service and language.',
       default: 'library',
       options: [
@@ -86,7 +85,7 @@ const pack: PackSpec = {
       scenario: { label: 'Brief failure absorbed', given: 'an outside system that answers 503 once and then 200', when: 'it is called, and then a system that always answers 503, and one that answers 400', then: 'the first call succeeds on its first retry; the second gives up after {{RETRIES}} retries whose delays differ between two runs; the third is not retried' },
     },
     {
-      id: 'req-breaker', label: 'Failing systems left alone', ears_type: 'unwanted-behaviour',
+      id: 'req-breaker', label: 'Failing systems left alone', when: { PROTECTION: ['library', 'mesh'] }, ears_type: 'unwanted-behaviour',
       unwanted_condition: 'more than {{BREAKER_PERCENT}} % of at least 20 calls to one outside system within 30 seconds fail or time out',
       action: 'stop calling it for 30 seconds (open the circuit), treat each call in that time as if the system were down, then let at most 3 trial calls through and resume only when they succeed',
       rationale: 'Calling a system that is down wastes the caller\'s time and keeps the other side down; the breaker fails at once and probes for recovery (microservices.io, Circuit Breaker; Azure Architecture Center).',
@@ -258,7 +257,7 @@ class PartnerRetryTest {
 }`,
     },
     {
-      id: 'ff-breaker', label: 'Circuit opens and recovers', characteristic: 'reliability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: PROTECTION_ADRS, checks: ['req-breaker'],
+      id: 'ff-breaker', when: { PROTECTION: ['library', 'mesh'] }, label: 'Circuit opens and recovers', characteristic: 'reliability', scope: 'atomic', cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', implements: PROTECTION_ADRS, checks: ['req-breaker'],
       threshold: 'With every call failing (above {{BREAKER_PERCENT}} %), after 20 calls within 30 s 0 of the next 50 calls reach the outside system; after 30 s at most 3 of 10 calls reach it while it still fails; once it answers, calls resume',
       description: 'A black-box test against a running instance (with its library or its sidecar) points the outside host at a WireMockServer started by the test, drives calls through the instance, and counts what reaches the stub before, during and after the open period.',
       tool: 'WireMockServer (JUnit 5; or the stub server of your stack) against the running instance',
