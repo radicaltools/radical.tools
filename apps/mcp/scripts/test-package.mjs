@@ -82,7 +82,8 @@ try {
     await call(client, 'add_relation', { sourceId: 'shop', targetId: 'bank', relationType: 'interacts' })
     await call(client, 'smart_layout')
     await call(client, 'forge_start', { description: 'Customers buy products online and pay once for each order.' })
-    const catalogue = await call(client, 'forge_clarify', { stage: 'requirements' })
+    // The Hub check lists the catalogue's packs; forge_clarify no longer does.
+    const catalogue = await call(client, 'forge_hub_check')
     assert(catalogue.includes('concern-authentication'), 'Installed server must read its bundled Hub catalogue')
     await call(client, 'get_issues')
   } finally { await client.close() }
