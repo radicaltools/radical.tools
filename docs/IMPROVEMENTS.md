@@ -390,6 +390,10 @@ both full runs: the poll now asks again when a box is missing instead of failing
 
 ### Dogfooding (2026-11-28): Studio's Forge as over MCP
 
+- **A remark appended after a need's last answer changes that answer** (2026-11-30): radical check reads every
+  line up to the next `Q:` as part of the answer before, so a "Then: …" paragraph added at the end failed
+  `need-answer-changed` on the answer above it, though its words were untouched. Written as `Q: (No question: the
+  person's own remark …)` / `A: "…"` instead. Open: a form for the person's own words between the pairs (see below).
 - **The stdio client a seventh time**, for the worktree of fix/ai-runner-context-growth (14 lists of calls). Twice
   a list was run a second time by mistake (`node call.mjs x.json …; node call.mjs x.json >/dev/null`); both held only
   updates and reads, so nothing doubled, but a list with `add_node` would have. Open: `radical mcp call`, and an
