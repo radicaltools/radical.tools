@@ -14,3 +14,8 @@ A: "ok for now do not implement Other" (no requirement)
 Then, on the mock: "Skip questions - what does that mean?" Told it generates the stage without answers, the AI deciding what they would have settled. Then: "and that is exactly it, I want a button name that says what will happen ..."
 
 Then: "the mock is ok ..... yes implement it"
+
+Q: (No question: the person's own remark on the questions of a stage, 2026-11-30.)
+A: "Generate Fitness functions and Generate without the answers make no sense ... because what if I choose nothing and click Generate Fitness functions?"
+Q: How should the buttons at a stage's questions look, since with no answer chosen both do the same?
+A: "One button that changes": nothing chosen, Generate without answers; 2 of 4 chosen, Generate with 2 answers (Forge decides the rest); all of them, Generate with your answers; no second button.

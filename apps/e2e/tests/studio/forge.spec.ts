@@ -108,7 +108,7 @@ async function fromMenu(scope: Page | Locator, name: string): Promise<void> {
 
 /** Generates the stage once Forge has its questions (none: Generate). */
 async function dropProposedPacks(scope: Page | Locator): Promise<void> {
-  await scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^(Generate (?!without)|Review the model$)/ }).click()
+  await scope.locator('button.forge-btn-primary:not([disabled])', { hasText: /^(Generate |Review the model$)/ }).click()
 }
 
 /** On to the Hub check's page of the questions of the pack named (one pack a
@@ -599,16 +599,18 @@ test('the Forge panel has one action bar: one row at every step, the main action
   await oneRow(['Start with Requirements →'])
   await page.getByRole('button', { name: 'Start with Requirements →' }).click()
 
-  // The questions: generate with the answers, or without them; Back names the step it goes back to.
+  // The questions: one button saying what goes to the stage, without answers until one is chosen; Back names the step it goes back to.
   await expect(bar.getByRole('button', { name: 'Generate without answers' })).toBeVisible()
-  await oneRow(['← Description', 'Generate without answers', 'Generate Requirements'])
+  await oneRow(['← Description', 'Generate without answers'])
   await panel.screenshot({ path: test.info().outputPath('bar-480.png') })
   // At its narrowest the bar is still one row, the main action whole.
   await page.evaluate(() => document.documentElement.style.setProperty('--forge-dock-w', '380px'))
-  await oneRow(['← Description', 'Generate without answers', 'Generate Requirements'])
+  await oneRow(['← Description', 'Generate without answers'])
   await panel.screenshot({ path: test.info().outputPath('bar-380.png') })
   await page.evaluate(() => document.documentElement.style.removeProperty('--forge-dock-w'))
-  await bar.getByRole('button', { name: 'Generate Requirements', exact: true }).click()
+  await page.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' }).getByText('Yes', { exact: true }).click()
+  await oneRow(['← Description', 'Generate with your answers'])
+  await bar.getByRole('button', { name: 'Generate with your answers' }).click()
 
   // The result: on to the next stage, the Hub left for C4; generating again, finishing here and a new run are in the ⋯ menu.
   await expect(bar.getByRole('button', { name: 'Go to Domain model →' })).toBeVisible()
@@ -1174,7 +1176,7 @@ test('a requirement rests on the words of the need: the answers go into the need
   await startForge(page, studio)
   const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
   await forge.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' }).getByText('Yes, until it is ready').click()
-  await forge.getByRole('button', { name: 'Generate Requirements', exact: true }).click()
+  await forge.getByRole('button', { name: 'Generate with your answers' }).click()
   await expect(forge.getByRole('button', { name: ON })).toBeVisible()
 
   // The question and the answer in the need, word for word.

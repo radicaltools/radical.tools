@@ -1593,16 +1593,25 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       const last = index === pages.length - 1
       return (
         <>
-          {/* Both go on to generate the stage at once: one click, not two. */}
-          {barButton('secondary', 'Generate without answers', () => {
-            skipClarify(currentStageId, {})
-            void runStage(currentStageId, {})
-          }, { title: `Generate ${stage.title} from the description alone: Forge decides what these questions would have settled` })}
-          {barButton('primary', last ? generateOf(stage) : 'Next pack →', () => {
-            if (!last) { setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index + 1 })); return }
-            submitClarify(currentStageId)
-            void runStage(currentStageId)
-          }, { disabled: awaitingAcceptance, title: awaitingAcceptance ? 'Accept the answers taken from your description first' : last ? `${generateOf(stage)} with these answers` : `Next: ${pages[index + 1].pack!.name}` })}
+          {/* One button that says what goes to the stage: without answers,
+              with some (Forge decides the rest) or with all of them; with
+              nothing chosen two buttons would do the same (the user, 2026-11-30). */}
+          {(() => {
+            const answers = clarifyAnswersByStage[currentStageId] ?? {}
+            const given = page.questions.filter((q) => { const a = answers[q.id]; return Array.isArray(a) ? a.length > 0 : !!a?.trim() }).length
+            if (!last) return barButton('primary', 'Next pack →', () => setPackPageByStage((pg) => ({ ...pg, [currentStageId]: index + 1 })), { disabled: awaitingAcceptance, title: `Next: ${pages[index + 1].pack!.name}` })
+            if (!given) {
+              return barButton('primary', 'Generate without answers', () => {
+                skipClarify(currentStageId, {})
+                void runStage(currentStageId, {})
+              }, { title: `Generate ${stage.title} from the description alone: Forge decides what these questions would have settled` })
+            }
+            const left = page.questions.length - given
+            return barButton('primary', left ? `Generate with ${given} answer${given === 1 ? '' : 's'}` : 'Generate with your answers', () => {
+              submitClarify(currentStageId)
+              void runStage(currentStageId)
+            }, { disabled: awaitingAcceptance, title: awaitingAcceptance ? 'Accept the answers taken from your description first' : `${generateOf(stage)} with your answers${left ? `; Forge decides the other ${left}` : ''}` })
+          })()}
         </>
       )
     }

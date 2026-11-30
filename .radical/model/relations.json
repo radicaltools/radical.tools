@@ -9715,6 +9715,13 @@
     "targetId": "3a258201-f6c2-4f4a-8161-dbcaaffecfb9"
   },
   {
+    "id": "598ecc62-972a-400a-8d24-57b64260add5",
+    "quote": "what if I choose nothing and click Generate Fitness functions",
+    "relationType": "derives",
+    "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
+    "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
+  },
+  {
     "id": "5996b4eb-2423-4847-8101-4e0c7e63c0a1",
     "relationType": "derives",
     "sourceId": "9eb1254c-0c8f-4835-a384-61490b524da8",
