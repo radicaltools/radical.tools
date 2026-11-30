@@ -574,7 +574,11 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
 test('the Forge panel has one action bar: one row at every step, the main action at its right end, each button saying what it does, the rare actions in the ⋯ menu, and what Forge asks on top (One action bar, Buttons say what happens, Asks stand first)', async ({ page, studio }) => {
   await emptyRadical(studio)
   await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [requirement(1)] }], {
-    clarify: [{ id: 'cancel', question: 'Can a reader cancel?', kind: 'select', options: ['Yes', 'No'] }],
+    clarify: [
+      { id: 'cancel', question: 'Can a reader cancel?', kind: 'select', options: ['Yes', 'No'] },
+      { id: 'hold', question: 'How long is a book held?', kind: 'select', options: ['3 days', '7 days'] },
+      { id: 'notify', question: 'How is a reader told?', kind: 'select', options: ['E-mail', 'SMS'] },
+    ],
     hub: (prompt) => prompt.includes('finished the \\"Mockups\\" stage') ? {
       packs: [{ id: 'concern-authentication', because: 'readers reserve books, so who they are must be known' }],
       answers: [{ pack: 'concern-authentication', key: 'IDENTITY', answer: 'none', because: 'nobody needs an account' }],
@@ -617,7 +621,11 @@ test('the Forge panel has one action bar: one row at every step, the main action
   await oneRow(['← Description', 'Generate without answers'])
   await panel.screenshot({ path: test.info().outputPath('bar-380.png') })
   await page.evaluate(() => document.documentElement.style.removeProperty('--forge-dock-w'))
+  // 2 of 3 answered: Forge decides the rest; all answered: your answers.
   await page.locator('.forge-clarify-q', { hasText: 'Can a reader cancel?' }).getByText('Yes', { exact: true }).click()
+  await page.locator('.forge-clarify-q', { hasText: 'How long is a book held?' }).getByText('3 days', { exact: true }).click()
+  await oneRow(['← Description', 'Generate with 2 answers'])
+  await page.locator('.forge-clarify-q', { hasText: 'How is a reader told?' }).getByText('E-mail', { exact: true }).click()
   await oneRow(['← Description', 'Generate with your answers'])
   await bar.getByRole('button', { name: 'Generate with your answers' }).click()
 
@@ -1226,10 +1234,12 @@ test('the Review goes through the open gaps one at a time, fixing each or saying
   await seedRadical(studio)
   const stagePrompts = await scriptAnthropic(page, [
     { task: /extract its functional requirements/, calls: [requirement(1)] },
-    // One gap a call: a requirement without a scenario gets one; any other does not apply.
+    // One gap a call: a requirement without a scenario gets one, at the
+    // second try, once the AI hears its first did not fix it; any other
+    // does not apply.
     { task: /goes through the model's open gaps one at a time/, calls: (prompt) => {
       const m = /\(rule requirement-without-scenario, element ([^)]+)\)/.exec(unescape(prompt))
-      return m ? [
+      return m && prompt.includes('It is still there, so your change did not fix it') ? [
         { name: 'add_node', input: { tempId: 'sc', type: 'scenario', label: `Scenario of ${m[1]}`, properties: { given: 'a reader', when: 'they reserve', then: 'it is held' } } },
         { name: 'add_relation', input: { sourceId: 'sc', targetId: m[1], relationType: 'verifies' } },
       ] : []
@@ -1243,7 +1253,7 @@ test('the Review goes through the open gaps one at a time, fixing each or saying
   await dropProposedPacks(page)
   await expect(page.getByRole('button', { name: ON })).toBeVisible({ timeout: 60_000 })
   // One prompt a gap, each naming only its own.
-  const gapPrompts = stagePrompts.filter((p) => p.includes('goes through the model\'s open gaps one at a time'))
+  const gapPrompts = stagePrompts.filter((p) => p.includes('goes through the model\'s open gaps one at a time') && !p.includes('The model was checked again after your change'))
   expect(gapPrompts.length).toBeGreaterThan(1)
   for (const p of gapPrompts) expect((p.match(/\(rule [a-z-]+(, element [^)]+)?\)/g) ?? []).length).toBe(1)
   // What came of each: the missing scenario fixed, the rest not applicable with the AI's reason.
@@ -1252,6 +1262,12 @@ test('the Review goes through the open gaps one at a time, fixing each or saying
   await expect(outcomes.locator('li[data-outcome="fixed"]').first()).toContainText('No scenario verifies requirement "Requirement 1". added a scenario.')
   await expect(outcomes.locator('li[data-outcome="not-applicable"]').first()).toContainText('the description does not ask for it')
   await expect(page.getByTestId('forge-notes')).toContainText('one by one')
+  // The first try said fixed and changed nothing: the AI heard so in the
+  // same conversation, and its second try fixed it.
+  const tries = stagePrompts.filter((p) => p.includes('The model was checked again after your change'))
+  expect(tries).toHaveLength(1)
+  expect(tries[0].replace(/\\"/g, '"')).toMatch(/It is still there, so your change did not fix it: No scenario verifies requirement "Requirement 1"\. \(rule requirement-without-scenario, element /)
+  expect(tries[0]).toContain('FIXED: added a scenario.')
 })
 
 folderTest('a run ends with the model passing its check.json: the Hub check brings in the packs kept, records those left out as not needed, and at Finish what is left failing goes to the AI, the implementation left out', async ({ page, studio }) => {

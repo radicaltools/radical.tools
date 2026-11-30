@@ -310,7 +310,7 @@ export function OneByOneCard({ outcomes, what, testId }: { outcomes: OneOutcome[
         {outcomes.map((o, i) => (
           <li key={`${o.rule}-${o.nodeId ?? ''}-${i}`} data-outcome={o.status}>
             <span className={`forge-one-mark ${o.status}`} aria-label={o.status.replace('-', ' ')}>{OUTCOME_MARK[o.status]}</span>
-            <span><GapText text={o.message} />{o.reason && <span className="forge-hint forge-one-reason"> {o.reason}</span>}</span>
+            <span><GapText text={o.message} />{o.reason && <span className="forge-hint forge-one-reason"> {o.reason}</span>}{!!o.broughtIn && <span className="forge-hint forge-one-brought"> Its change brought in {o.broughtIn} new finding{o.broughtIn === 1 ? '' : 's'}, gone through below.</span>}</span>
           </li>
         ))}
       </ul>

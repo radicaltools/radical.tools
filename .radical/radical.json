@@ -4319,6 +4319,17 @@
     { "element": "4c385e5d-9d5b-4a9e-b048-1bd53b7986c8", "name": "Review goes one by one", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › the Review goes through the open gaps one at a time, fixing each or saying why it does not apply, and reports what came of each (Review goes one by one)",
       "packages/common/tests/forgeOneByOne.test.ts › the review one item at a time › asks about one item, and reads its outcome from the model checked again, not from the AI's word (Review goes one by one)"
+    ] },
+    { "element": "af70ac6e-e392-420a-9f47-3987c72ccb25", "name": "A change hears what it did to the check", "tests": [
+      "packages/common/tests/forgeChangeFeedback.test.ts",
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — tool groups and metamodel changes › tells the AI after each round that changed the model what the change did, and nothing after a round that only read",
+      "apps/mcp/src/forge.test.ts › Radical Forge over MCP › runs the stages in order with the wizard's prompts, and regenerate replaces what a stage added"
+    ] },
+    { "element": "38472975-4e2d-4658-83ba-71f594baf0a6", "name": "A stage's brief fits whole", "tests": [
+      "apps/mcp/src/forge.test.ts › Radical Forge over MCP › keeps a stage's brief under what Claude Code takes whole, the metamodel in brief and the model bounded"
+    ] },
+    { "element": "cd090532-b8e7-4cb1-a8af-97e9e364f5e3", "name": "Empty C4 stage refused", "tests": [
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › refuses to complete a C4 stage that added nothing, whatever its summary says (Only the user leaves out C4 and Review)"
     ] }
   ]
 }

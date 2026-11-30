@@ -37,7 +37,6 @@ import {
   FORGE_ARRANGEMENTS,
   FORGE_STAGES,
   FORGE_VIEW_NAMES,
-  PRIMARY_TYPE_IDS_FOR_STAGE,
   PROPOSAL_INPUT_PROPERTIES,
   RADICAL_FOLDERS,
   acceptedRefinements,
@@ -89,6 +88,7 @@ import {
   type ModelSnapshot,
   forgeModelCheck,
   formatForgeCheck,
+  type FeedbackStages,
   planHubCheck,
   HUB_CHECK_STAGE,
   buildHubCheckPrompt,
@@ -104,9 +104,11 @@ import {
   concernQuestionLines,
   emptyHubCheckState,
   type HubCheckState,
+  PRIMARY_TYPE_IDS_FOR_STAGE,
 } from '@radical/common/ai/forge'
 import type { CheckConfig } from '@radical/common/check'
-import { buildMetamodelMessage } from '@radical/common/ai/metamodelContext'
+import { currentNeedText, fragmentWords, quoteFound, quoteFragments } from '@radical/common/check'
+import { buildMetamodelBrief } from '@radical/common/ai/metamodelContext'
 import type { ModelFacade } from '@radical/common/ai/modelFacade'
 import { AI_MODELLING_RULES, buildContextMessage } from '@radical/common/ai/systemPrompt'
 import type { ToolDef, ToolResult, ToolRunContext } from '@radical/common/ai/tools'
@@ -120,6 +122,18 @@ import { sanitizeWireframeSvg } from '@radical/common/wireframe'
 import type { ForgeRunStatus } from '@radical/common/formats/forgeRunStatus'
 import { CATALOGUE_DIR, buildIndex, readCatalogue } from '@radical/hub-catalogue'
 import { createBatchPlacer } from '@radical/layout/geometry'
+
+/** The stages only the user leaves out of a run over MCP (forge_skip_stage
+ *  with their words in the need). */
+const ONLY_THE_USER_SKIPS: ReadonlySet<ForgeStageId> = new Set(['c4', 'review'])
+/** At most this many characters of the model in a stage's brief over MCP
+ *  (an index of it past that; search_model reads the rest), so that a
+ *  brief stays under what Claude Code takes whole (FORGE_BRIEF_MAX_CHARS)
+ *  and a run's briefs leave the agent's context room. */
+export const FORGE_BRIEF_CONTEXT_CHARS = 8_000
+/** What a stage's brief stays under: about 25k tokens, as Claude Code
+ *  saves a longer tool result to a file. */
+export const FORGE_BRIEF_MAX_CHARS = 45_000
 
 const STAGE_IDS = FORGE_STAGES.map((stage) => stage.id)
 
@@ -154,7 +168,9 @@ export const FORGE_PROCEDURE = [
   '   d. Show the user what the stage added and ask them: keep its new elements in a row, a column or a grid',
   '      on their view? Run Smart Layout on that view? Do what they choose with forge_arrange. Then ask whether',
   '      to continue, regenerate the stage (forge_generate with regenerate: true, which first removes what the',
-  '      stage added) or finish here (forge_skip_stage for the stages left, with the user\'s reason).',
+  '      stage added) or finish here (forge_skip_stage for the stages left, with the user\'s reason; C4 model and',
+  '      Review only with their words, recorded in the need, in userWords). Never leave a stage out on your own',
+  '      for length or cost: each stage\'s brief fits whole, and C4 and Review run unless the user asks otherwise.',
   '   e. Before the C4 stage and after it, forge_hub_check (C4, and the stages after it, wait for it): what the',
   '      model needs from the Hub\'s concern packs. The stages before C4 model what the system does; the Hub is',
   '      checked when it comes to how it is built. It',
@@ -339,12 +355,13 @@ export const FORGE_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'forge_skip_stage',
-    description: 'Leave stages of the Forge run out, with why: a system of this size does not need them (a back end without screens needs no mockups; one whose entities have no real lifecycle no state machines). Any stages not begun (or begun with nothing added), in one call; also the stages left when the user chooses to finish early; the later stages then run without them, and forge_finish and Studio\'s view of the run name them with the reason. Clarifying or generating a skipped stage later runs it after all.',
+    description: 'Leave stages of the Forge run out, with why: a system of this size does not need them (a back end without screens needs no mockups; one whose entities have no real lifecycle no state machines). Any stages not begun (or begun with nothing added), in one call; also the stages left when the user chooses to finish early; the later stages then run without them, and forge_finish and Studio\'s view of the run name them with the reason. Clarifying or generating a skipped stage later runs it after all. C4 model and Review are left out only when the user asks: pass their words in userWords, as the run\'s need records them.',
     inputSchema: {
       type: 'object',
       properties: {
         stages: { type: 'array', items: { type: 'string', enum: STAGE_IDS }, description: 'The stages to leave out.' },
         reason: { type: 'string', description: 'Why, in one sentence the user reads.' },
+        userWords: { type: 'string', description: 'For C4 model or Review: the user\'s own words asking to finish without them, as recorded word for word in the run\'s need (ask them, add the question and their answer to the need with update_node, then quote the answer here). Only the user leaves these out.' },
       },
       required: ['stages', 'reason'],
       additionalProperties: false,
@@ -408,6 +425,9 @@ interface ForgeRun {
   description: string
   needId?: string
   needLabel?: string
+  /** A stage's brief gave the modelling rules in full: the later ones point
+   *  at them (get_model_summary repeats them). */
+  rulesGiven?: boolean
   startedAt: string
   /** forge_finish was called. */
   finished?: boolean
@@ -538,6 +558,16 @@ export class Forge {
   /** `checkConfig` reads the folder's check.json (null when it has none):
    *  the Review stage and forge_finish check the model with it. */
   constructor(private readonly checkConfig: () => Promise<CheckConfig | null> = async () => null) {}
+
+  /** The stages of the run going on, for what a write tells the agent
+   *  (changeFeedback): the one being generated and those done; undefined
+   *  with no run, or one finished. */
+  feedbackStages(): FeedbackStages | undefined {
+    const run = this.run
+    if (!run || run.finished) return undefined
+    const current = STAGE_IDS.find((id) => run.stages[id]?.status === 'generating')
+    return { ...(current ? { current } : {}), done: STAGE_IDS.filter((id) => run.stages[id]?.status === 'done') }
+  }
 
   /** What the model fails of its check.json, the implementation left out. */
   private async modelCheck(facade: ModelFacade): Promise<string[]> {
@@ -721,6 +751,21 @@ export class Forge {
     const unknown = args.stages.filter((s) => typeof s !== 'string' || !STAGE_IDS.includes(s as ForgeStageId))
     if (unknown.length) return fail(`forge_skip_stage: stages must be among ${STAGE_IDS.join(', ')}; not ${unknown.join(', ')}`)
     const ids = [...new Set(args.stages as ForgeStageId[])]
+    // The architecture and the review of the whole model are the user's to
+    // leave out: an agent left both out for "token constraints" it did not
+    // have, and the run ended with no C4 and nothing reviewed (live run,
+    // 2026-11-30). Their words are read from the need, without a model.
+    const theirs = ids.filter((id) => ONLY_THE_USER_SKIPS.has(id))
+    if (theirs.length) {
+      const names = theirs.map((id) => `${stageTitle(id)} (${id})`).join(' and ')
+      const words = typeof args.userWords === 'string' ? args.userWords.trim() : ''
+      const need = run.needId ? facade.getNodes()[run.needId] : undefined
+      const pieces = quoteFragments(words)
+      const said = need && pieces.length > 0 && pieces.every((p) => fragmentWords(p) >= 2 && quoteFound(currentNeedText(need.description ?? ''), p))
+      if (!said) return fail(`forge_skip_stage: ${names} ${theirs.length > 1 ? 'are' : 'is'} left out only when the user asks. ${words
+        ? `userWords "${words}" ${need ? `is not in the run's need "${need.label}" word for word (two words at least)` : 'cannot be read: the run has no need'}.`
+        : 'Generate it (forge_clarify), or ask the user whether to finish without it.'} When the user asks to finish without it, add your question and their answer to the run's need word for word (update_node), then pass their answer in userWords.`)
+    }
     // An open stage that has added nothing may be left out too: the agent
     // began it and found the system needs nothing of it.
     const now = this.ids(facade)
@@ -817,9 +862,20 @@ export class Forge {
     const gaps = forgeGaps(STAGE_IDS.slice(0, stageIdx).filter((s) => run.stages[s]?.status === 'done'), nodes, relations, facade.getMetamodel?.())
     const prompt = buildForgeStagePrompt(id, run.description, buildConcernsBlock(id, decided, nodes), clarifications, priorSummaries,
       needNode ? { id: needNode.id, label: needNode.label } : undefined, formatForgeGaps(gaps), 'forge_propose_refinement')
-    const metamodelMessage = buildMetamodelMessage(facade.getMetamodel?.(), new Set(PRIMARY_TYPE_IDS_FOR_STAGE[id]), nodes)
-    // Bounded as in Studio: a large model goes as an index or as counts.
-    const context = buildContextMessage(nodes, relations, null, facade.getViews?.())
+    // The brief fits in what an agent's client takes whole: Claude Code saves
+    // a tool result over about 25k tokens to a file, and an agent that read
+    // the State machines stage's brief (57 KB) from one 100 lines at a time
+    // and spoke of "token constraints" left C4 and Review out (live run,
+    // 2026-11-30). The metamodel goes in brief, every type and relation type
+    // with where it goes and its properties (the JSON's icons, colours and
+    // sizes are Studio's); the model bounded as get_model_summary bounds it,
+    // search_model reading the rest.
+    // Only the stage's types in full (the Review's are every type), the
+    // modelling rules in full once a run: each brief repeated 11k characters
+    // of them, and an agent's context ran out mid-run (live run, 2026-11-30).
+    const metamodelMessage = buildMetamodelBrief(facade.getMetamodel?.(), id === 'review' ? undefined : new Set(PRIMARY_TYPE_IDS_FOR_STAGE[id]))
+    const context = buildContextMessage(nodes, relations, null, facade.getViews?.(), FORGE_BRIEF_CONTEXT_CHARS)
+    const rulesInFull = !run.rulesGiven
     const brief = [
       `Radical Forge — stage ${stageIdx + 1} of ${STAGE_IDS.length}: ${stageTitle(id)}${previous ? ' (regenerating; what it added before has been removed)' : ''}`,
       FORGE_STAGES[stageIdx].blurb,
@@ -831,7 +887,8 @@ export class Forge {
       `When the stage is done, call forge_complete_stage with stage "${id}" and a 1-3 sentence summary of what you created, refined and why.`,
       '',
       'Rules:',
-      ...[...forgeLanguageRules(run.languages), ...AI_MODELLING_RULES].map((rule) => `- ${rule}`),
+      ...[...forgeLanguageRules(run.languages), ...rulesInFull ? AI_MODELLING_RULES : []].map((rule) => `- ${rule}`),
+      ...rulesInFull ? [] : ['- The modelling rules of the first stage\'s brief hold (get_model_summary repeats them).'],
       '',
       metamodelMessage,
       '',
@@ -845,7 +902,7 @@ export class Forge {
       proposed: new Set(), accepted: [], proposals: 0, declined: 0,
     }
     // A stage begun after forge_finish goes on with the run.
-    return ok(brief, { readOnly, commit: () => { run.stages[id] = state; run.finished = false } })
+    return ok(brief, { readOnly, commit: () => { run.stages[id] = state; run.finished = false; run.rulesGiven = true } })
   }
 
   private complete(args: Record<string, unknown>, facade: ModelFacade): ForgeResult {
@@ -866,6 +923,14 @@ export class Forge {
       const nodes = facade.getNodes()
       const own = Object.values(facade.getRelations()).some((r) => r.relationType === 'derives' && r.targetId === run.needId && nodes[r.sourceId]?.type === 'requirement')
       if (!own) return fail(`forge_complete_stage: no requirement derives from the description (the need ${run.needId}): write the requirements of what the description asks for, each with a derives relation to that need quoting its words; the concern packs' requirements are the packs' own.`)
+    }
+    // A C4 stage that added nothing is not done: an agent completed it with
+    // +0 nodes while its summary described a web app, an API and a database
+    // (live run, 2026-11-30), and the run had no architecture. It draws the
+    // architecture, or the user asks to leave it out. (Another stage may
+    // find nothing to add for a small system; the Review nothing to change.)
+    if (id === 'c4' && !all.nodes.length && !all.relations.length && !refinements.length) {
+      return fail('forge_complete_stage: the C4 model stage added nothing to the model, whatever its summary says. Draw the architecture its brief asks for with the model tools (add_node, add_relation, …), then complete it; it is left out only when the user asks (forge_skip_stage with their words in userWords).')
     }
     // What an accepted refinement added is the refinement's: counted as
     // added too, forge_finish reported it twice. Filed into views all the same.
@@ -1119,7 +1184,10 @@ export class Forge {
     // neither done nor skipped (a haiku agent stopped after 4 of 9, "given
     // token limits") says nothing about what it left.
     const left = STAGE_IDS.filter((stage) => run.stages[stage]?.status !== 'done' && !run.skipped.has(stage))
-    if (left.length) return fail(`forge_finish: ${left.map((stage) => `${stageTitle(stage)} (${stage})`).join(', ')} ${left.length === 1 ? 'has' : 'have'} not run. Run ${left.length === 1 ? 'it' : 'each'} next (forge_clarify), or, when the user chose to finish here or this system does not need ${left.length === 1 ? 'it' : 'them'}, leave ${left.length === 1 ? 'it' : 'them'} out with forge_skip_stage and the reason first.`)
+    if (left.length) {
+      const theirs = left.filter((stage) => ONLY_THE_USER_SKIPS.has(stage))
+      return fail(`forge_finish: ${left.map((stage) => `${stageTitle(stage)} (${stage})`).join(', ')} ${left.length === 1 ? 'has' : 'have'} not run. Run ${left.length === 1 ? 'it' : 'each'} next (forge_clarify), or, when the user chose to finish here or this system does not need ${left.length === 1 ? 'it' : 'them'}, leave ${left.length === 1 ? 'it' : 'them'} out with forge_skip_stage and the reason first.${theirs.length ? ` ${theirs.map((stage) => stageTitle(stage)).join(' and ')} only the user leaves out: run ${theirs.length === 1 ? 'it' : 'them'} unless they ask otherwise (their words, recorded in the need, in userWords).` : ''}`)
+    }
     const lines = FORGE_STAGES.map((stage) => {
       const state = run.stages[stage.id]
       const why = run.skipped.get(stage.id)

@@ -19,11 +19,11 @@ import {
   CONCERNS_QUESTION_ID,
   buildStageFixPrompt,
   buildCheckFixPrompt,
-  buildOneFixPrompt,
-  distinctItems,
-  oneKey,
+  goOneByOne,
   oneCounts,
-  oneOutcome,
+  changeFeedback,
+  formatChangeFeedback,
+  ruleBehind,
   orderForgeFindings,
   type OneItem,
   type OneOutcome,
@@ -105,7 +105,7 @@ import { keysOnTop } from '@radical/ui/components/keysHere'
 import { importConcernPackIntoDiagram } from '../hub/importConcept'
 import { askClarifyingQuestions, askHubCheck } from '../ai/forgeClarify'
 import { buildContextMessage } from '@radical/common/ai/systemPrompt'
-import { addTokenUsage, type AISettings, type TokenUsage } from '../ai/types'
+import { addTokenUsage, type AISettings, type ChatMessage, type TokenUsage } from '../ai/types'
 import { emptyReport, mergeReport, type ApplyReport } from '@radical/common/ai/diagramFacade'
 import type { ToolGroup, ToolRunContext } from '@radical/common/ai/tools'
 import type { C4Node, C4Relation, DiagramView } from '@radical/common/c4'
@@ -865,6 +865,16 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       },
     }
     const guard = (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf)
+    // After each round that changed the model: what the check finds now
+    // that it did not, and what is gone (see runStage).
+    let checkLast = check.found
+    const afterRound = async (): Promise<string | null> => {
+      const now = await forgeCheckNow()
+      if (!now) return null
+      const fb = changeFeedback(checkLast, now.found)
+      checkLast = now.found
+      return formatChangeFeedback(fb, true)
+    }
     const took = (fix: Awaited<ReturnType<typeof runAIPrompt>>): void => {
       usage = addTokenUsage(usage, fix.usage)
       if (report) mergeReport(report, fix.report); else report = fix.report
@@ -873,25 +883,33 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     // or the groups' rules pick are settled there, and what their packs
     // bring is checked with the rest.
     if (check.toSettle.length) {
-      took(await runAIPrompt({ ...options, prompt: buildCheckFixPrompt({ ...check, toFix: [] }, made, undefined, packs, hubState.scope), maxIterations: FORGE_CHECK_ITERATIONS, extraTools: [settle], guard }))
+      took(await runAIPrompt({ ...options, prompt: buildCheckFixPrompt({ ...check, toFix: [] }, made, undefined, packs, hubState.scope), maxIterations: FORGE_CHECK_ITERATIONS, extraTools: [settle], guard, afterRound }))
       check = (await forgeCheckNow()) ?? check
     }
     // Then what fails, one finding at a time: an AI call each, fixing it or
-    // saying why it does not apply, the model checked again after it (the
-    // user, 2026-11-30: "it has to go one by one").
-    const items = distinctItems(orderForgeFindings(check.toFix, made).map((f) => ({ rule: f.rule, message: f.message, ...(f.nodeId ? { nodeId: f.nodeId } : {}) })))
-    const outcomes: OneOutcome[] = []
-    const still = (c: ForgeCheck, item: OneItem): boolean => c.toFix.some((f) => oneKey({ rule: f.rule, message: f.message, ...(f.nodeId ? { nodeId: f.nodeId } : {}) }) === oneKey(item))
-    for (const [n, item] of items.entries()) {
-      if (options.signal?.aborted) break
-      if (!still(check, item)) { outcomes.push({ ...item, status: 'fixed', reason: 'Gone with an earlier fix.' }); continue }
-      onNow?.(`${n + 1} of ${items.length}: ${item.message}`)
-      const fix = await runAIPrompt({ ...options, prompt: buildOneFixPrompt('finding', item, n + 1, items.length, description), maxIterations: ONE_ITEM_ITERATIONS, guard })
-      took(fix)
-      check = (await forgeCheckNow()) ?? check
-      outcomes.push(oneOutcome(item, still(check, item), fix.summary))
-    }
-    onNow?.(null)
+    // saying why it does not apply, the model checked again after it and the
+    // AI told what came of its change (the user, 2026-11-30: "it has to go
+    // one by one"; does the AI hear whether its fix worked?).
+    const itemOf = (f: { rule: string; message: string; nodeId?: string; severity: string }): OneItem => ({ rule: f.rule, message: f.message, severity: f.severity, ...(f.nodeId ? { nodeId: f.nodeId } : {}) })
+    let firstRead = true
+    const outcomes = await goOneByOne<ChatMessage>({
+      kind: 'finding',
+      description,
+      itemsNow: async () => {
+        // The check of the concerns' round is the first read; each later one
+        // checks the model afresh.
+        if (!firstRead) check = (await forgeCheckNow()) ?? check
+        firstRead = false
+        return orderForgeFindings(check!.found, made).map(itemOf)
+      },
+      ask: async (prompt, history) => {
+        const fix = await runAIPrompt({ ...options, prompt, history, maxIterations: ONE_ITEM_ITERATIONS, guard, afterRound })
+        took(fix)
+        return { summary: fix.summary, history: fix.history }
+      },
+      onNow: (what) => onNow?.(what),
+      signal: options.signal,
+    })
     return { check, fixed: Math.max(0, first - check.toFix.length) + settled, usage, report, outcomes }
   }, [packs, loadHubConcept, diagram, description, hubState])
 
@@ -901,30 +919,32 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     runOptions: Omit<Parameters<typeof runAIPrompt>[0], 'prompt'>,
     onProgress: (event: ForgeProgressEvent) => void,
   ): Promise<Awaited<ReturnType<typeof runAIPrompt>>> => {
-    const gapsNow = (): ForgeGap[] => forgeGaps(done, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.())
-    const items = distinctItems(gapsNow().map((g) => ({ rule: g.rule, message: g.message, ...(g.nodeId ? { nodeId: g.nodeId } : {}) })))
+    const gapsNow = (): OneItem[] => forgeGaps(done, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.())
+      .map((g) => ({ rule: g.rule, message: g.message, ...(g.nodeId ? { nodeId: g.nodeId } : {}) }))
     const made = new Set(Object.values(stageAddedRef.current).flatMap((a) => a ? [...a.nodes, ...a.relations] : []))
     const typeOf = (id: string): string | undefined => useDiagramStore.getState().c4Nodes[id]?.type
-    const still = (item: OneItem): boolean => gapsNow().some((g) => oneKey(g) === oneKey(item))
-    const outcomes: OneOutcome[] = []
     let report: ApplyReport | undefined
     let usage: TokenUsage | undefined
-    for (const [n, item] of items.entries()) {
-      if (runOptions.signal?.aborted) break
-      if (!still(item)) { outcomes.push({ ...item, status: 'fixed', reason: 'Gone with an earlier fix.' }); continue }
-      onProgress({ type: 'text', text: `Gap ${n + 1} of ${items.length}: ${item.message}` })
-      const fix = await runAIPrompt({
-        ...runOptions, extraTools: [], prompt: buildOneFixPrompt('gap', item, n + 1, items.length, description), maxIterations: ONE_ITEM_ITERATIONS,
-        guard: (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf),
-      })
-      usage = addTokenUsage(usage, fix.usage)
-      if (report) mergeReport(report, fix.report); else report = fix.report
-      outcomes.push(oneOutcome(item, still(item), fix.summary))
-    }
+    const outcomes = await goOneByOne<ChatMessage>({
+      kind: 'gap',
+      description,
+      itemsNow: gapsNow,
+      ask: async (prompt, history) => {
+        const fix = await runAIPrompt({
+          ...runOptions, extraTools: [], prompt, history, maxIterations: ONE_ITEM_ITERATIONS,
+          guard: (name: string, input: unknown, ctx: ToolRunContext) => forgeCheckGuard(name, input, ctx.resolveId, made, typeOf),
+        })
+        usage = addTokenUsage(usage, fix.usage)
+        if (report) mergeReport(report, fix.report); else report = fix.report
+        return { summary: fix.summary, history: fix.history }
+      },
+      onNow: (what) => { if (what) onProgress({ type: 'text', text: `Gap ${what}` }) },
+      signal: runOptions.signal,
+    })
     setOneByOneByStage((o) => ({ ...o, review: outcomes }))
     const c = oneCounts(outcomes)
-    const summary = items.length
-      ? `Went through ${items.length} gap${items.length === 1 ? '' : 's'} one by one: ${c.fixed} fixed, ${c.notApplicable} not applicable, ${c.left} left.`
+    const summary = outcomes.length
+      ? `Went through ${outcomes.length} gap${outcomes.length === 1 ? '' : 's'} one by one: ${c.fixed} fixed, ${c.notApplicable} not applicable, ${c.left} left${c.broughtIn ? ` (${c.broughtIn} brought in new ones, gone through as well)` : ''}.`
       : 'No gap was open: nothing to change.'
     return { summary, report: report ?? emptyReport(), raw: '', iterations: outcomes.length, history: [], ...(usage ? { usage } : {}) }
   }, [diagram, description])
@@ -1057,8 +1077,22 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
           return { ok: true, resultText: `The user added it. ${outcome.text}${said}\n${formatProposal(proposal, lines)}` }
         },
       }
+      // After each round that changed the model the AI hears what radical
+      // check finds now that it did not, told apart by what a later stage
+      // fills, what this stage is to fill, and what to fix now (the user,
+      // 2026-11-30: every change should tell the agent how it affects the
+      // model; sometimes later stages fill it, sometimes it is its error).
+      const checkBefore = (await forgeCheckNow())?.found ?? []
+      let checkLast = checkBefore
+      const afterRound = async (): Promise<string | null> => {
+        const now = await forgeCheckNow()
+        if (!now) return null
+        const fb = changeFeedback(checkLast, now.found, { current: stageId, done })
+        checkLast = now.found
+        return formatChangeFeedback(fb, true)
+      }
       const runOptions = {
-        settings: aiSettings, diagram, signal: ctl.signal, onProgress, relevantTypeIds,
+        settings: aiSettings, diagram, signal: ctl.signal, onProgress, relevantTypeIds, afterRound,
         // Forge builds the model; editing types or slides is out of scope and costs schema tokens every stage.
         excludeToolGroups: ['metamodel', 'presentation', 'milestone'] as ToolGroup[],
         extraTools: [propose],
@@ -1077,16 +1111,27 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       // And, for the stages the person's words hold, what radical check finds
       // against them (MCP's review_requirements): a quote missing or not in
       // the need, a value lost on the way.
-      const issuesNow = (): ReturnType<typeof stageIssues> => [
-        ...stageIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()),
-        ...(WORD_STAGES.has(stageId) ? stageWordIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) : []),
-      ]
-      const broken = issuesNow()
+      // And what the stage brought in of radical check that no later stage
+      // fills: the stage's own to fix.
+      const issuesNow = async (): Promise<ReturnType<typeof stageIssues>> => {
+        const own = [
+          ...stageIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()),
+          ...(WORD_STAGES.has(stageId) ? stageWordIssues(snapshot, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) : []),
+        ]
+        const said = new Set(own.map((i) => `${i.nodeId ?? ''}|${i.message}`))
+        const check = (await forgeCheckNow())?.found ?? []
+        // The metamodel's issues are the stage's own above, and so is a goal over them.
+        const fromCheck = changeFeedback(checkBefore, check, { done: [...done, stageId] }).now
+          .filter((f) => ruleBehind(f) !== 'metamodel' && !said.has(`${f.nodeId ?? ''}|${f.message}`))
+          .map((f) => ({ id: f.rule, severity: 'error' as const, message: f.message, ...(f.nodeId ? { nodeId: f.nodeId } : {}), ...(f.relationId ? { relationId: f.relationId } : {}) }))
+        return [...own, ...fromCheck]
+      }
+      const broken = await issuesNow()
       if (broken.length) {
         const stageTitle = FORGE_STAGES.find((s) => s.id === stageId)!.title
         const fix = await runAIPrompt({ ...runOptions, prompt: buildStageFixPrompt(stageTitle, broken), maxIterations: 1 })
         mergeReport(result.report, fix.report)
-        const left = issuesNow().length
+        const left = (await issuesNow()).length
         result.summary = [result.summary, `Fixed ${broken.length - left} of the ${broken.length} issue${broken.length === 1 ? '' : 's'} it brought in${left ? `; ${left} left` : ''}.`].join(' ')
         result.usage = addTokenUsage(result.usage, fix.usage)
       }

@@ -127,9 +127,17 @@ function briefPairs(pairs: RelationPair[]): string {
 
 /** Each node and relation type of `mm` in one line, and its viewpoints by
  *  name, with the rules the lines rest on. */
-export function buildMetamodelBrief(mm: Metamodel | undefined): string {
+export function buildMetamodelBrief(mm: Metamodel | undefined, focus?: ReadonlySet<string>): string {
   if (!mm) return buildMetamodelMessage(mm)
-  const nodeLines = Object.values(mm.nodeTypes).map((t) => {
+  // With `focus` (a Forge stage's types over MCP), the lines of those types
+  // and of the relation types that touch them; the other types by id, their
+  // lines a get_model_summary away. Every stage repeated all of them, and an
+  // agent's context ran out before its run did (live run, 2026-11-30).
+  const focused = (id: string): boolean => !focus || focus.has(id)
+  const touches = (r: Metamodel['relationTypes'][string]): boolean => !focus || (r.allowedPairs ?? []).some((p) => focus.has(p.from) || focus.has(p.to))
+  const others = focus ? Object.values(mm.nodeTypes).filter((t) => !focused(t.id)).map((t) => t.id) : []
+  const otherRelations = focus ? Object.values(mm.relationTypes).filter((r) => !touches(r)).map((r) => r.id) : []
+  const nodeLines = Object.values(mm.nodeTypes).filter((t) => focused(t.id)).map((t) => {
     const parents = t.allowedParents?.length ? t.allowedParents : []
     const atRoot = t.allowedAtRoot ?? parents.length === 0
     const where = [parents.length ? `in ${parents.join(', ')}` : '', atRoot ? 'at the root' : ''].filter(Boolean).join(' or ')
@@ -137,7 +145,7 @@ export function buildMetamodelBrief(mm: Metamodel | undefined): string {
     const max = t.cardinality?.max !== undefined ? `; at most ${t.cardinality.max}` : ''
     return `- ${t.id} (${t.label}): ${where || 'nowhere'}${max}${props.length ? `; properties: ${props.join(', ')}` : ''}`
   })
-  const relationLines = Object.values(mm.relationTypes).map((r) => {
+  const relationLines = Object.values(mm.relationTypes).filter(touches).map((r) => {
     const props = (r.properties ?? []).map(briefProperty)
     return `- ${r.id} (${r.label}${r.governance ? ', governance' : ''}): ${briefPairs(r.allowedPairs ?? []) || 'any pair'}${props.length ? `; properties: ${props.join(', ')}` : ''}`
   })
@@ -154,11 +162,13 @@ export function buildMetamodelBrief(mm: Metamodel | undefined): string {
     'get_model_summary with `types` (node, relation or viewpoint ids or names) gives those',
     'types in full: labels, every enum option, visibility, layout, a viewpoint\'s chain.',
     '',
-    'Node types:',
+    focus ? 'Node types of this stage:' : 'Node types:',
     ...nodeLines,
+    ...(others.length ? [`- The other node types (their lines from get_model_summary with types): ${others.join(', ')}`] : []),
     '',
-    'Relation types:',
+    focus ? 'Relation types that touch them:' : 'Relation types:',
     ...relationLines,
+    ...(otherRelations.length ? [`- The other relation types: ${otherRelations.join(', ')}`] : []),
     ...(viewpoints.length ? ['', 'Viewpoints (create_view and update_view take one as `viewpoint`, by id or name):', ...[...groups].map(([group, labels]) => `- ${group ? `${group}: ` : ''}${labels.join(', ')}`)] : []),
   ].join('\n')
 }

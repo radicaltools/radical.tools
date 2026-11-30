@@ -106,6 +106,11 @@ export interface RunAIOptions {
    *  as the call's error, or null to let it run. Radical Forge keeps a stage
    *  from writing to earlier stages without asking. */
   guard?: (name: string, input: unknown, ctx: ToolRunContext) => string | null
+  /** After a round whose calls changed something: what the change did to the
+   *  model (radical check's findings brought in and gone), added to the
+   *  round's last tool result so the AI reads it before its next round;
+   *  null for nothing to say. Radical Forge tells a stage this way. */
+  afterRound?: () => Promise<string | null> | string | null
 }
 
 /** Words in a provider's error that say the request outgrew the model's
@@ -199,8 +204,11 @@ export function notAddedTempIdIn(input: unknown, notAdded: ReadonlyMap<string, s
   return walk(input, true)
 }
 
+/** The tools that change the model, after which a round's feedback is read. */
+const WRITE_TOOL = /^(add_|update_|delete_|move_|reset_|settle_|import_)/
+
 export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
-  const { settings, prompt, diagram, history = [], signal, onProgress, relevantTypeIds, excludeToolGroups, extraTools = [], guard } = opts
+  const { settings, prompt, diagram, history = [], signal, onProgress, relevantTypeIds, excludeToolGroups, extraTools = [], guard, afterRound } = opts
   const maxIterations = opts.maxIterations ?? 12
   const cfg = settings.providers[settings.active]
   const adapter = getAdapter(settings.active)
@@ -391,6 +399,11 @@ export async function runAIPrompt(opts: RunAIOptions): Promise<RunAIResult> {
     // errors clears whatever the previous round reported, since the model
     // may have just corrected it.
     report.errors = roundErrors
+    // What the round's changes did to the model, after its last result.
+    const wrote = resultBlocks.some((b) => b.type === 'tool_result' && !b.isError && WRITE_TOOL.test(calls.find((c) => c.id === b.toolCallId)?.name ?? ''))
+    const told = wrote && afterRound ? await afterRound() : null
+    const last = resultBlocks[resultBlocks.length - 1]
+    if (told && last?.type === 'tool_result') resultBlocks[resultBlocks.length - 1] = { ...last, content: `${last.content}\n\n${told}` }
     turns.push({ role: 'user', content: resultBlocks })
   }
 

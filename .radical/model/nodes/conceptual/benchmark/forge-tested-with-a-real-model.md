@@ -108,3 +108,15 @@ Q: (Told: no; the Review stage reads the whole model against the gaps and propos
 A: "yes ... it has to go one by one ... now it makes no sense because it leaves them anyway"
 Q: The Review is to go through the gaps one at a time. What about accepting the changes, since there may be dozens of gaps?
 A: "The AI fixes, a report at the end": each gap a short AI call of its own that fixes it or says "not applicable, because ..."; no questions on the way; at the end a list of fixed / not applicable (with the reason) / not done, and the whole Review can be taken back (Generate again).
+
+Q: (No question: the person's own question on the Review and the fixing of the model, 2026-11-30.)
+A: "in the series of review and model fixing, does the AI get feedback on whether the fix worked? now instead of going down the number of errors grows ... especially measure with arguments"
+Q: (Told: no; the outcome of each item reached only the report, the findings a fix brought in were never gone through, and the Fitness stage's prompt asked for measure lines with arguments, which the check finds.) Should the AI hear after each item whether it is still there and what its change brought in, with up to 2 more tries, and the Fitness stage write the sensor's name alone in measure?
+A: "yes": after each item the AI hears whether it is still there and what its change brought in, with up to 2 more tries; the Fitness stage writes the sensor's name alone in measure.
+Q: (No question: the person's own remarks, 2026-11-30.)
+A: "it seems to me that now only the metamodel's error is given" ... "every change, not only in the review, should give the agent feedback on how it affects the model .... sometimes it is ok ... because later stages are needed ... e.g. satisfies ... but sometimes it is the agent's error"
+
+Q: (No question: the person's own remark on the live run of 2026-11-30, where the agent over MCP left out Processes, Mockups, C4 and Review after States, citing "token constraints", with 9 requirements against Studio's 55, and I asked about the pull request.)
+A: "the system does not work and you ask about the PR?"
+Q: The agent read the State machines stage's brief (57 KB, saved by Claude Code to a file) 100 lines at a time, and forge_skip_stage takes any stage with any reason. What should forge_skip_stage do for C4 and Review?
+A: "Refuse, unless user asked": forge_skip_stage refuses C4 and Review unless the agent passes the user's own words asking to finish without them, checked against what the user said; other stages can still be skipped for a small system.
