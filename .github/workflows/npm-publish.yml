@@ -124,3 +124,60 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish ./release/radicaltools-"$PACKAGE"-*.tgz --access public --provenance --tag "$DIST_TAG"
+
+  # Lists the version in the MCP Registry, which checks the mcpName of the
+  # package on npm, so after it is published. A pre-release is not listed.
+  mcp-registry:
+    name: List in the MCP Registry
+    needs: publish
+    if: ${{ (github.event_name == 'push' && !contains(github.ref_name, '-')) || (github.event_name == 'workflow_dispatch' && inputs.package == 'mcp' && !inputs.dry-run && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mcp-registry
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Raise both together; the sum is of mcp-publisher_linux_amd64.tar.gz.
+      MCP_PUBLISHER_VERSION: v1.8.21
+      MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
+    defaults:
+      run:
+        working-directory: apps/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the version on npm, with its mcpName
+        run: |
+          NAME="$(jq -r .name server.json)"
+          VERSION="$(jq -r .version server.json)"
+          case "$VERSION" in *-*) echo '::notice::A pre-release is not listed.'; echo 'LISTED=true' >> "$GITHUB_ENV"; exit 0 ;; esac
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          for _ in $(seq 1 30); do
+            if [ "$(npm view "@radicaltools/mcp@$VERSION" mcpName 2>/dev/null)" = "$NAME" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::@radicaltools/mcp@$VERSION with mcpName $NAME is not on npm."
+          exit 1
+      - name: Skip a version the registry already has
+        if: ${{ env.LISTED != 'true' }}
+        run: |
+          STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "https://registry.modelcontextprotocol.io/v0.1/servers/$(jq -rn --arg n "$NAME" '$n|@uri')/versions/$VERSION")"
+          case "$STATUS" in
+            200) echo "::notice::$NAME $VERSION is in the MCP Registry already."; echo 'LISTED=true' >> "$GITHUB_ENV" ;;
+            404) ;;
+            *) echo "::error::The MCP Registry answered $STATUS."; exit 1 ;;
+          esac
+      - name: Download mcp-publisher and check its sum
+        if: ${{ env.LISTED != 'true' }}
+        run: |
+          ARCHIVE="$RUNNER_TEMP/mcp-publisher.tar.gz"
+          curl --fail --location --silent --show-error --output "$ARCHIVE" "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$MCP_PUBLISHER_SHA256  $ARCHIVE" | sha256sum --check
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP" mcp-publisher
+      - name: Sign in with GitHub OIDC and publish
+        if: ${{ env.LISTED != 'true' }}
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

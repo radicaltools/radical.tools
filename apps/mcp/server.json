@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.radicaltools/mcp",
+  "title": "Radical",
+  "description": "Read and edit a C4 architecture model with ADRs and requirements, kept as Markdown in your repo.",
+  "version": "0.6.2",
+  "websiteUrl": "https://radical.tools",
+  "repository": {
+    "url": "https://github.com/radicaltools/radical.tools",
+    "source": "github",
+    "id": "1224486829",
+    "subfolder": "apps/mcp"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@radicaltools/mcp",
+      "version": "0.6.2",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--folder",
+          "description": "The folder of the model. A missing or empty folder becomes a new model.",
+          "format": "filepath",
+          "isRequired": true,
+          "placeholder": "/path/to/repository/.radical/model"
+        }
+      ]
+    }
+  ]
+}

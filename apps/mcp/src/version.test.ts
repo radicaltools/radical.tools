@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Client } from '@modelcontextprotocol/client'
@@ -40,6 +40,23 @@ describe('radical-mcp version', () => {
       await client.callTool({ name: 'add_node', arguments: { tempId: 'shop', type: 'system', label: 'Shop' } })
       const activity = parseAgentActivity(await readFile(join(folder, AGENT_ACTIVITY_FILE), 'utf8'))
       expect(activity).toMatchObject({ client: 'radical-test', radical: printed })
+    } finally {
+      await client.close()
+    }
+  }, 60_000)
+})
+
+describe('radical-mcp arguments', () => {
+  it('takes --folder=<path> and --metamodel=<id>, the form the MCP Registry describes', async () => {
+    const parent = await mkdtemp(join(tmpdir(), 'radical-mcp-args-'))
+    folders.push(parent)
+    const folder = join(parent, 'a=b', 'model')
+    const client = new Client({ name: 'radical-test', version: '1.0.0' })
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER, `--folder=${folder}`, '--metamodel=c4'] }))
+    try {
+      const added = await client.callTool({ name: 'add_node', arguments: { tempId: 'shop', type: 'system', label: 'Shop' } })
+      expect(added.isError).toBeFalsy()
+      expect((await stat(join(folder, 'radical.md'))).isFile()).toBe(true)
     } finally {
       await client.close()
     }

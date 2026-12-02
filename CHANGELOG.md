@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The MCP server is listed in the **[MCP Registry](https://registry.modelcontextprotocol.io)** as `io.github.radicaltools/mcp`, so MCP clients that read the registry can find it and set it up. Each release lists its version there.
+- The MCP server takes `--folder=<path>` and `--metamodel=<id>` as well as `--folder <path>`, since the registry describes a flag that way.
+
 ## [0.6.2] - 2026-11-30
 
 ### Changed

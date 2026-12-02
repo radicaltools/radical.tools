@@ -1,5 +1,6 @@
 {
   "name": "@radicaltools/mcp",
+  "mcpName": "io.github.radicaltools/mcp",
   "version": "0.6.2",
   "description": "Local MCP server for Radical Markdown model folders.",
   "license": "MIT",

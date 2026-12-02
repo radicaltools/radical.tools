@@ -583,6 +583,8 @@ radical-mcp --version</code></pre>
   }
 }</code></pre>
         <ul>
+          <li>The server is in the <a href="https://registry.modelcontextprotocol.io">MCP Registry</a> as <code>io.github.radicaltools/mcp</code>; a client that installs servers from it asks for the model's folder.</li>
+          <li><code>--folder &lt;path&gt;</code> may also be written <code>--folder=&lt;path&gt;</code>.</li>
           <li><code>--metamodel radical|c4</code> picks the metamodel of a new folder (default <code>radical</code>). A folder with other files and no <code>radical.md</code> is refused.</li>
           <li>Studio warns once when the server's version differs from its own; update the older one.</li>
           <li>Not supported: single <code>.radical</code> files, driving Studio's canvas, loading a milestone over the model, clearing the model, remote HTTP connections.</li>
