@@ -584,6 +584,9 @@ radical-mcp --version</code></pre>
 }</code></pre>
         <ul>
           <li>The server is in the <a href="https://registry.modelcontextprotocol.io">MCP Registry</a> as <code>io.github.radicaltools/mcp</code>; a client that installs servers from it asks for the model's folder.</li>
+          <li>Without <code>--folder</code> the server looks for the model in the project it runs in (<code>.radical/model</code>). With none there it lists one tool, <code>start_model</code>, and writes nothing until the agent calls it; the other tools are listed after that.</li>
+          <li>The Claude plugin <code>radical-tools</code> (<a href="https://github.com/radicaltools/radical.tools/tree/main/apps/claude-plugin" target="_blank" rel="noopener">apps/claude-plugin</a>) runs the server this way, at the version of the release.</li>
+          <li>Every tool has a title and says whether it only reads, can change or remove something, or reaches outside the model (Radical Assay).</li>
           <li><code>--folder &lt;path&gt;</code> may also be written <code>--folder=&lt;path&gt;</code>.</li>
           <li><code>--metamodel radical|c4</code> picks the metamodel of a new folder (default <code>radical</code>). A folder with other files and no <code>radical.md</code> is refused.</li>
           <li>Studio warns once when the server's version differs from its own; update the older one.</li>

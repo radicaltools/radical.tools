@@ -4341,6 +4341,34 @@
     { "element": "8d12e1f9-8059-42d6-87b0-3904da67a190", "name": "Registry entry matches package", "tests": [
       "tools/release.test.mjs › MCP Registry entry › matches the MCP server package",
       "tools/release.test.mjs › MCP Registry entry › names what differs from the package"
+    ] },
+    { "element": "01dc3bde-55f4-4194-98f5-5bd37f9aae20", "name": "Project without a model", "tests": [
+      "apps/mcp/src/startModel.test.ts › the server without a model › offers start_model alone and writes nothing until it is called",
+      "apps/mcp/src/startModel.test.ts › the server without a model › starts the model in the project the client names, not in the working directory"
+    ] },
+    { "element": "7f7aa020-dcce-46f0-82e9-e0194eb8444e", "name": "No model in the home folder", "tests": [
+      "apps/mcp/src/startModel.test.ts › the server without a model › asks for a folder in the home folder, and takes the one named"
+    ] },
+    { "element": "188fa29a-b381-4b7a-a558-ea48782cb32e", "name": "Tool list with titles and hints", "tests": [
+      "apps/mcp/src/startModel.test.ts › tool annotations › give every tool a title and say what it may do"
+    ] },
+    { "element": "c7ab6b5c-cbd8-400d-b94d-35df1b4e9ee1", "name": "Release sets the plugin version", "tests": [
+      "tools/release.test.mjs › Claude plugin › takes the version of a release in both files, nothing else",
+      "tools/release.test.mjs › release script › refuses to tag when a package carries another version or the changelog has no section for it"
+    ] },
+    { "element": "9692a8fe-bc62-4562-a0fc-fddaa074fb11", "name": "Plugin matches the server", "tests": [
+      "tools/release.test.mjs › Claude plugin › matches the MCP server package",
+      "tools/release.test.mjs › Claude plugin › names what differs from the package or is missing"
+    ] },
+    { "element": "bf4a266b-af88-46d3-a2d8-be8c44c18598", "name": "Server without a model writes nothing", "tests": [
+      "apps/mcp/src/startModel.test.ts › the server without a model › offers start_model alone and writes nothing until it is called"
+    ] },
+    { "element": "15c8d08f-49f1-4a55-b135-2e241c105c71", "name": "Plugin in an empty project", "tests": [
+      "apps/mcp/src/claudePlugin.test.ts › the Claude plugin › starts a model in an empty project and finds it after a restart"
+    ] },
+    { "element": "cff3b983-0268-4303-abcc-90e9d352b466", "name": "Plugin on its branch", "tests": [
+      "tools/claude-plugin.test.mjs › the branch claude-plugin › holds the plugin folder alone, one commit for each release that changes it",
+      "tools/claude-plugin.test.mjs › the branch claude-plugin › waits for npm and leaves out a pre-release"
     ] }
   ]
 }

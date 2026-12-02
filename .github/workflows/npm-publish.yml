@@ -181,3 +181,50 @@ jobs:
         run: |
           "$RUNNER_TEMP/mcp-publisher" login github-oidc
           "$RUNNER_TEMP/mcp-publisher" publish
+
+  # Puts the Claude plugin on the branch Anthropic's directory reads, after
+  # npm has the version it runs (ADR Claude plugin runs the npm server). The
+  # commit holds the plugin folder alone.
+  claude-plugin:
+    name: Publish the Claude plugin
+    needs: publish
+    if: ${{ (github.event_name == 'push' && !contains(github.ref_name, '-')) || (github.event_name == 'workflow_dispatch' && inputs.package == 'mcp' && !inputs.dry-run && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: claude-plugin
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      BRANCH: claude-plugin
+      FOLDER: apps/claude-plugin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the version on npm
+        run: |
+          VERSION="$(jq -r .version "$FOLDER/.claude-plugin/plugin.json")"
+          case "$VERSION" in *-*) echo '::notice::A pre-release is not published.'; echo 'SKIP=true' >> "$GITHUB_ENV"; exit 0 ;; esac
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          for _ in $(seq 1 30); do
+            if npm view "@radicaltools/mcp@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::@radicaltools/mcp@$VERSION is not on npm."
+          exit 1
+      - name: Commit the plugin folder to its branch
+        if: ${{ env.SKIP != 'true' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          TREE="$(git rev-parse "HEAD:$FOLDER")"
+          PARENT=''
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git fetch --depth=1 origin "$BRANCH"
+            PARENT="$(git rev-parse FETCH_HEAD)"
+            if [ "$(git rev-parse "$PARENT^{tree}")" = "$TREE" ]; then
+              echo '::notice::The plugin has not changed.'
+              exit 0
+            fi
+          fi
+          COMMIT="$(git commit-tree "$TREE" ${PARENT:+-p "$PARENT"} -m "radical-tools $VERSION")"
+          git push origin "$COMMIT:refs/heads/$BRANCH"

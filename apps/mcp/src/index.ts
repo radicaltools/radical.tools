@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 import { McpServer, fromJsonSchema, type RegisteredTool } from '@modelcontextprotocol/server'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
-import { FolderModel, PRESETS, READ_ONLY_TOOLS, type OpenOptions } from './folderModel'
+import { FolderModel, PRESETS, type OpenOptions } from './folderModel'
 import { FORGE_PROCEDURE } from './forge'
 import { ASSAY_PROCEDURE } from './assay'
 import { displayVersion } from '@radical/common/version'
 import { findModelFolder } from '@radical/node-files/repositoryLayout'
+import { toolAnnotations, toolTitle } from './annotations'
+import { START_MODEL, START_MODEL_NAME, WAITING_INSTRUCTIONS, newModelFolder, projectDirectory } from './startModel'
 
 const USAGE = `Usage: radical-mcp [--folder <model-folder>] [--metamodel ${Object.keys(PRESETS).join('|')}]
   --folder     the Markdown model folder, absolute or relative to the working directory;
                a missing or empty folder becomes a new model. Without it: the
-               working directory when it is a model folder, else the
-               repository's .radical/model (or architecture/ of the old layout)
+               project (CLAUDE_PROJECT_DIR, else the working directory) when it
+               is a model folder, else the repository's .radical/model (or
+               architecture/ of the old layout); with none there, the server
+               waits for start_model and writes nothing before it
   --metamodel  the metamodel of a new model (default: radical)
   --version    print the version`
 
@@ -124,13 +128,16 @@ async function main(): Promise<void> {
     return
   }
   const { folder: named, metamodel } = parseArgs(args)
-  const folder = named ?? await findModelFolder(process.cwd())
-  if (!folder) throw new Error(`No model folder here or in .radical/model of the repository.\n${USAGE}`)
-  const model = await FolderModel.open(folder, { metamodel })
-  const server = new McpServer({ name: 'radical-folder', version: displayVersion() }, { instructions: INSTRUCTIONS })
+  const project = projectDirectory()
+  const folder = named ?? await findModelFolder(project)
+  let model = folder ? await FolderModel.open(folder, { metamodel }) : undefined
+  const server = new McpServer(
+    { name: 'radical-folder', version: displayVersion() },
+    { instructions: model ? INSTRUCTIONS : `${WAITING_INSTRUCTIONS} ${INSTRUCTIONS}` },
+  )
   const registered = new Map<string, RegisteredTool>()
   const gone = new AbortController()
-  const advertise = (): void => {
+  const advertise = (model: FolderModel): void => {
     for (const tool of model.tools) {
       const existing = registered.get(tool.name)
       const schema = toolSchema(tool.inputSchema)
@@ -139,9 +146,10 @@ async function main(): Promise<void> {
         continue
       }
       registered.set(tool.name, server.registerTool(tool.name, {
+        title: toolTitle(tool.name),
         description: tool.description,
         inputSchema: schema,
-        annotations: { readOnlyHint: READ_ONLY_TOOLS.has(tool.name) },
+        annotations: toolAnnotations(tool.name),
       }, async (input, ctx) => {
         // Progress goes out only to a client that asked for it with a token.
         const token = ctx.mcpReq._meta?.progressToken
@@ -149,12 +157,44 @@ async function main(): Promise<void> {
           void ctx.mcpReq.notify({ method: 'notifications/progress', params: { progressToken: token, progress, message } })
         }
         const outcome = await model.call(tool.name, input, { onProgress, signal: AbortSignal.any([ctx.mcpReq.signal, gone.signal]) })
-        if (outcome.toolsChanged) advertise()
+        if (outcome.toolsChanged) advertise(model)
         return { content: [{ type: 'text', text: outcome.text }], isError: !outcome.ok }
       }))
     }
   }
-  advertise()
+  // The Forge run status Studio shows names the client driving the run.
+  const serve = (opened: FolderModel): void => {
+    model = opened
+    opened.clientName = () => server.server.getClientVersion()?.name
+    advertise(opened)
+  }
+  if (model) {
+    serve(model)
+  } else {
+    // ADR MCP server waits for a model: nothing is written before this call.
+    let starting: Promise<{ text: string; ok: boolean }> | undefined
+    const start = async (input: unknown): Promise<{ text: string; ok: boolean }> => {
+      try {
+        const target = await newModelFolder(project, (input as { folder?: unknown } | undefined)?.folder)
+        serve(await FolderModel.open(target, { metamodel }))
+        waiting.remove()
+        return { ok: true, text: `The model is in ${target}. The other tools are listed now: call get_model_summary first.` }
+      } catch (error) {
+        return { ok: false, text: (error as Error).message }
+      }
+    }
+    const waiting = server.registerTool(START_MODEL_NAME, {
+      title: toolTitle(START_MODEL_NAME),
+      description: START_MODEL.description,
+      inputSchema: fromJsonSchema(START_MODEL.inputSchema),
+      annotations: toolAnnotations(START_MODEL_NAME),
+    }, async (input) => {
+      // Two calls at once start one model.
+      starting ??= start(input).finally(() => { starting = undefined })
+      const { ok, text } = await starting
+      return { content: [{ type: 'text', text }], isError: !ok }
+    })
+  }
   server.registerPrompt('forge', {
     title: 'Radical Forge',
     description: 'Turn a system description into requirements, a domain model, fitness functions, Gherkin scenarios, state machines, processes, mockups and a C4 model, one reviewed stage at a time.',
@@ -171,14 +211,12 @@ async function main(): Promise<void> {
     const { directories } = (args ?? {}) as { directories?: unknown }
     return { messages: [{ role: 'user', content: { type: 'text', text: assayPrompt(typeof directories === 'string' ? directories.trim() : '') } }] }
   })
-  // The Forge run status Studio shows names the client driving the run.
-  model.clientName = () => server.server.getClientVersion()?.name
   await server.connect(new StdioServerTransport())
   // The client is gone: stop instead of computing (and writing) a result nobody
   // will read. A running Smart Layout notices at its next step.
   process.stdin.once('end', () => {
     gone.abort()
-    void model.close().then(() => process.exit(0))
+    void Promise.resolve(model?.close()).then(() => process.exit(0))
   })
 }
 
