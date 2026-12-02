@@ -847,6 +847,12 @@
     "targetId": "3f8b55ee-c1e2-4aa2-ab79-07437856c594"
   },
   {
+    "id": "07db8068-164b-4ab8-baff-33c36160e63c",
+    "relationType": "constrains",
+    "sourceId": "7a2e8069-4ad1-402c-a9cd-16fad2b305f0",
+    "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
+  },
+  {
     "id": "07e25b08-a529-4b95-87f9-c03b8189f04b",
     "relationType": "verifies",
     "sourceId": "bbc2cdff-4358-41d3-9f00-434a83f0bb65",
@@ -4705,6 +4711,12 @@
     "targetId": "c0664ba4-b284-4a63-a65b-d7d211c50600"
   },
   {
+    "id": "2cc89e65-f5ab-4126-a3e6-3b8d7b3745c4",
+    "relationType": "constrains",
+    "sourceId": "7a2e8069-4ad1-402c-a9cd-16fad2b305f0",
+    "targetId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05"
+  },
+  {
     "event": "689b7c68-f590-4547-af31-521bfedbb5b8",
     "id": "2ccbb3ba-2f63-49b5-80b6-52f14b59c82b",
     "relationType": "transition",
@@ -6042,6 +6054,13 @@
     "relationType": "derives",
     "sourceId": "0dea3492-0349-491f-a744-5ed676143d7e",
     "targetId": "647d92bf-5dfa-4d28-8979-fd74ea45aece"
+  },
+  {
+    "id": "38e4da75-a16f-403c-87a9-0629fde56892",
+    "quote": "I want to register the MCP ... in the MCP registry",
+    "relationType": "derives",
+    "sourceId": "70900b21-4220-4629-ab99-2fcd374df449",
+    "targetId": "17da5498-eae4-4aa9-9581-7da712e36124"
   },
   {
     "id": "38e80674-17c7-446d-80a1-a716ba242f5c",
@@ -11438,6 +11457,14 @@
     "targetId": "01140a26-a20b-4a3b-901a-be71a0d27c28"
   },
   {
+    "id": "684c186c-e222-4858-bbb7-1f776a712940",
+    "label": "lists each MCP server release in",
+    "relationType": "interacts",
+    "sourceId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05",
+    "targetId": "ce525750-ff64-4c9f-9642-0e7d03350059",
+    "technology": "mcp-publisher, OIDC"
+  },
+  {
     "id": "684c1e25-6d3d-4cb4-a90a-2414ec758ef8",
     "relationType": "satisfies",
     "sourceId": "32793ee9-a939-498b-a71e-77831ce7ef4c",
@@ -12117,6 +12144,12 @@
     "relationType": "verifies",
     "sourceId": "cd090532-b8e7-4cb1-a8af-97e9e364f5e3",
     "targetId": "0c10fc56-3fd0-42e9-9ce4-1c0b8369da64"
+  },
+  {
+    "id": "6ea5b90f-d3eb-4ad9-b604-556bf90f0c6a",
+    "relationType": "implements",
+    "sourceId": "8d12e1f9-8059-42d6-87b0-3904da67a190",
+    "targetId": "7a2e8069-4ad1-402c-a9cd-16fad2b305f0"
   },
   {
     "id": "6eb4c80b-a0cf-46de-8dfd-61a696cd9f33",
@@ -14390,6 +14423,13 @@
     "targetId": "fe81ae0b-0991-47fd-8edc-6354a5f9621f"
   },
   {
+    "id": "8212bbe3-4a7c-4b53-81f7-3af299414261",
+    "quote": "I want to register the MCP ... in the MCP registry",
+    "relationType": "derives",
+    "sourceId": "52675b0e-52f3-4804-b7cd-71d75ba26518",
+    "targetId": "17da5498-eae4-4aa9-9581-7da712e36124"
+  },
+  {
     "id": "821626cf-eba9-4bbc-b60b-5560c41b93e4",
     "relationType": "verifies",
     "sourceId": "fb604326-efc5-47b7-ba19-f076bede9b68",
@@ -14455,6 +14495,12 @@
     "relationType": "verifies",
     "sourceId": "e4419b5a-d8ae-4230-a3f4-6d715cb16f84",
     "targetId": "33298550-a87e-43b0-8116-33a625cac6cd"
+  },
+  {
+    "id": "82c26d12-2c06-4ab7-bd3e-a6ef6c443e99",
+    "relationType": "satisfies",
+    "sourceId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05",
+    "targetId": "52675b0e-52f3-4804-b7cd-71d75ba26518"
   },
   {
     "id": "82d86482-daed-4839-b554-a6c86db99e5c",
@@ -15213,6 +15259,12 @@
     "relationType": "satisfies",
     "sourceId": "8c78dee7-eb8a-4d4f-bc18-187edbb4f172",
     "targetId": "7e24900b-73a9-4c57-9a4f-143fcb4eb8e1"
+  },
+  {
+    "id": "8a03387b-6816-435e-b049-5723b7195512",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "70900b21-4220-4629-ab99-2fcd374df449"
   },
   {
     "id": "8a05b9ee-780f-478b-8472-522ed0287c51",
@@ -20618,6 +20670,12 @@
     "targetId": "b319c535-717f-46d5-aeb9-08c30c475ebb"
   },
   {
+    "id": "bb952abc-301f-4a96-9ff2-e1b54803cad6",
+    "relationType": "verifies",
+    "sourceId": "faef5d9d-c45f-44de-8b38-41270fe6d81d",
+    "targetId": "52675b0e-52f3-4804-b7cd-71d75ba26518"
+  },
+  {
     "id": "bba569f4-d46d-4846-b7f1-4a3787a00ff4",
     "quote": "yes, do the fix",
     "relationType": "derives",
@@ -21182,6 +21240,14 @@
     "relationType": "satisfies",
     "sourceId": "32793ee9-a939-498b-a71e-77831ce7ef4c",
     "targetId": "e3ee8553-e110-47e3-8b6d-9c4fe66e15f0"
+  },
+  {
+    "id": "c0f058e3-4459-4fe4-91c2-39ee2d378370",
+    "label": "finds the MCP server in",
+    "relationType": "interacts",
+    "sourceId": "27effcd1-fdf7-4173-8d66-0c1ab7a8dbb9",
+    "targetId": "ce525750-ff64-4c9f-9642-0e7d03350059",
+    "technology": "HTTPS"
   },
   {
     "id": "c0f26de2-36db-40b7-b25b-e3ac3a2334cb",
@@ -23806,6 +23872,12 @@
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
+    "id": "d680af82-115b-4c8c-941a-642243cf501d",
+    "relationType": "traces-to",
+    "sourceId": "52675b0e-52f3-4804-b7cd-71d75ba26518",
+    "targetId": "7a2e8069-4ad1-402c-a9cd-16fad2b305f0"
+  },
+  {
     "id": "d6884ca5-b30f-4419-8b92-49721f0c7ed2",
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
@@ -25278,6 +25350,14 @@
     "targetId": "d3ee2fc1-24f6-4646-af5f-7b98157ce4aa"
   },
   {
+    "id": "e4db5183-6099-4013-a935-ce4af2f155dc",
+    "label": "reads mcpName of @radicaltools/mcp from",
+    "relationType": "interacts",
+    "sourceId": "ce525750-ff64-4c9f-9642-0e7d03350059",
+    "targetId": "c20893c8-b656-41b9-aac3-3fb9e6e3469c",
+    "technology": "HTTPS"
+  },
+  {
     "id": "e4dd09c6-d69d-425f-ab74-43781a84d6af",
     "relationType": "verifies",
     "sourceId": "acb669a6-8cef-45a8-9322-515c9a3b6a77",
@@ -25330,6 +25410,12 @@
     "relationType": "verifies",
     "sourceId": "d78b87dc-4400-4253-9c57-696022dcae6d",
     "targetId": "f954ae39-d304-4f62-8259-e5e342df6458"
+  },
+  {
+    "id": "e54475cd-e565-43e1-bcd4-c6658891671b",
+    "relationType": "verifies",
+    "sourceId": "d81ebfe7-0af3-4c82-9b2b-641d7c436740",
+    "targetId": "70900b21-4220-4629-ab99-2fcd374df449"
   },
   {
     "id": "e56948b7-45d4-44f5-8743-7f81d1b5e57e",

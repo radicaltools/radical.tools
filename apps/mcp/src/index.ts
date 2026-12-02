@@ -17,6 +17,11 @@ const USAGE = `Usage: radical-mcp [--folder <model-folder>] [--metamodel ${Objec
 
 function parseArgs(args: string[]): { folder?: string } & OpenOptions {
   const values = new Map<string, string>()
+  // Both --folder <path> and --folder=<path>, the form the MCP Registry describes.
+  args = args.flatMap((arg) => {
+    const [, flag, value] = /^(--(?:folder|metamodel))=(.*)$/s.exec(arg) ?? []
+    return flag ? [flag, value] : [arg]
+  })
   for (let i = 0; i < args.length; i += 2) {
     const [flag, value] = [args[i], args[i + 1]]
     if ((flag !== '--folder' && flag !== '--metamodel') || !value || values.has(flag)) throw new Error(USAGE)

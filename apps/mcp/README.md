@@ -16,6 +16,8 @@ To do it by hand, run the published server without cloning this repository:
 npx -y @radicaltools/mcp --folder /absolute/path/to/my-model
 ```
 
+The server is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.radicaltools/mcp`, for clients that install servers from it. They ask for the model's folder.
+
 For reproducible setups, pin a version, for example `@radicaltools/mcp@0.2.0`.
 To connect a coding agent, use `npx` as the command, with
 `["-y", "@radicaltools/mcp@0.2.0", "--folder", "/absolute/path/to/my-model"]`
@@ -32,7 +34,7 @@ npm run build -w @radicaltools/mcp
 node apps/mcp/dist/index.js --folder /absolute/path/to/my-model
 ```
 
-The last command waits for MCP messages on stdin; it prints no banner to stdout. `--folder` may be relative to the directory the server starts in. A missing or empty folder (dot files such as `.git` don't count) becomes a new, empty model; `--metamodel radical` or `c4` picks its metamodel (default `radical`, the Radical metamodel Studio starts new models with). A folder with other files and no `radical.md` is refused. To connect Codex, run the following with absolute paths (or add the equivalent `command` and `args` in [Codex's MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)):
+The last command waits for MCP messages on stdin; it prints no banner to stdout. `--folder <path>` may also be written `--folder=<path>`, and may be relative to the directory the server starts in. A missing or empty folder (dot files such as `.git` don't count) becomes a new, empty model; `--metamodel radical` or `c4` picks its metamodel (default `radical`, the Radical metamodel Studio starts new models with). A folder with other files and no `radical.md` is refused. To connect Codex, run the following with absolute paths (or add the equivalent `command` and `args` in [Codex's MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)):
 
 ```sh
 codex mcp add radical-folder -- node /absolute/path/to/radical.tools/apps/mcp/dist/index.js --folder /absolute/path/to/my-model
@@ -177,3 +179,19 @@ is left.
 To check the package without a release, use **Actions → Publish to npm → Run
 workflow**, select `main`, choose **package: mcp**, and leave **dry-run**
 enabled. With **dry-run** disabled it publishes, but only from `main`.
+
+### MCP Registry
+
+After the packages are on npm, the job *List in the MCP Registry* of the same
+workflow publishes `server.json` to the
+[MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.radicaltools/mcp`. It signs in through GitHub OIDC, so it needs no
+secret. A pre-release and a version the registry already has are left out.
+
+- The name is in `server.json` and in `mcpName` of `package.json`; the registry
+  compares the two. Do not change it: a new name is a new entry.
+- `npm run release` sets the version in both files, and a release tag is refused
+  while they differ.
+- A published version cannot be changed. `mcp-publisher status` marks it
+  `deprecated` or `deleted`.
+- If only this job fails, rerun it: npm is left as it is.

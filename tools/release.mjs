@@ -5,7 +5,8 @@
 //
 //   npm run release -- <version | major | minor | patch>
 //       On a branch (made release/v<version> when run on main): sets the
-//       version in the product's package.json files and the lockfile, moves the
+//       version in the product's package.json files, the MCP server's
+//       server.json and the lockfile, moves the
 //       changelog's Unreleased entries under the version and today's date, and
 //       commits. Merging that pull request is the release decision.
 //   npm run release:tag
@@ -125,6 +126,37 @@ export function setLockVersions(text, version) {
   return out
 }
 
+/** The MCP server's entry in the MCP Registry, which carries the product version twice. */
+export const SERVER_JSON = 'apps/mcp/server.json'
+
+/** `text` (server.json) with the version of the server and of its npm
+ *  package set to `version`, nothing else changed. */
+export function setServerVersions(text, version) {
+  const re = /^(\s*"version"\s*:\s*)"[^"]*"/gm
+  if (text.match(re)?.length !== 2) throw new Error(`${SERVER_JSON} does not have two versions, the server's and its npm package's.`)
+  return text.replace(re, `$1"${version}"`)
+}
+
+/** What in server.json differs from the MCP server's package.json; empty
+ *  when nothing does. The MCP Registry refuses an entry that differs. */
+export function serverProblems(server, pkg) {
+  const problems = []
+  const same = (what, found, expected) => { if (found !== expected) problems.push(`${SERVER_JSON}: ${what} is ${found}, not ${expected}.`) }
+  same('name', server.name, pkg.mcpName)
+  same('version', server.version, pkg.version)
+  same('the number of packages', server.packages?.length, 1)
+  same('the package', server.packages?.[0]?.identifier, pkg.name)
+  same("the package's version", server.packages?.[0]?.version, pkg.version)
+  if (!(server.description?.length <= 100)) problems.push(`${SERVER_JSON}: the description is longer than 100 characters, or missing.`)
+  return problems
+}
+
+/** The same, read from the repository at `root`. */
+export function serverProblemsAt(root = ROOT) {
+  const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
+  return serverProblems(read(SERVER_JSON), read('apps/mcp/package.json'))
+}
+
 /** What is wrong with releasing `tag` from `root`; empty when nothing is. */
 export function tagProblems(root, tag) {
   const problems = []
@@ -132,6 +164,7 @@ export function tagProblems(root, tag) {
   for (const [dir, v] of Object.entries(productVersions(root))) {
     if (v !== version) problems.push(`${dir}/package.json carries ${v}, not ${version}.`)
   }
+  problems.push(...serverProblemsAt(root))
   if (changelogSection(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), version) === null) problems.push(`CHANGELOG.md has no section for ${version}.`)
   return problems
 }
@@ -158,10 +191,12 @@ function prepare(spec) {
     const file = join(ROOT, dir, 'package.json')
     writeFileSync(file, setPackageVersion(readFileSync(file, 'utf8'), version))
   }
+  const server = join(ROOT, SERVER_JSON)
+  writeFileSync(server, setServerVersions(readFileSync(server, 'utf8'), version))
   writeFileSync(changelog, cut)
   const lock = join(ROOT, 'package-lock.json')
   writeFileSync(lock, setLockVersions(readFileSync(lock, 'utf8'), version))
-  git('add', 'CHANGELOG.md', 'package-lock.json', ...PRODUCT_PACKAGES.map((dir) => `${dir}/package.json`))
+  git('add', 'CHANGELOG.md', 'package-lock.json', SERVER_JSON, ...PRODUCT_PACKAGES.map((dir) => `${dir}/package.json`))
   git('commit', '-m', `release: v${version}`)
   console.log(`\nRelease v${version} prepared (${current} → ${version}) on ${git('rev-parse', '--abbrev-ref', 'HEAD')}.`)
   console.log('Push the branch and open a pull request. Once it is merged, run on main:\n  git switch main && git pull && npm run release:tag')

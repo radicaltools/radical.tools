@@ -4330,6 +4330,17 @@
     ] },
     { "element": "cd090532-b8e7-4cb1-a8af-97e9e364f5e3", "name": "Empty C4 stage refused", "tests": [
       "apps/mcp/src/forge.test.ts › concern packs in a Forge run › refuses to complete a C4 stage that added nothing, whatever its summary says (Only the user leaves out C4 and Review)"
+    ] },
+    { "element": "faef5d9d-c45f-44de-8b38-41270fe6d81d", "name": "Release listed under its version", "tests": [
+      "tools/release.test.mjs › MCP Registry entry › takes the version of a release in both places, nothing else",
+      "tools/release.test.mjs › release script › refuses to tag when a package carries another version or the changelog has no section for it"
+    ] },
+    { "element": "d81ebfe7-0af3-4c82-9b2b-641d7c436740", "name": "Client passes --folder=path", "tests": [
+      "apps/mcp/src/version.test.ts › radical-mcp arguments › takes --folder=<path> and --metamodel=<id>, the form the MCP Registry describes"
+    ] },
+    { "element": "8d12e1f9-8059-42d6-87b0-3904da67a190", "name": "Registry entry matches package", "tests": [
+      "tools/release.test.mjs › MCP Registry entry › matches the MCP server package",
+      "tools/release.test.mjs › MCP Registry entry › names what differs from the package"
     ] }
   ]
 }

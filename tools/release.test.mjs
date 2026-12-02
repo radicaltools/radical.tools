@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PRODUCT_PACKAGES, changelogSection, cutChangelog, nextVersion, productVersion, productVersions, setLockVersions, setPackageVersion, tagProblems } from './release.mjs'
+import { PRODUCT_PACKAGES, SERVER_JSON, changelogSection, cutChangelog, nextVersion, productVersion, productVersions, serverProblems, serverProblemsAt, setLockVersions, setPackageVersion, setServerVersions, tagProblems } from './release.mjs'
 
 const CHANGELOG = `# Changelog
 
@@ -24,6 +24,9 @@ function root(versions, changelog = CHANGELOG) {
     mkdirSync(join(dir, pkg), { recursive: true })
     writeFileSync(join(dir, pkg, 'package.json'), `{\n  "name": "p${i}",\n  "version": "${versions[i] ?? versions[0]}",\n  "dependencies": { "x": "1.0.0" }\n}\n`)
   })
+  const mcp = versions[PRODUCT_PACKAGES.indexOf('apps/mcp')] ?? versions[0]
+  writeFileSync(join(dir, 'apps/mcp/package.json'), `{\n  "name": "@x/mcp",\n  "mcpName": "io.github.x/mcp",\n  "version": "${mcp}"\n}\n`)
+  writeFileSync(join(dir, SERVER_JSON), JSON.stringify({ name: 'io.github.x/mcp', description: 'x', version: mcp, packages: [{ identifier: '@x/mcp', version: mcp }] }))
   writeFileSync(join(dir, 'CHANGELOG.md'), changelog)
   return dir
 }
@@ -98,8 +101,38 @@ describe('release script', () => {
       expect(tagProblems(drifted, 'v0.3.0')).toEqual(['apps/mcp/package.json carries 0.2.0, not 0.3.0.'])
       expect(tagProblems(uncut, 'v0.3.0')).toEqual(['CHANGELOG.md has no section for 0.3.0.'])
       expect(tagProblems(ready, 'v0.4.0')).toHaveLength(6)
+      // The MCP Registry's entry left at another version.
+      writeFileSync(join(ready, SERVER_JSON), JSON.stringify({ name: 'io.github.x/mcp', description: 'x', version: '0.2.0', packages: [{ identifier: '@x/mcp', version: '0.3.0' }] }))
+      expect(tagProblems(ready, 'v0.3.0')).toEqual(['apps/mcp/server.json: version is 0.2.0, not 0.3.0.'])
     } finally {
       for (const dir of [ready, drifted, uncut]) rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('MCP Registry entry', () => {
+  it('matches the MCP server package', () => {
+    // The repository itself.
+    expect(serverProblemsAt()).toEqual([])
+  })
+
+  it('names what differs from the package', () => {
+    const pkg = { name: '@x/mcp', mcpName: 'io.github.x/mcp', version: '0.3.0' }
+    const entry = { name: 'io.github.x/mcp', description: 'x', version: '0.3.0', packages: [{ identifier: '@x/mcp', version: '0.3.0' }] }
+    expect(serverProblems(entry, pkg)).toEqual([])
+    expect(serverProblems({ ...entry, name: 'io.github.y/mcp' }, pkg)).toEqual(['apps/mcp/server.json: name is io.github.y/mcp, not io.github.x/mcp.'])
+    expect(serverProblems({ ...entry, description: 'x'.repeat(101) }, pkg)).toHaveLength(1)
+    expect(serverProblems({ ...entry, packages: [{ identifier: '@x/cli', version: '0.2.0' }] }, pkg)).toHaveLength(2)
+  })
+
+  it('takes the version of a release in both places, nothing else', () => {
+    const text = readFileSync(new URL(`../${SERVER_JSON}`, import.meta.url), 'utf8')
+    const set = JSON.parse(setServerVersions(text, '9.9.9'))
+    expect([set.version, set.packages[0].version]).toEqual(['9.9.9', '9.9.9'])
+    const before = JSON.parse(text)
+    set.version = before.version
+    set.packages[0].version = before.packages[0].version
+    expect(set).toEqual(before)
+    expect(() => setServerVersions('{\n  "version": "1.0.0"\n}\n', '2.0.0')).toThrow('two versions')
   })
 })
