@@ -139,7 +139,7 @@ radical.tools has one product version: the CLI, the MCP server, the Desktop app 
 npm run release -- minor          # or major, patch, or a version such as 0.3.0 or 1.0.0-rc.1
 ```
 
-On `main` it switches to a branch `release/v<version>`, sets the version in the released `package.json` files, the MCP server's `server.json` and the lockfile, cuts the changelog and commits. Push the branch and open a pull request; merging it is the release decision. Then, on an up-to-date `main`:
+On `main` it switches to a branch `release/v<version>`, sets the version in the released `package.json` files, the MCP server's `server.json`, the Claude plugin and the lockfile, cuts the changelog and commits. Push the branch and open a pull request; merging it is the release decision. Then, on an up-to-date `main`:
 
 ```bash
 npm run release:tag               # tags the merge commit v<version>
@@ -150,7 +150,7 @@ The tag releases everything at once:
 
 - [Release Desktop App](.github/workflows/release.yml) builds the macOS, Windows and Linux installers and drafts a GitHub Release with the version's changelog section; review it, then publish.
 - [Publish VS Code Extension](.github/workflows/vscode-publish.yml) publishes the extension to the Marketplace (not for a pre-release, which the Marketplace does not take).
-- [Publish to npm](.github/workflows/npm-publish.yml) verifies and publishes `@radicaltools/cli`, `@radicaltools/mcp` and `@radicaltools/crucible`, on the dist-tag `next` for a pre-release. It refuses a tag whose commit is not on `main` and skips a version npm already has, so re-running it after a failure publishes what is left. Then it lists the MCP server's version in the MCP Registry (not for a pre-release).
+- [Publish to npm](.github/workflows/npm-publish.yml) verifies and publishes `@radicaltools/cli`, `@radicaltools/mcp` and `@radicaltools/crucible`, on the dist-tag `next` for a pre-release. It refuses a tag whose commit is not on `main` and skips a version npm already has, so re-running it after a failure publishes what is left. Then it lists the MCP server's version in the MCP Registry and puts the Claude plugin on the branch `claude-plugin` (neither for a pre-release).
 
 Each first checks that all four packages carry the tag's version and the changelog has its section. Since pushing a `v*` tag publishes, keep tag creation to maintainers (a tag ruleset in the repository settings).
 
@@ -184,6 +184,7 @@ apps/
                   of Studio and Hub, with screenshot baselines
   crucible/       @radicaltools/crucible: the engine fuzz files are written with
   mcp/            @radicaltools/mcp: local stdio MCP server for model folders
+  claude-plugin/  the Claude plugin radical-tools, which runs @radicaltools/mcp
   cli/            @radicaltools/cli: check, diff, hooks and Confluence wiki export
                   (metamodel, completeness, the tests it names)
   web/            Marketing site, guide and reference (radical.tools)

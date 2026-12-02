@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A **Claude plugin**, `radical-tools`, that runs the MCP server in every project with nothing to set up.
+- Every MCP tool has a title and says whether it only reads, can change or remove something, or reaches outside the model.
+
+### Changed
+- The MCP server started without `--folder` in a project without a model no longer ends with an error: it lists one tool, `start_model`, and writes nothing until an agent calls it.
+
 ## [0.6.3] - 2026-12-02
 
 ### Added

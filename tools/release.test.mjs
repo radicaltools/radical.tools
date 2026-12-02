@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PRODUCT_PACKAGES, SERVER_JSON, changelogSection, cutChangelog, nextVersion, productVersion, productVersions, serverProblems, serverProblemsAt, setLockVersions, setPackageVersion, setServerVersions, tagProblems } from './release.mjs'
+import { PLUGIN, PLUGIN_JSON, PLUGIN_MCP_JSON, PRODUCT_PACKAGES, SERVER_JSON, changelogSection, cutChangelog, nextVersion, pluginProblems, pluginProblemsAt, productVersion, productVersions, serverProblems, serverProblemsAt, setLockVersions, setPackageVersion, setPluginServer, setServerVersions, tagProblems } from './release.mjs'
 
 const CHANGELOG = `# Changelog
 
@@ -27,6 +27,10 @@ function root(versions, changelog = CHANGELOG) {
   const mcp = versions[PRODUCT_PACKAGES.indexOf('apps/mcp')] ?? versions[0]
   writeFileSync(join(dir, 'apps/mcp/package.json'), `{\n  "name": "@x/mcp",\n  "mcpName": "io.github.x/mcp",\n  "version": "${mcp}"\n}\n`)
   writeFileSync(join(dir, SERVER_JSON), JSON.stringify({ name: 'io.github.x/mcp', description: 'x', version: mcp, packages: [{ identifier: '@x/mcp', version: mcp }] }))
+  mkdirSync(join(dir, PLUGIN, '.claude-plugin'), { recursive: true })
+  writeFileSync(join(dir, PLUGIN_JSON), JSON.stringify({ version: mcp, description: 'x', license: 'MIT', supportUrl: 'https://x' }))
+  writeFileSync(join(dir, PLUGIN_MCP_JSON), JSON.stringify({ mcpServers: { x: { command: 'npx', args: ['-y', `@x/mcp@${mcp}`] } } }))
+  for (const file of ['README.md', 'LICENSE']) writeFileSync(join(dir, PLUGIN, file), 'x')
   writeFileSync(join(dir, 'CHANGELOG.md'), changelog)
   return dir
 }
@@ -104,6 +108,10 @@ describe('release script', () => {
       // The MCP Registry's entry left at another version.
       writeFileSync(join(ready, SERVER_JSON), JSON.stringify({ name: 'io.github.x/mcp', description: 'x', version: '0.2.0', packages: [{ identifier: '@x/mcp', version: '0.3.0' }] }))
       expect(tagProblems(ready, 'v0.3.0')).toEqual(['apps/mcp/server.json: version is 0.2.0, not 0.3.0.'])
+      writeFileSync(join(ready, SERVER_JSON), JSON.stringify({ name: 'io.github.x/mcp', description: 'x', version: '0.3.0', packages: [{ identifier: '@x/mcp', version: '0.3.0' }] }))
+      // The Claude plugin left at another version.
+      writeFileSync(join(ready, PLUGIN_MCP_JSON), JSON.stringify({ mcpServers: { x: { command: 'npx', args: ['-y', '@x/mcp@0.2.0'] } } }))
+      expect(tagProblems(ready, 'v0.3.0')).toEqual(['apps/claude-plugin/.mcp.json: the arguments is -y @x/mcp@0.2.0, not -y @x/mcp@0.3.0.'])
     } finally {
       for (const dir of [ready, drifted, uncut]) rmSync(dir, { recursive: true, force: true })
     }
@@ -134,5 +142,34 @@ describe('MCP Registry entry', () => {
     set.packages[0].version = before.packages[0].version
     expect(set).toEqual(before)
     expect(() => setServerVersions('{\n  "version": "1.0.0"\n}\n', '2.0.0')).toThrow('two versions')
+  })
+})
+
+describe('Claude plugin', () => {
+  it('matches the MCP server package', () => {
+    // The repository itself.
+    expect(pluginProblemsAt()).toEqual([])
+  })
+
+  it('names what differs from the package or is missing', () => {
+    const pkg = { name: '@x/mcp', version: '0.3.0' }
+    const plugin = { version: '0.3.0', description: 'x', license: 'MIT', supportUrl: 'https://x' }
+    const runs = (...args) => ({ mcpServers: { x: { command: 'npx', args } } })
+    expect(pluginProblems(plugin, runs('-y', '@x/mcp@0.3.0'), pkg)).toEqual([])
+    expect(pluginProblems({ ...plugin, version: '0.2.0' }, runs('-y', '@x/mcp@0.3.0'), pkg)).toHaveLength(1)
+    for (const loose of ['@x/mcp', '@x/mcp@latest', '@x/mcp@^0.3.0']) expect(pluginProblems(plugin, runs('-y', loose), pkg)).toHaveLength(1)
+    expect(pluginProblems({ ...plugin, supportUrl: undefined }, runs('-y', '@x/mcp@0.3.0'), pkg)).toEqual(['apps/claude-plugin/.claude-plugin/plugin.json: no supportUrl.'])
+  })
+
+  it('takes the version of a release in both files, nothing else', () => {
+    const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+    const plugin = JSON.parse(read(PLUGIN_JSON))
+    expect(plugin.name).toBe('radical-tools')
+    expect(JSON.parse(setPackageVersion(read(PLUGIN_JSON), '9.9.9'))).toEqual({ ...plugin, version: '9.9.9' })
+    const text = read(PLUGIN_MCP_JSON)
+    const set = setPluginServer(text, '@radicaltools/mcp', '9.9.9')
+    expect(set).toContain('"@radicaltools/mcp@9.9.9"')
+    expect(setPluginServer(set, '@radicaltools/mcp', plugin.version)).toBe(text)
+    expect(() => setPluginServer('{}', '@radicaltools/mcp', '9.9.9')).toThrow('does not run')
   })
 })

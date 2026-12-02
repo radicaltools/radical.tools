@@ -24,6 +24,11 @@ To connect a coding agent, use `npx` as the command, with
 as its arguments. On Windows, use `npx.cmd` as the command and an absolute Windows
 folder path. The server waits for MCP messages on stdin and prints no banner to stdout.
 
+Without `--folder` the server looks for the model in the project it runs in
+(`CLAUDE_PROJECT_DIR`, else the working directory). With none there it lists
+one tool, `start_model`, and writes nothing until an agent calls it. The Claude
+plugin in `apps/claude-plugin` runs the server this way.
+
 ## Build from source
 
 From the repository root:
@@ -195,3 +200,12 @@ secret. A pre-release and a version the registry already has are left out.
 - A published version cannot be changed. `mcp-publisher status` marks it
   `deprecated` or `deleted`.
 - If only this job fails, rerun it: npm is left as it is.
+
+### Claude plugin
+
+After the packages are on npm, the job *Publish the Claude plugin* commits the
+folder `apps/claude-plugin` alone to the branch `claude-plugin`, which
+Anthropic's plugin directory reads. `npm run release` sets the version in
+`plugin.json` and in `.mcp.json`, and a release tag is refused while they
+differ from the server's. Check the folder with
+`claude plugin validate apps/claude-plugin --strict --profile directory`.

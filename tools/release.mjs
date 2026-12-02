@@ -6,7 +6,7 @@
 //   npm run release -- <version | major | minor | patch>
 //       On a branch (made release/v<version> when run on main): sets the
 //       version in the product's package.json files, the MCP server's
-//       server.json and the lockfile, moves the
+//       server.json, the Claude plugin and the lockfile, moves the
 //       changelog's Unreleased entries under the version and today's date, and
 //       commits. Merging that pull request is the release decision.
 //   npm run release:tag
@@ -21,7 +21,7 @@
 //       The changelog section of a version, for the GitHub Release.
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -157,6 +157,41 @@ export function serverProblemsAt(root = ROOT) {
   return serverProblems(read(SERVER_JSON), read('apps/mcp/package.json'))
 }
 
+/** The Claude plugin, which runs the MCP server through npx at the product
+ *  version (ADR Claude plugin runs the npm server). */
+export const PLUGIN = 'apps/claude-plugin'
+export const PLUGIN_JSON = `${PLUGIN}/.claude-plugin/plugin.json`
+export const PLUGIN_MCP_JSON = `${PLUGIN}/.mcp.json`
+
+/** `text` (the plugin's .mcp.json) running the MCP server's package `name`
+ *  at `version`, nothing else changed. */
+export function setPluginServer(text, name, version) {
+  const parts = text.split(`"${name}@`)
+  if (parts.length !== 2) throw new Error(`${PLUGIN_MCP_JSON} does not run ${name} once.`)
+  return `${parts[0]}"${name}@${version}${parts[1].slice(parts[1].indexOf('"'))}`
+}
+
+/** What in the Claude plugin differs from the MCP server's package.json, or
+ *  is missing that the directory asks for; empty when nothing is. */
+export function pluginProblems(plugin, mcp, pkg) {
+  const problems = []
+  const same = (file, what, found, expected) => { if (found !== expected) problems.push(`${file}: ${what} is ${found}, not ${expected}.`) }
+  same(PLUGIN_JSON, 'version', plugin.version, pkg.version)
+  const servers = Object.values(mcp.mcpServers ?? {})
+  same(PLUGIN_MCP_JSON, 'the number of servers', servers.length, 1)
+  same(PLUGIN_MCP_JSON, 'the command', servers[0]?.command, 'npx')
+  same(PLUGIN_MCP_JSON, 'the arguments', servers[0]?.args?.join(' '), `-y ${pkg.name}@${pkg.version}`)
+  for (const key of ['description', 'license', 'supportUrl']) if (!plugin[key]) problems.push(`${PLUGIN_JSON}: no ${key}.`)
+  return problems
+}
+
+/** The same, read from the repository at `root`, with the files beside them. */
+export function pluginProblemsAt(root = ROOT) {
+  const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
+  const missing = ['README.md', 'LICENSE'].filter((file) => !existsSync(join(root, PLUGIN, file))).map((file) => `${PLUGIN}: no ${file}.`)
+  return [...pluginProblems(read(PLUGIN_JSON), read(PLUGIN_MCP_JSON), read('apps/mcp/package.json')), ...missing]
+}
+
 /** What is wrong with releasing `tag` from `root`; empty when nothing is. */
 export function tagProblems(root, tag) {
   const problems = []
@@ -164,7 +199,7 @@ export function tagProblems(root, tag) {
   for (const [dir, v] of Object.entries(productVersions(root))) {
     if (v !== version) problems.push(`${dir}/package.json carries ${v}, not ${version}.`)
   }
-  problems.push(...serverProblemsAt(root))
+  problems.push(...serverProblemsAt(root), ...pluginProblemsAt(root))
   if (changelogSection(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), version) === null) problems.push(`CHANGELOG.md has no section for ${version}.`)
   return problems
 }
@@ -193,10 +228,15 @@ function prepare(spec) {
   }
   const server = join(ROOT, SERVER_JSON)
   writeFileSync(server, setServerVersions(readFileSync(server, 'utf8'), version))
+  const plugin = join(ROOT, PLUGIN_JSON)
+  writeFileSync(plugin, setPackageVersion(readFileSync(plugin, 'utf8'), version))
+  const pluginServer = join(ROOT, PLUGIN_MCP_JSON)
+  const serverPackage = JSON.parse(readFileSync(join(ROOT, 'apps/mcp/package.json'), 'utf8')).name
+  writeFileSync(pluginServer, setPluginServer(readFileSync(pluginServer, 'utf8'), serverPackage, version))
   writeFileSync(changelog, cut)
   const lock = join(ROOT, 'package-lock.json')
   writeFileSync(lock, setLockVersions(readFileSync(lock, 'utf8'), version))
-  git('add', 'CHANGELOG.md', 'package-lock.json', SERVER_JSON, ...PRODUCT_PACKAGES.map((dir) => `${dir}/package.json`))
+  git('add', 'CHANGELOG.md', 'package-lock.json', SERVER_JSON, PLUGIN_JSON, PLUGIN_MCP_JSON, ...PRODUCT_PACKAGES.map((dir) => `${dir}/package.json`))
   git('commit', '-m', `release: v${version}`)
   console.log(`\nRelease v${version} prepared (${current} → ${version}) on ${git('rev-parse', '--abbrev-ref', 'HEAD')}.`)
   console.log('Push the branch and open a pull request. Once it is merged, run on main:\n  git switch main && git pull && npm run release:tag')
