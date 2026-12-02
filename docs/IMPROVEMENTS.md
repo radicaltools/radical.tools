@@ -388,6 +388,13 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-02): Smart Layout over our own views
+
+- **`smart_layout` reports moves it does not save.** On a view of a viewpoint with no elements of its own (State
+  machine, Entities of a domain) every run says "81 moves … No files changed". Open: say that the view keeps no places.
+- **Still hard to read after Smart Layout:** Components (hardly changed) and CI/CD pipeline (42 elements, 682
+  crossings; better split into several views). Frames in CLI and Studio keep empty room.
+
 ### Dogfooding (2026-11-28): Studio's Forge as over MCP
 
 - **A remark appended after a need's last answer changes that answer** (2026-11-30): radical check reads every
