@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-02
+
 ### Added
 - The MCP server is listed in the **[MCP Registry](https://registry.modelcontextprotocol.io)** as `io.github.radicaltools/mcp`, so MCP clients that read the registry can find it and set it up. Each release lists its version there.
 - The MCP server takes `--folder=<path>` and `--metamodel=<id>` as well as `--folder <path>`, since the registry describes a flag that way.
@@ -547,7 +549,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/radicaltools/radical.tools/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/radicaltools/radical.tools/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/radicaltools/radical.tools/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/radicaltools/radical.tools/compare/v0.5.0...v0.6.0

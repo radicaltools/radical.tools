@@ -3,7 +3,7 @@
   "name": "io.github.radicaltools/mcp",
   "title": "Radical",
   "description": "Read and edit a C4 architecture model with ADRs and requirements, kept as Markdown in your repo.",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "websiteUrl": "https://radical.tools",
   "repository": {
     "url": "https://github.com/radicaltools/radical.tools",
@@ -15,7 +15,7 @@
     {
       "registryType": "npm",
       "identifier": "@radicaltools/mcp",
-      "version": "0.6.2",
+      "version": "0.6.3",
       "transport": { "type": "stdio" },
       "packageArguments": [
         {
