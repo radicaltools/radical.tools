@@ -4369,6 +4369,16 @@
     { "element": "cff3b983-0268-4303-abcc-90e9d352b466", "name": "Plugin on its branch", "tests": [
       "tools/claude-plugin.test.mjs › the branch claude-plugin › holds the plugin folder alone, one commit for each release that changes it",
       "tools/claude-plugin.test.mjs › the branch claude-plugin › waits for npm and leaves out a pre-release"
+    ] },
+    { "element": "8486dc27-80d8-4df4-9037-ee7b4e8f813d", "name": "Invisible group across a frame", "tests": [
+      "packages/layout/tests/tidy/views.test.ts › an invisible group across a frame › keeps no move from being taken",
+      "packages/layout/tests/tidy/views.test.ts › an invisible group across a frame › is no obstacle of its own: only what a reader sees is"
+    ] },
+    { "element": "9deb09b8-97ca-4418-bb51-937f70ee7e1a", "name": "Empty band closed up", "tests": [
+      "packages/layout/tests/tidy/views.test.ts › an empty band › is closed up by moving everything past it at once"
+    ] },
+    { "element": "6436c022-c3dc-408b-abc6-f66d1f220ca6", "name": "Never arranged view drawn together", "tests": [
+      "packages/layout/tests/tidy/views.test.ts › a view never arranged › is drawn together from wherever its elements stood, within the budget"
     ] }
   ]
 }

@@ -1067,10 +1067,10 @@ export class FolderModel {
       const node = nodes[id]
       if (node) Object.assign(node, { x: pos.x, y: pos.y, width: pos.width, height: pos.height })
     }
-    // A view never laid out opens on All elements' places, with what lies
-    // outside its parent there placed in it, as Studio opens it: both lay
-    // it out from the same canvas.
-    if (view && (view.kind ?? 'static') === 'static' && !Object.keys(view.positions ?? {}).length) placeOnViewCanvas(nodes, positionsOf(nodes), view, byId(changed.relations))
+    // What the view has no place for (all of it, when it was never laid out)
+    // is placed beside its siblings, as Studio opens the view: both lay it
+    // out from the same canvas.
+    if (view && (view.kind ?? 'static') === 'static') placeOnViewCanvas(nodes, Object.keys(view.positions ?? {}).length ? view.positions! : positionsOf(nodes), view, byId(changed.relations))
     const constraints = view ? view.layoutConstraints : changed.defaultLayoutConstraints
     // A row or column set by a tool (align_nodes, grid_nodes) holds from
     // the moment Studio shows the canvas: lined up here too, so that both

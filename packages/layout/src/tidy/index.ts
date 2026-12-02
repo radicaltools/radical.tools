@@ -18,6 +18,7 @@ import { computeCompositeScore, computePlanarityScore, projectPositions, type Sm
 import { type Box, Layout } from './layout'
 import { applyRadicalLayout } from '../radicalLayout'
 import { type CostIndex, type CostParts, STRAIGHT_TOLERANCE, buildIndex, costRows, formatPart, linesOf, localCost, siblingsNear, totalCost, updateIndex } from './cost'
+import { farSwapMoves, reseatMoves, squeezeMoves } from './bigMoves'
 import { candidateMoves, compactMoves, gatherMoves, untangleMoves, type Move } from './moves'
 export { type CostParts, PART_LABELS, costRows, formatPart } from './cost'
 
@@ -84,6 +85,8 @@ const MIN_GAIN = 0.001
  *  are a dance, and one run's dance is the next run's work. */
 const PAIR_GAIN = 0.001
 const LOOKAHEAD_REACH = 20
+/** A band closed up or an element put elsewhere is taken when the whole diagram gains more than this. */
+const BIG_GAIN = 1
 /** The whole cost is measured every this many moves, to hand over the best layout seen. */
 const CHECKPOINT_EVERY = 25
 /** A view with this share of its elements on top of each other, or with more elements than
@@ -95,6 +98,8 @@ const ROUGH_FROM = 120
 const KIN_JUDGED = 12
 const PILE_SHARE = 0.3
 const ROUGH_WHEN_TANGLED = 0.5
+/** A diagram whose elements fill less than this share of it was never arranged: the author's own fill a tenth and more. */
+const SCATTERED_FILL = 0.005
 /** The closing passes (drawn in, judged afresh, the margin) are repeated until one changes
  *  nothing, at most this many times: what a second run would find, this one takes. */
 const MAX_PASSES = 4
@@ -212,6 +217,11 @@ function tidyOnce(
   const steps: TidyStep[] = []
   // A pile, or a large tangled view, as the canvas has it (for the rough layout below).
   const piled = l.ids().filter((id) => l.overlaps(id)).length > PILE_SHARE * l.ids().length
+  // Scattered: a view never arranged, opened on All elements' places.
+  const tops = l.peersIn(undefined).map((id) => l.box(id)!)
+  const side = (from: (b: Box) => number, to: (b: Box) => number): number => Math.max(...tops.map(to)) - Math.min(...tops.map(from))
+  const leaves = l.ids().filter((id) => !l.isFrame(id))
+  const scattered = leaves.length > 2 && side((b) => b.x, (b) => b.x + b.w) * side((b) => b.y, (b) => b.y + b.h) * SCATTERED_FILL > leaves.reduce((sum, id) => sum + l.box(id)!.w * l.box(id)!.h, 0)
   const tangled = lines.length > 0 && (before.crossings + before.overdraws) > ROUGH_WHEN_TANGLED * lines.length
 
   // The rows and columns the author set hold from the start, and every move
@@ -264,7 +274,7 @@ function tidyOnce(
   // not do either). Not round a selection, nor with pins to keep. A large
   // view still tangled after a run is not sketched again unless the sketch
   // reads better: another run continues from the canvas.
-  if (!options.around?.length && !pinned.length && (piled || (l.ids().length > ROUGH_FROM && tangled))) {
+  if (!options.around?.length && !pinned.length && (piled || scattered || (l.ids().length > ROUGH_FROM && tangled))) {
     const wasPositions = l.positions()
     l.setPositions(applyRadicalLayout(nodes, relations))
     l.refit()
@@ -534,6 +544,33 @@ function tidyOnce(
     }
     return false
   }
+  /** A band closed up, two elements far apart swapped or one put elsewhere,
+   *  the one that lowers the whole cost most, when no small move helps: what
+   *  it moves is too much, or too far, to be judged by the lines round it. */
+  const bigMove = (): boolean => {
+    index = buildIndex(l, lines)
+    const cost = totalCost(l, lines).total
+    let found: { move: Move; gain: number; after: Map<string, Box> } | null = null
+    for (const move of [...squeezeMoves(l, nodes), ...reseatMoves(l, nodes, lines, index), ...farSwapMoves(l, nodes, index)]) {
+      if (outOfTime()) break
+      work += judgementWork
+      const lined = held()
+      l.begin()
+      const done = move.apply(l) && keepLines(lined)
+      const touched = l.changed()
+      if (done && touched.length) {
+        const gain = cost - totalCost(l, lines).total
+        if (gain > BIG_GAIN && (!found || gain > found.gain)) found = { move, gain, after: l.snapshot(touched) }
+      }
+      l.rollback()
+    }
+    if (!found) return false
+    stale = null
+    gains.clear()
+    commit(found.move, found.after, found.gain)
+    stale = null
+    return true
+  }
   // Candidates are kept from one round to the next; only those round what
   // the last move touched are made (and judged) again.
   let cands: Move[] = []
@@ -578,6 +615,7 @@ function tidyOnce(
       if (!best) {
         rejected.sort((p, q) => q.gain - p.gain)
         if (twoMoves(rejected.slice(0, LOOKAHEAD_WIDTH))) { n++; continue }
+        if (bigMove()) continue
         break
       }
       // Judged again now, in case its cached gain is out of date; a few

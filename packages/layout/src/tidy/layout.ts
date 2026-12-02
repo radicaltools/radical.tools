@@ -259,12 +259,16 @@ export class Layout {
     for (const id of [...this.children.keys()].sort((a, b) => depth(b) - depth(a))) if (!this.fixedIds.has(id)) this.fit(id)
   }
 
-  /** Whether `id` lies clear of its siblings (by its container's gap) and inside its container. */
+  /** Whether `id` lies clear of what a reader sees beside it (by its
+   *  container's gap). A tight frame is not seen: what it holds is, and it
+   *  may lie across other elements and frames. Judged as a box of its own it
+   *  kept every move in it, and in what it lay across, from being taken. */
   clear(id: string): boolean {
+    if (this.tight.has(id)) return this.childrenOf(id).every((c) => this.clear(c))
     const b = this.boxes.get(id)!
     const parent = this.parentOf(id)
     const gap = this.gapOf(parent)
-    for (const o of this.childrenOf(parent)) {
+    for (const o of this.peersIn(parent)) {
       if (o === id) continue
       const r = this.boxes.get(o)!
       if (b.x < r.x + r.w + gap && r.x < b.x + b.w + gap && b.y < r.y + r.h + gap && r.y < b.y + b.h + gap) return false
@@ -273,8 +277,9 @@ export class Layout {
   }
   /** Whether `id` lies on a sibling (overlapping boxes, not merely too close). */
   overlaps(id: string): boolean {
+    if (this.tight.has(id)) return this.childrenOf(id).some((c) => this.overlaps(c))
     const b = this.boxes.get(id)!
-    for (const o of this.childrenOf(this.parentOf(id))) {
+    for (const o of this.peersIn(this.parentOf(id))) {
       if (o === id) continue
       const r = this.boxes.get(o)!
       if (b.x < r.x + r.w && r.x < b.x + b.w && b.y < r.y + r.h && r.y < b.y + b.h) return true
@@ -284,7 +289,7 @@ export class Layout {
   /** Whether every sibling group is clear: a frame grown by a move may lie on its neighbour. */
   allClear(ids: Iterable<string>): boolean {
     for (const id of ids) {
-      for (let x: string | undefined = id; x; x = this.parentOf(x)) if (!this.clear(x)) return false
+      for (let x: string | undefined = id; x; x = this.parentOf(x)) if ((x === id || !this.tight.has(x)) && !this.clear(x)) return false
     }
     return true
   }

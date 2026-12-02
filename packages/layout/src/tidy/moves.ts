@@ -13,7 +13,7 @@ import { COMFORT, type Line, STRAIGHT_TOLERANCE, againstFlow, anchorOf, kinApart
 import type { Layout } from './layout'
 
 export interface Move {
-  kind: 'rough' | 'untangle' | 'gather' | 'pull-out' | 'actor-up' | 'end-down' | 'external-out' | 'between' | 'swap' | 'align' | 'balance' | 'closer' | 'row' | 'flow' | 'follow' | 'even' | 'order' | 'snap' | 'kin' | 'clear' | 'room' | 'fit'
+  kind: 'rough' | 'untangle' | 'gather' | 'pull-out' | 'actor-up' | 'end-down' | 'external-out' | 'between' | 'swap' | 'align' | 'balance' | 'closer' | 'row' | 'flow' | 'follow' | 'even' | 'order' | 'snap' | 'kin' | 'clear' | 'room' | 'fit' | 'squeeze' | 'reseat'
   ids: string[]
   description: string
   /** Tells apart moves of one kind on the same elements with the same description (the two axes of a slide). */
@@ -40,11 +40,11 @@ function neighbours(id: string, lines: Line[]): string[] {
 /** A free place for `id` nearest `(cx, cy)`, searched outward in rings
  *  (tested against the siblings' boxes, nothing moved until one fits);
  *  false when none within reach. */
-function placeNear(l: Layout, id: string, cx: number, cy: number): boolean {
+export function placeNear(l: Layout, id: string, cx: number, cy: number): boolean {
   const b = l.box(id)!
   const parent = l.parentOf(id)
   const gap = l.gapOf(parent)
-  const others = l.childrenOf(parent).filter((o) => o !== id).map((o) => l.box(o)!)
+  const others = l.peersIn(parent).filter((o) => o !== id && !l.holds(id, o)).map((o) => l.box(o)!)
   const fits = (x: number, y: number): boolean => others.every((r) => x + b.w + gap <= r.x || r.x + r.w + gap <= x || y + b.h + gap <= r.y || r.y + r.h + gap <= y)
   const step = Math.max(40, Math.round(gap + b.h / 2))
   for (let ring = 0; ring <= 10; ring++) {
@@ -113,8 +113,8 @@ function slideInto(l: Layout, id: string, axis: 'x' | 'y', delta: number, lines:
   // Just before or just past each sibling in the way, and a few steps either side.
   const offsets = new Set<number>()
   const [s0, s1] = span()
-  for (const o of l.childrenOf(parent)) {
-    if (group.includes(o)) continue
+  for (const o of l.peersIn(parent)) {
+    if (group.includes(o) || group.some((g) => l.holds(g, o))) continue
     const r = l.box(o)!
     const hit = group.some((g) => { const b = l.box(g)!; return b.x < r.x + r.w + gap && r.x < b.x + b.w + gap && b.y < r.y + r.h + gap && r.y < b.y + b.h + gap })
     if (!hit) continue
@@ -153,8 +153,8 @@ function spotFree(l: Layout, id: string, axis: 'x' | 'y', delta: number, lines: 
   const group = [id, ...satellitesOf(l, id, lines).filter((s) => !l.fixed(s))]
   const gap = l.gapOf(l.parentOf(id))
   const dx = axis === 'x' ? delta : 0, dy = axis === 'y' ? delta : 0
-  return l.childrenOf(l.parentOf(id)).every((o) => {
-    if (group.includes(o)) return true
+  return l.peersIn(l.parentOf(id)).every((o) => {
+    if (group.includes(o) || group.some((g) => l.holds(g, o))) return true
     const r = l.box(o)!
     return group.every((g) => {
       const b = l.box(g)!

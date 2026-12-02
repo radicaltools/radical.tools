@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Smart Layout gave up on views where a group the view draws no frame for lies across a frame: each move there counted as a collision. Radical's own CLI view kept 40 crossings and two elements on each other, with no move made; it now has 7 crossings.
+- Smart Layout took up to minutes on a view never arranged (elements tens of thousands of pixels apart). Such a view is sketched first, as a pile is.
+- `smart_layout` over MCP starts from the canvas Studio shows also where a view has places for only some of its elements.
+
 ### Added
+- Smart Layout closes empty bands by moving everything past them at once, puts an element with tangled lines beside what it relates to, and swaps elements far apart, when no smaller move helps.
 - A **Claude plugin**, `radical-tools`, that runs the MCP server in every project with nothing to set up.
 - Every MCP tool has a title and says whether it only reads, can change or remove something, or reaches outside the model.
 
