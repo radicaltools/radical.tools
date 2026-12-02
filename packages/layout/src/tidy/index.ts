@@ -117,7 +117,8 @@ export function runTidyLayout(
   options: TidyOptions = {},
 ): TidyLayoutResult {
   const style = options.edgeStyle ?? 'curved'
-  const first = tidyOnce(inputNodes, inputRelations, options, 0)
+  const settled = new Set<string>()
+  const first = tidyOnce(inputNodes, inputRelations, options, 0, settled)
   const { nodes, relations, baseline, lines, before } = first
   const steps = [...first.steps]
   let { positions, work, budgetOut } = first
@@ -133,7 +134,7 @@ export function runTidyLayout(
       if (n) at[id] = { ...n, x: p.x, y: p.y, ...(nodes[id]?.collapsed || p.width === undefined ? {} : { width: p.width, height: p.height }) }
     }
     const done = steps.length
-    const next = tidyOnce(at, inputRelations, { ...options, onProgress: options.onProgress && ((n, d) => options.onProgress!(done + n, d)) }, work)
+    const next = tidyOnce(at, inputRelations, { ...options, onProgress: options.onProgress && ((n, d) => options.onProgress!(done + n, d)) }, work, settled)
     work = next.work
     budgetOut = next.budgetOut
     if (!next.steps.length) break
@@ -182,12 +183,14 @@ interface Tidied {
 
 /** One run of Tidy, as a person makes it: the moves from the canvas as it
  *  stands, and the layout they lead to (parent-relative, not yet moved to
- *  the top left). `spent`: the work done before it, for the budget. */
+ *  the top left). `spent`: the work done before it, for the budget;
+ *  `settled`: the layouts no big move helps, found by this run or one before it. */
 function tidyOnce(
   inputNodes: Record<string, C4Node>,
   inputRelations: Record<string, C4Relation>,
   options: TidyOptions,
   spent: number,
+  settled: Set<string>,
 ): Tidied {
   const style = options.edgeStyle ?? 'curved'
   const { nodes, relations } = projectToVisibleGraph(inputNodes, inputRelations)
@@ -548,7 +551,14 @@ function tidyOnce(
    *  the one that lowers the whole cost most, when no small move helps: what
    *  it moves is too much, or too far, to be judged by the lines round it. */
   const bigMove = (): boolean => {
+    // The closing passes and the run after this one ask again about a layout
+    // already searched: the answer is the same.
+    const boxes = l.ids().map((id) => l.box(id)!)
+    const left = Math.min(...boxes.map((b) => b.x)), top = Math.min(...boxes.map((b) => b.y))
+    const layout = boxes.map((b) => [b.x - left, b.y - top, b.w, b.h].map((v) => v.toFixed(2)).join(',')).join(';')
+    if (settled.has(layout)) return false
     index = buildIndex(l, lines)
+    const tried = new Set<string>()
     const cost = totalCost(l, lines).total
     let found: { move: Move; gain: number; after: Map<string, Box> } | null = null
     for (const move of [...squeezeMoves(l, nodes), ...reseatMoves(l, nodes, lines, index), ...farSwapMoves(l, nodes, index)]) {
@@ -558,13 +568,19 @@ function tidyOnce(
       l.begin()
       const done = move.apply(l) && keepLines(lined)
       const touched = l.changed()
-      if (done && touched.length) {
+      // Put beside two things, an element may end in one place: judged once.
+      const place = `${[...touched].sort().map((id) => { const b = l.box(id)!; return `${id}:${b.x.toFixed(2)},${b.y.toFixed(2)},${b.w.toFixed(2)},${b.h.toFixed(2)}` }).join(';')}`
+      if (done && touched.length && !tried.has(place)) {
+        tried.add(place)
         const gain = cost - totalCost(l, lines).total
         if (gain > BIG_GAIN && (!found || gain > found.gain)) found = { move, gain, after: l.snapshot(touched) }
       }
       l.rollback()
     }
-    if (!found) return false
+    if (!found) {
+      if (!outOfTime()) settled.add(layout)
+      return false
+    }
     stale = null
     gains.clear()
     commit(found.move, found.after, found.gain)

@@ -12,8 +12,9 @@ import { type Move, placeNear } from './moves'
 
 /** Elements put elsewhere are tried on views of up to this many. */
 export const RESEAT_UP_TO = 80
-/** Bands are closed on views of up to this many elements. */
-export const SQUEEZE_UP_TO = 300
+/** Bands are closed on views of up to this many elements: each is judged on
+ *  the whole diagram, which on 300 elements doubled the time of a run. */
+export const SQUEEZE_UP_TO = 150
 
 const leavesOf = (l: Layout, scope: string | undefined): string[] =>
   (scope ? l.descendants(scope) : l.ids()).filter((id) => !l.isFrame(id))

@@ -390,6 +390,9 @@ both full runs: the poll now asks again when a box is missing instead of failing
 
 ### Dogfooding (2026-12-02): Smart Layout over our own views
 
+- **A test fixed locally still fails `radical check`.** After `git pull` the hook keeps CI's test results; CI's paths
+  (`/home/runner/…`) do not match the local ones, so CI's old failure stands beside the new local pass of the same
+  test, and `--no-keep` reads it too. Open: match tests by their path in the repository, the newest result wins.
 - **`smart_layout` reports moves it does not save.** On a view of a viewpoint with no elements of its own (State
   machine, Entities of a domain) every run says "81 moves … No files changed". Open: say that the view keeps no places.
 - **Still hard to read after Smart Layout:** Components (hardly changed) and CI/CD pipeline (42 elements, 682

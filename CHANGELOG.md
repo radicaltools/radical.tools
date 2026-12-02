@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `smart_layout` over MCP starts from the canvas Studio shows also where a view has places for only some of its elements.
 
 ### Added
-- Smart Layout closes empty bands by moving everything past them at once, puts an element with tangled lines beside what it relates to, and swaps elements far apart, when no smaller move helps.
+- Smart Layout closes empty bands by moving everything past them at once (on views of up to 150 elements), puts an element with tangled lines beside what it relates to, and swaps elements far apart, when no smaller move helps.
 - A **Claude plugin**, `radical-tools`, that runs the MCP server in every project with nothing to set up.
 - Every MCP tool has a title and says whether it only reads, can change or remove something, or reaches outside the model.
 
