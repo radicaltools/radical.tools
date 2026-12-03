@@ -154,3 +154,97 @@ test.describe('views without a canvas', () => {
     for (const control of ['Single page', 'Multi page', 'wiki-tool', 'wiki-write', 'wiki-nav-search']) expect(svg, control).not.toContain(control)
   })
 })
+
+test.describe('copy to clipboard', () => {
+  test.beforeEach(async ({ context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  })
+
+  interface Copied { signature: number[]; width: number; height: number; colours: number }
+
+  /** Chooses Copy to clipboard under Export in the Settings menu and returns
+   *  the picture the clipboard then holds. */
+  async function copyView(page: import('@playwright/test').Page): Promise<Copied> {
+    // Whatever the clipboard held is replaced by a text first.
+    await page.evaluate(() => navigator.clipboard.writeText('before the copy'))
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Copy to clipboard' }).click()
+    let copied: Copied | null = null
+    await expect.poll(async () => {
+      copied = await page.evaluate(async () => {
+        const items = await navigator.clipboard.read()
+        const item = items.find((i) => i.types.includes('image/png'))
+        if (!item) return null
+        const blob = await item.getType('image/png')
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        const view = new DataView(bytes.buffer)
+        // The colours of the picture, sampled: a blank picture has one.
+        const bitmap = await createImageBitmap(blob)
+        const canvas = document.createElement('canvas')
+        canvas.width = bitmap.width
+        canvas.height = bitmap.height
+        const ctx = canvas.getContext('2d')!
+        ctx.drawImage(bitmap, 0, 0)
+        const colours = new Set<string>()
+        for (let y = 2; y < bitmap.height; y += 7) {
+          for (let x = 2; x < bitmap.width; x += 7) colours.add(ctx.getImageData(x, y, 1, 1).data.join(','))
+        }
+        // Width and height from the IHDR chunk.
+        return { signature: Array.from(bytes.slice(0, 8)), width: view.getUint32(16), height: view.getUint32(20), colours: colours.size }
+      })
+      return copied !== null
+    }, { message: 'a PNG on the clipboard', timeout: 20_000 }).toBe(true)
+    return copied!
+  }
+
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+  test('copies a PNG picture of the view alone, with the relation labels the canvas hides drawn', async ({ page, studio }) => {
+    // Zoomed out until the canvas hides its relation labels.
+    const zoomOut = page.getByTitle('Zoom out (⌘−)')
+    for (let i = 0; i < 15 && (await studio.canvas.getAttribute('data-edge-labels')) !== 'none'; i++) {
+      await zoomOut.click()
+      await page.waitForTimeout(350)
+    }
+    await expect(studio.canvas).toHaveAttribute('data-edge-labels', 'none')
+    // How the canvas draws its labels from here on.
+    await page.evaluate(() => {
+      const canvas = document.querySelector('.canvas-area') as HTMLElement
+      const seen: string[] = []
+      ;(window as unknown as { __edgeLabelsSeen: string[] }).__edgeLabelsSeen = seen
+      new MutationObserver(() => seen.push(canvas.dataset.edgeLabels ?? '')).observe(canvas, { attributes: true, attributeFilter: ['data-edge-labels'] })
+    })
+    const area = (await studio.canvas.boundingBox())!
+    const viewport = page.viewportSize()!
+
+    const copied = await copyView(page)
+
+    expect(copied.signature).toEqual(PNG)
+    // The view's area, not the window: no rail, panel or toolbar around it.
+    expect(Math.abs(copied.width - area.width)).toBeLessThanOrEqual(2)
+    expect(Math.abs(copied.height - area.height)).toBeLessThanOrEqual(2)
+    expect(copied.width).toBeLessThan(viewport.width)
+    expect(copied.height).toBeLessThan(viewport.height)
+    // A picture of the diagram, not a blank one.
+    expect(copied.colours).toBeGreaterThan(3)
+    // Drawn for the picture with every relation label, hidden again afterwards.
+    expect(await page.evaluate(() => (window as unknown as { __edgeLabelsSeen: string[] }).__edgeLabelsSeen)).toContain('full')
+    await expect(studio.canvas).toHaveAttribute('data-edge-labels', 'none')
+  })
+
+  test('copies a view of another kind too: a table, a Warnier view', async ({ page, studio }) => {
+    await studio.open('v-table')
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    const table = await copyView(page)
+    expect(table.signature).toEqual(PNG)
+    expect(table.width).toBeGreaterThan(200)
+    expect(table.colours).toBeGreaterThan(3)
+
+    await studio.open('v-steps')
+    await expect(page.locator('.warnier-view')).toContainText('Take the order')
+    const steps = await copyView(page)
+    expect(steps.signature).toEqual(PNG)
+    expect(steps.width).toBeGreaterThan(200)
+    expect(steps.colours).toBeGreaterThan(3)
+  })
+})

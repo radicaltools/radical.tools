@@ -4,38 +4,29 @@
     "requirement-incomplete": "error",
     "requirement-without-scenario": {
       "severity": "error",
-      "max": 54
+      "max": 4
     },
     "requirement-unsatisfied": "error",
     "requirement-without-origin": "error",
     "need-without-requirement": "error",
     "derives-quote-missing": {
       "severity": "error",
-      "max": 783
+      "max": 14
     },
     "derives-quote-not-in-need": "error",
     "quote-value-missing": "error",
     "quote-value-differs": "error",
-    "requirement-value-unquoted": {
-      "severity": "error",
-      "max": 1
-    },
+    "requirement-value-unquoted": "error",
     "scenario-value-missing": "error",
     "example-not-in-scenario": "error",
-    "scenario-value-untested": {
-      "severity": "error",
-      "max": 16
-    },
+    "scenario-value-untested": "error",
     "need-answer-unquoted": {
       "severity": "error",
       "max": 1
     },
     "need-answer-changed": "error",
     "scenario-verifies-nothing": "error",
-    "adr-without-fitness-fn": {
-      "severity": "error",
-      "max": 2
-    },
+    "adr-without-fitness-fn": "error",
     "inherited-adr-unapplied": "error",
     "inherited-adr-unchecked": "error",
     "adr-incomplete": "error",
@@ -47,15 +38,9 @@
     },
     "concern-unbound": "error",
     "scenario-without-metrics": "error",
-    "scenario-not-verified-here": {
-      "severity": "error",
-      "max": 7
-    },
+    "scenario-not-verified-here": "error",
     "model-names-tests": "error",
-    "fitness-fn-without-metrics": {
-      "severity": "error",
-      "max": 1
-    },
+    "fitness-fn-without-metrics": "error",
     "fitness-fn-unclassified": "error",
     "fitness-fn-measure-invalid": "error",
     "repository-mapping": "error",
@@ -65,28 +50,76 @@
     "metric-invalid": "error",
     "test-failed": "error",
     "test-not-found": "error",
-    "test-skipped": "warning",
-    "test-not-run": "warning",
+    "test-skipped": "error",
+    "test-not-run": "error",
     "metric-failed": "error",
-    "metric-stale": "warning",
-    "metric-not-measured": "warning",
+    "metric-stale": "error",
+    "metric-not-measured": {
+      "severity": "error",
+      "max": 1
+    },
     "test-unbound": "error"
   },
   "goals": {
-    "requirements-with-scenario": {
-      "min": 92
+    "elements-valid": {
+      "min": 100
     },
-    "requirements-verified": {
-      "min": 91
+    "requirements-complete": {
+      "min": 100
     },
-    "adrs-verified": {
-      "min": 88
+    "adrs-complete": {
+      "min": 100
     },
-    "tests-bound": {
+    "checks-readable": {
+      "min": 100
+    },
+    "needs-with-requirement": {
+      "min": 100
+    },
+    "requirements-with-origin": {
       "min": 100
     },
     "requirements-quoting-need": {
-      "min": 2
+      "min": 98
+    },
+    "requirements-satisfied": {
+      "min": 100
+    },
+    "requirements-with-scenario": {
+      "min": 99
+    },
+    "scenarios-verifying": {
+      "min": 100
+    },
+    "adrs-with-fitness-fn": {
+      "min": 100
+    },
+    "fitness-fns-linked": {
+      "min": 100
+    },
+    "scenarios-with-metrics": {
+      "min": 100
+    },
+    "fitness-fns-with-metrics": {
+      "min": 100
+    },
+    "requirements-verified": {
+      "min": 99
+    },
+    "scenarios-passing": {
+      "min": 99
+    },
+    "adrs-verified": {
+      "min": 95
+    },
+    "fitness-fns-passing": {
+      "min": 93
+    },
+    "named-tests-passing": {
+      "min": 100
+    },
+    "tests-bound": {
+      "min": 100
     }
   }
 }

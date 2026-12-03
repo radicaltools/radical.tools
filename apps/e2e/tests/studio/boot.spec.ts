@@ -212,3 +212,25 @@ test.describe('Models dialog', () => {
     await expect(studio.nodes).toHaveCount(3)
   })
 })
+
+// A link kept from before its view was deleted (or opened on another model)
+// still opens: past the welcome screen, in the perspective it names, on All
+// elements, the whole model.
+test('a link to a view the model does not have opens All elements in Viewer, past the welcome screen', async ({ page, studio }) => {
+  await studio.seed()
+  await page.goto('/#/m/viewer/v/v-gone')
+  await studio.ready()
+  await expect(page.getByRole('button', { name: 'Try the sample model' })).toHaveCount(0)
+  await expect(page.locator('.toolbar-mode-btn.active')).toHaveText(/Viewer/)
+  // All elements is the view open: the one marked in the Views list, and
+  // the table of the whole model.
+  await expect(page.locator('.lp-view-card.active')).toHaveCount(1)
+  await expect(page.locator('.lp-view-card.active')).toContainText('All elements')
+  for (const id of ['customer', 'bookstore', 'web', 'api', 'db', 'payments']) await expect(studio.row(id)).toBeVisible()
+  await expect(page.locator('tr[data-node-id]')).toHaveCount(6)
+  // NOTE: the address is not checked. Studio opens All elements but does not
+  // rewrite the link: the address stays #/m/viewer/v/v-gone after the load
+  // (applyViewModeFocus in route.ts resolves the unknown id to All elements
+  // in the store and writes no address). The test first expected
+  // /m/viewer/v/all here, which the product does not do.
+})

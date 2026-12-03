@@ -94,6 +94,12 @@ describe('sanitizeWireframeSvg', () => {
   it('rejects oversized output', () => {
     const big = `<svg xmlns="http://www.w3.org/2000/svg">${'<rect/>'.repeat(MAX_WIREFRAME_CHARS)}</svg>`
     expect(sanitizeWireframeSvg(big)).toBeNull()
+    // The bound is 20,000 characters: a reply of that many is kept, one of a character more refused.
+    const shell = '<svg xmlns="http://www.w3.org/2000/svg"><text></text></svg>'
+    const sized = (chars: number) => shell.replace('<text>', `<text>${'x'.repeat(chars - shell.length)}`)
+    expect(sized(20_000)).toHaveLength(20_000)
+    expect(sanitizeWireframeSvg(sized(20_000))).toBe(sized(20_000))
+    expect(sanitizeWireframeSvg(sized(20_001))).toBeNull()
   })
 })
 

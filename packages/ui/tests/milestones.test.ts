@@ -494,3 +494,31 @@ describe('sequence mutations mark milestone dirty', () => {
     expect(s.milestonePromptOpen).toBe(true)
   })
 })
+
+describe('Save as new milestone', () => {
+  // An edit made on a past milestone that is an alternative, not a
+  // correction: it becomes a milestone of its own, right after the one
+  // edited, and the history around it stays as it was.
+  it('puts the edited state right after the milestone edited, and changes no other milestone', () => {
+    const before = JSON.parse(JSON.stringify(useDiagramStore.getState().snapshots)) as Array<{ id: string }>
+    expect(before.map((m) => m.id)).toEqual(['snap-1', 'snap-2', 'snap-3'])
+    useDiagramStore.getState().selectMilestone('snap-1')
+    useDiagramStore.getState().updateNode('ctn2', { label: 'Orders API' })
+    expect(useDiagramStore.getState().milestoneDirty).toBe(true)
+
+    useDiagramStore.getState().commitMilestoneChanges('new', 'v1 – alternative')
+
+    const after = useDiagramStore.getState().snapshots
+    expect(after).toHaveLength(4)
+    expect(after.map((m) => m.name)).toEqual(['v1 – MVP', 'v1 – alternative', 'v2 – Added Database', 'v3 – Auth + Cache'])
+    // The new one holds the edit, and is the one shown.
+    expect((after[1].nodes as Record<string, C4Node>).ctn2.label).toBe('Orders API')
+    expect(useDiagramStore.getState().activeSnapshotId).toBe(after[1].id)
+    expect(useDiagramStore.getState().milestoneDirty).toBe(false)
+    // The one edited and the later ones are as they were: the API is still
+    // "API" in v1 and v2, and "Backend" in v3.
+    expect(JSON.parse(JSON.stringify([after[0], after[2], after[3]]))).toEqual(before)
+    expect((after[0].nodes as Record<string, C4Node>).ctn2.label).toBe('API')
+    expect((after[3].nodes as Record<string, C4Node>).ctn2.label).toBe('Backend')
+  })
+})

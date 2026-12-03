@@ -1408,3 +1408,62 @@ folderTest('a Forge run in a new folder model writes each stage to the folder as
   await expect(studio.page.locator('body')).not.toContainText('changed on disk')
 })
 
+
+test('a text file picked with Upload .txt / .md file… replaces the description', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [])
+  await studio.open('v-context')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
+  const description = page.locator('.forge-textarea')
+  await description.fill('An old description, typed by hand.')
+
+  // A Markdown brief: its text is the description, whole, and what was typed is gone.
+  const brief = '# Click & collect\n\nReaders reserve a book online and pick it up in the shop.\n\n- A reservation is held for 3 days.\n'
+  const upload = page.getByRole('button', { name: 'Upload .txt / .md file…' })
+  let chooser = page.waitForEvent('filechooser')
+  await upload.click()
+  await (await chooser).setFiles({ name: 'brief.md', mimeType: 'text/markdown', buffer: Buffer.from(brief, 'utf8') })
+  await expect(description).toHaveValue(brief)
+
+  // A plain-text one replaces that in turn.
+  const notes = 'A lending library for a school: pupils borrow up to 2 books.'
+  chooser = page.waitForEvent('filechooser')
+  await upload.click()
+  await (await chooser).setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from(notes, 'utf8') })
+  await expect(description).toHaveValue(notes)
+  // The run starts from it.
+  await expect(page.getByRole('button', { name: 'Start with Requirements →' })).toBeEnabled()
+})
+
+test('Finish here after the requirements: the finish step lists Requirements with what it added and every later stage as skipped, and the requirements stay in the model', async ({ page, studio }) => {
+  await seedRadical(studio)
+  await scriptAnthropic(page, [{ task: /extract its functional requirements/, calls: [1, 2].map(requirement) }])
+  await startForge(page, studio)
+  await dropProposedPacks(page)
+  const forge = page.getByRole('dialog', { name: 'Radical Forge', exact: true })
+  await expect(forge.getByRole('button', { name: ON })).toBeVisible()
+  const requirements = async (): Promise<string[]> => (await studio.storedDoc() as unknown as Doc).nodes.filter((n) => n.type === 'requirement').map((n) => n.label).sort()
+  await expect.poll(requirements).toEqual(['Requirement 1', 'Requirement 2'])
+
+  await fromMenu(forge, 'Finish here')
+
+  const finish = forge.locator('.forge-finish')
+  await expect(finish.locator('.forge-stage-title').first()).toHaveText('Run finished early')
+  const rows = finish.locator('.forge-finish-summary > li')
+  // Requirements, with its counts.
+  await expect(rows.first().locator('.forge-finish-stage')).toHaveText('Requirements')
+  await expect(rows.first().locator('.forge-finish-result')).toHaveText(/^\+2 nodes · \+\d+ relations?$/)
+  await expect(rows.first()).not.toHaveClass(/forge-finish-skipped/)
+  // Every stage after it: skipped.
+  const later = await rows.count() - 1
+  expect(later).toBeGreaterThan(0)
+  await expect(finish.locator('.forge-finish-summary > li.forge-finish-skipped')).toHaveCount(later)
+  await expect(finish.locator('.forge-finish-summary > li.forge-finish-skipped .forge-finish-result')).toHaveText(Array.from({ length: later }, () => 'skipped'))
+  await expect(rows.nth(1).locator('.forge-finish-stage')).toHaveText('Domain model')
+  // What the run made stays, also once the panel is closed.
+  expect(await requirements()).toEqual(['Requirement 1', 'Requirement 2'])
+  await forge.getByRole('button', { name: 'Close Forge' }).click()
+  await expect(forge).toBeHidden()
+  expect(await requirements()).toEqual(['Requirement 1', 'Requirement 2'])
+})

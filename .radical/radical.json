@@ -20,7 +20,8 @@
     { "element": "cfe506af-85ba-4664-8fdc-dcb1a6e3afc3", "name": "Crucible engine package", "paths": ["apps/crucible"] },
     { "element": "917d9018-dff9-45b1-87dc-d01f8ac836bb", "name": "@radical/assay", "paths": ["packages/assay"] },
     { "element": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b", "name": "Radical benchmark", "paths": ["apps/bench"] },
-    { "element": "5881ca2f-97e7-49c8-9a8c-4407cb94fc28", "name": "@radical/ci-reader", "paths": ["packages/ci-reader"] }
+    { "element": "5881ca2f-97e7-49c8-9a8c-4407cb94fc28", "name": "@radical/ci-reader", "paths": ["packages/ci-reader"] },
+    { "element": "f2d51835-1d89-4283-a8b9-6f3b3e060f05", "name": "GitHub", "paths": [".github"] }
   ],
   "verifies": [
     { "element": "1c0c7414-2092-4c70-a233-51bd95a280cc", "name": "Recover interrupted discussion sync", "tests": [
@@ -561,7 +562,8 @@
       "apps/cli/src/explore.test.ts › radical explore prepare › builds once and gives each run its folder, copy, ports and prompt",
       "apps/cli/src/explore.test.ts › radical explore prepare › writes a brief of what changed since the last round, in the code and the model",
       "apps/cli/src/explore.test.ts › radical explore prepare › exits 2 without explore settings",
-      "apps/cli/src/explore.test.ts › radical explore prepare › lists the earlier runs' folders where they are now, and verifies a run there"
+      "apps/cli/src/explore.test.ts › radical explore prepare › lists the earlier runs' folders where they are now, and verifies a run there",
+      "apps/cli/src/explore.test.ts › radical explore prepare › gives runs 5 and 6 the ports 4505 and 4506 where the settings name no ports"
     ] },
     { "element": "041ef604-3c32-4528-acad-15ff32cca3a8", "name": "Rules as test cases", "tests": [
       "packages/ui/tests/invariants.test.ts › the rules hold over random sequences of actions › on the bookstore model: undoRestores holds",
@@ -2211,7 +2213,8 @@
       "apps/e2e/tests/studio/folders.spec.ts › an agent's Forge run on the folder makes the Forge button pulse and opens read only",
       "packages/common/tests/forgeRunStatus.test.ts › agent Forge run status file",
       "apps/mcp/src/forge.test.ts › Radical Forge over MCP › tells Studio where the run stands through .state/forge-run.json",
-      "apps/mcp/src/forge.test.ts › Radical Forge over MCP › marks an unfinished run closed when the client goes away"
+      "apps/mcp/src/forge.test.ts › Radical Forge over MCP › marks an unfinished run closed when the client goes away",
+      "packages/common/tests/forgeRunStatus.test.ts › agent Forge run status file › shows a run as paused once it has been quiet for more than 30 minutes"
     ] },
     { "element": "ce02b77e-004e-4160-9736-b85575aeff38", "name": "Agent forges and regenerates", "tests": [
       "apps/mcp/src/forge.test.ts › Radical Forge over MCP › runs the stages in order with the wizard's prompts, and regenerate replaces what a stage added"
@@ -2325,7 +2328,8 @@
       "apps/e2e/tests/studio/branch-changes.spec.ts › a Forge run in a folder without a base from git saves one, and Changes on branch shows the run"
     ] },
     { "element": "ed8903cc-7c53-458b-a03d-9b0294fbc20c", "name": "Unsafe SVG sanitised", "tests": [
-      "packages/common/tests/forgeWireframe.test.ts › sanitizeWireframeSvg › strips scripts, foreignObject, event handlers and external hrefs"
+      "packages/common/tests/forgeWireframe.test.ts › sanitizeWireframeSvg › strips scripts, foreignObject, event handlers and external hrefs",
+      "packages/common/tests/forgeWireframe.test.ts › sanitizeWireframeSvg › rejects oversized output"
     ] },
     { "element": "8fa37c3a-b582-420c-8c02-8b88ffda44ac", "name": "Unsafe wireframe sanitized", "tests": [
       "packages/common/tests/forgeWireframe.test.ts › strips scripts, foreignObject, event handlers and external hrefs"
@@ -4420,6 +4424,291 @@
     ] },
     { "element": "b1c76247-1127-4985-95c7-ac00cda855c5", "name": "A push shows by itself with a token", "tests": [
       "apps/e2e/tests/studio/github-model.spec.ts › with a token, a push shows by itself within a minute"
+    ] },
+    { "element": "d03ffa7b-5024-4aaa-8052-2237d2d8927b", "name": "Model layers hold", "tests": [
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › reads the repository's own model as the product does: the same elements, the same root",
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › as the sensor, measures the repository's model into radical-metrics/1 and exits by what it found",
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › passes a model of three groups at the root, each holding its own, linked by relations",
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › finds an element at the root beside the three groups, and exits 1 naming it",
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › finds a missing layer, an element in another layer, and one held by an element of another layer",
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › finds layers that no relation links",
+      ".radical/sensors/model-layers.test.mjs › sensor model-layers › exits 2 for an element the repository gives no paths"
+    ] },
+    { "element": "4108076b-8bbe-4ee8-b3a6-3a28791fa774", "name": "Studio minified without `of`", "tests": [
+      ".radical/sensors/studio-minifier.test.mjs › sensor studio-minifier › as the sensor, passes the repository: the web build and the Electron renderer minify with terser, which never names a variable `of`",
+      ".radical/sensors/studio-minifier.test.mjs › sensor studio-minifier › reads both builds from Studio's configuration files, with the options of rendererMinify.ts",
+      ".radical/sensors/studio-minifier.test.mjs › sensor studio-minifier › finds a build minified by esbuild, by Vite's default or not at all",
+      ".radical/sensors/studio-minifier.test.mjs › sensor studio-minifier › finds terser left free to use the name: the chunk is large enough for it to hand out `of`",
+      ".radical/sensors/studio-minifier.test.mjs › sensor studio-minifier › exits 2 for an element the repository gives no paths"
+    ] },
+    { "element": "e32b7ec0-3949-40dd-bbeb-f89bfd9b2954", "name": "Model in step with code", "tests": [
+      ".radical/sensors/model-check-in-ci.test.mjs › sensor model-check-in-ci › as the sensor, passes the repository: its model is in git and ci.yml runs radical check on it against the run's reports, gated",
+      ".radical/sensors/model-check-in-ci.test.mjs › sensor model-check-in-ci › Repo keeps its own model: finds a model that is not in git, a .state/ that is, and an MCP server on another folder",
+      ".radical/sensors/model-check-in-ci.test.mjs › sensor model-check-in-ci › Model checked in CI: finds a workflow without the job or its check, and a script that checks something else",
+      ".radical/sensors/model-check-in-ci.test.mjs › sensor model-check-in-ci › finds a check that does not read the reports of the same run",
+      ".radical/sensors/model-check-in-ci.test.mjs › sensor model-check-in-ci › finds an error that would not fail the pull request",
+      ".radical/sensors/model-check-in-ci.test.mjs › sensor model-check-in-ci › exits 2 for an element the repository gives no paths",
+      "apps/cli/src/cli.test.ts › radical check › exits 1 when the config makes a finding an error, read from the model's check.json",
+      "apps/cli/src/cli.test.ts › radical check › reads test reports, fails on a failed test, and writes the evidence"
+    ] },
+    { "element": "a0deede6-ddfd-4319-a0fb-962750ac6737", "name": "Checkout without a web build", "tests": [
+      "tools/vscode-extension.test.ts › VS Code extension: no web build of Studio › offers to build it, runs npm run build:web in the project root with its output in the Radical.Tools channel, then opens the editor",
+      "tools/vscode-extension.test.ts › VS Code extension: no web build of Studio › shows the build error, and opens no editor, when the build fails",
+      "tools/vscode-extension.test.ts › VS Code extension: no web build of Studio › builds nothing and opens no editor when the user answers Cancel",
+      "tools/vscode-extension.test.ts › VS Code extension: no web build of Studio › offers the build in the custom editor of a .radical file too, and loads the editor once it is built",
+      "tools/vscode-extension.test.ts › VS Code extension: no web build of Studio › has settings for the checkout and for npm: radical.projectRoot and radical.npmPath"
+    ] },
+    { "element": "7f4fd006-61ba-4d5d-9b3c-68c110a43b20", "name": "Visual editor beside model.c4.json", "tests": [
+      "tools/vscode-extension.test.ts › VS Code extension: a .c4.json file › Open current file is on the editor title of a .c4.json file and on the status bar item",
+      "tools/vscode-extension.test.ts › VS Code extension: a .c4.json file › opens the visual editor beside the text editor, reveals it when run again, reloads an outside change and writes edits to the file"
+    ] },
+    { "element": "dfe84e22-af14-4e49-b515-a42908eb0bb0", "name": "Scrolling through the manual", "tests": [
+      "tools/manual-contents.test.mjs › the manual's contents sidebar › lists every section of the manual, and the page loads the script that follows the reading",
+      "tools/manual-contents.test.mjs › the manual's contents sidebar › highlights the entry of the section in view, and only it, as the reader scrolls",
+      "tools/manual-contents.test.mjs › the manual's contents sidebar › highlights the last entry at the end of the page, and keeps the highlighted entry in view in the sidebar"
+    ] },
+    { "element": "f91de199-e29b-42cc-94c0-571a7841f65d", "name": "PNG of the view on the clipboard", "tests": [
+      "apps/e2e/tests/studio/export.spec.ts › copy to clipboard › copies a PNG picture of the view alone, with the relation labels the canvas hides drawn",
+      "apps/e2e/tests/studio/export.spec.ts › copy to clipboard › copies a view of another kind too: a table, a Warnier view"
+    ] },
+    { "element": "a2d98f3d-a531-4422-9317-2b32914b760d", "name": "Tag builds a draft release", "tests": [
+      "tools/release-workflows.test.mjs › a pushed tag v<version>: the desktop installers › is refused when it is not the version of apps/studio/package.json; else the type-check and the tests run",
+      "tools/release-workflows.test.mjs › a pushed tag v<version>: the desktop installers › builds unsigned installers for macOS (.dmg), Windows (.exe) and Linux (.AppImage)",
+      "tools/release-workflows.test.mjs › a pushed tag v<version>: the desktop installers › drafts a GitHub Release that holds the installers, for a tag only"
+    ] },
+    { "element": "4e0b7a29-c377-4992-aaba-76b430e6bfaf", "name": "Host opens an empty file", "tests": [
+      "apps/studio/tests/emptyFileStartsModel.test.ts › Studio opened by its host on an empty file › the desktop app's --file: starts an empty model with the Radical metamodel, saved to that file",
+      "apps/studio/tests/emptyFileStartsModel.test.ts › Studio opened by its host on an empty file › the VS Code editor: starts an empty model with the Radical metamodel, saved to that file"
+    ] },
+    { "element": "86f0e8e4-4741-4fcb-8c4e-0e52ced37d48", "name": "Release tag publishes the VSIX", "tests": [
+      "tools/release-workflows.test.mjs › a pushed tag v<version>: the VS Code extension › is published for a release tag, not for a pre-release tag",
+      "tools/release-workflows.test.mjs › a pushed tag v<version>: the VS Code extension › is type-checked, tested, bundled with Studio's web build, packaged as a VSIX that is kept, then published",
+      "tools/release-workflows.test.mjs › a pushed tag v<version>: the VS Code extension › is published through Trusted Publishing: the job's OIDC token, no stored token"
+    ] },
+    { "element": "dbd4a96f-d2a6-4357-a856-dea5c3c6fc5a", "name": "Editor theme changes", "tests": [
+      "apps/studio/tests/vscodeTheme.test.ts › Studio inside a VS Code webview › draws the theme of the editor, and the other one when the editor changes its theme",
+      "apps/studio/tests/vscodeTheme.test.ts › Studio inside a VS Code webview › takes the editor's theme over the one chosen in the browser"
+    ] },
+    { "element": "ceb0b163-e237-47db-8f3d-febed32df824", "name": "New-window link in the desktop app", "tests": [
+      "apps/studio/tests/desktopLinks.test.ts › the desktop app › opens a link meant for a new window in the system browser, and no window of its own"
+    ] },
+    { "element": "d345db00-4cb9-40e2-b014-83434e63a864", "name": "Empty matrix cell clicked", "tests": [
+      "apps/e2e/tests/studio/matrix.spec.ts › the bookstore matrix › a click on an empty cell adds a relation from the row element to the column element, in Designer only"
+    ] },
+    { "element": "3c6ca73c-8a55-4cbc-817b-5b70cbe59597", "name": "Up from a drilled hierarchy", "tests": [
+      "apps/e2e/tests/studio/hierarchy.spec.ts › Esc, Backspace and Up each take a drilled hierarchy view one level up, to the parent"
+    ] },
+    { "element": "9a1934a3-6c88-4277-b144-fd4dfac8b71a", "name": "Unwrap a group of containers", "tests": [
+      "packages/ui/tests/unwrapKeepsChildren.test.ts › Unwrap of a container that holds elements › removes the container, moves its direct children to its parent where they are, and keeps their relations",
+      "packages/ui/tests/unwrapKeepsChildren.test.ts › Unwrap of a container that holds elements › moves the children of a container at the top of the model to the top"
+    ] },
+    { "element": "1261a134-d098-47b1-957c-b54c5c389848", "name": "Alternative of a past milestone", "tests": [
+      "packages/ui/tests/milestones.test.ts › Save as new milestone › puts the edited state right after the milestone edited, and changes no other milestone"
+    ] },
+    { "element": "16adf143-7fb8-4aeb-8eaf-cf3ff1483e69", "name": "Harness run with stand-ins", "tests": [
+      "apps/bench/tests/forgeLiveHarness.test.ts › the live Forge tests, started with npm run forge:live › runs Forge on the brief in Studio with the API key and through Claude Code without it, on claude-haiku-4-5, and reports each run",
+      "apps/bench/tests/forgeLiveHarness.test.ts › the live Forge tests, started with npm run forge:live › runs with another model when one is chosen, and one side alone when asked",
+      "apps/bench/tests/forgeLiveHarness.test.ts › the live Forge tests, started with npm run forge:live › is the script forge:live of apps/bench, which the Forge live workflow runs",
+      "apps/bench/tests/forgeLiveHarness.test.ts › the live Forge tests, started with npm run forge:live › starts nothing without the API key"
+    ] },
+    { "element": "2c2556c6-9a13-4bf6-a09d-ba1f198380ed", "name": "Agent reads and edits the model", "tests": [
+      "tools/architecture-model.test.ts › the architecture of radical.tools, kept in the repository as a model for agents › is the folder the project MCP server radical-architecture is started on, by the repository's own MCP server",
+      "tools/architecture-model.test.ts › the architecture of radical.tools, kept in the repository as a model for agents › is read through the MCP tools: the containers of radical.tools, its decisions and its requirements",
+      "tools/architecture-model.test.ts › the architecture of radical.tools, kept in the repository as a model for agents › is edited through the MCP tools: an element an agent adds is in the folder's files"
+    ] },
+    { "element": "404fb5ed-3045-4950-bbc0-6c3fd90768fb", "name": "Stale deep link degrades", "tests": [
+      "apps/studio/tests/routeStaleView.test.ts › a deep link to a view the open model does not have › is a route, opens the perspective it names and shows All elements",
+      "apps/e2e/tests/studio/boot.spec.ts › a link to a view the model does not have opens All elements in Viewer, past the welcome screen"
+    ] },
+    { "element": "98816545-5129-4138-b94f-150d5ccaf5cf", "name": "New ADR starts proposed", "tests": [
+      "packages/common/tests/governancePresetTypes.test.ts › the ADR type of the governance preset › starts an ADR as proposed, takes the four statuses only, and keeps date, context, decision, consequences and alternatives considered"
+    ] },
+    { "element": "f588159f-42b3-4681-8516-87fd7ec99e22", "name": "Blueprint kept off the palette", "tests": [
+      "packages/common/tests/governancePresetTypes.test.ts › the Blueprint type of the governance preset › has a status, a domain or context and a rationale, goes at the root or into a domain or group, and is made by a Hub import only",
+      "packages/ui/tests/elementPalette.test.ts › the Elements palette › leaves out the types made only by a Hub import: a Blueprint, and a custom type marked so"
+    ] },
+    { "element": "ed6f5d77-f76d-44a1-abc0-70994d36e42b", "name": "Domains, systems inside, strategic relations", "tests": [
+      "packages/common/tests/dddPreset.test.ts › the C4 + DDD preset › adds a Domain with a kind and a vision, at the root or inside a domain or group",
+      "packages/common/tests/dddPreset.test.ts › the C4 + DDD preset › lets a system lie inside a domain, which C4 alone has no place for",
+      "packages/common/tests/dddPreset.test.ts › the C4 + DDD preset › adds Realises from a system or container to a domain, and Depends on and Partnership between domains, the latter with a context-mapping pattern"
+    ] },
+    { "element": "96a68fea-9797-43e1-af15-656ad1d792b3", "name": "Relation type added and edited", "tests": [
+      "apps/e2e/tests/studio/metamodel-editor.spec.ts › a relation type is added and edited: label, description, Reads as and Reads back as, an allowed pair with min and max, a property"
+    ] },
+    { "element": "1955724a-602e-46da-8a76-fbecc3f986de", "name": "Metrics lines checked together", "tests": [
+      "packages/common/tests/governancePresetTypes.test.ts › the Fitness Function type of the governance preset › describes what it measures and is checked by its metrics, one condition per line, combined as it says, on measurements no older than its max age"
+    ] },
+    { "element": "18188051-0487-4506-90ae-9799c014729c", "name": "Scenario fields in Gherkin", "tests": [
+      "packages/common/tests/governancePresetTypes.test.ts › the Scenario type of the governance preset › has Given, When and Then fields and one for extra And/But steps in raw Gherkin, and names no tests itself"
+    ] },
+    { "element": "cd991253-396d-47be-ae07-a0e295ef5e5a", "name": "Palette groups in category order", "tests": [
+      "packages/ui/tests/elementPalette.test.ts › the Elements palette › groups the types by category, in the order of the categories",
+      "packages/ui/tests/elementPalette.test.ts › the Elements palette › leaves a category out when the metamodel has none of its types",
+      "packages/ui/tests/elementPalette.test.ts › the Elements palette › puts a type no category lists under Custom, after the categories",
+      "packages/ui/tests/elementPalette.test.ts › the Elements palette › leaves out the types made only by a Hub import: a Blueprint, and a custom type marked so"
+    ] },
+    { "element": "a3dbdde6-88c4-42c4-a721-08c88626793c", "name": "Trace relations allowed and refused", "tests": [
+      "packages/common/tests/governancePresetTypes.test.ts › the trace links of a requirement in the governance preset › lets a C4 or domain element, a state machine or an entity satisfy it, a scenario verify it or a state machine, and it trace to an ADR or a fitness function"
+    ] },
+    { "element": "6b80e01d-b343-46bd-a377-a66ae31693fc", "name": "Cubic penalty away from √2", "tests": [
+      "packages/layout/tests/aspectRatio.test.ts › the aspect-ratio penalty of Smart Layout › is nothing for a box of √2 : 1, and for a squarer one",
+      "packages/layout/tests/aspectRatio.test.ts › the aspect-ratio penalty of Smart Layout › grows with the cube of the deviation from √2",
+      "packages/layout/tests/aspectRatio.test.ts › the aspect-ratio penalty of Smart Layout › counts a tall box like a wide one",
+      "packages/layout/tests/aspectRatio.test.ts › the aspect-ratio penalty of Smart Layout › weighs in the composite score, so a single column scores worse than the same elements in a block"
+    ] },
+    { "element": "c441c063-ef0d-4855-a606-f2e9e5d7c393", "name": "Pack lands on free canvas", "tests": [
+      "apps/studio/tests/hubImportFreeSpace.test.ts › places what a pack brings where it lies on no element the view shows",
+      "apps/studio/tests/hubImportFreeSpace.test.ts › places a second import clear of the first and of the model's elements"
+    ] },
+    { "element": "72715f4a-dc71-4f96-80f0-ed6843112fc2", "name": "All engines fail, canvas kept", "tests": [
+      "packages/ui/tests/smartLayoutNoCandidate.test.ts › Smart Layout with no candidate, in the store › leaves every position unchanged and warns the user (every engine: throw)",
+      "packages/ui/tests/smartLayoutNoCandidate.test.ts › Smart Layout with no candidate, in the store › leaves every position unchanged and warns the user (every engine: empty)",
+      "packages/layout/tests/noCandidate.test.ts › Smart Layout with no candidate › leaves every position as it is when every engine fails",
+      "packages/layout/tests/noCandidate.test.ts › Smart Layout with no candidate › leaves every position as it is when every engine returns no positions",
+      "packages/layout/tests/noCandidate.test.ts › Smart Layout with no candidate › leaves every position as it is when every engine fails or returns no positions, in turn",
+      "packages/layout/tests/noCandidate.test.ts › Smart Layout with no candidate › still lays out with the engines that are left when some fail"
+    ] },
+    { "element": "fdbbf585-6df7-4fb8-88a7-21f3ec9618d3", "name": "Relations spread along a side", "tests": [
+      "packages/layout/tests/portAllocator.test.ts › the side a relation attaches to › is the one that faces the other end",
+      "packages/layout/tests/portAllocator.test.ts › the side a relation attaches to › is the top or bottom on a near-diagonal offset, and left or right only when clearly sideways",
+      "packages/layout/tests/portAllocator.test.ts › relations that meet one side of an element › are spread evenly along it, in the order of their other ends, whatever order they come in",
+      "packages/layout/tests/portAllocator.test.ts › relations that meet one side of an element › are spread on a left or right side from top to bottom",
+      "packages/ui/tests/edgePorts.test.ts › the ends of the relations the canvas draws › are spread along the side they share, in the order of the other ends (curved lines)",
+      "packages/ui/tests/edgePorts.test.ts › the ends of the relations the canvas draws › are spread along the side they share, in the order of the other ends (orthogonal lines)",
+      "packages/ui/tests/edgePorts.test.ts › the ends of the relations the canvas draws › face the other end: sideways for an element beside, down for one below"
+    ] },
+    { "element": "0e774a9b-f088-42d6-9f50-49af11c8127d", "name": "Ensemble report explains the winner", "tests": [
+      "apps/e2e/tests/studio/layout-report.spec.ts › Why this layout? lists every candidate with its score, marks the winner, and tells crossings, planarity and annealing",
+      "packages/ui/tests/smartLayoutReport.test.ts › keeps a report of the layout it applied: every candidate scored, the winner among them, crossings before and after, planarity and the annealing cost"
+    ] },
+    { "element": "c077ae67-ee24-48db-a59e-f49855b94e8e", "name": "Built-in type cannot be deleted", "tests": [
+      "apps/e2e/tests/studio/metamodel-editor.spec.ts › a built-in type has no Delete type button, a type the user added has one",
+      "packages/ui/tests/builtinTypesStay.test.ts › deleting types of the metamodel › leaves a built-in type in the metamodel, asked or not, and deletes the one the user added"
+    ] },
+    { "element": "7085d61d-411b-4f15-b407-5d5ff4f578b4", "name": "Matrix refuses disallowed pair", "tests": [
+      "apps/e2e/tests/studio/matrix.spec.ts › an empty cell of a pair the metamodel allows no relation for adds nothing and says so"
+    ] },
+    { "element": "ca02249b-af33-48e6-829f-b3694d068a37", "name": "Section link after fonts", "tests": [
+      "tools/manual-section-link.test.mjs › the manual opened with a link to a section › brings the section to the top again once the web fonts have loaded",
+      "tools/manual-section-link.test.mjs › the manual opened with a link to a section › leaves the page where the reader scrolled it meanwhile, with the wheel, a touch or the keyboard",
+      "tools/manual-section-link.test.mjs › the manual opened with a link to a section › does nothing without a section in the link, or with one the manual does not have"
+    ] },
+    { "element": "83661b23-21ca-4f7c-8aed-57c6937fdb29", "name": "Model file watched from launch", "tests": [
+      "apps/studio/tests/launchFile.test.ts › the desktop app launched on a model file › opens the file of RADICAL_FILE as the active model, reads a change made outside the app, and not its own save",
+      "apps/studio/tests/launchFile.test.ts › the desktop app launched on a model file › takes the file from --file <path>, over RADICAL_FILE",
+      "apps/studio/tests/launchFile.test.ts › the desktop app launched on a model file › launched without a file, watches none and opens none"
+    ] },
+    { "element": "684869aa-cdaa-48c8-b71c-70874bb2ce92", "name": "Removed entry, files stay", "tests": [
+      "apps/studio/tests/webDiskDocuments.test.ts › a file or folder model removed from the list of models › in the browser: the entry and its stored handle go, the file and the folder stay as they are",
+      "apps/studio/tests/webDiskDocuments.test.ts › a file or folder model removed from the list of models › in the desktop app: the entries go, and the app asks nothing of the disk"
+    ] },
+    { "element": "92d50427-9ef8-4e45-8dc7-3583c105d9e2", "name": "One bar on three sites", "tests": [
+      "apps/hub/tests/siteNav.test.ts › the navigation bar of the website, the manual and the Hub › has the same entries in the same order on every page of the site and on the Hub",
+      "apps/hub/tests/siteNav.test.ts › the navigation bar of the website, the manual and the Hub › links every entry to the same place, drawn with the same classes",
+      "apps/hub/tests/siteNav.test.ts › the navigation bar of the website, the manual and the Hub › opens Studio and GitHub in a new tab",
+      "apps/hub/tests/siteNav.test.ts › the navigation bar of the website, the manual and the Hub › on the Hub, Hub navigates in the app and the theme switch is the Hub's"
+    ] },
+    { "element": "8941a80f-9fe2-42a1-b42a-d36d1aa3ce2e", "name": "Model file against schema", "tests": [
+      "tools/vscode-schema.test.mjs › the VS Code extension's schema of the model format › is given to .c4.json and .radical files, and is in the package",
+      "tools/vscode-schema.test.mjs › the VS Code extension's schema of the model format › is a draft-07 schema of a model: an object with nodes and relations",
+      "tools/vscode-schema.test.mjs › the VS Code extension's schema of the model format › passes the example model the extension ships",
+      "tools/vscode-schema.test.mjs › the VS Code extension's schema of the model format › marks what is wrong in a model, where it is wrong",
+      "tools/vscode-schema.test.mjs › the VS Code extension's schema of the model format › offers the keys of a model, an element and a relation for completion, each with what it is for"
+    ] },
+    { "element": "73901f8b-7939-407a-9f58-923ab65ff309", "name": "Theme kept for next visit", "tests": [
+      "tools/site-theme.test.mjs › the theme of the website and the manual › switches between light and dark from the navigation bar, and opens in the chosen theme on the next visit",
+      "tools/site-theme.test.mjs › the theme of the website and the manual › every page has the theme switch in its navigation bar",
+      "tools/site-theme.test.mjs › the theme of the website and the manual › the manual shows each screenshot in the theme of the page",
+      "apps/e2e/tests/hub/theme.spec.ts › the theme switch of the Hub changes the theme, and the next visit opens in the theme chosen"
+    ] },
+    { "element": "90557156-2c69-4b1a-b7cc-ac8bbd5fbfa8", "name": "MCP archive checked, then published", "tests": [
+      "tools/npm-publish-mcp.test.mjs › npm release of the MCP server › starts on a release tag v<version>, and by hand for one package as a dry run",
+      "tools/npm-publish-mcp.test.mjs › npm release of the MCP server › a release tag checks boundaries, types and tests, verifies the packed archive, keeps it and publishes that same archive with provenance",
+      "tools/npm-publish-mcp.test.mjs › npm release of the MCP server › the archive is verified by installing and running it outside the monorepo",
+      "tools/npm-publish-mcp.test.mjs › npm release of the MCP server › a manual run publishes only on main and only when it is not a dry run",
+      "tools/npm-publish-mcp.test.mjs › npm release of the MCP server › a release tag whose commit is not on main fails before anything is installed; one on main has its version checked",
+      "tools/npm-publish-mcp.test.mjs › npm release of the MCP server › a version npm already has is skipped: nothing is checked, packed or published"
+    ] },
+    { "element": "700eca1b-9fbe-481c-9152-3969f3853e52", "name": "No write before Reconnect", "tests": [
+      "apps/studio/tests/webDiskDocuments.test.ts › a browser file or folder model whose permission is not granted again › a file is neither read nor written until Reconnect grants access, and is read again then",
+      "apps/studio/tests/webDiskDocuments.test.ts › a browser file or folder model whose permission is not granted again › a folder is neither read nor written until Reconnect grants access, and is read again then"
+    ] },
+    { "element": "45d1b7fe-147b-4ba1-8484-2f347b1ae332", "name": "First visit takes OS theme", "tests": [
+      "tools/site-theme.test.mjs › the theme of the website and the manual › opens in the operating system's light or dark preference when the visitor has chosen none, set before the page is parsed",
+      "tools/site-theme.test.mjs › the theme of the website and the manual › every page runs theme.js in its head before any stylesheet, so the first paint has the theme"
+    ] },
+    { "element": "2231ab77-408c-4649-881a-c1497cef7efd", "name": "Switch search to AI", "tests": [
+      "apps/e2e/tests/studio/ai-assistant.spec.ts › Tab in the empty search box and the ✨ button switch Quick Search to AI mode, and ⌘/Ctrl+Enter sends the typed text straight to the assistant",
+      "apps/e2e/tests/studio/ai-assistant.spec.ts › without an AI provider set up Quick Search offers no AI mode"
+    ] },
+    { "element": "7e8a844b-15ce-4c48-98c3-154c52c1715e", "name": "Cancel keeps applied changes", "tests": [
+      "apps/studio/tests/aiAssistant.test.ts › Cancel while the assistant works › aborts the request the provider is answering, sends no other, and keeps what the run already added",
+      "apps/studio/tests/aiAssistant.test.ts › Cancel while the assistant works › pressed while a round's changes are applied, it ends the run before the next request"
+    ] },
+    { "element": "ff703711-2c31-44c3-a8a9-3899ea55dc96", "name": "Show me a node", "tests": [
+      "apps/studio/tests/aiRunner.test.ts › runAIPrompt — end-to-end with mocked Anthropic tool-calling › preserves focus_node in the aggregated report",
+      "apps/e2e/tests/studio/ai-assistant.spec.ts › an answer with focus_node pans and zooms the canvas to that node once the run has finished"
+    ] },
+    { "element": "33b44b98-3352-43fd-99b8-558da51e5557", "name": "Key stays in localStorage", "tests": [
+      "apps/studio/tests/aiAssistant.test.ts › the AI settings are kept in this browser › saves them, API keys included, under one key of localStorage and nowhere else",
+      "apps/studio/tests/aiAssistant.test.ts › the AI settings are kept in this browser › has no settings where the browser gives no localStorage",
+      "apps/e2e/tests/studio/ai-assistant.spec.ts › the AI settings, API keys included, are kept in this browser's localStorage alone, and the AI providers dialog warns against shared machines"
+    ] },
+    { "element": "34140cd6-7b56-4ece-b0de-27486a843935", "name": "Ollama behind CORS", "tests": [
+      "apps/studio/tests/aiAssistant.test.ts › an Ollama server the page cannot reach › is reported as not reachable, with the OLLAMA_ORIGINS setting that allows this page's origin",
+      "apps/studio/tests/aiAssistant.test.ts › an Ollama server the page cannot reach › names the server set in the settings, and a chat request ends with the same report"
+    ] },
+    { "element": "611ce232-9f34-4dcf-8737-d6d16bb2c3f7", "name": "No reset unasked", "tests": [
+      "apps/studio/tests/aiAssistant.test.ts › reset_diagram, only on request › tells the model, in the prompt and on the tool, to erase only when the user asks to start from scratch, and a run that does not call it erases nothing",
+      "apps/studio/tests/aiAssistant.test.ts › reset_diagram, only on request › erases the model when the model calls reset_diagram, before what the same task adds"
+    ] },
+    { "element": "1a384bd3-beaf-48a2-a920-bc6a09ff34a7", "name": "Upload a Markdown brief", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › a text file picked with Upload .txt / .md file… replaces the description"
+    ] },
+    { "element": "3b687007-8a77-4b45-b1dc-5ec3e26945f6", "name": "C4 prompt asks for links", "tests": [
+      "packages/common/tests/forgePrompts.test.ts › buildForgeStagePrompt — the C4 stage links back to the spec › has each new element linked to the requirements it satisfies, each fitness function to what it constrains and each mockup to the front-end that presents it",
+      "packages/common/tests/forgePrompts.test.ts › buildForgeStagePrompt — the C4 stage links back to the spec › asks for those links in the C4 stage alone: the stages before it have no element to point at"
+    ] },
+    { "element": "d222910a-9cdd-4ba2-a75f-9bb74f2aa5d4", "name": "Find a pack to import", "tests": [
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog filters concern packs by group, counts them and keeps its size",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog marks the packs made for another metamodel",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog marks a pack added in this session, and no pack made for the model's own metamodel"
+    ] },
+    { "element": "40c1471c-490c-4b28-9efd-222e926076c4", "name": "Narrow by tag and status", "tests": [
+      "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › a chosen tag leaves only the concepts that carry it, and a second tag adds those that carry the other",
+      "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › chosen statuses work the same way, and a concept without a status matches none",
+      "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › tags, statuses, the category and the search narrow each other",
+      "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › each chip has the number of concepts of the whole catalogue that carry its value, the most used first",
+      "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › a catalogue where no concept has a status has no status chip",
+      "apps/hub/tests/hubViewer.test.ts › hub route › round-trips multi-value tag/status facets and a sort key",
+      "apps/e2e/tests/hub/catalogue.spec.ts › tag and status chips filter the catalogue with the category and the search, show their counts, and are kept in the page link"
+    ] },
+    { "element": "64e72307-ba1b-492e-9402-1e6307f9c83e", "name": "Explore a concept unsaved", "tests": [
+      "apps/hub/tests/viewerSavesNothing.test.ts › the Hub page › declares the viewer profile in a plain script before its module",
+      "apps/hub/tests/viewerSavesNothing.test.ts › the Hub page › starts with no model, in the explore mode, and with no document to save into",
+      "apps/hub/tests/viewerSavesNothing.test.ts › a concept open in the viewer › lets the user move an element, run Smart Layout and switch views, and stores none of it",
+      "apps/e2e/tests/hub/catalogue.spec.ts › a concept open in the viewer can be moved, laid out and switched between views with nothing stored, and its properties are read-only"
+    ] },
+    { "element": "3ef77104-f13a-41dc-b2e4-f36dde43f347", "name": "Follow a related concept", "tests": [
+      "apps/e2e/tests/hub/catalogue.spec.ts › a concept that refers to other concepts shows a Related bar with a chip for each, and a chip opens its concept"
+    ] },
+    { "element": "15f7c5bf-a608-4792-8b4b-1b9c127eade6", "name": "Rank by connections", "tests": [
+      "packages/ui/tests/hubCatalogue.test.ts › the Sort list › Name orders by name",
+      "packages/ui/tests/hubCatalogue.test.ts › the Sort list › Category orders by the groups' own order, by name within a group",
+      "packages/ui/tests/hubCatalogue.test.ts › the Sort list › Connections orders by how many concepts each links to or is linked from, ties by name",
+      "packages/ui/tests/hubCatalogue.test.ts › the Sort list › a sort orders what the chips left",
+      "apps/hub/tests/hubViewer.test.ts › hub route › round-trips multi-value tag/status facets and a sort key",
+      "apps/hub/tests/hubViewer.test.ts › hub route › ignores an unknown sort key",
+      "apps/e2e/tests/hub/catalogue.spec.ts › the Sort list orders the catalogue by Name, Category or Connections, Connections as one ranked list, and a sort other than Name is kept in the page link"
+    ] },
+    { "element": "6dc8ed65-88f5-4910-91db-f0b218584efc", "name": "Provider switch clears chat", "tests": [
+      "apps/e2e/tests/studio/ai-assistant.spec.ts › making another provider the active one clears the conversation and the last answer, and the next prompt starts a new conversation"
+    ] },
+    { "element": "d1826e70-77c8-4ed8-9d28-86dcfb8bacfc", "name": "Test a provider key", "tests": [
+      "apps/e2e/tests/studio/ai-assistant.spec.ts › Test connection sends a short ping to the provider with the pasted key and shows ✓ OK with the reply, or ✕ with the error"
+    ] },
+    { "element": "a5b48c42-6f22-4c30-bad6-b396985279f4", "name": "Finish after requirements", "tests": [
+      "apps/e2e/tests/studio/forge.spec.ts › Finish here after the requirements: the finish step lists Requirements with what it added and every later stage as skipped, and the requirements stay in the model"
     ] }
   ]
 }

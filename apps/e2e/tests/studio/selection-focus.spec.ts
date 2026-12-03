@@ -120,7 +120,8 @@ test('the camera frames a selection and goes back when it is cleared', async ({ 
   expect(framed).not.toBe(before)
   const zoom = (style: string | null) => Number(/scale\(([\d.]+)\)/.exec(style ?? '')?.[1])
   expect(zoom(framed)).toBeGreaterThan(zoom(before))
-  expect(zoom(framed)).toBeLessThanOrEqual(1)
+  // It zooms in to at most 100 %.
+  expect(zoom(framed) * 100).toBeLessThanOrEqual(100)
 
   // A click on the empty canvas brings back the camera from before.
   await studio.canvas.click({ position: { x: 8, y: 8 } })

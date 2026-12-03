@@ -388,6 +388,33 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-03): the repository's own check made strict
+
+Every rule of `.radical/model/check.json` an error, baselines only where a person has to decide, a goal for every
+metric. To get there: quotes on 766 of 780 derives relations, scenarios with tests for 50 of 54 requirements that had
+none, 16 scenarios whose values no test used, three fitness functions measured by new sensors.
+
+- **Open, for the person:** 14 requirements whose need has no words for them (the need was reconstructed, or is
+  about something else); 3 placeholder requirements of features never built and "Double-click creates system", which
+  the canvas does not do (React Flow zooms first; `known-issues.spec.ts`); 53 Hub concerns nobody answered; the
+  heuristic review, which three people hold; two answers of the need "Presentations as a place of the rail" that a
+  later answer replaced but nothing marks as superseded.
+- **Decisions verified stops at 95 % on a pull request.** Four accepted ADRs are checked only at night or by a
+  person (lab Web Vitals, pipeline speed and the required gate, Studio's speed on a large model, the heuristic
+  review). A pull-request check has no measurement of them, so they count as unverified there. Open: let the gate
+  read the last night's measurements, or give each a pull-request fitness function of what can be counted then.
+- **Writing 780 quotes through the MCP server took 880 calls of 0.8 s.** One call a relation, each answering with
+  the check's findings. Open: a bulk write (`update_relations`), or a quiet mode for a batch.
+- **A quote carries its numbers into the scenarios.** A quote with "30 minutes" or "more than eight" made
+  `scenario-value-missing` fire on scenarios written long before; the honest fix was a test for the value, not a
+  shorter quote. The write that adds a quote could say which scenarios it now asks more of.
+- **Number words are values.** "two", "one" and the 2 of √2 in a requirement need the words in a quote or the
+  rationale; about 150 rationales gained a sentence naming such values as the model's decision.
+- **Requirements that no longer say what the code does** surfaced while tests were written for them: the fitness
+  function type has no `category`, a scenario has no tests field, Hub imports are not placed inside a container, the
+  palette has an eighth category, "Verified MCP npm release" says four packages where five are released. Their
+  scenarios say what the code does; the requirement texts are still to be corrected.
+
 ### Dogfooding (2026-12-03): a model read from GitHub (first a CI dashboard)
 
 A page of its own was built first (apps/ci-dashboard: a need, 14 requirements, 27 scenarios, a web app) and removed the

@@ -395,6 +395,19 @@ describe('radical assay: what legacy repositories hide', () => {
     // The connection its code opens, named by the schema's database.
     expect(facts.databases.map((d) => [d.engine, d.name, d.evidence])).toEqual([['SQL Server', 'erp_db', { file: 'frmMain.frm', line: 6 }]])
     expect(linkRepositories([facts]).map((l) => [l.kind, l.from, l.to])).toEqual([['data', 'erp:unit:.', 'erp:db:.:SQL Server/erp_db']])
+
+    // Projects with a connection library that opens SQL Server through ODBC, its database from a variable, and
+    // scripts that USE the database and create its tables: the library is linked to it, and the tables are its.
+    const suite = extractRepository(repo('suite', {
+      'Conn/Conn.vbp': 'Type=OleDll\r\nClass=cConn; cConn.cls\r\nName="Conn"\r\n',
+      'Conn/cConn.cls': 'Attribute VB_Name = "cConn"\r\nPublic Sub OpenDb(db As String)\r\n  cn.Open "Driver={SQL Server};Server=" & server & ";Database=" & db\r\nEnd Sub\r\n',
+      'Sales/Sales.vbp': 'Type=Exe\r\nReference=*\\G{0}#1.0#0#..\\Conn\\Conn.dll#Conn\r\nModule=modMain; modMain.bas\r\nName="Sales"\r\n',
+      'Sales/modMain.bas': 'Attribute VB_Name = "modMain"\r\nSub Main()\r\n  rs.Open "SELECT * FROM invoices", cn\r\nEnd Sub\r\n',
+      'sql/tables.sql': 'USE ADRRBR01\r\nGO\r\nCREATE TABLE [dbo].[invoices] ([id] [int] NOT NULL)\r\nGO\r\n',
+    }))
+    expect(suite.databases.map((d) => [d.unit, d.engine, d.name, d.evidence])).toEqual([['suite:unit:Conn', 'SQL Server', 'ADRRBR01', { file: 'Conn/cConn.cls', line: 3 }]])
+    expect(linkRepositories([suite]).map((l) => [l.kind, l.from, l.to])).toContainEqual(['data', 'suite:unit:Conn', 'suite:db:Conn:SQL Server/ADRRBR01'])
+    expect(suite.tables.filter((t) => t.unit === 'suite:unit:Conn').map((t) => [t.table, t.declared])).toEqual([['invoices', 'SQL']])
   })
 
   it("leaves out a library's connection templates of several engines, with a note", () => {

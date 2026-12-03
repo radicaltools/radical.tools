@@ -370,10 +370,12 @@ describe('Live layout physics: more elements than a canvas draws', () => {
   it('lays out none of them, and builds none of its matrices', async () => {
     const nodes: Nodes = {}
     const relations: Record<string, C4Relation> = {}
-    for (let i = 0; i <= CANVAS_MAX_ELEMENTS; i++) {
+    // One more than a canvas draws: 1,001 elements, each related to the next.
+    for (let i = 0; i < 1001; i++) {
       nodes[`n${i}`] = node(`n${i}`, (i % 40) * 300, Math.floor(i / 40) * 200)
       if (i) relations[`r${i}`] = { id: `r${i}`, sourceId: `n${i - 1}`, targetId: `n${i}` }
     }
+    expect(Object.keys(nodes)).toHaveLength(CANVAS_MAX_ELEMENTS + 1)
     const before = at(nodes)
     const { engine, moved } = engineOver(nodes, relations)
     expect(() => engine.start(false)).not.toThrow()

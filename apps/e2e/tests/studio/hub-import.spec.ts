@@ -394,3 +394,49 @@ test('a concern pack imported in a milestone brings its view with its elements: 
   expect(view.nodeIds.length).toBeGreaterThan(10)
   expect(view.nodeIds.filter((id) => !ids.has(id))).toEqual([])
 })
+
+test('the import dialog marks the packs made for another metamodel', async ({ page, studio }) => {
+  // The packs are made for Radical's metamodel; this model has the plain C4 one.
+  const doc = JSON.parse(fixture('bookstore'))
+  doc.metamodel = { id: 'c4-builtin', name: 'C4 (built-in)', nodeTypes: {}, relationTypes: {} }
+  await studio.seedDocument(JSON.stringify(doc))
+  await studio.open('v-containers')
+  await page.getByRole('button', { name: 'Models', exact: true }).click()
+  await page.getByText(/Import from Hub/).first().click()
+  const dialog = page.locator('[aria-label="Import from Hub"]')
+  const card = dialog.locator('li.hi-pack', { has: page.getByRole('heading', { name: 'Authentication', exact: true }) })
+  await expect(card.locator('.hi-warn')).toHaveText('Other metamodel')
+  await expect(card.locator('.hi-warn')).toHaveAttribute('title', 'Made for the metamodel c4-ddd-governance-builtin')
+  // Every pack listed is marked: all of them are made for that metamodel.
+  const packs = await dialog.locator('li.hi-pack').count()
+  expect(packs).toBeGreaterThan(1)
+  await expect(dialog.locator('li.hi-pack .hi-warn')).toHaveCount(packs)
+})
+
+test('the import dialog marks a pack added in this session, and no pack made for the model\'s own metamodel', async ({ page, studio }) => {
+  const doc = JSON.parse(fixture('bookstore'))
+  doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
+  await studio.seedDocument(JSON.stringify(doc))
+  // Two packs from a Hub link: the dialog stays open under the second one's wizard.
+  await page.goto(`/?hub=concern-authentication,concern-secrets#/d/${encodeURIComponent(`ls:${DOC_ID}`)}/m/designer/v/v-containers`)
+  await studio.ready()
+  const dialog = page.locator('[aria-label="Import from Hub"]')
+  const wizard = page.getByTestId('concern-wizard')
+  // By its name, under the wizard too.
+  const pack = (name: string) => dialog.locator('li.hi-pack', { has: page.locator('h4.hi-pack-name', { hasText: new RegExp(`^${name}$`) }) })
+  await expect(wizard.locator('.nw-title')).toHaveText('Authentication')
+  // Nothing added yet, and this model's metamodel is the packs' own.
+  await expect(dialog.locator('li.hi-pack')).toHaveCount(2)
+  await expect(dialog.locator('li.hi-pack.done')).toHaveCount(0)
+  await expect(dialog.locator('li.hi-pack .hi-warn')).toHaveCount(0)
+
+  await wizard.getByRole('button', { name: 'Add to model' }).click()
+  await expect(wizard.locator('.nw-title')).toHaveText('Secrets')
+  // Authentication is marked as added; Secrets is still offered.
+  await expect(dialog.locator('li.hi-pack.done')).toHaveCount(1)
+  await expect(pack('Authentication')).toHaveClass(/\bdone\b/)
+  await expect(pack('Authentication').locator('.hi-added')).toHaveText('Added')
+  await expect(pack('Authentication').locator('button.hi-add')).toHaveCount(0)
+  await expect(pack('Secrets')).not.toHaveClass(/\bdone\b/)
+  await expect(pack('Secrets').locator('button.hi-add')).toHaveText('Add to Model')
+})

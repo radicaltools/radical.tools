@@ -212,6 +212,15 @@ describe('runAIPrompt — end-to-end with mocked Anthropic tool-calling', () => 
     expect(result.iterations).toBe(3)
     expect(result.report.errors[0]).toMatch(/Stopped after 3/)
     expect(calls()).toBe(3) // maxIterations rounds executed, then the cap check breaks before a 4th call
+
+    // Not told how many, it stops after 12 rounds.
+    const { calls: unbounded } = fakeAnthropicFetch([
+      { content: [toolUse('c1', 'search_model', { query: 'STATS MODEL' })], stop_reason: 'tool_use' },
+    ])
+    const byDefault = await runAIPrompt({ prompt: 'loop forever', settings: anthropicSettings(), diagram: makeFacade() })
+    expect(byDefault.iterations).toBe(12)
+    expect(byDefault.report.errors).toEqual(['Stopped after 12 tool-calling rounds without a final answer.'])
+    expect(unbounded()).toBe(12)
   })
 
   it('returns the full run transcript in `history` for the caller to persist', async () => {

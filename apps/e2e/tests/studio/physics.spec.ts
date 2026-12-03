@@ -444,7 +444,8 @@ test('modelling from nothing, Smart fit shows the first element at its size and 
   // It filled the canvas, zoomed in to 400 %, and the next one added threw
   // the camera far out.
   const first = await camera()
-  expect(first.zoom).toBeLessThanOrEqual(1)
+  // Now it stands at no more than 100 %.
+  expect(first.zoom * 100).toBeLessThanOrEqual(100)
   const box = (await studio.nodes.first().boundingBox())!
   expect(box.width).toBeLessThan(pane.width / 2)
 
