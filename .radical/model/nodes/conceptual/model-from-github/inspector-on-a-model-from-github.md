@@ -30,3 +30,9 @@ A: "Stop. Studio is not to show the same as the page. Simply, the Inspector is t
 
 Q: (No question: the person's own words, to make it precise.)
 A: "The model too will be available in read-only mode? That is, everything read-only only."
+
+Q: (No question: the person's own words on the test version.)
+A: "If I have a token, can I refresh and pull in the changed files?"
+
+Q: Not yet: a reload reads the whole model again. Shall I add a way to read it again from GitHub that takes only the files that changed, by a button and, with a token, by a check each minute of whether the branch moved, within the open tab; and leave keeping the files in the browser between openings for you to decide?
+A: Yes, add the first part.

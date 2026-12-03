@@ -4411,6 +4411,15 @@
     ] },
     { "element": "3d77adaa-3923-4a3f-a7ce-1fa46d40e231", "name": "Token kept in this browser", "tests": [
       "apps/studio/tests/githubToken.test.ts › the token for GitHub › is kept in this browser, used again, and can be forgotten"
+    ] },
+    { "element": "95987409-8511-44e5-ac3a-2055befe23ea", "name": "Only changed files read again", "tests": [
+      "packages/ci-reader/tests/repositoryModel.test.ts › the model a GitHub repository keeps › reads again only the files that changed"
+    ] },
+    { "element": "439a395d-718b-4280-baea-94519920caa5", "name": "Read again shows the model as it is", "tests": [
+      "apps/e2e/tests/studio/github-model.spec.ts › Read again from GitHub takes the files that changed and shows the model as it is"
+    ] },
+    { "element": "b1c76247-1127-4985-95c7-ac00cda855c5", "name": "A push shows by itself with a token", "tests": [
+      "apps/e2e/tests/studio/github-model.spec.ts › with a token, a push shows by itself within a minute"
     ] }
   ]
 }

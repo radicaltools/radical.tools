@@ -45,6 +45,34 @@ describe('the model a GitHub repository keeps', () => {
     expect(open.calls.some((c) => c.url.endsWith('/graphql'))).toBe(false)
   })
 
+  it('reads again only the files that changed', async () => {
+    const first = fakeGitHub(routes)
+    const before = (await readRepositoryModel(createGitHub({ fetch: first.fetch }), 'acme/shop'))!
+    expect(before.asked).toBe(4)
+    // A push since: one element changed, one added.
+    const pushed: Record<string, string> = { ...FILES, '.radical/model/nodes/pay.md': '---\nid: "req"\ntype: "requirement"\nlabel: "Pay by card"\n---\n', '.radical/model/nodes/refund.md': '---\nid: "ref"\ntype: "requirement"\nlabel: "Refund"\n---\n' }
+    const now = Object.keys(pushed).map((path) => ({ path, type: 'blob', sha: path.endsWith('/pay.md') ? sha(0) : tree.find((e) => e.path === path)?.sha ?? 'a'.repeat(40), size: pushed[path].length }))
+    const second = fakeGitHub({
+      ...routes,
+      'api:repos/acme/shop/git/trees/main?recursive=1': { json: { tree: [{ path: '.radical/model', type: 'tree', sha: 'b'.repeat(40) }, ...now] } },
+      ...Object.fromEntries(Object.entries(pushed).map(([path, text]) => [`raw:acme/shop/main/${path}`, { text }])),
+    })
+    const progress: string[] = []
+    const after = (await readRepositoryModel(createGitHub({ fetch: second.fetch }), 'acme/shop', undefined, (done, of) => progress.push(`${done}/${of}`), before))!
+    // Only the 2 files that changed were asked for; the model is whole, as it is now, and of another version.
+    expect(second.calls.filter((c) => c.url.startsWith('https://raw.githubusercontent.com/')).map((c) => c.url.split('/nodes/')[1]).sort()).toEqual(['pay.md', 'refund.md'])
+    expect(after.asked).toBe(2)
+    expect(progress).toEqual(['0/2', '1/2', '2/2'])
+    expect(Object.keys(after.files).sort()).toEqual(['_layout.json', 'nodes/pay.md', 'nodes/refund.md', 'nodes/shop.md', 'radical.md'])
+    expect(after.files['nodes/pay.md']).toContain('Pay by card')
+    expect(after.files['nodes/shop.md']).toBe(before.files['nodes/shop.md'])
+    expect(after.version).not.toBe(before.version)
+    // Read once more with no push since: nothing is asked for.
+    const third = fakeGitHub({ ...second.routes })
+    expect((await readRepositoryModel(createGitHub({ fetch: third.fetch }), 'acme/shop', undefined, undefined, after))!.asked).toBe(0)
+    expect(third.calls.some((c) => c.url.startsWith('https://raw.githubusercontent.com/'))).toBe(false)
+  })
+
   it('finds the model of a repository too large for GitHub to list at once', async () => {
     const inFolder = tree.filter((e) => e.path.startsWith('.radical/model/')).map((e) => ({ ...e, path: e.path.slice('.radical/model/'.length) }))
     const { fetch, calls } = fakeGitHub({
