@@ -3,9 +3,9 @@
 // runs. Read-only: nothing here writes, and the token is the person's own, kept in this browser as an AI
 // key is and sent to GitHub only.
 import { create } from 'zustand'
-import { parseCheckConfig } from '@radical/common/check'
+import { parseCheckConfig, type Measurement } from '@radical/common/check'
 import { parseRepositoryFile } from '@radical/common/repositoryMapping'
-import { type CiRuns, LimitReached, NotFound, TokenNeeded, ciResultFiles, ciRunsKey, createGitHub, findCiRuns, readCiResults, readRepositoryModel, type GitHub } from '@radical/ci-reader'
+import { type CiRuns, LimitReached, NotFound, TokenNeeded, ciResultFiles, ciRunsKey, createGitHub, findCiRuns, readCiResults, readLatestMeasurements, readRepositoryModel, type GitHub } from '@radical/ci-reader'
 
 export const GITHUB_TOKEN_KEY = 'radical-github-token'
 
@@ -115,7 +115,7 @@ export async function readGithubCheckFiles(repo: string, ref?: string): Promise<
         const runs: CiRuns | null = await findCiRuns(gh, repo, model.branch, artifactNames(repository, model.config))
         if (!runs) files = { ...files, results: null, measurements: null }
         else if (ciRunsKey(runs) !== runsKey) {
-          files = { ...files, ...ciResultFiles(runs, await readCiResults(gh, repo, runs)) }
+          files = { ...files, ...ciResultFiles(runs, await readCiResults(gh, repo, runs), new Date(), await latestMeasurements(gh, repo, model.branch, repository)) }
           runsKey = ciRunsKey(runs)
         }
       }
@@ -128,6 +128,18 @@ export async function readGithubCheckFiles(repo: string, ref?: string): Promise<
   })()
   beside.set(key, { at: had?.at ?? 0, files: earlier, runs: had?.runs ?? '', reading })
   return reading
+}
+
+/** What a night measured and its history, as radical.json names their artifacts; none when they cannot be read. */
+async function latestMeasurements(gh: GitHub, repo: string, branch: string, repository: string | null): Promise<{ measurements: Measurement[]; baseline: Measurement[] }> {
+  try {
+    const ci = repository ? parseRepositoryFile(repository).ci : undefined
+    const [measurements, baseline] = await Promise.all([readLatestMeasurements(gh, repo, branch, ci?.measurements ?? []), readLatestMeasurements(gh, repo, branch, ci?.baseline ?? [])])
+    return { measurements, baseline }
+  } catch (error) {
+    console.warn('[github] the latest measurements could not be read:', githubProblem(error))
+    return { measurements: [], baseline: [] }
+  }
 }
 
 /** The artifacts that hold the repository's test reports, as radical.json or check.json name them. */

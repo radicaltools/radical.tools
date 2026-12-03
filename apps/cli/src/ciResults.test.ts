@@ -264,6 +264,42 @@ describe('radical check --from-ci', () => {
     expect((await results(cwd)).ci.measurements).toBe(1)
   })
 
+  it('reads the last night\'s measurements and their history beside the pull request\'s results', async () => {
+    const { cwd, merged, head } = await repository('coverage.lines >= baseline - 5 %')
+    const mapping = join(cwd, '.radical/radical.json')
+    await writeFile(mapping, JSON.stringify({ ...JSON.parse(await readFile(mapping, 'utf8')), ci: { artifacts: ['test-reports', 'e2e-report'], measurements: ['nightly-reports'], baseline: ['nightly-history'] } }))
+    const base = fakeGh(merged)
+    let broken = false
+    const gh: Gh = async (args, at) => {
+      const name = /name=(nightly-\w+)/.exec(args[1])?.[1]
+      if (name && broken) throw new Error('gone')
+      // Run 21 is of a commit outside HEAD's history: passed over.
+      if (name) return JSON.stringify({ artifacts: [{ name, expired: false, workflow_run: { id: 21, head_sha: 'f'.repeat(40) } }, { name, expired: false, workflow_run: { id: 20, head_sha: head } }] })
+      if (args[0] === 'run' && args[args.indexOf('--name') + 1].startsWith('nightly-')) {
+        const dir = args[args.indexOf('--dir') + 1]
+        expect(args[2]).toBe('20')
+        await mkdir(dir, { recursive: true })
+        await writeFile(join(dir, 'a.json'), metricsFile('2026-11-01T00:00:00Z', 80))
+        if (args.includes('nightly-history')) await writeFile(join(dir, 'b.json'), metricsFile('2026-10-31T00:00:00Z', 82))
+        else await writeFile(join(dir, 'e2e.json'), report('e2e/night.spec.ts', 'at night'))
+        return ''
+      }
+      return base(args, at)
+    }
+    const checked = await run(cwd, gh, 'check', 'model', '--from-ci', '--format', 'json')
+    const store = JSON.parse(await readFile(join(cwd, 'model/.state/measurements.json'), 'utf8'))
+    expect(store.measurements).toEqual([expect.objectContaining({ value: 80, context: { 'ci.run': '20', 'ci.commit': head } })])
+    expect(store.baseline.map((m: { value: number }) => m.value).sort()).toEqual([80, 82])
+    // Judged against the earlier night alone (82), not itself.
+    expect(JSON.stringify(JSON.parse(checked.out).evidence.nodes.sc)).toContain('baseline 82')
+    // The night's test report is not read.
+    expect((await results(cwd)).cases).toHaveLength(2)
+    broken = true
+    const without = await run(cwd, gh, 'check', 'model', '--from-ci')
+    expect(without.err).toContain('the latest measurements could not be read: gone')
+    expect((await results(cwd)).cases).toHaveLength(2)
+  })
+
   it('keeps nothing beside the model with --no-keep', async () => {
     const { cwd, merged } = await repository()
     await writeFile(join(cwd, 'broken.json'), report('src/pay.test.ts', 'pays', 'failed'))

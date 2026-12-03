@@ -11,7 +11,10 @@ On the Inspector for a model kept on GitHub, in the person's words (translated f
 "I want a more general solution, not one sewn for this demo. For now an integration with GitHub is enough. Can you make a version that connects to GitHub from the browser, without a backend? Through GitHub's public API or OAuth?"
 
 Q: Shall we build the version that works without logging in for public repositories, with an optional read-only token that the person pastes for a higher limit of requests and for private repositories, and leave OAuth out, as GitHub does not let a browser collect the token?
-A: Yes, build that version.
+A: Yes, build that version. (superseded)
+
+Q: (Correction, 2026-12-03: the answer above was written longer than it was said. To the same question the person said:)
+A: Yes. (no requirement)
 
 Q: What radical sense measured in a pipeline is not always in its log; it is in the files the run keeps (its artifacts). Shall they be read from there?
 A: Yes, read the artifacts.
@@ -35,4 +38,7 @@ Q: (No question: the person's own words on the test version.)
 A: "If I have a token, can I refresh and pull in the changed files?"
 
 Q: Not yet: a reload reads the whole model again. Shall I add a way to read it again from GitHub that takes only the files that changed, by a button and, with a token, by a check each minute of whether the branch moved, within the open tab; and leave keeping the files in the browser between openings for you to decide?
-A: Yes, add the first part.
+A: Yes, add the first part. (superseded)
+
+Q: (Correction, 2026-12-03: the answer above was written longer than it was said. To the same question the person said:)
+A: Yes. (no requirement)

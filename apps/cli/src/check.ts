@@ -3,14 +3,14 @@ import { mkdir, readFile, readdir, realpath, rename, stat, writeFile } from 'nod
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { CHECK_CONFIG_FILE, CHECK_METRICS, CI_FETCH_FILE, serializeCiFetch, type CiFetch, CHECK_RULES, FOLDER_RULES, GOAL_RULE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE, formatCheckGithub, formatCheckText, formatTrace, mergeMeasurements, parseCheckConfig, parseMeasurementStore, parseMetricsFile, parseReviewsFile, parseTestReport, parseTestResults, plainRuleText, adoptBaselines, existingCodeCheckConfig, ratchetConfig, reviewMeasurements, runCheck, serializeCheckConfig, serializeMeasurementStore, serializeTestResults, splitTestId, testsRanAt, traceOf, withBoundTests, withEarlierResults, type CheckConfig, type CiSource, type KeptCases, type Measurement, type RepositoryMapping, type TestCase } from '@radical/common/check'
+import { CHECK_CONFIG_FILE, CHECK_METRICS, CI_FETCH_FILE, serializeCiFetch, type CiFetch, CHECK_RULES, FOLDER_RULES, GOAL_RULE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE, formatCheckGithub, formatCheckText, formatTrace, mergeMeasurements, parseCheckConfig, parseBaselineStore, parseMeasurementStore, parseMetricsFile, parseReviewsFile, parseTestReport, parseTestResults, plainRuleText, adoptBaselines, existingCodeCheckConfig, ratchetConfig, reviewMeasurements, runCheck, serializeCheckConfig, serializeMeasurementStore, serializeTestResults, splitTestId, testsRanAt, traceOf, withBoundTests, withEarlierResults, type CheckConfig, type CiSource, type KeptCases, type Measurement, type RepositoryMapping, type TestCase } from '@radical/common/check'
 import { MdFolderSession } from '@radical/common/formats/mdFolderSync'
 import { DEPS_FILE } from '@radical/common/federation'
 import { STATE_DIR, SELECTION_GITIGNORE_CONTENT } from '@radical/common/formats/canvasSelection'
 import { diskFolderStorage } from '@radical/node-files/diskFolderStorage'
 import { readEditorStateFile } from '@radical/node-files/selectionFile'
 import { CATALOGUE_DIR, concernPacksOf, readCatalogue } from '@radical/hub-catalogue'
-import { CiError, downloadCiReports, findCiRuns, ghCli, headOf, readLater, sameRuns, withFetchLock, type Gh } from './ciResults'
+import { CiError, downloadCiReports, downloadLatestMeasurements, findCiRuns, ghCli, headOf, readLater, sameRuns, withFetchLock, type Gh } from './ciResults'
 import { composeFolder, describeDeps, federationOthers } from './federation'
 import { repositorySensors } from './repositorySensors'
 import { REVIEWS_FILE as REPOSITORY_REVIEWS, mappingRoot, missingCodePaths, readRepositoryMapping } from '@radical/node-files/repositoryLayout'
@@ -276,6 +276,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   let keptCases: KeptCases | undefined
   // The measurements in CI's artifacts, added to those kept.
   let ciMeasurements: Measurement[] = []
+  let ciBaseline: Measurement[] = []
   if (fromCi) {
     const say = (text: string) => { if (!values.quiet) io.err(text) }
     const existing = parseTestResults(await readEditorStateFile(root, TEST_RESULTS_FILE) ?? '')
@@ -333,6 +334,16 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
         say(message)
       }
     }
+    // What a night measured, whatever commit the test results are of.
+    const { measurements: nightly, baseline: history } = repository?.ci ?? {}
+    if (nightly?.length || history?.length) {
+      try {
+        ciMeasurements = [...ciMeasurements, ...await downloadLatestMeasurements(root, gh, nightly ?? [])]
+        ciBaseline = await downloadLatestMeasurements(root, gh, history ?? [])
+      } catch (error) {
+        say(`radical check --from-ci: the latest measurements could not be read: ${(error as Error).message}`)
+      }
+    }
   } else if (values.report?.length) {
     tests = []
     let reports: string[]
@@ -386,9 +397,10 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
       return 2
     }
   }
-  if (read.length) {
+  const keptBaseline = ciBaseline.length ? ciBaseline : parseBaselineStore(kept ?? '')
+  if (read.length || ciBaseline.length) {
     measurements = mergeMeasurements(stored ?? [], read)
-    if (keepBeside) await writeBeside(join(root, MEASUREMENTS_FILE), serializeMeasurementStore(measurements))
+    if (keepBeside) await writeBeside(join(root, MEASUREMENTS_FILE), serializeMeasurementStore(measurements, keptBaseline))
   }
 
   // The reviews of manual fitness functions, kept in git beside the model.
@@ -406,7 +418,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   }
 
   // Earlier measurements, for conditions against a baseline; not kept.
-  let baseline: Measurement[] | undefined
+  let baseline: Measurement[] | undefined = keptBaseline.length ? keptBaseline : undefined
   if (values.baseline?.length) {
     baseline = []
     try {

@@ -52,7 +52,7 @@ export interface RepositoryFile {
   implements: MappedElement[]
   verifies: VerifiedElement[]
   tests?: { include?: string[]; exclude?: string[]; [key: string]: unknown }
-  ci?: { artifacts?: string[]; [key: string]: unknown }
+  ci?: { artifacts?: string[]; /** Artifacts of the latest run whatever its commit (a night's): measurements, and their history. */ measurements?: string[]; baseline?: string[]; [key: string]: unknown }
   [key: string]: unknown
 }
 
@@ -91,7 +91,7 @@ export function parseRepositoryFile(text: string, file = REPOSITORY_FILE): Repos
     return out
   }
   const tests = settings('tests', ['include', 'exclude'])
-  const ci = settings('ci', ['artifacts'])
+  const ci = settings('ci', ['artifacts', 'measurements', 'baseline'])
   const model = (raw as Record<string, unknown>)?.model as Record<string, unknown> | undefined
   if (model !== undefined && (typeof model?.repo !== 'string' || !model.repo || (model.ref !== undefined && typeof model.ref !== 'string'))) {
     throw new Error(`${file}: "model" needs "repo" (the address of the model's repository), and "ref" is a branch or tag`)
