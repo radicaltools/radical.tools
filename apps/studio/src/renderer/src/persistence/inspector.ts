@@ -15,7 +15,7 @@ import { findingsByElement, useCardVerification } from '@radical/ui/store/verifi
 import { isReadOnlyDocument, useReadOnlyDocument } from './readOnly'
 import { create } from 'zustand'
 import { useMemo } from 'react'
-import { parseCiFetch, type CiFetch, checkModel, compareCheckConfig, defaultSeverity, strictCheckConfig, parseCheckConfig, parseMeasurementStore, parseReviewsFile, parseTestResults, reviewMeasurements, testsRanAt, type CheckConfig, type CheckResult, type Measurement, type TestResults, withRepositorySettings, withoutRepositorySettings, type RepositoryMapping } from '@radical/common/check'
+import { parseCiFetch, type CiFetch, checkModel, compareCheckConfig, defaultSeverity, strictCheckConfig, parseCheckConfig, parseBaselineStore, parseMeasurementStore, parseReviewsFile, parseTestResults, reviewMeasurements, testsRanAt, type CheckConfig, type CheckResult, type Measurement, type TestResults, withRepositorySettings, withoutRepositorySettings, type RepositoryMapping } from '@radical/common/check'
 import { forgeModelCheck, type ForgeCheck } from '@radical/common/ai/forge'
 import { REPOSITORY_FILE, parseRepositoryFile, serializeRepositoryFile, type RepositoryFile } from '@radical/common/repositoryMapping'
 import { historyMark, useDiagramStore } from '@radical/ui/store/diagramStore'
@@ -36,6 +36,8 @@ interface InspectorState {
   /** What `radical sense` measured, kept beside the model, and the reviews
    *  in the model's reviews.json, when there is either. */
   measurements: Measurement[] | null
+  /** Earlier measurements, for conditions against a baseline. */
+  baseline: Measurement[]
   /** What the last fetch from CI found (radical check --from-ci), when
    *  one ran: the hooks run it with their output closed. */
   ciFetch: CiFetch | null
@@ -61,7 +63,7 @@ interface InspectorState {
   readFor: string | null
 }
 
-export const useInspectorStore = create<InspectorState>(() => ({ results: null, measurements: null, ciFetch: null, config: {}, configError: null, check: null, configText: '', settingsDrafts: {}, settingsBases: {}, editedAt: null, readFor: null }))
+export const useInspectorStore = create<InspectorState>(() => ({ results: null, measurements: null, baseline: [], ciFetch: null, config: {}, configError: null, check: null, configText: '', settingsDrafts: {}, settingsBases: {}, editedAt: null, readFor: null }))
 
 /** The Settings as the Inspector shows them: check.json, with the test files
  *  and CI artifacts the repository's .radical/radical.json names over its
@@ -293,7 +295,7 @@ function recheck(): void {
   // Until the model and the files beside it are in, there is nothing whole
   // to show; the Inspector says it is checking.
   if (!id || filesReadFor !== id || loadingDocumentId() === id) return
-  const { results, measurements, config } = useInspectorStore.getState()
+  const { results, measurements, baseline, config } = useInspectorStore.getState()
   // saveDiagram gives the live model also while a milestone is on screen.
   // The Hub's concern packs, for concern-unaddressed (none until loaded).
   const concerns = packs
@@ -304,7 +306,7 @@ function recheck(): void {
   const repository = repositoryOf()
   // The branch's base, for need-answer-changed: a person's words are only added to.
   const baseNodes = useBranchStore.getState().base?.nodes
-  const check = checkModel(useDiagramStore.getState().saveDiagram(), config, { ...(results ? { tests: results.cases, testsReadAt: testsRanAt(results) } : {}), ...(measurements ? { measurements } : {}), concerns, ...(repository ? { repository } : {}), ...(baseNodes ? { baseNodes } : {}) })
+  const check = checkModel(useDiagramStore.getState().saveDiagram(), config, { ...(results ? { tests: results.cases, testsReadAt: testsRanAt(results) } : {}), ...(measurements ? { measurements } : {}), ...(baseline.length ? { baseline } : {}), concerns, ...(repository ? { repository } : {}), ...(baseNodes ? { baseNodes } : {}) })
   useInspectorStore.setState({ check })
   // Each one's tests with their outcomes, for the element's card.
   const testOutcomes = check.evidence
@@ -332,7 +334,7 @@ if (typeof window !== 'undefined') {
       lastRepository = null
       useDiagramStore.setState({ repository: null, testOutcomes: null })
       useCardVerification.setState({ evidence: null, findings: {} })
-      useInspectorStore.setState({ results: null, measurements: null, ciFetch: null, config: {}, configError: null, check: null, configText: '', editedAt: null, readFor: null })
+      useInspectorStore.setState({ results: null, measurements: null, baseline: [], ciFetch: null, config: {}, configError: null, check: null, configText: '', editedAt: null, readFor: null })
     }
     if (!id) return
     const files = await documents.readCheckFiles(id).catch(() => null)
@@ -376,7 +378,7 @@ if (typeof window !== 'undefined') {
     if (configText) {
       try { config = parseCheckConfig(configText) } catch (error) { configError = `check.json: ${(error as Error).message}` }
     }
-    useInspectorStore.setState({ results: resultsText ? parseTestResults(resultsText) : null, measurements: inspectorMeasurements(measurementsText, reviewsText), config, configError, configText })
+    useInspectorStore.setState({ results: resultsText ? parseTestResults(resultsText) : null, measurements: inspectorMeasurements(measurementsText, reviewsText), baseline: parseBaselineStore(measurementsText), config, configError, configText })
     recheck()
     // Read, and checked with what was read: the Inspector may now tell.
     if (useInspectorStore.getState().readFor !== id) useInspectorStore.setState({ readFor: id })

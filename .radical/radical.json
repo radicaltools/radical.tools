@@ -1,6 +1,6 @@
 {
   "tests": { "include": ["apps/e2e/**"], "exclude": ["**/known-issues.spec.ts", "**/bench.spec.ts", "**/scale.spec.ts"] },
-  "ci": { "artifacts": ["test-reports", "e2e-report"] },
+  "ci": { "artifacts": ["test-reports", "e2e-report"], "measurements": ["nightly-reports"], "baseline": ["nightly-history"] },
   "implements": [
     { "element": "974cc763-a121-4f53-a92d-18a64562a0c9", "name": "radical.tools", "paths": ["."] },
     { "element": "8c66e024-79f9-42d0-86cd-843cefd2a7ef", "name": "CLI", "paths": ["apps/cli"] },
@@ -4712,6 +4712,11 @@
     ] },
     { "element": "a5b48c42-6f22-4c30-bad6-b396985279f4", "name": "Finish after requirements", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › Finish here after the requirements: the finish step lists Requirements with what it added and every later stage as skipped, and the requirements stay in the model"
+    ] },
+    { "element": "5b41a3f8-367f-4bd8-b437-38d983ec56e9", "name": "Night's results beside a pull request's", "tests": [
+      "apps/cli/src/ciResults.test.ts › radical check --from-ci › reads the last night's measurements and their history beside the pull request's results",
+      "packages/ci-reader/tests/ciResults.test.ts › the test results of CI for a branch › reads the last night's measurements and their history",
+      "packages/common/tests/checkBaseline.test.ts › a baseline kept beside the model › compares a measurement with earlier ones, never with itself"
     ] }
   ]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseMeasurementStore, parseTestResults } from '@radical/common/check'
-import { ciResultFiles, ciRunsKey, findCiRuns, readCiResults } from '../src/ciResults'
+import { ciResultFiles, ciRunsKey, findCiRuns, readCiResults, readLatestMeasurements } from '../src/ciResults'
 import { createGitHub } from '../src/github'
 import { fakeGitHub } from './fake'
 import { zip } from './zip'
@@ -60,5 +60,23 @@ describe('the test results of CI for a branch', () => {
     expect(results.cases).toHaveLength(2)
     expect(parseMeasurementStore(files.measurements!)).toHaveLength(1)
     expect(ciResultFiles(runs, { cases: [], reports: [], measurements: [] })).toEqual({ results: null, measurements: null })
+  })
+
+  it('reads the last night\'s measurements and their history', async () => {
+    const night = 'api:repos/acme/shop/actions/artifacts?per_page=20&name=nightly-reports&page=1'
+    const { fetch } = fakeGitHub({
+      ...routes,
+      [night]: { json: { artifacts: [artifact(50, 'nightly-reports', 9, 'elsewhere'), artifact(49, 'nightly-reports', 8, 'older')] } },
+      'api:repos/acme/shop/actions/runs/8': { json: run(8, 'older', '2026-12-03T00:00:00Z') },
+      'api:repos/acme/shop/actions/artifacts/49/zip': { bytes: zip([{ name: 'metrics/open.json', text: METRICS }, { name: 'e2e.json', text: VITEST }]) },
+    })
+    const gh = createGitHub({ fetch, token: 'example-token' })
+    const measured = await readLatestMeasurements(gh, 'acme/shop', 'main', ['nightly-reports'])
+    expect(measured).toEqual([expect.objectContaining({ metric: 'tests.failed', value: 1, context: { 'ci.run': '8', 'ci.commit': 'older' } })])
+    expect(await readLatestMeasurements(gh, 'acme/shop', 'main', [])).toEqual([])
+    const runs = (await findCiRuns(gh, 'acme/shop', 'main', ['test-reports']))!
+    const files = ciResultFiles(runs, { cases: [], reports: [], measurements: [] }, new Date(), { measurements: measured, baseline: measured })
+    expect(JSON.parse(files.measurements!)).toMatchObject({ measurements: [{ value: 1 }], baseline: [{ value: 1 }] })
+    expect(files.results).toBe(null)
   })
 })

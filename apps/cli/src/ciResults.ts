@@ -173,6 +173,33 @@ export async function downloadCiReports(root: string, gh: Gh, source: CiSource):
   }
 }
 
+/** The measurements in the artifacts `names`, each of the latest completed
+ *  run on a commit in HEAD's history that kept it (a night's run, whatever
+ *  commit the test results are of). */
+export async function downloadLatestMeasurements(root: string, gh: Gh, names: string[]): Promise<Measurement[]> {
+  const dir = await mkdtemp(join(tmpdir(), 'radical-ci-'))
+  try {
+    const measurements: Measurement[] = []
+    for (const name of names) {
+      const { artifacts } = await json<{ artifacts: Artifact[] }>(gh, root, `repos/{owner}/{repo}/actions/artifacts?per_page=20&name=${encodeURIComponent(name)}&page=1`)
+      for (const a of artifacts) {
+        if (a.name !== name || a.expired || !a.workflow_run || !(await isAncestor(root, a.workflow_run.head_sha, 'HEAD'))) continue
+        const run = await json<Run>(gh, root, `repos/{owner}/{repo}/actions/runs/${a.workflow_run.id}`)
+        if (run.status !== 'completed') continue
+        const into = join(dir, name)
+        await gh(['run', 'download', String(run.id), '--name', name, '--dir', into], root)
+        for (const file of await filesUnder(into)) {
+          for (const m of metricsIn(await readFile(file, 'utf8'), file) ?? []) measurements.push({ ...m, context: { ...m.context, 'ci.run': String(run.id), 'ci.commit': a.workflow_run.head_sha } })
+        }
+        break
+      }
+    }
+    return measurements
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
 /** The measurements of a radical-metrics/1 file, or null for another file. */
 function metricsIn(text: string, file: string): Measurement[] | null {
   if (!text.includes(METRICS_FORMAT)) return null

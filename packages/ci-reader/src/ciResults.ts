@@ -129,11 +129,31 @@ export async function readCiResults(gh: GitHub, repo: string, runs: CiRuns): Pro
   return { cases, reports, measurements }
 }
 
+/** The measurements of the latest completed run on a commit of `branch` that kept the artifacts `names`
+ *  (a night's run, whatever commit the test results are of). It needs a token. */
+export async function readLatestMeasurements(gh: GitHub, repo: string, branch: string, names: string[]): Promise<Measurement[]> {
+  if (!names.length) return []
+  const history = new Set(((await gh.api<{ sha: string }[]>(`repos/${repo}/commits?sha=${encodeURIComponent(branch)}&per_page=${HISTORY}`)) ?? []).map((c) => c.sha))
+  const measurements: Measurement[] = []
+  for (const name of names) {
+    for (const a of (await gh.api<{ artifacts: Artifact[] }>(`repos/${repo}/actions/artifacts?per_page=20&name=${encodeURIComponent(name)}&page=1`))?.artifacts ?? []) {
+      if (a.name !== name || a.expired || a.size_in_bytes > LARGEST || !a.workflow_run || !history.has(a.workflow_run.head_sha)) continue
+      const { id, head_sha } = a.workflow_run
+      if ((await gh.api<Run>(`repos/${repo}/actions/runs/${id}`))?.status !== 'completed') continue
+      for (const file of await unzip(await gh.bytes(`repos/${repo}/actions/artifacts/${a.id}/zip`), (n) => /\.json$/i.test(n))) {
+        measurements.push(...(metricsIn(file.text, file.name) ?? []).map((m) => ({ ...m, context: { ...m.context, 'ci.run': String(id), 'ci.commit': head_sha } })))
+      }
+      break
+    }
+  }
+  return measurements
+}
+
 /** What the Inspector reads beside a model, written as radical check --from-ci writes it: the test results
  *  (.state/test-results.json) and the measurements (.state/measurements.json). Null for what the runs did not hold. */
-export function ciResultFiles(runs: CiRuns, read: CiResults, readAt = new Date()): { results: string | null; measurements: string | null } {
+export function ciResultFiles(runs: CiRuns, read: CiResults, readAt = new Date(), latest: { measurements: Measurement[]; baseline: Measurement[] } = { measurements: [], baseline: [] }): { results: string | null; measurements: string | null } {
   return {
     results: read.reports.length ? serializeTestResults(read.cases, read.reports, readAt, { commit: runs.source.commit, ci: { ...runs.source, measurements: read.measurements.length } }) : null,
-    measurements: read.measurements.length ? serializeMeasurementStore(mergeMeasurements([], read.measurements)) : null,
+    measurements: read.measurements.length || latest.measurements.length ? serializeMeasurementStore(mergeMeasurements(read.measurements, latest.measurements), latest.baseline) : null,
   }
 }

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { ELEMENT_LABEL, MEASUREMENTS_FILE, addReview, appliedElements, isSensorName, mergeMeasurements, metricsFileProblems, parseMeasure, parseMeasurementStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile } from '@radical/common/check'
+import { ELEMENT_LABEL, MEASUREMENTS_FILE, addReview, appliedElements, isSensorName, mergeMeasurements, metricsFileProblems, parseMeasure, parseBaselineStore, parseMeasurementStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile } from '@radical/common/check'
 import type { C4Node, DiagramData } from '@radical/common/c4'
 import { MD_MANIFEST_FILE, deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
 import { originModel, originOf } from '@radical/common/model'
@@ -339,8 +339,9 @@ export async function senseCommand(args: string[], io: Io, now: () => Date = () 
       return 2
     }
     const store = join(folder, MEASUREMENTS_FILE)
-    const existing = parseMeasurementStore(await readEditorStateFile(folder, MEASUREMENTS_FILE) ?? '')
-    await writeBeside(store, serializeMeasurementStore(mergeMeasurements(existing, parseMetricsFile(text, adapter.name))))
+    const kept = await readEditorStateFile(folder, MEASUREMENTS_FILE) ?? ''
+    const existing = parseMeasurementStore(kept)
+    await writeBeside(store, serializeMeasurementStore(mergeMeasurements(existing, parseMetricsFile(text, adapter.name)), parseBaselineStore(kept)))
   }
   for (const m of measured) io.out(`${m.metric} ${m.value}${m.unit ? ` ${m.unit}` : ''}`)
   return 0
