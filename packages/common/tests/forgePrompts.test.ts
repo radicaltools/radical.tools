@@ -260,3 +260,22 @@ describe('needLabelFromDescription', () => {
     expect(needLabelFromDescription('   \n ')).toBe('Forge brief')
   })
 })
+
+describe('buildForgeStagePrompt — the C4 stage links back to the spec', () => {
+  const c4 = buildForgeStagePrompt('c4', 'A web shop.').replace(/\s+/g, ' ')
+
+  it('has each new element linked to the requirements it satisfies, each fitness function to what it constrains and each mockup to the front-end that presents it', () => {
+    expect(c4).toContain('Link each element to the requirement(s) it satisfies with a `satisfies` relation')
+    expect(c4).toContain('link each existing `fitness-fn` node to whichever new element(s) it actually constrains with a `constrains` relation')
+    expect(c4).toContain('link each existing `mockup` node to the webapp or container that renders it with a `presented-by` relation FROM the mockup TO that element')
+  })
+
+  it('asks for those links in the C4 stage alone: the stages before it have no element to point at', () => {
+    for (const stage of FORGE_STAGES.filter((s) => s.id !== 'c4' && s.id !== 'review')) {
+      const prompt = buildForgeStagePrompt(stage.id, 'A web shop.').replace(/\s+/g, ' ')
+      expect(prompt, stage.id).not.toContain('Link each element to the requirement(s) it satisfies')
+      expect(prompt, stage.id).not.toContain('with a `constrains` relation')
+      expect(prompt, stage.id).not.toContain('`presented-by` relation FROM the mockup')
+    }
+  })
+})

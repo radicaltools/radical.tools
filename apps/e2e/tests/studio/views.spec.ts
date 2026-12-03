@@ -196,10 +196,11 @@ test.describe('left panel', () => {
     await page.mouse.down()
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + 200, { steps: 5 })
     await page.mouse.up()
-    await expect.poll(width).toBe(start + 60)
+    // 60 pixels wider than its 260: 320.
+    await expect.poll(width).toBe(320)
     await page.reload()
     await studio.ready()
-    await expect.poll(width).toBe(start + 60)
+    await expect.poll(width).toBe(320)
     await handle.dblclick()
     await expect.poll(width).toBe(start)
   })

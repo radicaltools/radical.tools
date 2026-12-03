@@ -26,6 +26,14 @@ describe('agent Forge run status file', () => {
     expect(parseForgeRun(JSON.stringify({ ...status, stages: [{ id: 'nope', status: 'done' }] }))).toBeNull()
   })
 
+  it('shows a run as paused once it has been quiet for more than 30 minutes', () => {
+    const generating = run('active', { requirements: 'done', domain: 'generating' })
+    const minutes = (n: number) => at.getTime() + n * 60 * 1000
+    expect(FORGE_RUN_STALE_MS).toBe(30 * 60 * 1000)
+    expect(forgeRunPhase(generating, minutes(30))).toBe('working')
+    expect(forgeRunPhase(generating, minutes(30) + 1)).toBe('paused')
+  })
+
   it('works while a stage generates, waits on the user otherwise, and pauses when closed or quiet', () => {
     const now = at.getTime() + 60_000
     expect(forgeRunPhase(run('active', { requirements: 'done', domain: 'generating' }), now)).toBe('working')

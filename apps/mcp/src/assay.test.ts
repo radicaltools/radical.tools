@@ -193,6 +193,8 @@ describe('Radical Assay over MCP', () => {
       const page = await call('assay_facts', { kind: 'links', offset })
       expect(page.text.length).toBeLessThan(21_000)
       const parsed = JSON.parse(page.text) as { facts: unknown[]; next?: number; total: number }
+      // A page holds 20,000 characters of facts at most.
+      expect(parsed.facts.map((f) => JSON.stringify(f)).join(',').length).toBeLessThanOrEqual(20_000)
       expect(parsed.total).toBe(900)
       pages.push(parsed.facts.length)
       offset = parsed.next

@@ -19,6 +19,7 @@ export function chainHiddenRelations(view: DiagramView | undefined, nodes: Recor
   return Object.keys(relations).filter((id) => !chain.relationIds!.has(id))
 }
 import { fittedParentSize, placeUnplaced, projectToVisibleGraph } from './geometry'
+import { rolledUpLabel } from './edgeLabels'
 
 /** The elements a canvas puts on React Flow for a view: those it shows
  *  (viewShownNodes: its chain's, or its list) and the containers they sit
@@ -139,6 +140,7 @@ export function filterForView(
   }
   const relations: Record<string, C4Relation> = {}
   const rolledUpLine = new Map<string, string>()
+  const rolledUpNames = new Map<string, Map<string, number>>()
   for (const id of Object.keys(allRelations).sort()) {
     const r = allRelations[id]
     if (viewFilter.has(r.sourceId) && viewFilter.has(r.targetId)) { relations[id] = r; continue }
@@ -147,14 +149,18 @@ export function filterForView(
     const key = `${s}\u0000${t}`
     const kept = rolledUpLine.get(key)
     if (kept) {
-      if (r.label) relations[kept] = { ...relations[kept], label: relations[kept].label ? `${relations[kept].label}\n${r.label}` : r.label }
+      const names = rolledUpNames.get(kept)
+      if (r.label && names) names.set(r.label, (names.get(r.label) ?? 0) + 1)
       // A technology only when they all use it (deriveRFEdges).
       if (relations[kept].technology !== r.technology) relations[kept] = { ...relations[kept], technology: undefined }
       continue
     }
     rolledUpLine.set(key, id)
+    rolledUpNames.set(id, new Map(r.label ? [[r.label, 1]] : []))
     relations[id] = { ...r, sourceId: s, targetId: t }
   }
+  // Labelled as the canvas labels them: each name once, with how many relations share it.
+  for (const [id, names] of rolledUpNames) if (names.size) relations[id] = { ...relations[id], label: rolledUpLabel(names) }
   return { nodes, relations }
 }
 

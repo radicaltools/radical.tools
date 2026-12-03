@@ -21,6 +21,12 @@ async function script(path: string, text: string) {
   await chmod(path, 0o755)
 }
 
+/** A stand-in for Node.js `major` in `dir`: this node, saying it is of that version. */
+async function nodeOf(dir: string, major: number) {
+  await writeFile(join(dir, 'version.cjs'), `Object.defineProperty(process.versions, 'node', { value: '${major}.19.1' })\n`)
+  await script(join(dir, 'node'), `exec "${process.execPath}" -r "${join(dir, 'version.cjs')}" "$@"`)
+}
+
 /** Runs `sh radical.sh <args>` in `cwd` with `env` and no terminal; never throws. */
 async function launch(cwd: string, env: Record<string, string>, ...args: string[]) {
   try {
@@ -40,10 +46,12 @@ describe.skipIf(process.platform === 'win32')('radical.sh', () => {
     await mkdir(project)
     await copyFile(LAUNCHER, join(project, 'radical.sh'))
 
-    // A node too old on the PATH, with npx beside it.
+    // A node too old on the PATH, Node.js 18, with npx beside it: the
+    // launcher asks it for its version, and takes none before 20.11.
     const old = join(root, 'old')
     await mkdir(old)
-    await script(join(old, 'node'), 'exit 1')
+    await nodeOf(old, 18)
+    expect((await exec(join(old, 'node'), ['-p', 'process.versions.node'])).stdout.trim()).toBe('18.19.1')
     await script(join(old, 'npx'), 'echo "the old npx ran"')
 
     // A Node.js mirror: one build for this platform, and the sums.

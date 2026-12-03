@@ -5,6 +5,14 @@ label: "Model in step with code"
 cadence: "triggered"
 characteristic: "maintainability"
 invocation: "automated"
+measure: "model-check-in-ci"
+metrics: |
+  model-check-in-ci.exit_code == 0
+  ci.model-check.problems == 0
+  ci.model-check.steps >= 1
+  ci.model-check.reports == 2
+  ci.model-check.gated == 1
+  ci.model-check.model.files >= 1
 scope: "holistic"
 trigger: "pull-request"
 ---

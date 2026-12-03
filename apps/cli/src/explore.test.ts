@@ -112,6 +112,19 @@ describe('radical explore prepare', () => {
     expect(execFileSync('git', ['status', '--porcelain'], { cwd, encoding: 'utf8' })).toBe('')
   })
 
+  it('gives runs 5 and 6 the ports 4505 and 4506 where the settings name no ports', async () => {
+    const { cwd } = await project({ ports: undefined })
+    const { code, out } = await run(cwd, 'prepare', '--runs', '2', '--areas', 'layout;undo')
+    expect(code).toBe(0)
+    expect(out).toContain('run 5: port 4505, layout')
+    expect(out).toContain('run 6: port 4506, undo')
+    const round = join(cwd, 'rounds', 'round-5-6')
+    expect(await readFile(join(round, 'run-5', 'PROMPT.md'), 'utf8')).toContain('- Your ports: 4505 (the app), 4605, 4705.')
+    expect(await readFile(join(round, 'run-6', 'PROMPT.md'), 'utf8')).toContain('- Your ports: 4506 (the app), 4606, 4706.')
+    const journal = JSON.parse(await readFile(join(round, 'round.json'), 'utf8'))
+    expect(journal.runs.map((r: { run: number; ports: { app: number } }) => [r.run, r.ports.app])).toEqual([[5, 4505], [6, 4506]])
+  })
+
   it('writes a brief of what changed since the last round, in the code and the model', async () => {
     const { cwd, first, second } = await project()
     await run(cwd, 'prepare', '--runs', '1')

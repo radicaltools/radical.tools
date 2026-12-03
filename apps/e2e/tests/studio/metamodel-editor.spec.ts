@@ -428,3 +428,94 @@ test('taking a type\'s last place asks first, and a type with no place is warned
   await expect(toasts.last()).toContainText('Cannot place Queue inside Software System. Allowed parents: none (Queue has no place in the metamodel)')
   await expect(toasts.filter({ hasText: 'Allowed parents: the canvas root' })).toHaveCount(0)
 })
+
+// A type the preset brings (built-in) cannot be deleted in the editor: its
+// card has no Delete type button. A type the user added has one.
+test('a built-in type has no Delete type button, a type the user added has one', async ({ page, studio }) => {
+  const doc = JSON.parse(fixture('bookstore'))
+  doc.metamodel = { id: 'c4-ddd-governance-builtin', name: 'Radical', nodeTypes: {}, relationTypes: {} }
+  await studio.seedDocument(JSON.stringify(doc))
+  await studio.open('v-containers')
+  await openEditor(page)
+  await page.getByRole('button', { name: 'Add node type' }).click()
+  const cardOf = (typeId: string) => page.locator('.mm-card', { has: page.locator('.mm-type-id', { hasText: new RegExp(`^${typeId}$`) }) })
+  const adr = cardOf('adr')
+  const custom = cardOf('type1')
+  await expect(adr.locator('.mm-type-label')).toHaveText('ADR')
+  await expect(adr.locator('.mm-builtin-tag')).toHaveText('built-in')
+  await expect(custom.locator('.mm-type-label')).toHaveText('New type 1')
+  await expect(custom.locator('.mm-builtin-tag')).toHaveCount(0)
+  // Only the custom type can be deleted, closed or opened.
+  await expect(adr.getByTitle('Delete type', { exact: true })).toHaveCount(0)
+  await expect(custom.getByTitle('Delete type', { exact: true })).toHaveCount(1)
+  await adr.locator('.mm-card-header').click()
+  await expect(adr.locator('.mm-card-body')).toBeVisible()
+  await expect(adr.getByTitle('Delete type', { exact: true })).toHaveCount(0)
+  // The custom type goes on Delete type; the ADR type stays in the metamodel.
+  page.on('dialog', (d) => { void d.accept() })
+  await custom.getByTitle('Delete type', { exact: true }).click()
+  await expect(custom).toHaveCount(0)
+  await expect(adr).toHaveCount(1)
+  await closeEditor(page)
+  await expect.poll(async () => {
+    const types = (JSON.parse(await studio.storedJson()) as { metamodel?: { nodeTypes?: Record<string, unknown> } }).metamodel?.nodeTypes ?? {}
+    return ['adr' in types, 'type1' in types]
+  }).toEqual([true, false])
+})
+
+// The relation types of the metamodel are the user's to add and edit: the
+// name, what it says, how the wiki reads it both ways, the pairs it may
+// join with how many of each, and its own properties.
+test('a relation type is added and edited: label, description, Reads as and Reads back as, an allowed pair with min and max, a property', async ({ page, studio }) => {
+  await studio.seed()
+  await studio.open('v-containers')
+  await openEditor(page)
+  // A type with no pairs fits every pair: the editor asks first (item 242).
+  page.on('dialog', (d) => { void d.accept() })
+  await page.getByRole('button', { name: 'Add relation type' }).click()
+  const card = page.locator('.mm-card', { has: page.locator('.mm-type-id', { hasText: /^rel1$/ }) })
+  await expect(card.locator('.mm-type-label')).toHaveText('New relation 1')
+  await expect(card.locator('.mm-pair-count')).toHaveText('any pair')
+  await card.locator('.mm-card-header').click()
+  const field = (name: RegExp) => card.locator('.mm-field', { hasText: name })
+
+  const label = field(/^Label/).locator('input')
+  await label.fill('Audits')
+  await label.press('Tab')
+  await expect(card.locator('.mm-type-label')).toHaveText('Audits')
+  await field(/^Description/).locator('textarea').fill('An auditor checks the element.')
+  await field(/^Reads as/).locator('input').fill('audits')
+  await field(/^Reads back as/).locator('input').fill('is audited by')
+
+  // Which pairs it may join, and how many of each.
+  await card.getByRole('button', { name: 'Add pair' }).click()
+  const pair = card.locator('.mm-pair-row')
+  await expect(pair).toHaveCount(1)
+  await pair.locator('select').nth(0).selectOption('person')
+  await pair.locator('select').nth(1).selectOption('system')
+  await pair.getByPlaceholder('min').fill('1')
+  await pair.getByPlaceholder('max').fill('3')
+  await expect(card.locator('.mm-pair-count')).toHaveText('1 pair(s)')
+
+  // Its own properties.
+  await card.getByRole('button', { name: 'Add property' }).click()
+  const property = card.locator('.mm-prop-row').last()
+  await property.locator('.mm-prop-key').fill('evidence')
+  await property.locator('.mm-prop-key').press('Tab')
+  await property.locator('.mm-prop-label').fill('Evidence')
+  await property.locator('.mm-prop-label').press('Tab')
+
+  await closeEditor(page)
+  await expect.poll(async () => {
+    const doc = JSON.parse(await studio.storedJson()) as { metamodel?: { relationTypes: Record<string, Record<string, unknown>> } }
+    return doc.metamodel?.relationTypes.rel1
+  }).toMatchObject({
+    id: 'rel1',
+    label: 'Audits',
+    description: 'An auditor checks the element.',
+    forwardLabel: 'audits',
+    inverseLabel: 'is audited by',
+    allowedPairs: [{ from: 'person', to: 'system', min: 1, max: 3 }],
+    properties: [{ key: 'evidence', label: 'Evidence', type: 'text' }],
+  })
+})

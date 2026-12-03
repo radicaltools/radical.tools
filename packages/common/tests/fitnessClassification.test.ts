@@ -29,6 +29,9 @@ describe('fitness function classification', () => {
     expect(type.properties!.map((p) => p.key)).toEqual(['description', 'characteristic', 'scope', 'cadence', 'trigger', 'every', 'invocation', 'measure', 'metrics', 'combine', 'max_age'])
     expect(prop('characteristic')!.options).toEqual([...FITNESS_CHARACTERISTICS])
     expect(prop('characteristic')!.options).toContain('performance-efficiency')
+    // The characteristics are those of ISO/IEC 25010 (the nine of 2023), and the field says so.
+    expect(prop('characteristic')!.label).toBe('Characteristic (ISO/IEC 25010)')
+    expect(prop('characteristic')!.options).toEqual(['functional-suitability', 'performance-efficiency', 'compatibility', 'interaction-capability', 'reliability', 'security', 'maintainability', 'flexibility', 'safety', 'other'])
     expect(prop('scope')!.options).toEqual(['atomic', 'holistic'])
     expect(prop('cadence')!.options).toEqual(['triggered', 'continual', 'temporal'])
     expect(prop('trigger')).toMatchObject({ options: ['pull-request', 'nightly', 'weekly', 'release', 'deploy'], visibleWhen: { key: 'cadence', values: ['triggered'] } })

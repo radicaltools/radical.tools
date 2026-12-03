@@ -4,5 +4,5 @@ type: "requirement"
 label: "Checks named in metrics"
 action: "report each scenario and fitness function whose `metrics` holds no condition"
 ears_type: "ubiquitous"
-rationale: "Replaces the rules about missing tests and missing thresholds: one property says what checks an element."
+rationale: "Replaces the rules about missing tests and missing thresholds: one property says what checks an element. The property name `metrics` is the model's decision."
 ---

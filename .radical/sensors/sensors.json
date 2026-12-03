@@ -23,7 +23,30 @@
     },
     "studio-scale": {
       "adapter": "playwright",
-      "args": ["tests/studio/scale.spec.ts", "--cwd", "apps/e2e", "--project", "studio", "--env", "SCALE_MODEL=../../.radical/model", "--env", "SCALE_COPIES=14", "--env", "SCALE_REOPEN=1", "--label", "model=radical-x14"]
+      "args": [
+        "tests/studio/scale.spec.ts",
+        "--cwd",
+        "apps/e2e",
+        "--project",
+        "studio",
+        "--env",
+        "SCALE_MODEL=../../.radical/model",
+        "--env",
+        "SCALE_COPIES=14",
+        "--env",
+        "SCALE_REOPEN=1",
+        "--label",
+        "model=radical-x14"
+      ]
+    },
+    "model-layers": {
+      "command": "node .radical/sensors/model-layers.mjs"
+    },
+    "studio-minifier": {
+      "command": "node .radical/sensors/studio-minifier.mjs"
+    },
+    "model-check-in-ci": {
+      "command": "node .radical/sensors/model-check-in-ci.mjs"
     }
   }
 }

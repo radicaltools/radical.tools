@@ -73,6 +73,7 @@ import { conceptFileAsModel, resolveParamValues, retemplateText } from '@radical
 import { applyTreeLayout } from '@radical/layout/elkLayout'
 import { applyRadicalLayout } from '@radical/layout/radicalLayout'
 import { CHILD_GAP } from '@radical/layout/layoutFinalize'
+import { rolledUpLabel } from '@radical/layout/edgeLabels'
 import { runSmartLayout, type SmartLayoutProgress } from '../layout/smartLayoutRunner'
 import { TIDY_BUDGET, type TidyReport, type TidyStep, costRows, tidySummary } from '@radical/layout/tidy'
 import { runTidy, TIDY_STOPPED } from '../layout/tidyRunner'
@@ -2837,6 +2838,9 @@ function deriveRFEdges(
   // Track virtual edges already emitted to avoid duplicates
   const seen = new Set<string>()
   const virtualEdges = new Map<string, Edge<C4EdgeRFData>>()
+  // For each rolled-up line: the names its relations go by, in the order
+  // they came, each with how many relations share it.
+  const rolledUpNames = new Map<string, Map<string, number>>()
 
   // Depth-based zIndex — mirrors deriveRFNodes so edges always render above
   // their parent group nodes and are reachable by pointer events.
@@ -2900,18 +2904,19 @@ function deriveRFEdges(
       // A technology only when they all use it: the first one's alone
       // read as the whole line's.
       if (existing?.data && existing.data.technology !== rel.technology) existing.data.technology = undefined
-      // One a line, each by its name, or by its type as a line of its own
-      // shows it (the first one's type, until now in the label's stead).
+      // Each by its name, or by its type as a line of its own shows it
+      // (the first one's type, until now in the label's stead). The label
+      // is written once they are all counted, below.
       const label = relationDisplayLabel(rel, nodes) ?? shownTypeName(rel)
-      if (existing && label) {
-        const first = existing.data?.label ?? (existing.data?.relationType === 'transition' ? undefined : existing.data?.typeName)
-        const joined = first ? `${first}\n${label}` : label
-        existing.label = joined
-        if (existing.data) existing.data.label = joined
-      }
+      const names = rolledUpNames.get(key)
+      if (label && names) names.set(label, (names.get(label) ?? 0) + 1)
       continue
     }
-    if (isVirtual) seen.add(key)
+    if (isVirtual) {
+      seen.add(key)
+      const first = relationDisplayLabel(rel, nodes) ?? shownTypeName(rel)
+      rolledUpNames.set(key, new Map(first ? [[first, 1]] : []))
+    }
 
     // Edge must render above the parent containers of its endpoints so it's
     // not hidden behind them. Use the same depth * 10 formula as deriveRFNodes
@@ -2943,6 +2948,17 @@ function deriveRFEdges(
     }
     rfEdges.push(edge)
     if (isVirtual) virtualEdges.set(key, edge)
+  }
+
+  // A line that stands for several relations lists their names, one a line,
+  // a name several of them share once, with how many: forty relations of
+  // one type between two domains read as forty lines of "derives from".
+  for (const [key, names] of rolledUpNames) {
+    const edge = virtualEdges.get(key)
+    if (!edge?.data || (edge.data.relationIds?.length ?? 0) < 2 || !names.size) continue
+    const joined = rolledUpLabel(names)
+    edge.label = joined
+    edge.data.label = joined
   }
 
   // Steps that follow each other: an arrow from each to the next, both shown

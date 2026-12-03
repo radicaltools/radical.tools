@@ -4,5 +4,6 @@ type: "requirement"
 label: "Unknown adapter refused"
 action: "exit with status 2, say why and list the registered adapters, and write no measurement"
 ears_type: "unwanted-behaviour"
+rationale: "The exit status 2 is the model's decision."
 unwanted_condition: "`radical sense` names an adapter that is not registered, or the adapter cannot read its input"
 ---

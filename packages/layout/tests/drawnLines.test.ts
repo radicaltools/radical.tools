@@ -8,6 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import { viewFrames, viewLayoutInput } from '../src/viewInput'
 import { projectToVisibleGraph } from '../src/geometry'
+import { rolledUpLabel } from '../src/edgeLabels'
 import { separateParallelSegments } from '../src/edgeRouting'
 import type { C4Node, C4Relation, DiagramView } from '@radical/common/c4'
 
@@ -30,6 +31,15 @@ describe('the lines a layout sees', () => {
     const rolledUp = lines.find((r) => r.id === 'r1')!
     expect(rolledUp).toMatchObject({ sourceId: 'studio', targetId: 'common' })
     expect(rolledUp.label).toBe('renders with\nkeeps the model with')
+  })
+
+  it('says a name several rolled-up relations share once, with how many, as the canvas labels the line', () => {
+    // Three relations of one name and one of another, of unlisted (or folded) elements.
+    const same = { ...relations, r2: { ...relations.r2, label: 'renders with' }, r5: rel('r5', 'store', 'common', 'renders with'), r6: rel('r6', 'canvas', 'common', 'keeps the model with') }
+    const drawn = [viewLayoutInput(view, nodes, same).relations.r1, projectToVisibleGraph({ ...nodes, studio: { ...nodes.studio, collapsed: true } }, same).relations.r1]
+    // The layouts size the label the canvas draws: two lines, not four.
+    expect(drawn.map((r) => r.label)).toEqual(['renders with ×3\nkeeps the model with', 'renders with ×3\nkeeps the model with'])
+    expect(rolledUpLabel(new Map([['derives from', 40], ['verifies', 1]]))).toBe('derives from ×40\nverifies')
   })
 
   it('gives a rolled-up line the technology of its relations only when they share it', () => {
