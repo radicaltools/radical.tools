@@ -3144,7 +3144,7 @@
   },
   {
     "id": "1ba7e708-85b0-48ba-8581-a76943a2dfa9",
-    "quote": "If I have a token, can I refresh and pull in the changed files?\nYes, add the first part.",
+    "quote": "If I have a token, can I refresh and pull in the changed files?",
     "relationType": "derives",
     "sourceId": "1c848db2-62f0-45c9-96fe-1498b410fa54",
     "targetId": "6cc4ea43-f129-4a88-939e-527c8b067d3d"
@@ -4326,7 +4326,7 @@
   },
   {
     "id": "26980a11-2eb0-4869-a161-a068f8935a41",
-    "quote": "works without logging in for public repositories, with an optional read-only token that the person pastes\nYes, build that version.",
+    "quote": "works without logging in for public repositories, with an optional read-only token that the person pastes",
     "relationType": "derives",
     "sourceId": "9596154d-fde2-4716-9d1c-fd71ca8ee92d",
     "targetId": "6cc4ea43-f129-4a88-939e-527c8b067d3d"
