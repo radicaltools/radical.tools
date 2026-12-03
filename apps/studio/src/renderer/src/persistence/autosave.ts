@@ -11,6 +11,7 @@
 // initial state, configured by ./configureDocuments.
 
 import './configureDocuments' // must run before the store module is evaluated
+import { startReadOnlyGuard } from './readOnly'
 import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 import { notedPlacesOnly } from '@radical/common/c4'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
@@ -595,8 +596,10 @@ if (typeof window !== 'undefined') {
   const activeId = documents.getActiveId()
   if (activeId) {
     const meta = documents.listDocuments().find(d => d.id === activeId)
-    if (meta?.source === 'fs' || meta?.source === 'md') loadActive(activeId, meta.source)
+    if (meta?.source === 'fs' || meta?.source === 'md' || meta?.source === 'gh') loadActive(activeId, meta.source)
   }
+  // A model that is only read keeps to Viewer, however a perspective is asked for.
+  startReadOnlyGuard()
 
   // ── React to active-document switches ────────────────────────────────────
   // When the user picks a different document in the manager modal, load it.

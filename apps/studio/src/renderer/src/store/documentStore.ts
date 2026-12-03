@@ -14,6 +14,7 @@ import { ownModel } from '@radical/common/model'
 import { modelBelowRefusal, startsEmpty } from '@radical/common/modelFolders'
 import { parseDeps, parseFederationFile, withOtherModels, type Deps, type FederationFile } from '@radical/common/federation'
 import { host } from '../platform/host'
+import { forgetGithubRepository, githubProblem, readGithubCheckFiles, readGithubModel } from '../persistence/github'
 import { forgetViewCameras } from '@radical/ui/store/viewCameras'
 import { DiscussionConflict, type DiscussionAction } from '@radical/common/discussions'
 import type { DiscussionResult } from '@radical/host-bridge'
@@ -231,7 +232,8 @@ function followFederation(id: string): () => void {
   return () => clearInterval(timer)
 }
 
-export type DocumentSource = 'ls' | 'fs' | 'md'
+/** Where a model is kept: this browser, a file, a Markdown folder, or a GitHub repository (read-only). */
+export type DocumentSource = 'ls' | 'fs' | 'md' | 'gh'
 
 export interface DocumentMeta {
   id: string
@@ -241,6 +243,10 @@ export interface DocumentMeta {
   filePath?: string
   /** Absolute folder path on disk (only for `source === 'md'`). */
   folderPath?: string
+  /** The GitHub repository, `owner/name` (only for `source === 'gh'`). */
+  repo?: string
+  /** The branch read, when it is not the repository's default one (only for `source === 'gh'`). */
+  ref?: string
   /** Epoch ms of last successful save through this layer. */
   lastModified: number
   /** Made by Studio on a first visit (ensureActive) and not saved, renamed
@@ -882,6 +888,10 @@ export interface DocumentsAPI {
   /** Register an md-folder-backed document for an already-chosen folder path.
    *  De-dupes by path. Content is NOT loaded here. */
   createMdDocument(folderPath: string): DocumentMeta
+  /** Lists the model a GitHub repository keeps (ADR Studio reads a model from
+   *  GitHub in the browser) and makes it the active one; the same repository
+   *  and branch is listed once. It is read, never written. */
+  openGitHubDocument(repo: string, ref?: string): DocumentMeta
 
   /** Read the payload for a document, an md folder's element descriptions
    *  included. Async because FS reads cross IPC. A folder file or a model
@@ -1142,11 +1152,29 @@ export const documents: DocumentsAPI = {
     return meta
   },
 
+  openGitHubDocument(repo, ref) {
+    const idx = readIndex()
+    const existing = idx.docs.find((d) => d.source === 'gh' && d.repo === repo && (d.ref ?? '') === (ref ?? ''))
+    if (existing) return existing
+    const meta: DocumentMeta = { id: uid(), name: repo.split('/')[1] || repo, source: 'gh', repo, ...(ref ? { ref } : {}), lastModified: Date.now() }
+    idx.docs.push(meta)
+    idx.activeId = meta.id
+    writeIndex(idx)
+    notify()
+    return meta
+  },
+
   async loadDocument(id) {
     const h = host()
     const meta = readIndex().docs.find(d => d.id === id)
     if (!meta) return null
     if (meta.source === 'ls') return readLSPayload(id)
+    if (meta.source === 'gh') {
+      if (!meta.repo) return null
+      let files: FolderFiles
+      try { files = await readGithubModel(meta.repo, meta.ref) } catch (e) { return folderUnreadable(id, githubProblem(e)) }
+      return readFolderModel(id, files)
+    }
     // Don't read a folder (or file) while our own write to it is half done.
     await saveSettled(id)
     // A file that does not parse, or is not there, used to read as a new
@@ -1208,6 +1236,8 @@ export const documents: DocumentsAPI = {
     const idx = readIndex()
     const meta = idx.docs.find(d => d.id === id)
     if (!meta) return
+    // A model read from GitHub is never written: not there, and not here.
+    if (meta.source === 'gh') return
     const bad = meta.source !== 'ls' ? unreadable.get(id) : undefined
     if (bad) throw new DocumentUnreadableError(bad.file, bad.reason, bad.inFolder)
     if (meta.source !== 'ls') return enqueueSave(id, data)
@@ -1246,6 +1276,7 @@ export const documents: DocumentsAPI = {
     if (opts?.wipePayload !== false) deleteLSPayload(id)
     forgetViewCameras(id)
     unreadable.delete(id)
+    if (removed?.source === 'gh' && removed.repo) forgetGithubRepository(removed.repo, removed.ref)
     if (removed?.source === 'md') {
       connectedWebHandles.delete(id)
       webSessions.delete(id)
@@ -1688,6 +1719,8 @@ export const documents: DocumentsAPI = {
 
   async readCheckFiles(id) {
     const meta = readIndex().docs.find((d) => d.id === id)
+    // A model on GitHub: the repository's own files, and what its CI runs kept.
+    if (meta?.source === 'gh') return meta.repo ? readGithubCheckFiles(meta.repo, meta.ref) : null
     if (meta?.source !== 'md') return { results: null, measurements: null, ciFetch: null, config: null, reviews: null, repository: null }
     const h = host()
     if (meta.folderPath && h.readCheckFiles) {

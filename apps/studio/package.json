@@ -34,6 +34,7 @@
     "zustand": "^4.5.0"
   },
   "devDependencies": {
+    "@radical/ci-reader": "*",
     "@radical/common": "*",
     "@radical/host-bridge": "*",
     "@radical/hub-catalogue": "*",

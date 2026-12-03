@@ -12,6 +12,7 @@
 // only write is saveCheckConfig, when the Inspector's Settings are saved.
 
 import { findingsByElement, useCardVerification } from '@radical/ui/store/verification'
+import { isReadOnlyDocument, useReadOnlyDocument } from './readOnly'
 import { create } from 'zustand'
 import { useMemo } from 'react'
 import { parseCiFetch, type CiFetch, checkModel, compareCheckConfig, defaultSeverity, strictCheckConfig, parseCheckConfig, parseMeasurementStore, parseReviewsFile, parseTestResults, reviewMeasurements, testsRanAt, type CheckConfig, type CheckResult, type Measurement, type TestResults, withRepositorySettings, withoutRepositorySettings, type RepositoryMapping } from '@radical/common/check'
@@ -81,7 +82,7 @@ export function useSettingsDraft(): CheckConfig | null {
  *  away. */
 export function inspectorAvailable(): boolean {
   const { results, measurements } = useInspectorStore.getState()
-  return results !== null || measurements !== null || useBranchStore.getState().base !== null
+  return results !== null || measurements !== null || useBranchStore.getState().base !== null || isReadOnlyDocument()
 }
 
 /** Whether the files beside the open model have been read and checked with. */
@@ -110,7 +111,9 @@ export function useInspectorMayShow(): boolean {
 export function useInspectorAvailable(): boolean {
   const report = useInspectorStore((s) => s.results !== null || s.measurements !== null)
   const base = useBranchStore((s) => s.base !== null)
-  return report || base
+  // A model opened from GitHub is opened for its Inspector: it is there with or without test results.
+  const fromGitHub = useReadOnlyDocument()
+  return report || base || fromGitHub
 }
 
 /** Whether the active document's Inspector settings hold changes not saved yet. */

@@ -4,6 +4,7 @@ import { useRailSlot } from '@radical/ui/components/RightPanel'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { host } from '../platform/host'
 import { useDocumentsStore, type DocumentSource } from '../store/documentStore'
+import { READ_ONLY_NOTICE } from '../persistence/readOnly'
 import { OtherModelsButton } from './OtherModels'
 import { useOtherModelsStore } from '../persistence/otherModels'
 import { NavHistory } from './NavHistory'
@@ -367,8 +368,8 @@ function InspectorRailButton(): React.ReactElement | null {
 }
 
 /** Where the open model is kept, as its badge says it and in words. */
-const DOC_BADGE: Record<DocumentSource, string> = { ls: 'LOCAL', fs: 'FILE', md: 'FOLDER' }
-const DOC_WHERE: Record<DocumentSource, string> = { ls: 'kept in this browser (local storage)', fs: 'a file on disk', md: 'a folder on disk' }
+const DOC_BADGE: Record<DocumentSource, string> = { ls: 'LOCAL', fs: 'FILE', md: 'FOLDER', gh: 'GITHUB' }
+const DOC_WHERE: Record<DocumentSource, string> = { ls: 'kept in this browser (local storage)', fs: 'a file on disk', md: 'a folder on disk', gh: 'read from GitHub, read-only' }
 
 /** One button on the activity rail and the menu it opens beside the rail;
  *  ↑/↓, Escape and Tab as in any menu (useMenuKeys). */
@@ -1133,7 +1134,9 @@ export function Toolbar(): React.ReactElement {
         <button
           className={`toolbar-mode-btn${shownPerspective === 'designer' ? ' active' : ''}`}
           onClick={() => switchPerspective('designer')}
-          title="Designer perspective — edit the model"
+          // A model read from GitHub is not edited here.
+          disabled={activeDoc?.source === 'gh'}
+          title={activeDoc?.source === 'gh' ? READ_ONLY_NOTICE : 'Designer perspective — edit the model'}
         >
           <IconModelling /><span className="toolbar-label">Designer</span>
         </button>

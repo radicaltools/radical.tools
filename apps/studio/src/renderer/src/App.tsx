@@ -27,6 +27,7 @@ import { QuickSearch } from './components/QuickSearch'
 import { FindInView } from './components/FindInView'
 import { useRegisterCommands } from './commands'
 import { WelcomeScreen } from './components/WelcomeScreen'
+import { GitHubReadingNotice } from './components/ModelSteps'
 import { SetupWizard, OPEN_SETUP_EVENT } from './components/SetupWizard'
 import { firstStart } from './firstStart'
 import { useApplyTheme } from './theme'
@@ -232,6 +233,7 @@ function AppInner(): React.ReactElement {
       {!isPresenting && discussionTarget && discussionTarget.documentId === discussionDocumentId && <DiscussionPanel key={`${discussionTarget.documentId}:${discussionTarget.nodeId}`} target={discussionTarget} onClose={closeDiscussion} />}
       {isMetamodel && !isPresenting && <MetamodelEditor />}
       {showWelcome && <WelcomeScreen onDismiss={() => setShowWelcome(false)} hubWaits={hubLink} />}
+      <GitHubReadingNotice />
       <SetupWizard open={setupOpen} onClose={closeSetup} />
     </div>
   )

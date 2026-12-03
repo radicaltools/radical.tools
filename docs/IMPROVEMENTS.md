@@ -388,6 +388,48 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-03): a model read from GitHub (first a CI dashboard)
+
+A page of its own was built first (apps/ci-dashboard: a need, 14 requirements, 27 scenarios, a web app) and removed the
+same day for a fourth source of a model in Studio; both were written through the worktree's own MCP server before the code.
+
+- **A new web app starts with four errors.** Adding a `webapp` raised `concern-unaddressed` by four at once
+  (accessibility, CI/CD pipeline, mobile performance, usability), since the decisions that settle them constrain the
+  other front ends one by one. The write said "3 new findings" for each requirement but nothing of these four; they
+  showed only in `radical check`. Open: `add_node` of a web app or container names the concerns it opens and the ADRs
+  that settle them for its siblings, so they can be bound in the same step.
+- **A decision bound to a new front end is not measured on it.** Binding the accessibility and reflow ADRs to the new
+  page settled the concern, but their fitness functions are tests of Studio, the Hub and the website: the check was
+  green while nothing had looked at the page. Open: a fitness function bound to tests says which of the elements
+  its ADR constrains those tests cover, as a sensor's measurement does.
+- **A one-word answer cannot be quoted.** The person's answers were "yes" and one name; a quote needs two words, so
+  each answer was written with the words that carry it ("Yes, build that version."). Open: a quote of one word when it
+  is the whole answer.
+- **A need that changed direction keeps every word.** The person asked for a dashboard, then for the Inspector on
+  GitHub's data, then for that inside Studio. Each earlier answer had to be marked "(superseded)" by hand or be quoted
+  by a requirement nobody wants any more; in the end the need was written again with the words that still hold. Open:
+  a way to say of an answer that a later one replaces it, which the check reads.
+- **The stdio client a seventh time**, and a pipe that cut it short: `node mcp.mjs … | head -4` ended the client after
+  four lines, so the writes before were made and the reads after were not, with no word of it. A client of the product
+  (`radical mcp call <file>`) would write its results to a file and say what it did not get to.
+- **`set_verification` adds, and a deleted test stays bound.** Tests moved to other files were bound "beside those it
+  has", so a scenario kept the test that no longer exists until it was dropped by its full old id; nothing said so
+  until `radical check`. Open: the write says which of the tests an element is bound to the reports do not have.
+- **The Inspector's scores are Studio's own.** What a dimension's score is (its weakest metric, lowered by what is
+  to fix), what is to fix and what is debt are computed in `apps/studio` (`inspector/shared.tsx`, `toFix.ts`), not in
+  `@radical/common`. The page of its own had to work them out again from `runCheck`'s result and gave a simpler score;
+  that was one reason to bring the model into Studio instead. Open: move `modelScores` and `toFix` to
+  `@radical/common/check` for any other reader (the CLI's report, the VS Code extension).
+- **`radical check --from-ci` is written twice.** Which runs stand for a commit, and what is read out of their
+  artifacts, is in `apps/cli/src/ciResults.ts` over the `gh` command and files on disk, and again in
+  `packages/ci-reader/src/ciResults.ts` over `fetch` in a browser. Open: one choice of runs over an interface with two
+  transports.
+- **A model on GitHub does not follow its repository.** Studio reads it when it is opened; a push made later shows
+  only after a reload. The test results are asked for again each minute. Open: ask for the branch's head with them and
+  read the model again when it moved.
+- **Without a token a large model opens slowly**: one request for each file from raw.githubusercontent.com (isostride,
+  780 files, about a minute; with a token, four seconds).
+
 ### Dogfooding (2026-11-28): Studio's Forge as over MCP
 
 - **A remark appended after a need's last answer changes that answer** (2026-11-30): radical check reads every

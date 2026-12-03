@@ -21,6 +21,7 @@ export function CheckSettingsDialog(): React.ReactElement | null {
   const open = useCheckSettingsOpen((s) => s.open)
   const check = useInspectorStore((s) => s.check)
   const isFolder = useDocumentsStore((s) => s.docs.find((d) => d.id === s.activeId)?.source === 'md')
+  const fromGitHub = useDocumentsStore((s) => s.docs.find((d) => d.id === s.activeId)?.source === 'gh')
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialogFocus(dialogRef, open)
 
@@ -40,7 +41,9 @@ export function CheckSettingsDialog(): React.ReactElement | null {
         <div className="check-settings-body">
           {check
             ? <SettingsTab check={check} editable={isFolder}
-                readOnlyReason="Inspector settings are the check.json beside a model kept in a folder. This model is no folder, so the default rules apply and nothing here can be saved." />
+                readOnlyReason={fromGitHub
+                  ? 'These are the settings in the check.json of the repository this model is read from. A model read from GitHub is read-only: to change them, change check.json in the repository.'
+                  : 'Inspector settings are the check.json beside a model kept in a folder. This model is no folder, so the default rules apply and nothing here can be saved.'} />
             : <p className="insp-muted">Checking the model…</p>}
         </div>
       </div>

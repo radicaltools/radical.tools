@@ -24,18 +24,20 @@ const FILTERS: ReadonlyArray<{ key: Filter; label: string }> = [
   { key: 'ls', label: 'Browser' },
   { key: 'fs', label: 'Files' },
   { key: 'md', label: 'Folders' },
+  { key: 'gh', label: 'GitHub' },
 ]
 
 /** Where a model is kept, in words. */
 function locationOf(d: DocumentMeta): string {
   if (d.source === 'md') return d.folderPath ?? 'Folder'
   if (d.source === 'fs') return d.filePath ?? 'File'
+  if (d.source === 'gh') return `github.com/${d.repo ?? ''}${d.ref ? `, branch ${d.ref}` : ''}`
   return 'This browser'
 }
 
 /** A web file or folder whose access must be granted again this session. */
 function needsReconnect(d: DocumentMeta): boolean {
-  return !isElectron && d.source !== 'ls' && !d.filePath && !d.folderPath && !documents.isConnected(d.id)
+  return !isElectron && d.source !== 'ls' && d.source !== 'gh' && !d.filePath && !d.folderPath && !documents.isConnected(d.id)
 }
 
 /** The ⋯ menu of one model. */
@@ -79,6 +81,8 @@ function ModelMenu({ doc, onRename }: { doc: DocumentMeta; onRename: () => void 
       ? `Remove "${doc.name}" from the list?\n\n(The file on disk is kept.)`
       : doc.source === 'md'
         ? `Remove "${doc.name}" from the list?\n\n(The folder on disk is kept.)`
+      : doc.source === 'gh'
+        ? `Remove "${doc.name}" from the list?\n\n(Nothing changes on GitHub.)`
         : `Permanently delete "${doc.name}" from this browser?`
     if (window.confirm(question)) documents.deleteDocument(doc.id)
   }
@@ -110,7 +114,7 @@ function ModelMenu({ doc, onRename }: { doc: DocumentMeta; onRename: () => void 
               {fileSupported ? 'Move to a file…' : 'Download as file…'}
             </button>
           )}
-          {isActive && doc.source !== 'ls' && (
+          {isActive && doc.source !== 'ls' && doc.source !== 'gh' && (
             <button
               type="button"
               role="menuitem"
@@ -120,7 +124,7 @@ function ModelMenu({ doc, onRename }: { doc: DocumentMeta; onRename: () => void 
               Move to browser
             </button>
           )}
-          {isActive && folderSupported && doc.source !== 'md' && (
+          {isActive && folderSupported && doc.source !== 'md' && doc.source !== 'gh' && (
             <button
               type="button"
               role="menuitem"
@@ -171,7 +175,7 @@ export function DocumentManagerModal({ open, onClose }: Props): React.ReactEleme
   }, [open, onClose, view, renamingId])
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { all: docs.length, ls: 0, fs: 0, md: 0 }
+    const c: Record<Filter, number> = { all: docs.length, ls: 0, fs: 0, md: 0, gh: 0 }
     for (const d of docs) c[d.source]++
     return c
   }, [docs])
@@ -280,7 +284,7 @@ export function DocumentManagerModal({ open, onClose }: Props): React.ReactEleme
                 >
                   <span
                     className={`docmgr-badge ${d.source}`}
-                    title={d.source === 'md' ? 'Folder' : d.source === 'fs' ? 'File' : 'This browser'}
+                    title={d.source === 'md' ? 'Folder' : d.source === 'fs' ? 'File' : d.source === 'gh' ? 'GitHub, read-only' : 'This browser'}
                   >
                     <SourceIcon source={d.source} />
                   </span>

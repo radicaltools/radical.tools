@@ -7,7 +7,9 @@ import { documents, StorageFullError, type DocumentMeta } from '../store/documen
 import { buildFintechSampleRaw } from '../store/fintechSample'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { formatRoute, openInDesigner } from '../route'
-import { openFirstView } from '../navigation'
+import { openFirstView, toggleInspector } from '../navigation'
+import { repoOfInput } from '@radical/ci-reader'
+import { githubProblem, githubToken, keepGithubToken, readGithubModel, useGithubReading } from '../persistence/github'
 import { availableMetamodels } from '@radical/common/metamodel'
 import { radicalViewpoints } from '@radical/common/ai/forge'
 import { metamodelViews } from '@radical/common/viewStructure'
@@ -25,6 +27,9 @@ export const folderSupported = !!host().openFolder || webFolderSupported()
 /** A model kept in a file it is saved back to: Electron, and Chromium
  *  browsers (File System Access API). Elsewhere a file is import / export. */
 export const fileSupported = !!host().saveDiagram || webFileSupported()
+/** A model on GitHub is read by the browser itself: in a browser and on the desktop, not in the VS Code
+ *  extension, whose page may not ask other hosts. */
+export const githubSupported = host().kind !== 'vscode'
 
 /** Where "New model" keeps the model. The last choice is remembered per
  *  browser. */
@@ -122,6 +127,18 @@ export function FolderIcon(): React.ReactElement {
   )
 }
 
+/** A repository: a branch with a commit on it. */
+export function GitHubIcon(): React.ReactElement {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <circle cx="3.5" cy="3" r="1.5" stroke="currentColor" strokeWidth="1.3"/>
+      <circle cx="3.5" cy="11" r="1.5" stroke="currentColor" strokeWidth="1.3"/>
+      <circle cx="10.5" cy="5" r="1.5" stroke="currentColor" strokeWidth="1.3"/>
+      <path d="M3.5 4.5v5M10.5 6.5c0 2-2.5 2.2-7 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+    </svg>
+  )
+}
+
 function SparkleIcon(): React.ReactElement {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
@@ -141,7 +158,7 @@ function DslIcon(): React.ReactElement {
 
 /** A model's storage as an icon. */
 export function SourceIcon({ source }: { source: DocumentMeta['source'] }): React.ReactElement {
-  return source === 'md' ? <FolderIcon /> : source === 'fs' ? <FileIcon /> : <BrowserIcon />
+  return source === 'md' ? <FolderIcon /> : source === 'fs' ? <FileIcon /> : source === 'gh' ? <GitHubIcon /> : <BrowserIcon />
 }
 
 // ─── Rows ────────────────────────────────────────────────────────────────────
@@ -397,6 +414,93 @@ export function dslImportNotice(notRead: string[]): string | null {
   return `The Structurizr import left out: ${shown.join(' ')}${more > 0 ? ` …and ${more} more (see the browser console).` : ''}`
 }
 
+/** How far the reading of a model from GitHub is: its files read, of how many. */
+export function GitHubProgress(): React.ReactElement | null {
+  const reading = useGithubReading((s) => s.reading)
+  if (!reading) return null
+  const known = reading.of > 0
+  return (
+    <div className="github-progress" role="status">
+      <div className="github-progress-bar" role="progressbar" aria-label={`Reading ${reading.repo} from GitHub`} aria-valuemin={0} aria-valuemax={known ? reading.of : undefined} aria-valuenow={known ? reading.read : undefined}>
+        <i style={{ width: known ? `${Math.round((reading.read / reading.of) * 100)}%` : '8%' }} />
+      </div>
+      <span className="github-progress-text">{known ? `${reading.read.toLocaleString('en')} of ${reading.of.toLocaleString('en')} files` : 'Looking for the model…'}</span>
+    </div>
+  )
+}
+
+/** A model being read from GitHub where no Open step shows it: opened by a link, or again after a reload. */
+export function GitHubReadingNotice(): React.ReactElement | null {
+  const reading = useGithubReading((s) => s.reading)
+  if (!reading || reading.inForm) return null
+  return (
+    <div className="github-reading">
+      <b>Reading {reading.repo} from GitHub…</b>
+      <GitHubProgress />
+    </div>
+  )
+}
+
+/** The repository to read a model from, and the person's token for GitHub when they give one. The model
+ *  opens in Viewer with the Inspector, which is what it is opened from GitHub for. */
+function GitHubStep({ onDone }: { onDone: () => void }): React.ReactElement {
+  const [repo, setRepo] = useState('')
+  const [token, setToken] = useState('')
+  const [kept, setKept] = useState(() => githubToken() !== null)
+  const [reading, setReading] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  async function open(event: React.FormEvent): Promise<void> {
+    event.preventDefault()
+    const named = repoOfInput(repo)
+    if (!named) { setProblem('Name the repository as owner/name, or paste its address on GitHub.'); return }
+    if (token.trim()) keepGithubToken(token)
+    setReading(true)
+    setProblem(null)
+    try {
+      // Read before it is listed: a repository that is not there, or keeps no model, is said here.
+      await readGithubModel(named, undefined, { inForm: true })
+    } catch (e) {
+      setProblem(githubProblem(e))
+      setReading(false)
+      return
+    }
+    const meta = documents.openGitHubDocument(named)
+    documents.setActiveId(meta.id)
+    toggleInspector(true)
+    onDone()
+  }
+
+  return (
+    <form className="msteps-github" onSubmit={(e) => void open(e)}>
+      <label className="msteps-field">
+        <span className="msteps-label">Repository</span>
+        <input className="msteps-input" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/name" autoFocus spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-describedby="msteps-github-note" />
+      </label>
+      {kept ? (
+        <p className="msteps-note">
+          A token for GitHub is kept in this browser.{' '}
+          <button type="button" className="msteps-link" onClick={() => { keepGithubToken(null); setKept(false) }}>Forget it</button>
+        </p>
+      ) : (
+        <label className="msteps-field">
+          <span className="msteps-label">Token (optional)</span>
+          <input className="msteps-input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" spellCheck={false} />
+        </label>
+      )}
+      <p className="msteps-note" id="msteps-github-note">
+        The model is read from GitHub and cannot be changed here. A public repository needs no token; a read-only one
+        opens private repositories and adds the test results of CI. It is kept in this browser and sent to GitHub only.
+      </p>
+      {problem && <p className="msteps-note msteps-problem" role="alert">{problem}</p>}
+      {reading && <GitHubProgress />}
+      <div className="msteps-actions">
+        <button type="submit" className="msteps-btn msteps-btn-primary" disabled={reading}>{reading ? 'Reading from GitHub…' : 'Open read-only'}</button>
+      </div>
+    </form>
+  )
+}
+
 /** Places to open a model from: a file, a folder, a Structurizr DSL file or
  *  the sample. `before` goes first (the welcome screen's browser models).
  *  `onDone` runs once a model is open. With `setRoute`, the sample's start
@@ -470,6 +574,8 @@ export function OpenSources({ onDone, before, setRoute, autoFocus }: {
     input.click()
   }
 
+  const [github, setGithub] = useState(false)
+
   return (
     <div className="msteps-rows">
       {before}
@@ -482,6 +588,16 @@ export function OpenSources({ onDone, before, setRoute, autoFocus }: {
           title="Open a Radical Markdown model folder, or an empty folder to start one"
         />
       )}
+      {githubSupported && (
+        <StepRow
+          icon={<GitHubIcon />}
+          name="GitHub repository…"
+          meta="read-only"
+          onClick={() => setGithub((open) => !open)}
+          title="Read the model a GitHub repository keeps, with its Inspector. Nothing is changed there."
+        />
+      )}
+      {github && <GitHubStep onDone={onDone} />}
       <StepRow icon={<DslIcon />} name="Structurizr DSL…" onClick={handleDsl} title="Import a Structurizr DSL workspace into a new model in this browser" />
       {/* The fastest way to see what the tool does: no AI key, no blank canvas. */}
       <StepRow icon={<SparkleIcon />} name="Sample model" meta="Fintech Banking Platform" onClick={() => openSample(onDone, setRoute)} />
