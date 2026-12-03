@@ -49,6 +49,8 @@ import { inspectorTabOf, useInspectorNav, usePlaceHold, type InspectorTab } from
 import { openCheckSettings } from './components/inspector/checkSettingsOpen'
 import { useBranchStore } from './persistence/branchChanges'
 import { inspectorMayShow, useInspectorStore } from './persistence/inspector'
+import { repoOfInput } from '@radical/ci-reader'
+import { isReadOnlyDocument } from './persistence/readOnly'
 import { pushEntry, replaceEntry, moveTo, restoreNav, saveNav, stepIndex, useNavHistory, type NavEntry } from './navHistory'
 
 /** The view token of All elements, the table of the whole model. Links
@@ -194,6 +196,7 @@ function currentDocToken(): string | undefined {
   if (!meta) return undefined
   if (meta.source === 'fs' && meta.filePath) return 'fs:' + meta.filePath
   if (meta.source === 'md' && meta.folderPath) return 'md:' + meta.folderPath
+  if (meta.source === 'gh' && meta.repo) return 'gh:' + meta.repo + (meta.ref ? '@' + meta.ref : '')
   return 'ls:' + meta.id
 }
 
@@ -272,6 +275,15 @@ function resolveDoc(doc: string): boolean {
     const meta = !path ? null
       : doc.startsWith('fs:') ? (h.readFile ? documents.createFSDocument(path) : null)
       : (h.readFolder ? documents.createMdDocument(path) : null)
+    if (meta && meta.id !== activeId) {
+      documents.setActiveId(meta.id)
+      return true
+    }
+  } else if (doc.startsWith('gh:')) {
+    // A repository on GitHub, and a branch of it after @: read from there, in any host that reaches it.
+    const at = doc.indexOf('@')
+    const repo = repoOfInput(at === -1 ? doc.slice(3) : doc.slice(3, at))
+    const meta = repo ? documents.openGitHubDocument(repo, at === -1 ? undefined : doc.slice(at + 1) || undefined) : null
     if (meta && meta.id !== activeId) {
       documents.setActiveId(meta.id)
       return true
@@ -600,7 +612,8 @@ export function startRouteSync(): () => void {
     const { readFor, base } = useBranchStore.getState()
     if (!check || readFor !== id) return
     inspectorByRoute = null
-    if (results || measurements || base) return
+    // A model read from GitHub has its Inspector without them too.
+    if (results || measurements || base || isReadOnlyDocument()) return
     useInspectorNav.setState({ open: false, trace: null })
     schedule(true)
   }

@@ -197,6 +197,9 @@ packages/
                   diagram store, shared by Studio and the Hub. Documents and AI
                   plug in from the app (store/documentBackend,
                   components/wireframeGeneration)
+  ci-reader/      @radical/ci-reader: reads a GitHub repository for Studio, in the
+                  browser: the model it keeps, and the test results and measurements
+                  its CI runs kept as artifacts. No DOM and no server
   host-bridge/    @radical/host-bridge: typed contract between Studio and its
                   host (Electron, VS Code webview, browser)
   hub-catalogue/  @radical/hub-catalogue: the Hub's concern packs (specs in

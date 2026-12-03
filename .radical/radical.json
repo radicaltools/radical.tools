@@ -19,7 +19,8 @@
     { "element": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea", "name": "@radical/hub-catalogue", "paths": ["packages/hub-catalogue"] },
     { "element": "cfe506af-85ba-4664-8fdc-dcb1a6e3afc3", "name": "Crucible engine package", "paths": ["apps/crucible"] },
     { "element": "917d9018-dff9-45b1-87dc-d01f8ac836bb", "name": "@radical/assay", "paths": ["packages/assay"] },
-    { "element": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b", "name": "Radical benchmark", "paths": ["apps/bench"] }
+    { "element": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b", "name": "Radical benchmark", "paths": ["apps/bench"] },
+    { "element": "5881ca2f-97e7-49c8-9a8c-4407cb94fc28", "name": "@radical/ci-reader", "paths": ["packages/ci-reader"] }
   ],
   "verifies": [
     { "element": "1c0c7414-2092-4c70-a233-51bd95a280cc", "name": "Recover interrupted discussion sync", "tests": [
@@ -4369,6 +4370,47 @@
     { "element": "cff3b983-0268-4303-abcc-90e9d352b466", "name": "Plugin on its branch", "tests": [
       "tools/claude-plugin.test.mjs › the branch claude-plugin › holds the plugin folder alone, one commit for each release that changes it",
       "tools/claude-plugin.test.mjs › the branch claude-plugin › waits for npm and leaves out a pre-release"
+    ] },
+    { "element": "f54bb8c8-0c01-414b-8970-be102bd0e390", "name": "No host but GitHub", "tests": [
+      "tools/github-reader.test.mjs › GitHub reader › names no host but GitHub, and asks only in its one module",
+      "tools/github-reader.test.mjs › GitHub reader › is the only way Studio reaches GitHub, and Studio keeps the token in one place"
+    ] },
+    { "element": "87e4b9b7-fbb8-49a5-930c-69a510b5e22e", "name": "Limit reached", "tests": [
+      "packages/ci-reader/tests/github.test.ts › createGitHub › asks nothing more once the limit of requests is used up, until it resets",
+      "apps/studio/tests/githubToken.test.ts › the token for GitHub › says why GitHub did not give what was asked"
+    ] },
+    { "element": "21b6d013-5b46-4518-81e6-4a58089a52ba", "name": "Unchanged answer reused", "tests": [
+      "packages/ci-reader/tests/github.test.ts › createGitHub › asks again with the ETag it keeps, and reuses the answer GitHub says is unchanged"
+    ] },
+    { "element": "391b7ed0-39ee-40cd-848b-0e42e27f65a5", "name": "GitHub reader calls only GitHub", "tests": [
+      "packages/ci-reader/tests/github.test.ts › createGitHub › sends a token to the API only, and reads files through the API with it",
+      "tools/github-reader.test.mjs › GitHub reader › names no host but GitHub, and asks only in its one module",
+      "tools/github-reader.test.mjs › GitHub reader › is the only way Studio reaches GitHub, and Studio keeps the token in one place"
+    ] },
+    { "element": "826989ae-630d-47bb-859b-49f17ea63279", "name": "Files taken out of an artifact", "tests": [
+      "packages/ci-reader/tests/zip.test.ts › an artifact of a run › gives the files asked for, and leaves the others unread"
+    ] },
+    { "element": "b3899252-a903-4e61-bac6-307792d38548", "name": "Model files read from GitHub", "tests": [
+      "packages/ci-reader/tests/repositoryModel.test.ts › the model a GitHub repository keeps › reads the files of the model in one request with a token, and each from raw without one"
+    ] },
+    { "element": "c94909a4-889a-4d59-b0f6-69991fe0ac09", "name": "GitHub repository opens in Viewer", "tests": [
+      "apps/e2e/tests/studio/github-model.spec.ts › a GitHub repository opens in Viewer, as a model read from GitHub",
+      "apps/e2e/tests/studio/github-model.spec.ts › a link that names a repository opens its model"
+    ] },
+    { "element": "069924e2-4f90-43a8-95bf-31606865a4ae", "name": "No Designer for a GitHub model", "tests": [
+      "apps/e2e/tests/studio/github-model.spec.ts › a model read from GitHub cannot be changed, and nothing is sent to GitHub"
+    ] },
+    { "element": "e6e306f9-8c1a-47c0-8709-16a4e84c6ab4", "name": "Runs that stand for the head", "tests": [
+      "packages/ci-reader/tests/ciResults.test.ts › the test results of CI for a branch › finds the runs that stand for the head of the branch"
+    ] },
+    { "element": "c165ae34-c101-482b-9b44-ecfe681a4007", "name": "Test results out of the artifacts", "tests": [
+      "packages/ci-reader/tests/ciResults.test.ts › the test results of CI for a branch › reads the test results and the measurements out of the artifacts"
+    ] },
+    { "element": "59bfa100-739b-4e50-b890-f67485a5bde1", "name": "Inspector checks a GitHub model", "tests": [
+      "apps/e2e/tests/studio/github-model.spec.ts › the Inspector checks a model read from GitHub"
+    ] },
+    { "element": "3d77adaa-3923-4a3f-a7ce-1fa46d40e231", "name": "Token kept in this browser", "tests": [
+      "apps/studio/tests/githubToken.test.ts › the token for GitHub › is kept in this browser, used again, and can be forgotten"
     ] }
   ]
 }

@@ -7,6 +7,7 @@
 // opened over Designer or Viewer, and closing it goes back to that one.
 
 import { create } from 'zustand'
+import { isReadOnlyDocument } from './persistence/readOnly'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { toggleInspector, useInspectorNav } from './navigation'
 import { setLeftCollapsed } from './leftPanelFold'
@@ -55,6 +56,8 @@ export function switchPerspective(mode: From): void {
   // Radical Forge writing Designer's model: what Viewer would show of it is
   // kept by no one, and coming back restored the model without it.
   if (mode !== 'designer' && forgeHoldsDesigner()) return
+  // A model that is only read has no Designer.
+  if (mode === 'designer' && isReadOnlyDocument()) return
   const s = useDiagramStore.getState()
   if (s.appMode === 'presenter' && !s.presentationActive && !useInspectorNav.getState().open) {
     usePresentationsFrom.setState({ from: mode })
