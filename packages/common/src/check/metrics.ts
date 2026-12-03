@@ -85,6 +85,8 @@ export function serializeMetricsFile(file: Omit<MetricsFile, 'format' | 'version
 export interface MeasurementStore {
   version: 1
   measurements: Measurement[]
+  /** Earlier measurements (the nights before), for conditions against a baseline. */
+  baseline?: Measurement[]
 }
 
 const keyOf = (m: Measurement): string =>
@@ -103,16 +105,21 @@ export function mergeMeasurements(existing: Measurement[], incoming: Measurement
   return [...latest.values()].sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
 }
 
-export const serializeMeasurementStore = (measurements: Measurement[]): string =>
-  JSON.stringify({ version: 1, measurements } satisfies MeasurementStore) + '\n'
+export const serializeMeasurementStore = (measurements: Measurement[], baseline: Measurement[] = []): string =>
+  JSON.stringify({ version: 1, measurements, ...(baseline.length ? { baseline } : {}) } satisfies MeasurementStore) + '\n'
 
 /** The measurements in a store file; the ones that are no measurement are
  *  left out, and a file that is no store gives none. */
-export function parseMeasurementStore(text: string): Measurement[] {
+export const parseMeasurementStore = (text: string): Measurement[] => storeList(text, 'measurements')
+
+/** The earlier measurements a store file keeps for conditions against a baseline. */
+export const parseBaselineStore = (text: string): Measurement[] => storeList(text, 'baseline')
+
+function storeList(text: string, list: 'measurements' | 'baseline'): Measurement[] {
   let data: Partial<MeasurementStore>
   try { data = JSON.parse(text) as Partial<MeasurementStore> } catch { return [] }
-  if (data?.version !== 1 || !Array.isArray(data.measurements)) return []
-  return data.measurements.filter((m): m is Measurement =>
+  if (data?.version !== 1 || !Array.isArray(data[list])) return []
+  return data[list].filter((m): m is Measurement =>
     !!m && typeof m.metric === 'string' && typeof m.value === 'number' && Number.isFinite(m.value)
     && isStringMap(m.labels) && typeof m.source === 'string' && typeof m.at === 'string' && !Number.isNaN(Date.parse(m.at)))
 }
@@ -345,7 +352,8 @@ export function evaluateMetric(condition: Extract<Condition, { kind: 'metric' }>
   if (condition.baseline) {
     if (maxAge !== undefined && age > maxAge) return { outcome: 'stale', measurement, detail: `measured ${formatAge(age)} ago` }
     const unit = measurement.unit
-    const base = baselineOf(condition, baseline, unit)
+    // The history may hold the measurement itself: it is never its own baseline.
+    const base = baselineOf(condition, baseline.filter((m) => m.at !== measurement.at), unit)
     if (!base) return { outcome: 'not-run', measurement, detail: 'no baseline to compare with' }
     const { sign, by, percent } = condition.baseline
     let margin = percent ? (base.median * by) / 100 : by

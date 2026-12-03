@@ -48,3 +48,9 @@ A: A --no-keep flag (Recommended): an explicit flag: check reads --report and --
 
 Q: isostride's question: metrics measured in CI (radical-metrics/1 files from radical sense --out) do not reach Studio, as --from-ci reads only test reports from the artifacts. What to do? (Other options offered: a separate command such as radical sense fetch --from-ci; not now, answer isostride to download them and pass them with --metrics.)
 A: --from-ci reads the metrics too (Recommended): the same artifacts (ci.artifacts in radical.json): radical-metrics/1 files go to .state/measurements.json, merged by the time of measurement (the latest wins, as today). The hooks get them for free. The Measurements chip says which come from CI (run, commit).
+
+Q: (No question: the product owner's own words, 2026-12-03, translated from Polish.)
+A: "I still see 21 metrics not measured"
+
+Q: What is measured at night does not reach the Inspector. Shall radical check --from-ci fetch the last night's results too? The Inspector is then red until the limits they exceed are kept.
+A: Yes. (no requirement)

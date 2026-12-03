@@ -126,7 +126,7 @@ export interface RepositoryMapping {
   verifies?: Array<{ element: string; name?: string; tests: string[] }>
   /** The test files test-unbound reads, and CI's artifacts. */
   tests?: { include?: string[]; exclude?: string[] }
-  ci?: { artifacts?: string[] }
+  ci?: { artifacts?: string[]; measurements?: string[]; baseline?: string[] }
 }
 
 export interface CheckRule {
