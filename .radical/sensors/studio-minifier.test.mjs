@@ -12,7 +12,8 @@ const ROOT = join(import.meta.dirname, '../..')
 const SENSOR = '.radical/sensors/studio-minifier.mjs'
 const GUARDED = { minify: 'terser', terserOptions: { mangle: { reserved: ['of'] } } }
 
-describe('sensor studio-minifier', () => {
+// Terser minifies a chunk of 4000 names several times: seconds on a CI runner.
+describe('sensor studio-minifier', { timeout: 30_000 }, () => {
   it('as the sensor, passes the repository: the web build and the Electron renderer minify with terser, which never names a variable `of`', () => {
     const metricsOut = join(mkdtempSync(join(tmpdir(), 'studio-minifier-')), 'out.json')
     const context = JSON.stringify({ element: { id: 'studio', label: 'Studio', type: 'webapp', paths: ['apps/studio/src/renderer'] }, metricsOut })

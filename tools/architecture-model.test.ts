@@ -35,7 +35,8 @@ const rows = async (model: FolderModel, query: string): Promise<Rows> => {
   return JSON.parse(found.text) as Rows
 }
 
-describe('the architecture of radical.tools, kept in the repository as a model for agents', () => {
+// Each reading opens the whole model (over 2,400 files): 2 s here, over 5 s on a CI runner.
+describe('the architecture of radical.tools, kept in the repository as a model for agents', { timeout: 30_000 }, () => {
   it('is the folder the project MCP server radical-architecture is started on, by the repository\'s own MCP server', () => {
     expect(server).toMatchObject({ type: 'stdio', command: 'node' })
     // apps/mcp builds src/index.ts into dist/index.js.

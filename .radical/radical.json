@@ -1690,7 +1690,8 @@
     { "element": "8b5f67dc-9162-4c9a-af8e-f6c5787ed043", "name": "Explore API's neighbours", "tests": [
       "packages/ui/tests/exploreView.test.ts › an explore view",
       "apps/e2e/tests/studio/explore.spec.ts › Explore from here grows level by level from each +",
-      "apps/e2e/tests/studio/explore.spec.ts › a click on an element's + opens its menu even where a relation's line lies over it"
+      "apps/e2e/tests/studio/explore.spec.ts › a click on an element's + opens its menu even where a relation's line lies over it",
+      "packages/ui/tests/exploreView.test.ts › an explore view › a level of more than 8 wraps into rows of at most 8, closer together than the levels, in the order added"
     ] },
     { "element": "27e47629-f2d6-453f-808e-b335d207add5", "name": "Explore in Viewer", "tests": [
       "packages/ui/tests/exploreView.test.ts › an explore view in Viewer",
