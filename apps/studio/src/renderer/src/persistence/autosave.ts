@@ -24,6 +24,7 @@ import { host } from '../platform/host'
 import { openFirstView } from '../navigation'
 
 let reloadActive: () => void = () => {}
+let reloadInPlace: () => void = () => {}
 
 // ─── Load notifications ──────────────────────────────────────────────────────
 // A file or folder document reaches the store asynchronously, after the sample
@@ -69,6 +70,12 @@ export function onOutsideEditLoaded(listener: (before: BeforeOutsideEdit) => voi
  *  after a web folder regained permission. */
 export function reloadActiveDocument(): void {
   reloadActive()
+}
+
+/** Re-read the active document as after a change made outside Studio: the view, the camera and the
+ *  selection stay, and what changed is marked for a moment. */
+export function reloadActiveDocumentInPlace(): void {
+  reloadInPlace()
 }
 
 // ─── Auto-persist to the active document ────────────────────────────────────
@@ -588,6 +595,11 @@ if (typeof window !== 'undefined') {
     const id = documents.getActiveId()
     if (!id) return
     loadActive(id, documents.listDocuments().find(d => d.id === id)?.source)
+  }
+  reloadInPlace = () => {
+    const id = documents.getActiveId()
+    if (!id || presenting()) return
+    loadActive(id, documents.listDocuments().find(d => d.id === id)?.source, { keepUi: true })
   }
 
   // ── Hydrate FS-backed active doc on boot ─────────────────────────────────

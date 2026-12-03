@@ -5,6 +5,7 @@ import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { host } from '../platform/host'
 import { useDocumentsStore, type DocumentSource } from '../store/documentStore'
 import { READ_ONLY_NOTICE } from '../persistence/readOnly'
+import { readAgainFromGitHub } from '../persistence/githubFollow'
 import { OtherModelsButton } from './OtherModels'
 import { useOtherModelsStore } from '../persistence/otherModels'
 import { NavHistory } from './NavHistory'
@@ -551,6 +552,13 @@ function AppMenu({
                 <span className={`toolbar-doc-badge ${activeDocSource ?? 'ls'}`}>{DOC_BADGE[activeDocSource ?? 'ls']}</span>
               </div>
               <div className="app-menu-model-where">{DOC_WHERE[activeDocSource ?? 'ls']}</div>
+              {activeDocSource === 'gh' && (
+                <button className="app-menu-item" role="menuitem" onClick={run(() => void readAgainFromGitHub())}
+                  title="Reads from GitHub the files of the model that changed since it was read, and shows the model as it is now">
+                  <span className="app-menu-icon"><IconLoad /></span>
+                  <span className="app-menu-text">Read again from GitHub</span>
+                </button>
+              )}
             </div>
           )}
           {activeDocLabel && <div className="app-menu-divider" />}
@@ -1046,6 +1054,7 @@ export function Toolbar(): React.ReactElement {
       { id: 'panel.inspector', title: useInspectorNav.getState().open ? 'Inspector: hide the panel' : 'Inspector: show the panel (model quality and changes)', group: 'Panels', keys: INSPECTOR_KEYS,
         run: () => toggleInspector(), when: () => state().appMode !== 'metamodel' && (useInspectorNav.getState().open || inspectorAvailable()) },
       { id: 'check.settings', title: 'Inspector settings… (check.json: goals and rules)', group: 'Settings', run: openCheckSettings },
+      { id: 'model.github-again', title: 'Read the model again from GitHub', group: 'Models', run: () => void readAgainFromGitHub(), when: () => activeDoc?.source === 'gh' },
       { id: 'edit.undo', title: 'Undo', group: 'Edit', keys: '⌘Z', run: () => state().undo(), when: () => state().appMode === 'designer' && state().canUndo },
       { id: 'edit.redo', title: 'Redo', group: 'Edit', keys: '⌘⇧Z', run: () => state().redo(), when: () => state().appMode === 'designer' && state().canRedo },
       { id: 'nav.back', title: 'Go back', group: 'Navigate', keys: 'Alt+←', run: () => goBack(placeGone) },

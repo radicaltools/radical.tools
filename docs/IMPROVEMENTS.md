@@ -424,9 +424,10 @@ same day for a fourth source of a model in Studio; both were written through the
   artifacts, is in `apps/cli/src/ciResults.ts` over the `gh` command and files on disk, and again in
   `packages/ci-reader/src/ciResults.ts` over `fetch` in a browser. Open: one choice of runs over an interface with two
   transports.
-- **A model on GitHub does not follow its repository.** Studio reads it when it is opened; a push made later shows
-  only after a reload. The test results are asked for again each minute. Open: ask for the branch's head with them and
-  read the model again when it moved.
+- **A model on GitHub is read whole at every opening.** Read again in the open page it takes only the files that
+  changed (by the button, and each minute with a token), but nothing of it is kept in the browser, so a reload asks
+  for every file. Open, for the person to decide: keep the files in IndexedDB by their versions, so that an opening
+  too asks only for what changed.
 - **Without a token a large model opens slowly**: one request for each file from raw.githubusercontent.com (isostride,
   780 files, about a minute; with a token, four seconds).
 

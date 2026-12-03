@@ -19,7 +19,14 @@ export interface RepositoryModel {
   files: Record<string, string>
   /** What else the repository keeps under .radical, beside the model: its paths (radical.json, reviews.json). */
   beside: string[]
+  /** The version of each file read, by its path in the folder: a file whose version is the same need not be read again. */
+  shas: Record<string, string>
+  /** How many files were asked of GitHub for this reading. */
+  asked: number
 }
+
+/** What was read of a model before: a file whose version has not changed is taken from here. */
+export interface ReadBefore { shas: Record<string, string>; files: Record<string, string> }
 
 interface Entry { path: string; type: string; sha: string; size?: number }
 
@@ -39,10 +46,14 @@ const TOGETHER_UNSIGNED = 12
 export type Progress = (read: number, of: number) => void
 
 /** The files of `folder` in `tree`, by their paths in the folder. */
-export async function readFolderFiles(gh: GitHub, repo: string, ref: string, folder: string, tree: Entry[], onProgress?: Progress): Promise<Record<string, string>> {
+export async function readFolderFiles(gh: GitHub, repo: string, ref: string, folder: string, tree: Entry[], onProgress?: Progress, before?: ReadBefore): Promise<{ files: Record<string, string>; shas: Record<string, string>; asked: number }> {
   const prefix = `${folder}/`
-  const wanted = tree.filter((e) => e.type === 'blob' && e.path.startsWith(prefix) && !LEFT_OUT.test(e.path.slice(prefix.length)))
+  const listed = tree.filter((e) => e.type === 'blob' && e.path.startsWith(prefix) && !LEFT_OUT.test(e.path.slice(prefix.length)))
   const files: Record<string, string> = {}
+  // What was read before, and has not changed since, is not asked for again.
+  const same = (e: Entry): boolean => { const path = e.path.slice(prefix.length); return !!before && before.shas[path] === e.sha && path in before.files }
+  for (const e of listed.filter(same)) files[e.path.slice(prefix.length)] = before!.files[e.path.slice(prefix.length)]
+  const wanted = listed.filter((e) => !same(e))
   let read = 0
   const done = (count: number): void => { read += count; onProgress?.(read, wanted.length) }
   onProgress?.(0, wanted.length)
@@ -73,7 +84,7 @@ export async function readFolderFiles(gh: GitHub, repo: string, ref: string, fol
   }
   const together = gh.hasToken ? TOGETHER : TOGETHER_UNSIGNED
   for (let i = 0; i < work.length; i += together) await Promise.all(work.slice(i, i + together).map((run) => run()))
-  return files
+  return { files, shas: Object.fromEntries(listed.map((e) => [e.path.slice(prefix.length), e.sha])), asked: wanted.length }
 }
 
 /** What a repository is called, and the files GitHub lists on a branch of it. */
@@ -104,11 +115,11 @@ export async function readRepositoryTree(gh: GitHub, repo: string, ref?: string)
 
 /** The model of a repository, as it is on `ref` (its default branch when none is named). Null when the
  *  repository keeps no model. */
-export async function readRepositoryModel(gh: GitHub, repo: string, ref?: string, onProgress?: Progress): Promise<RepositoryModel | null> {
+export async function readRepositoryModel(gh: GitHub, repo: string, ref?: string, onProgress?: Progress, before?: ReadBefore): Promise<RepositoryModel | null> {
   const { branch, private: closed, tree, folder, version } = await readRepositoryTree(gh, repo, ref)
   if (!folder) return null
   const beside = tree.filter((e) => e.type === 'blob' && e.path.startsWith('.radical/') && !e.path.startsWith(`${folder}/`) && !/^\.radical\/[^/]+\//.test(e.path)).map((e) => e.path)
-  return { repo, branch, folder, version: version ?? '', private: closed, files: await readFolderFiles(gh, repo, branch, folder, tree, onProgress), beside }
+  return { repo, branch, folder, version: version ?? '', private: closed, ...(await readFolderFiles(gh, repo, branch, folder, tree, onProgress, before)), beside }
 }
 
 /** `owner/name` out of what a person types or pastes: that, or an address on GitHub. Null for anything else. */

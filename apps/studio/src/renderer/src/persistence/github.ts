@@ -42,7 +42,7 @@ export function githubProblem(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-interface Read { branch: string; folder: string; config: string | null; reviews: string | null; beside: string[] }
+interface Read { branch: string; folder: string; config: string | null; reviews: string | null; beside: string[]; version: string; shas: Record<string, string>; files: Record<string, string> }
 /** What was last read of each repository's model, for the files beside it. */
 const models = new Map<string, Read>()
 const keyOf = (repo: string, ref?: string): string => (ref ? `${repo}@${ref}` : repo)
@@ -55,26 +55,29 @@ const JUST_READ_MS = 30_000
  *  asked for it shows the progress itself. */
 export const useGithubReading = create<{ reading: { repo: string; read: number; of: number; inForm: boolean } | null }>(() => ({ reading: null }))
 
-export async function readGithubModel(repo: string, ref?: string, { inForm = false }: { inForm?: boolean } = {}): Promise<Record<string, string>> {
+export async function readGithubModel(repo: string, ref?: string, { inForm = false, again = false }: { inForm?: boolean; again?: boolean } = {}): Promise<Record<string, string>> {
   // Read a moment ago (to see that it is there, before it was listed): not asked twice.
   const just = recent.get(keyOf(repo, ref))
   recent.delete(keyOf(repo, ref))
   if (just && Date.now() - just.at < JUST_READ_MS) return just.files
-  useGithubReading.setState({ reading: { repo, read: 0, of: 0, inForm } })
+  // Read again: what was read before, in this page, is asked for only where it changed, and nothing is
+  // shown of a reading that asks for no file.
+  const before = again ? models.get(keyOf(repo, ref)) : undefined
+  if (!before) useGithubReading.setState({ reading: { repo, read: 0, of: 0, inForm } })
   let shownAt = 0
   let model: Awaited<ReturnType<typeof readRepositoryModel>>
   try {
     model = await readRepositoryModel(reader(), repo, ref, (read, of) => {
       // Said a few times a second: a large model is hundreds of files.
-      if (read < of && Date.now() - shownAt < 120) return
+      if (of === 0 || (read < of && Date.now() - shownAt < 120)) return
       shownAt = Date.now()
       useGithubReading.setState({ reading: { repo, read, of, inForm } })
-    })
+    }, before)
   } finally {
     useGithubReading.setState({ reading: null })
   }
   if (!model) throw new NotFound(`The repository ${repo} keeps no Radical model (no .radical/model folder).`)
-  models.set(keyOf(repo, ref), { branch: model.branch, folder: model.folder, config: model.files['check.json'] ?? null, reviews: model.files['reviews.json'] ?? null, beside: model.beside })
+  models.set(keyOf(repo, ref), { branch: model.branch, folder: model.folder, config: model.files['check.json'] ?? null, reviews: model.files['reviews.json'] ?? null, beside: model.beside, version: model.version, shas: model.shas, files: model.files })
   recent.set(keyOf(repo, ref), { at: Date.now(), files: model.files })
   return model.files
 }
@@ -131,6 +134,24 @@ export async function readGithubCheckFiles(repo: string, ref?: string): Promise<
 function artifactNames(repository: string | null, config: string | null): string[] | undefined {
   try { const named = repository ? parseRepositoryFile(repository).ci?.artifacts : undefined; if (named?.length) return named } catch { /* Not a mapping: check.json may say. */ }
   try { return config ? parseCheckConfig(config).ci?.artifacts : undefined } catch { return undefined }
+}
+
+/** Reads a model again from GitHub, asking only for the files that changed since this page read them.
+ *  Says whether the model is another now, and how many files were asked for; the reading that follows
+ *  (the document's load) takes what was read here. */
+export async function refreshGithubModel(repo: string, ref?: string): Promise<{ changed: boolean; files: number }> {
+  const key = keyOf(repo, ref)
+  const before = models.get(key)
+  recent.delete(key)
+  await readGithubModel(repo, ref, { again: true })
+  const now = models.get(key)!
+  const changed = !before || before.version !== now.version
+  const files = before ? Object.keys(now.shas).filter((path) => before.shas[path] !== now.shas[path]).length + Object.keys(before.shas).filter((path) => !(path in now.shas)).length : Object.keys(now.shas).length
+  // The files beside the model are of the new version too: read at the Inspector's next look.
+  const had = beside.get(key)
+  if (changed && had) beside.set(key, { ...had, at: 0 })
+  if (!changed) recent.delete(key)
+  return { changed, files }
 }
 
 /** What was read of a repository is forgotten: the next reading asks GitHub again. */

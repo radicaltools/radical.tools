@@ -32,10 +32,27 @@ const SHOP: DiagramData = {
 const CHECK = JSON.stringify({ rules: { 'requirement-without-scenario': 'error' } })
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*', 'access-control-allow-methods': 'GET, POST' }
 
-/** GitHub with the public repository acme/shop, whose .radical/model holds SHOP. Gives every request made of it. */
-async function github(page: Page): Promise<string[]> {
-  const files = Object.fromEntries(Object.entries({ ...serializeToMdFolder(SHOP, 'Shop'), 'check.json': CHECK }).map(([path, text]) => [`.radical/model/${path}`, text]))
-  const tree = [{ path: '.radical/model', type: 'tree', sha: 'f'.repeat(40) }, ...Object.keys(files).map((path, n) => ({ path, type: 'blob', sha: n.toString(16).padStart(40, '0'), size: files[path].length }))]
+/** The model's files as the repository holds them, by their paths in it. */
+const filesOf = (model: DiagramData): Record<string, string> =>
+  Object.fromEntries(Object.entries({ ...serializeToMdFolder(model, 'Shop'), 'check.json': CHECK }).map(([path, text]) => [`.radical/model/${path}`, text]))
+/** A version for a file's content, as git gives one: another content, another version. */
+function shaOf(text: string): string {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0
+  return (h.toString(16).padStart(8, '0') + text.length.toString(16).padStart(8, '0')).repeat(3).slice(0, 40)
+}
+
+/** SHOP after a push that settles its finding: a scenario verifies the refund too. */
+const SHOP_FIXED: DiagramData = {
+  ...SHOP,
+  nodes: [...SHOP.nodes, node('sc2', 'scenario', 'Refunding a payment', { given: 'a paid order', when: 'asking for a refund', then: 'refunded' })],
+  relations: [...SHOP.relations, rel('r6', 'verifies', 'sc2', 'refund')],
+}
+
+/** GitHub with the public repository acme/shop, whose .radical/model holds SHOP. Gives every request made
+ *  of it, and `push`, which makes the repository hold another model from then on. */
+async function github(page: Page): Promise<{ asked: string[]; push(model: DiagramData): number }> {
+  let files = filesOf(SHOP)
   const asked: string[] = []
   await page.route(/^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, async (route) => {
     const request = route.request()
@@ -45,13 +62,31 @@ async function github(page: Page): Promise<string[]> {
     const json = (body: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
     if (url.host === 'api.github.com') {
       if (url.pathname === '/repos/acme/shop') return json({ default_branch: 'main', private: false })
-      if (url.pathname === '/repos/acme/shop/git/trees/main') return json({ tree })
+      if (url.pathname === '/repos/acme/shop/git/trees/main') {
+        return json({ tree: [{ path: '.radical/model', type: 'tree', sha: shaOf(JSON.stringify(files)) }, ...Object.keys(files).map((path) => ({ path, type: 'blob', sha: shaOf(files[path]), size: files[path].length }))] })
+      }
+      // With a token: many files in one question, by their versions; and the runs of CI, which kept nothing.
+      if (url.pathname === '/graphql') {
+        const bySha = new Map(Object.values(files).map((text) => [shaOf(text), text]))
+        const wanted = [...String(request.postData()).matchAll(/(f\d+):object\(oid:\\"([0-9a-f]+)\\"\)/g)]
+        return json({ data: { repository: Object.fromEntries(wanted.map(([, key, oid]) => [key, { text: bySha.get(oid) ?? null, isTruncated: false }])) } })
+      }
+      if (url.pathname === '/repos/acme/shop/commits') return json([{ sha: 'c'.repeat(40) }])
+      if (url.pathname === '/repos/acme/shop/actions/artifacts') return json({ artifacts: [] })
       return json({ message: 'Not Found' }, 404)
     }
     const path = decodeURIComponent(url.pathname.replace('/acme/shop/main/', ''))
     return path in files ? route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/plain; charset=utf-8' }, body: files[path] }) : route.fulfill({ status: 404, headers: CORS, body: 'Not Found' })
   })
-  return asked
+  return {
+    asked,
+    // How many files the push changed, added or removed.
+    push(model) {
+      const before = files
+      files = filesOf(model)
+      return new Set([...Object.keys(before), ...Object.keys(files)]).size - Object.keys(files).filter((path) => before[path] === files[path]).length
+    },
+  }
 }
 
 /** Open → GitHub repository… → acme/shop. */
@@ -100,7 +135,7 @@ test('a link that names a repository opens its model', async ({ page, studio }) 
 })
 
 test('a model read from GitHub cannot be changed, and nothing is sent to GitHub', async ({ page, studio }) => {
-  const asked = await github(page)
+  const { asked } = await github(page)
   await openShop(page, studio)
   // No Designer, by its button or by a link.
   const designer = page.locator('.toolbar-mode-btn', { hasText: 'Designer' })
@@ -132,4 +167,44 @@ test('the Inspector checks a model read from GitHub', async ({ page, studio }) =
   await expect(toFix.locator('.insp-group-name')).toHaveText('Requirement without scenario')
   await expect(toFix).toContainText('Refund a payment')
   await expect(page.locator('[data-dimension="traceability"]').first()).toContainText('50%')
+})
+
+test('Read again from GitHub takes the files that changed and shows the model as it is', async ({ page, studio }) => {
+  const repository = await github(page)
+  await openShop(page, studio)
+  await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✖ 1 to fix')
+  const readAgain = async (): Promise<void> => {
+    await page.getByRole('button', { name: 'Models', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Read again from GitHub' }).click()
+  }
+  // A push settles the finding: a scenario for the refund.
+  const changed = repository.push(SHOP_FIXED)
+  expect(changed).toBeGreaterThan(1)
+  const from = repository.asked.length
+  await readAgain()
+  await expect(page.locator('.toast-message', { hasText: `Read again from GitHub: ${changed} files changed.` })).toBeVisible()
+  await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✓ Nothing to fix')
+  // Only the files that changed were asked for, and the Inspector stayed where it was.
+  expect(repository.asked.slice(from).filter((request) => request.includes('raw.githubusercontent.com'))).toHaveLength(changed)
+  await expect(page).toHaveURL(/\/i\/overview/)
+  // Asked again with no push since: it says so, and asks for no file.
+  const again = repository.asked.length
+  await readAgain()
+  await expect(page.locator('.toast-message', { hasText: 'acme/shop has not changed on GitHub since it was read.' })).toBeVisible()
+  expect(repository.asked.slice(again).filter((request) => request.includes('raw.githubusercontent.com'))).toEqual([])
+})
+
+test('with a token, a push shows by itself within a minute', async ({ page, studio }) => {
+  await page.addInitScript(() => { window.localStorage.setItem('radical-github-token', 'example-token') })
+  const repository = await github(page)
+  await page.clock.install()
+  await openShop(page, studio)
+  await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✖ 1 to fix')
+  // With the token the files came many in one question, not one by one.
+  expect(repository.asked.some((request) => request.startsWith('POST api.github.com/graphql'))).toBe(true)
+  expect(repository.asked.some((request) => request.includes('raw.githubusercontent.com'))).toBe(false)
+  const changed = repository.push(SHOP_FIXED)
+  await page.clock.fastForward(61_000)
+  await expect(page.locator('.toast-message', { hasText: `Read again from GitHub: ${changed} files changed.` })).toBeVisible()
+  await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✓ Nothing to fix')
 })
