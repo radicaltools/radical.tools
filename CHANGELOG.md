@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The repository's own architecture check is strict: every rule of `.radical/model/check.json` is an error and every metric has a goal. 845 of 859 requirements quote the words of the need they rest on (126 before), 861 of 865 have a scenario checked by a test, every accepted decision has a fitness function, and three of them are measured by new sensors (`model-layers`, `studio-minifier`, `model-check-in-ci`).
+- **A line that stands for several relations says each name once.** Relations rolled up onto a folded container, or onto what a view shows of them, share one line whose label listed a name for every relation: a view of domains drew forty relations of one type as forty lines of "derives from". A name several of them share is now said once, with how many (`derives from ×40`), and Smart Layout leaves room for the label as it is drawn.
 - The MCP server started without `--folder` in a project without a model no longer ends with an error: it lists one tool, `start_model`, and writes nothing until an agent calls it.
 
 ## [0.6.3] - 2026-12-02

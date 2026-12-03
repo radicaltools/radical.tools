@@ -9,6 +9,7 @@
  * Consolidated here so every caller shares one (correct) definition.
  */
 import { C4Node, C4Relation, COLLAPSED_HEIGHT, COLLAPSED_WIDTH, NODE_SIZES, isContainerType, landscapeSlot } from '@radical/common/c4'
+import { rolledUpLabel } from './edgeLabels'
 
 
 // Each element's children, while placeUnplaced runs: placing looked them up
@@ -893,6 +894,7 @@ export function projectToVisibleGraph(
   }
   const projected: Record<string, C4Relation> = {}
   const rolledUpLine = new Map<string, string>()
+  const rolledUpNames = new Map<string, Map<string, number>>()
   for (const id of Object.keys(relations).sort()) {
     const r = relations[id]
     const s = visibleAncestor(r.sourceId)
@@ -906,13 +908,17 @@ export function projectToVisibleGraph(
     const key = `${s}\u0000${t}`
     const kept = rolledUpLine.get(key)
     if (kept) {
-      if (r.label) projected[kept] = { ...projected[kept], label: projected[kept].label ? `${projected[kept].label}\n${r.label}` : r.label }
+      const names = rolledUpNames.get(kept)
+      if (r.label && names) names.set(r.label, (names.get(r.label) ?? 0) + 1)
       // A technology only when they all use it (deriveRFEdges).
       if (projected[kept].technology !== r.technology) projected[kept] = { ...projected[kept], technology: undefined }
       continue
     }
     rolledUpLine.set(key, id)
+    rolledUpNames.set(id, new Map(r.label ? [[r.label, 1]] : []))
     projected[id] = { ...r, sourceId: s, targetId: t }
   }
+  // Labelled as the canvas labels them: each name once, with how many relations share it.
+  for (const [id, names] of rolledUpNames) if (names.size) projected[id] = { ...projected[id], label: rolledUpLabel(names) }
   return { nodes: visible, relations: projected }
 }

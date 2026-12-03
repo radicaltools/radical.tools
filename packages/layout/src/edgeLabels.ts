@@ -47,6 +47,13 @@ export interface LabelBoxStyle {
  *  label (RelationEdge) so that the two cannot drift apart. */
 export const LABEL_FONT_FAMILY = "Inter, 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
 
+/** The label of a line that stands for several relations (rolled up onto a folded container, or onto what
+ *  a view shows of them): the names they go by, one a line, in the order they came; a name several of them
+ *  share is said once, with how many. */
+export function rolledUpLabel(names: ReadonlyMap<string, number>): string {
+  return [...names].map(([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join('\n')
+}
+
 /** The CSS font of a label line, as the canvas draws it and measures it. */
 export function labelFont(fontSize: number, italic = false): string {
   return `${italic ? 'italic ' : ''}${fontSize}px ${LABEL_FONT_FAMILY}`

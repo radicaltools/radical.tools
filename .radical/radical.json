@@ -988,7 +988,8 @@
     { "element": "d11dad6c-ee2b-408d-8760-98fc8815e346", "name": "Layout sees rolled-up lines", "tests": [
       "packages/layout/tests/drawnLines.test.ts › the lines a layout sees",
       "packages/layout/tests/edgeLabels.test.ts › relationLabelLines › gives each relation of a rolled-up line a line of its own",
-      "packages/layout/tests/drawnLines.test.ts › the lines a layout sees › gives a rolled-up line the technology of its relations only when they share it"
+      "packages/layout/tests/drawnLines.test.ts › the lines a layout sees › gives a rolled-up line the technology of its relations only when they share it",
+      "packages/layout/tests/drawnLines.test.ts › the lines a layout sees › says a name several rolled-up relations share once, with how many, as the canvas labels the line"
     ] },
     { "element": "f77c1ec5-a736-4479-9691-c7cab9c2f9c9", "name": "Layout stays after Smart Layout", "tests": [
       "packages/layout/tests/liveColaRest.test.ts › keeps it when its positions are replaced (a view switch, an undo, Smart Layout)",
@@ -1425,10 +1426,11 @@
       "apps/e2e/tests/studio/wiki.spec.ts › a rewrite the view's filter leaves out says so, and Undo brings its page back"
     ] },
     { "element": "9fe96ef8-ed64-4900-8b53-d68b27f24254", "name": "A rolled-up line lists its relations", "tests": [
-      "apps/e2e/tests/studio/edge-labels.spec.ts › a rolled-up line lists its relations one a line, without one relation's technology",
-      "packages/ui/tests/rolledUpLabel.test.ts › A rolled-up line's label › lists its relations one a line, with no technology when they use different ones",
       "packages/ui/tests/rolledUpLabel.test.ts › A rolled-up line's label › shows the technology they all use",
-      "packages/ui/tests/rolledUpLabel.test.ts › A rolled-up line's label › lists a relation without a name by its type, as a line of one relation shows it"
+      "apps/e2e/tests/studio/edge-labels.spec.ts › a rolled-up line lists the names of its relations, each once, without one relation's technology",
+      "packages/ui/tests/rolledUpLabel.test.ts › A rolled-up line's label › lists each name once, with how many relations share it, and no technology when they use different ones",
+      "packages/ui/tests/rolledUpLabel.test.ts › A rolled-up line's label › lists a relation without a name by its type, once for each type",
+      "packages/ui/tests/rolledUpLabel.test.ts › A rolled-up line's label › says a name forty relations share once"
     ] },
     { "element": "061e1630-3e5b-4274-9d55-921e990f3dbe", "name": "A saved exploration stays one", "tests": [
       "packages/ui/tests/exploreView.test.ts › a saved explore view",
