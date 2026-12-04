@@ -1020,7 +1020,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'metric-failed',
     description: 'With measurements: **every metric condition a scenario or fitness function states holds** for the latest measurement it matches.',
     severity: 'error',
-    dimension: 'tests',
+    dimension: 'fitness',
     readsMeasurements: true,
     run: metricRule('failed', (node, condition, seen, why) => `${TYPE_NAME[node.type]} ${quote(node)}: ${condition} does not hold${seen}${why ? `; ${why}` : ''}.`),
   },
@@ -1028,7 +1028,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'metric-stale',
     description: 'With measurements: **the latest measurement each metric condition matches is no older than the element\'s max_age** (a stale one never passes).',
     severity: 'warning',
-    dimension: 'tests',
+    dimension: 'fitness',
     readsMeasurements: true,
     run: metricRule('stale', (node, condition, seen) => `${TYPE_NAME[node.type]} ${quote(node)}: ${condition} has only a stale measurement${seen}.`),
   },
@@ -1036,7 +1036,7 @@ export const CHECK_RULES: CheckRule[] = [
     id: 'metric-not-measured',
     description: 'With measurements: **a measurement matches every metric condition a scenario or fitness function states**.',
     severity: 'warning',
-    dimension: 'tests',
+    dimension: 'fitness',
     readsMeasurements: true,
     run: metricRule('not-run', (node, condition, seen, why) => why
       ? `${TYPE_NAME[node.type]} ${quote(node)}: ${condition} was not evaluated: ${why}${seen}.`
