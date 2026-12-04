@@ -58,6 +58,12 @@ jobs:
           command -v gh || { apt-get update && apt-get install -y --no-install-recommends gh; }
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # The speed of this runner against the reference machine, before and
+      # after the timings: limits ending in `scaled` are multiplied by it
+      # (ADR Limits scaled to the machine). The slower of the two stands.
+      - name: How fast this machine is, before
+        run: node apps/cli/dist/index.js sense machine --out reports/metrics/machine.json
+
       - name: What the model measures at night
         # A line that cannot be measured measures nothing: its fitness
         # function's conditions then become findings that say so.
@@ -68,6 +74,10 @@ jobs:
           node apps/cli/dist/index.js sense run --trigger nightly
           --out reports/metrics
           --context commit=${{ github.sha }}
+
+      - name: How fast this machine is, after
+        if: ${{ !cancelled() }}
+        run: node apps/cli/dist/index.js sense machine --again --out reports/metrics/machine.json
 
       - name: Upload what the night measured
         if: ${{ !cancelled() }}
