@@ -1,4 +1,5 @@
 {
+  "machine": { "ms": 9, "work": "builtin", "at": "2026-12-04T07:25:20.769Z" },
   "tests": { "include": ["apps/e2e/**"], "exclude": ["**/known-issues.spec.ts", "**/bench.spec.ts", "**/scale.spec.ts"] },
   "ci": { "artifacts": ["test-reports", "e2e-report"], "measurements": ["nightly-reports"], "baseline": ["nightly-history"] },
   "implements": [
@@ -3904,7 +3905,8 @@
     ] },
     { "element": "902d4565-5101-4f8f-b584-ed440133392e", "name": "Scaled limits tests", "tests": [
       "packages/common/tests/checkMetrics.test.ts",
-      "apps/cli/src/sensors/machine.test.ts"
+      "apps/cli/src/sensors/machine.test.ts",
+      "tools/ci/scaled-limits.test.mjs › limits scaled to the machine › has the reference machine's time, and a workflow that measures the machine around each scaled timing"
     ] },
     { "element": "7d194b7a-6ee3-4361-963c-89de87743097", "name": "Check profile tests", "tests": [
       "packages/common/tests/checkProfiles.test.ts",
