@@ -5145,7 +5145,7 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .insp-paths-tools { display: flex; align-items: center; gap: 8px; }
 .insp-paths-tools .insp-paths-search { width: 260px; padding: 5px 10px; font-size: 13px; }
 .insp-paths-errors { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border-color); border-radius: 999px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
-.insp-paths-errors span[aria-hidden] { color: var(--danger); }
+.insp-paths-n.bad { color: var(--danger); }
 .insp-paths-errors[aria-pressed="true"] { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--text-primary); }
 .insp-paths-n { font-variant-numeric: tabular-nums; font-weight: 600; }
 /* Inspector, Paths: an element's card (Details) under the header, the search and Only errors kept in sight */

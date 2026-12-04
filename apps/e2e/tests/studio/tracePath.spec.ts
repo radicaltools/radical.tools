@@ -291,7 +291,7 @@ test('the Paths tab draws every path that fails on one canvas, finds by name, mo
   // scenario whose test fails, and that test marked.
   const panel = page.getByTestId('trace-panel')
   const cards = panel.getByTestId('trace-node')
-  const errors = page.getByRole('button', { name: /Only errors/ })
+  const errors = page.getByRole('button', { name: /Not passing/ })
   await expect(panel.getByRole('heading', { name: 'All verification paths' })).toBeVisible()
   await expect(errors).toHaveAttribute('aria-pressed', 'true')
   await expect(cards).toHaveCount(3)
@@ -328,7 +328,7 @@ test('the Paths tab draws every path that fails on one canvas, finds by name, mo
   await cards.filter({ hasText: 'Refunding a card' }).locator('.trace-label').click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 's-red')
   await expect(page).toHaveURL(/\/i\/paths\/tr\/s-red/)
-  await expect(panel.getByLabel('Only errors')).toBeChecked()
+  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
   await expect(panel.getByTestId('trace-cause')).toHaveCount(1)
   // All paths returns to every path, as it was left.
   await panel.getByRole('button', { name: '← All paths' }).click()
@@ -339,7 +339,7 @@ test('the Paths tab draws every path that fails on one canvas, finds by name, mo
   // branch, not the scenario that passes.
   await cards.filter({ hasText: 'Pay online' }).locator('.trace-label').click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'need')
-  await expect(panel.getByLabel('Only errors')).toBeChecked()
+  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
   await expect(cards).toHaveCount(3)
   await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(0)
 })

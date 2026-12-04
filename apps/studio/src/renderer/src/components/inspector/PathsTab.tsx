@@ -2,7 +2,7 @@
 //
 // A tab of its own for verification paths: every path of the model drawn at
 // once on one canvas, the way one path is drawn (TracePanel): columns from
-// need or ADR to the tests, only what does not pass unless asked, what
+// need or ADR to the tests, only what does not pass (failing or not verified yet) unless asked, what
 // passes folded, found by words of a name, moved by dragging. A click on an element draws its path alone; "All paths"
 // returns. A Path asked for anywhere else in Studio opens this tab with it.
 
@@ -32,10 +32,11 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
   // The element whose properties card is open over the canvas: Details.
   const [details, setDetails] = useState<string | null>(null)
   const openView = (viewId: string): void => { toggleInspector(false); useDiagramStore.getState().setActiveView(viewId) }
-  const [onlyErrors, setOnlyErrors] = useState(true)
+  const [notPassing, setNotPassing] = useState(true)
   const forest = useMemo(() => pathForest({ nodes, relations, evidence, cases }), [nodes, relations, evidence, cases])
   const found = useMemo(() => findInForest(forest, query), [forest, query])
-  const failing = useMemo(() => pathTree(nodes, relations, evidence?.nodes).counts.bad, [nodes, relations, evidence])
+  // What does not pass: failing (✗) and not verified yet (○).
+  const counts = useMemo(() => pathTree(nodes, relations, evidence?.nodes).counts, [nodes, relations, evidence])
   const picked = stack[stack.length - 1]
   // A path opened from the canvas keeps its filter; one opened elsewhere (a
   // Path on a card) shows everything.
@@ -44,9 +45,9 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
   const tools = (
     <div className="insp-paths-tools">
       <input type="search" className="insp-paths-search" placeholder="Find by name…" aria-label="Find by name" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <button type="button" className="insp-paths-errors" aria-pressed={onlyErrors} onClick={() => setOnlyErrors(!onlyErrors)}
-        title={onlyErrors ? 'Show what passes too' : 'Keep only what does not pass'}>
-        <span aria-hidden="true">✗</span> Only errors <span className="insp-paths-n">{failing}</span>
+      <button type="button" className="insp-paths-errors" aria-pressed={notPassing} onClick={() => setNotPassing(!notPassing)}
+        title={notPassing ? 'Show what passes too' : 'Keep only what does not pass: failing and not verified yet'}>
+        Not passing <span className="insp-paths-n bad" title="failing">✗ {counts.bad}</span> <span className="insp-paths-n" title="not verified yet">○ {counts.none}</span>
       </button>
     </div>
   )
@@ -54,10 +55,10 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
     <div className="insp-paths">
       {picked && nodes[picked] ? (
         <TracePanel stack={stack} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
-          onlyErrors={stack[0] === openedHere} onlyFailing={onlyErrors && stack[0] === openedHere} onTrace={onTrace} onBack={onBack} onUp={() => onTrace(null)} onClose={() => onTrace(null)} onDetails={setDetails} />
+          onlyFailing={notPassing && stack[0] === openedHere} onTrace={onTrace} onBack={onBack} onUp={() => onTrace(null)} onClose={() => onTrace(null)} onDetails={setDetails} />
       ) : (
         <TracePanel stack={[]} forest={found} tools={tools} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
-          onlyFailing={onlyErrors} onTrace={openFromCanvas} onBack={onBack} onClose={() => onTrace(null)} onDetails={setDetails} />
+          onlyFailing={notPassing} onTrace={openFromCanvas} onBack={onBack} onClose={() => onTrace(null)} onDetails={setDetails} />
       )}
       {details && nodes[details] && (
         <ElementCard nodeId={details} onClose={() => setDetails(null)} onOpenView={openView} onNavigate={setDetails}

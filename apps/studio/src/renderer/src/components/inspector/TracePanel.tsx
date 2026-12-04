@@ -13,7 +13,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { parseTestIds, traceGap, traceOf, traceTypeLabel, formatAge, type Evidence, type TestCase, type TraceNode, type TraceResult } from '@radical/common/check'
 import type { C4Node, C4Relation } from '@radical/common/c4'
-import { FAILING, MARK, PASSING, SHORT_TYPE, tone } from './shared'
+import { MARK, PASSING, SHORT_TYPE, tone } from './shared'
 
 type Item =
   | { kind: 'node'; key: string; col: number; row: number; parent?: string; node: TraceNode; folded: boolean; hidden: number }
@@ -122,22 +122,6 @@ export function causesOf(roots: TraceNode[]): Cause[] {
   return out
 }
 
-/** Whether anything under it, itself included, does not pass. */
-function holdsFailure(n: TraceNode): boolean {
-  return FAILING.has(n.status ?? '') || n.results.some((r) => FAILING.has(r.outcome ?? ''))
-    || (n.elements ?? []).some((e) => FAILING.has(e.status)) || n.children.some(holdsFailure)
-}
-
-/** Only what fails (✗) and what leads to it: the whole tree's "Only errors",
- *  which leaves out what is merely not verified yet. */
-export function onlyBroken(n: TraceNode): TraceNode | null {
-  if (!holdsFailure(n)) return null
-  const children = n.children.map(onlyBroken).filter((c): c is TraceNode => !!c)
-  const results = n.results.filter((r) => FAILING.has(r.outcome ?? ''))
-  const elements = n.elements?.filter((e) => FAILING.has(e.status)).map((e) => ({ ...e, results: e.results.filter((r) => FAILING.has(r.outcome ?? '')) }))
-  return { ...n, children, results, ...(elements ? { elements } : {}) }
-}
-
 /** Whether all of it, itself and all under it, passes: nothing failing, not
  *  verified yet, or missing. */
 function allPasses(n: TraceNode): boolean {
@@ -213,7 +197,7 @@ function ResultCard({ r, root }: { r: TraceResult; root: string | null }): React
   )
 }
 
-export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, forest, tools, onlyErrors = false, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onUp, onClose, onDetails }: {
+export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, forest, tools, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onUp, onClose, onDetails }: {
   stack: string[]
   nodes: Record<string, C4Node>
   relations: Record<string, C4Relation>
@@ -230,9 +214,6 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   /** Start with only what does not pass, and follow it when it changes:
    *  the Paths tab's filter. */
   onlyFailing?: boolean
-  /** "Only what does not pass" keeps only what fails (✗), as the whole
-   *  tree's Only errors does, not what is merely not verified yet. */
-  onlyErrors?: boolean
   /** Back to the whole tree, from the first path opened from it. */
   onUp?: () => void
   onTrace: (id: string) => void
@@ -245,8 +226,7 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   useEffect(() => setOnlyFails(onlyFailingAsked), [onlyFailingAsked])
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const trace = useMemo(() => forest ? { id: '', roots: forest } : traceOf({ nodes, relations, evidence, cases }, id), [forest, nodes, relations, evidence, cases, id])
-  const strict = !!forest || onlyErrors
-  const roots = useMemo(() => !onlyFails ? trace.roots : trace.roots.map(strict ? onlyBroken : onlyFailing).filter((r): r is TraceNode => !!r), [trace, onlyFails, strict])
+  const roots = useMemo(() => !onlyFails ? trace.roots : trace.roots.map(onlyFailing).filter((r): r is TraceNode => !!r), [trace, onlyFails])
   // The whole tree starts with what passes folded, again each time it changes.
   useEffect(() => { if (forest) setFolded(foldedWherePassing(roots)) }, [forest, roots])
   const { items, cols } = useMemo(() => layout(roots, folded), [roots, folded])
@@ -329,7 +309,7 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
           </div>
         </div>
         <div className="trace-tools">
-          {tools ?? <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> {strict ? 'Only errors' : 'Only what does not pass'}</label>}
+          {tools ?? <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> Only what does not pass</label>}
           {!forest && !onUp && <button type="button" className="insp-btn" onClick={onClose}>Close</button>}
         </div>
       </header>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { C4Node, C4Relation } from '@radical/common/c4'
 import type { EvidenceEntry } from '@radical/common/check'
 import { findInForest, pathForest, pathTree } from '../src/renderer/src/components/inspector/paths'
-import { foldedWherePassing, onlyBroken } from '../src/renderer/src/components/inspector/TracePanel'
+import { foldedWherePassing } from '../src/renderer/src/components/inspector/TracePanel'
 
 const node = (id: string, type: string, label: string): C4Node => ({ id, type, label, x: 0, y: 0, width: 200, height: 100 }) as C4Node
 const nodes = Object.fromEntries([
@@ -43,10 +43,6 @@ describe('the tree of the Paths tab', () => {
     const need = (req: string) => [{ id: 'n', type: 'need', label: 'N', status: req === 'verified' ? 'verified' : 'unverified', children: [{ id: 'r', type: 'requirement', label: 'R', status: req, children: [leaf], results: [] }], results: [] }]
     expect([...foldedWherePassing(need('unverified'))]).toEqual(['n/r/s'])
     expect([...foldedWherePassing(need('verified'))]).toEqual(['n'])
-    // Only errors: what fails and what leads to it, not what is merely not verified.
-    const broken = forest.map(onlyBroken).filter((r) => !!r)
-    expect(broken.map((r) => r!.id)).toEqual(['need'])
-    expect(broken[0]!.children[0].children.map((c) => c.id)).toEqual(['red'])
   })
   it('finds by words of the name in any order and case, keeping what leads to each match and all under it', () => {
     const forest = pathForest({ nodes, relations, evidence: { version: 1, testCases: 0, nodes: evidence } as never })
