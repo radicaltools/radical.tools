@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ─── Crucible: the findings folder ───────────────────────────────────────────
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
