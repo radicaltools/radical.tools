@@ -143,6 +143,10 @@ export function foldedWherePassing(roots: TraceNode[]): Set<string> {
   return out
 }
 
+/** Every root with something under it, by layout's key: all folded. */
+const rootsWithMore = (roots: TraceNode[]): Set<string> =>
+  new Set(roots.filter((r) => r.children.length + r.results.length + (r.elements?.length ?? 0) > 0).map((r) => r.id))
+
 /** What a column holds, from its items. */
 function columnTitle(items: Item[]): string {
   const names = new Set<string>()
@@ -309,6 +313,10 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
           </div>
         </div>
         <div className="trace-tools">
+          <div className="trace-fold-all" role="group" aria-label="Fold">
+            <button type="button" className="insp-btn" onClick={() => setFolded(new Set())} disabled={!folded.size} title="Unfold every branch">Expand all</button>
+            <button type="button" className="insp-btn" onClick={() => setFolded(rootsWithMore(roots))} title="Fold every branch to its first card">Collapse all</button>
+          </div>
           {tools ?? <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> Only what does not pass</label>}
           {!forest && !onUp && <button type="button" className="insp-btn" onClick={onClose}>Close</button>}
         </div>

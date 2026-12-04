@@ -300,6 +300,13 @@ test('the Paths tab draws every path that fails on one canvas, finds by name, mo
   await expect(cards.nth(2)).toHaveAttribute('data-id', 's-red')
   await expect(panel.locator('[data-cause]')).toHaveCount(1)
   await expect(panel.locator('[data-cause]')).toContainText('refunds')
+  // Collapse all leaves one card for each root; Expand all opens every branch.
+  await panel.getByRole('button', { name: 'Collapse all' }).click()
+  await expect(cards).toHaveCount(1)
+  await expect(panel.getByRole('button', { name: 'Expand: 1 under it' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Expand all' }).click()
+  await expect(cards).toHaveCount(3)
+  await expect(panel.getByRole('button', { name: 'Expand all' })).toBeDisabled()
   // With what passes too: the other scenario, folded.
   await errors.click()
   await expect(cards).toHaveCount(4)

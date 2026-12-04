@@ -5155,3 +5155,5 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .insp-paths > .right-panel.element-card { top: 72px; }
 /* Room for the fold button on the card's right edge */
 .trace-card-head:has(.trace-fold) { padding-right: 30px; }
+/* Inspector, verification path: Expand all and Collapse all */
+.trace-fold-all { display: flex; gap: 6px; }
