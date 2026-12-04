@@ -365,7 +365,8 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
                     <span className="trace-status">{n.status ?? 'no results'}</span>
                     {item.hidden > 0 && (
                       <button type="button" className="trace-fold" onClick={() => toggle(item.key)} aria-expanded={!item.folded}
-                        title={item.folded ? 'Show what is under it' : 'Fold what is under it'}>{item.folded ? `▸ ${item.hidden}` : '▾'}</button>
+                        aria-label={item.folded ? `Expand: ${item.hidden} under it` : 'Collapse'}
+                        title={item.folded ? 'Show what is under it, to the right' : 'Fold what is under it'}>{item.folded ? `+ ${item.hidden}` : '−'}</button>
                     )}
                   </div>
                   <button type="button" className="trace-label" onClick={() => n.target ? onDetails(n.id) : onTrace(n.id)}
