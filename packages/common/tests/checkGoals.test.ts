@@ -107,6 +107,14 @@ describe('radical check goals', () => {
     expect(() => parseCheckConfig('{"goals":{"requirements-verified":80}}')).toThrow(/"min"/)
   })
 
+  it('counts what a measurement says under Decisions, and only what tests say under Tests', () => {
+    // A metric not measured or over its limit is no test: on the Named tests card it read
+    // "100% · 8 to fix" (the product owner, 2026-12-04: "that makes no sense").
+    const of = (id: string) => CHECK_RULES.find((r) => r.id === id)?.dimension
+    expect(['metric-failed', 'metric-stale', 'metric-not-measured'].map(of)).toEqual(['fitness', 'fitness', 'fitness'])
+    expect(['test-failed', 'test-not-found', 'test-skipped', 'test-not-run', 'test-unbound'].map(of)).toEqual(['tests', 'tests', 'tests', 'tests', 'tests'])
+  })
+
   it('gives every rule and metric a dimension the catalogue has', () => {
     const dimensions = new Set(CHECK_DIMENSIONS.map((d) => d.id))
     for (const item of [...FOLDER_RULES, ...CHECK_RULES, ...CHECK_METRICS]) expect(dimensions.has(item.dimension)).toBe(true)

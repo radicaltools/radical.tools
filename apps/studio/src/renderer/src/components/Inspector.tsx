@@ -9,7 +9,8 @@
 // fix), Model (the model on its own: consistency, completeness,
 // traceability, decisions), Implementation (what the tests say:
 // requirements and ADRs verified, tests the model does not name),
-// Measurements (what the sensors measured), Debt (what the check finds
+// Measurements (what the sensors measured), Paths (the verification path
+// of any element, found by its name: PathsTab), Debt (what the check finds
 // that does not fail it) and This branch (what changed since the base, with
 // what the tests say of it). Each finding is in one place: what fails the
 // check in To fix, the rest in Debt. What it counts, on the rail, in its
@@ -45,7 +46,7 @@ import { settleCount, toFix } from './inspector/toFix'
 import { MeasurementsTab, measurementsBadge } from './inspector/MeasurementsTab'
 import { FreshnessChips } from './inspector/Freshness'
 import { modelChangedAt, waitingForMeasurement } from './inspector/attention'
-import { TracePanel } from './inspector/TracePanel'
+import { PathsTab } from './inspector/PathsTab'
 import { openCheckSettings } from './inspector/checkSettingsOpen'
 
 type Tab = InspectorTab
@@ -107,7 +108,9 @@ export function InspectorMain(): React.ReactElement {
   const picked = useInspectorNav((s) => s.tab)
   const setTab = (tab: Tab): void => useInspectorNav.setState({ tab })
   const { branch, work } = useBranchWork()
-  const tab: Tab = picked ?? 'overview'
+  // A path is drawn in the Paths tab: asked for from a card or a finding, it opens there.
+  useEffect(() => { if (traceId && picked !== 'paths') setTab('paths') }, [traceId, picked])
+  const tab: Tab = traceId ? 'paths' : picked ?? 'overview'
   const branchIds = useMemo(() => branch.changes && branch.base ? new Set(Object.keys(branch.changes.nodes)) : null, [branch.changes, branch.base])
 
   // An element it names is shown on the view, which the Inspector gives
@@ -137,7 +140,6 @@ export function InspectorMain(): React.ReactElement {
   }
 
   const ctx: Ctx = { nodes, metamodel, evidence: check.evidence?.nodes, peek: show }
-  const tracing = !!traceId && !!nodes[traceId] && traceStack.length > 0
   // The folder as the commands that read the evidence again name it.
   const folder = activeDoc?.folderPath?.split(/[\\/]/).filter(Boolean).pop() ?? activeDoc?.name ?? '<folder>'
   const changedAt = modelChangedAt(editedAt, branch.base, branch.changes ? changeTotal(branch.changes.counts) : 0)
@@ -146,7 +148,7 @@ export function InspectorMain(): React.ReactElement {
 
   return (
     <Main>
-      {!tracing && (
+      {(
         <header className="insp-topbar">
           <FreshnessChips results={results} measurements={measurements} ciFetch={ciFetch} folder={folder} changedAt={changedAt}
             waiting={measurements ? [] : waitingForMeasurement(check.evidence?.nodes, nodes)} />
@@ -154,12 +156,12 @@ export function InspectorMain(): React.ReactElement {
         </header>
       )}
       <div className="insp-body">
-        {tracing && (
-          <TracePanel stack={traceStack} nodes={nodes} relations={relations} evidence={check.evidence} cases={results?.cases}
-            ranAt={results ? testsRanAt(results) : undefined} folderPath={activeDoc?.folderPath}
-            onTrace={setTrace} onBack={() => setTrace(traceStack[traceStack.length - 2] ?? null)} onClose={() => setTrace(null)} onDetails={show} />
+        {tab === 'paths' && (
+          <PathsTab nodes={nodes} relations={relations} evidence={check.evidence} cases={results?.cases}
+            ranAt={results ? testsRanAt(results) : undefined} folderPath={activeDoc?.folderPath} stack={traceStack}
+            onTrace={setTrace} onBack={() => setTrace(traceStack[traceStack.length - 2] ?? null)} onDetails={show} />
         )}
-        <div className="insp-main" hidden={tracing}>
+        <div className="insp-main" hidden={tab === 'paths'}>
           <div id="insp-panel" role="tabpanel" aria-labelledby={`insp-tab-${tab}`} className="insp-tabpanel">
             {configError && <p className="insp-notice warn">{configError}. The default rule settings apply.</p>}
             {tab === 'overview' && <OverviewTab check={check} ctx={ctx} branchIds={branchIds} debt={check.warnings}
@@ -187,6 +189,7 @@ const TAB_INFO: Record<Tab, { label: string; about: string; icon: React.ReactNod
   model: { label: 'Model', about: 'The model on its own', icon: <><rect x="2" y="2.5" width="5" height="4" rx="1" /><rect x="9" y="9.5" width="5" height="4" rx="1" /><path d="M4.5 6.5v3.5a1.5 1.5 0 0 0 1.5 1.5h3" /></> },
   implementation: { label: 'Implementation', about: 'What the tests say', icon: <><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" /></> },
   measurements: { label: 'Measurements', about: 'What the sensors measured', icon: <><path d="M2.5 12.5h11" /><path d="M3.5 10.5 6 7l2.5 2 4-5" /><circle cx="12.5" cy="4" r="1" /></> },
+  paths: { label: 'Paths', about: 'From need or ADR to the tests', icon: <><circle cx="3.5" cy="4" r="1.5" /><circle cx="12.5" cy="12" r="1.5" /><path d="M5 4h3.5a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2" /></> },
   debt: { label: 'Debt', about: 'Found, and not failing the check', icon: <><path d="M3 4.5h10M3 8h10M3 11.5h6" /><circle cx="12.5" cy="11.5" r="1" /></> },
   branch: { label: 'This branch', about: 'Changed since the base', icon: <><circle cx="4.5" cy="3.5" r="1.5" /><circle cx="4.5" cy="12.5" r="1.5" /><circle cx="11.5" cy="5.5" r="1.5" /><path d="M4.5 5v6M11.5 7c0 2.5-2 3-7 4" /></> },
 }
@@ -223,6 +226,7 @@ function SideNav({ tab, onTab, check, branch, work }: {
       {measured.failed > 0 && <span className="insp-pill bad" title="Values off their condition">✗ {measured.failed}</span>}
       {measured.stale > 0 && <span className="insp-pill warn" title="Measurements too old for their condition">◷ {measured.stale}</span>}
     </React.Fragment> : <span key="b" className="insp-pill none">none</span>],
+    ['paths', null],
     ['debt', !check ? null : check.warnings ? <span key="b" className="insp-pill none" title="Findings that do not fail the check">{check.warnings}</span> : <span key="b" className="insp-pill none">none</span>],
     // Changes on branch is here only: without a base, how to save one.
     ['branch', hasBranch ? <React.Fragment key="b">
@@ -231,7 +235,8 @@ function SideNav({ tab, onTab, check, branch, work }: {
       {branch.on && <span className="insp-pill new" title="Marked on the canvas">on the canvas</span>}
     </React.Fragment> : <span key="b" className="insp-pill none">no base</span>],
   ]
-  const pick = (id: Tab): void => { useInspectorNav.setState({ trace: null }); clearRuleFocus(); onTab(id) }
+  // The Paths tab keeps the path picked; any other leaves it.
+  const pick = (id: Tab): void => { if (id !== 'paths') useInspectorNav.setState({ trace: null }); clearRuleFocus(); onTab(id) }
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()

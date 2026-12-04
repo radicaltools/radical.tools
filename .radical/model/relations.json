@@ -10136,6 +10136,12 @@
     "targetId": "f0c39b24-2ad5-4ba7-be35-3994ecad9adb"
   },
   {
+    "id": "5743ec0f-83a5-4214-9997-64a20317602a",
+    "relationType": "satisfies",
+    "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
+    "targetId": "2655a61a-012f-4eaf-97ba-12a6880e1d73"
+  },
+  {
     "id": "576279bc-b492-4473-a4f4-3ce39aed3f8b",
     "quote": "I want to find out what radical.tools does and how to use it before I install anything",
     "relationType": "derives",
@@ -16503,6 +16509,13 @@
     "relationType": "satisfies",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
     "targetId": "b97a603c-3e42-4499-b8a5-e20ec741d842"
+  },
+  {
+    "id": "8ce7192b-f36e-44ad-aeb8-3c18cbec056f",
+    "quote": "a separate card dedicated to the verification path\nin a separate tab of the Inspector, with the possibility of search\nI tick only those that did not pass, I look at the view and everything is green\nmark exactly what did not pass\non the canvas all paths filtered by those that do not pass\nthe possibility of search and of moving around this canvas",
+    "relationType": "derives",
+    "sourceId": "2655a61a-012f-4eaf-97ba-12a6880e1d73",
+    "targetId": "b77fe22f-9dc0-4e07-b355-65cb4647a412"
   },
   {
     "id": "8cfa368e-7a9f-4ab1-a149-11e74c4d16f4",
@@ -23249,6 +23262,12 @@
     "relationType": "verifies",
     "sourceId": "2f6cb317-0a90-4955-a53e-43d63f6288d9",
     "targetId": "ba5fdafe-5f7e-4fe0-8f4c-19a5881ea99a"
+  },
+  {
+    "id": "c78d8b03-50a4-4f3d-8238-34a257fa18b9",
+    "relationType": "verifies",
+    "sourceId": "35074b09-a11d-4c3c-9b80-95b5a5b4f8e6",
+    "targetId": "2655a61a-012f-4eaf-97ba-12a6880e1d73"
   },
   {
     "id": "c7903342-56d7-4d89-a2cb-d85a3a3eab13",

@@ -68,7 +68,7 @@ test('the verification path goes from a requirement to its need and to the test 
   await expect(panel).toBeVisible()
   // The path is a place of its own: a link opens it, Back leaves it. It
   // stands in place of the view, the Inspector's tabs in the left panel.
-  await expect(page).toHaveURL(/\/m\/viewer\/.*\/i\/overview\/tr\/req/)
+  await expect(page).toHaveURL(/\/m\/viewer\/.*\/i\/paths\/tr\/req/)
   await expect(report).toBeVisible()
   await expect(page.locator('.insp-main')).toBeHidden()
   await expect(panel.locator('.trace-col-head')).toHaveText(['Need', 'Requirement', 'Scenario', 'Test'])
@@ -117,21 +117,33 @@ test('the verification path goes from a requirement to its need and to the test 
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
   await expect(page).toHaveURL(/\/tr\/req/)
 
-  await panel.getByRole('button', { name: 'Close' }).click()
-  await expect(panel).toBeHidden()
-  await expect(inspectorTab(page, /^Overview/)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.insp-main')).toBeVisible()
+  // All paths leaves the path for every path of the model, in the Paths tab.
+  const allPaths = panel.getByRole('heading', { name: 'All verification paths' })
+  await panel.getByRole('button', { name: '← All paths' }).click()
+  await expect(allPaths).toBeVisible()
+  await expect(inspectorTab(page, /^Paths/)).toHaveAttribute('aria-selected', 'true')
+  await expect(panel.getByTestId('trace-node')).toHaveCount(3)
+  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveCount(0)
   await expect(page).not.toHaveURL(/\/tr\//)
   // Studio's Back returns to the path, Forward leaves it again.
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
   await page.getByRole('button', { name: 'Forward', exact: true }).click()
-  await expect(panel).toBeHidden()
+  await expect(allPaths).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
 
-  // Show shows an element of the path on its view, with its card.
-  await panel.getByTestId('trace-node').filter({ hasText: 'Refunding a card' }).getByRole('button', { name: 'Show' }).click()
+  // Details opens the element's properties card over the path; the path stays.
+  await panel.getByTestId('trace-node').filter({ hasText: 'Refunding a card' }).getByRole('button', { name: 'Details' }).click()
+  const card = page.getByRole('complementary', { name: 'Properties' })
+  await expect(card).toContainText('Refunding a card')
+  await expect(panel).toBeVisible()
+  // Its card closes, and opens again.
+  await card.getByRole('button', { name: /Close/ }).first().click()
+  await expect(card).toBeHidden()
+  await panel.getByTestId('trace-node').filter({ hasText: 'Refunding a card' }).getByRole('button', { name: 'Details' }).click()
+  // Show on a view shows it on its view, with its card.
+  await card.getByRole('button', { name: 'Show on a view' }).click()
   await expect(report).toHaveCount(0)
   await expect(studio.node('s-red')).toHaveClass(/selected/)
   await expect(peek).toContainText('Refunding a card')
@@ -251,4 +263,90 @@ test('with a milestone shown, the Inspector checks the live model, its links and
   await expect(page.locator('.toolbar-mode-btn.active')).toHaveText(/Designer/)
   await expect(page).toHaveURL(/\/s\/m1/)
   await expect(studio.node('s-red')).toBeVisible()
+})
+
+// The Paths tab: every element a path goes through, found by its name and
+// filtered by type, the failing ones first, and the path of the one picked
+// beside the list.
+test('the Paths tab draws every path that fails on one canvas, finds by name, moves by dragging, and draws the path of the one clicked', async ({ page, studio }) => {
+  const folder = new ModelFolder(page)
+  await folder.install()
+  await page.goto('/')
+  for (const [path, content] of Object.entries(serializeToMdFolder(MODEL, 'Shop'))) await folder.write(path, content)
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await page.getByRole('button', { name: 'Folder…' }).click()
+  await expect(page.locator('.welcome-overlay')).toBeHidden()
+  await studio.ready()
+  await folder.write('.state/test-results.json', serializeTestResults([
+    { file: '/repo/tests/pay.test.ts', title: ['pays by card'], status: 'passed', durationMs: 40, line: 5 },
+    { file: '/repo/tests/pay.test.ts', title: ['refunds'], status: 'failed', durationMs: 1200, line: 12, message: 'AssertionError: expected "pending" to be "refunded"' },
+  ], ['reports/unit.json']))
+  const inspector = inspectorButton(page)
+  await expect(inspector).toBeEnabled({ timeout: 10_000 })
+  await inspector.click()
+  await inspectorTab(page, /^Paths/).click()
+  await expect(page).toHaveURL(/\/i\/paths/)
+  // Every path of the model on one canvas, drawn as one path is, and by
+  // default only what does not pass: the need, its requirement, the
+  // scenario whose test fails, and that test marked.
+  const panel = page.getByTestId('trace-panel')
+  const cards = panel.getByTestId('trace-node')
+  const errors = page.getByRole('button', { name: /Not passing/ })
+  await expect(panel.getByRole('heading', { name: 'All verification paths' })).toBeVisible()
+  await expect(errors).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(0)).toHaveAttribute('data-id', 'need')
+  await expect(cards.nth(1)).toHaveAttribute('data-id', 'req')
+  await expect(cards.nth(2)).toHaveAttribute('data-id', 's-red')
+  await expect(panel.locator('[data-cause]')).toHaveCount(1)
+  await expect(panel.locator('[data-cause]')).toContainText('refunds')
+  // Collapse all leaves one card for each root; Expand all opens every branch.
+  await panel.getByRole('button', { name: 'Collapse all' }).click()
+  await expect(cards).toHaveCount(1)
+  await expect(panel.getByRole('button', { name: 'Expand: 1 under it' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Expand all' }).click()
+  await expect(cards).toHaveCount(3)
+  await expect(panel.getByRole('button', { name: 'Expand all' })).toBeDisabled()
+  // With what passes too: the other scenario, folded.
+  await errors.click()
+  await expect(cards).toHaveCount(4)
+  await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(1)
+  // Words of the name, in any order and case: the match, what leads to it, and all under it.
+  const find = page.getByRole('searchbox', { name: 'Find by name' })
+  await find.fill('CARD refund')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(2)).toHaveAttribute('data-id', 's-red')
+  await find.fill('nothing like it')
+  await expect(cards).toHaveCount(0)
+  await expect(panel).toContainText('Nothing matches.')
+  await find.fill('')
+  await errors.click()
+  await expect(cards).toHaveCount(3)
+  // The canvas moves under a drag, as a map does.
+  const canvas = panel.getByTestId('trace-canvas')
+  await canvas.evaluate((el) => { (el.firstElementChild as HTMLElement).style.minWidth = '4000px' })
+  const box = (await canvas.boundingBox())!
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height - 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 320, box.y + box.height - 20, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(() => canvas.evaluate((el) => el.scrollLeft)).toBeGreaterThan(200)
+  // A click on an element draws its path alone, still only what fails; the route names it.
+  await cards.filter({ hasText: 'Refunding a card' }).locator('.trace-label').click()
+  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 's-red')
+  await expect(page).toHaveURL(/\/i\/paths\/tr\/s-red/)
+  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
+  await expect(panel.getByTestId('trace-cause')).toHaveCount(1)
+  // All paths returns to every path, as it was left.
+  await panel.getByRole('button', { name: '← All paths' }).click()
+  await expect(page).not.toHaveURL(/\/tr\//)
+  await expect(errors).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards).toHaveCount(3)
+  // The need's path opened from the canvas, still only errors: the failing
+  // branch, not the scenario that passes.
+  await cards.filter({ hasText: 'Pay online' }).locator('.trace-label').click()
+  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'need')
+  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
+  await expect(cards).toHaveCount(3)
+  await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(0)
 })

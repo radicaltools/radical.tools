@@ -23,7 +23,7 @@ export const CHECK_DIMENSIONS: ReadonlyArray<{ id: CheckDimension; label: string
   { id: 'traceability', label: 'Traceability', perspective: 'model', description: 'Each need leads to requirements, each requirement to what satisfies it and the scenarios that verify it.' },
   { id: 'decisions', label: 'Decisions', perspective: 'model', description: 'Each accepted ADR has a fitness function that checks it, linked to what it constrains.' },
   { id: 'behaviour', label: 'Behaviour', perspective: 'implementation', description: 'Each scenario has a check (tests the repository binds to it, or measured values), and requirements are verified by scenarios whose checks passed.' },
-  { id: 'fitness', label: 'Decisions', perspective: 'implementation', description: 'Each fitness function has a check (tests or measured values), and ADRs are verified by fitness functions whose checks passed.' },
+  { id: 'fitness', label: 'Decisions', perspective: 'implementation', description: 'Each fitness function has a check (tests or measured values), its measured values keep their limits, and ADRs are verified by fitness functions whose checks passed.' },
   { id: 'tests', label: 'Tests', perspective: 'implementation', description: 'The tests the model names passed, and the tests a project includes are named by the model.' },
 ]
 
