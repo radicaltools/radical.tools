@@ -37,9 +37,9 @@ const STATUSES: FindingStatus[] = ['open', 'question', 'hardened', 'fixed', 'int
 /** Runs `radical crucible` with `args` (after the command name); returns the exit status. */
 export async function crucibleCommand(args: string[], io: Io): Promise<number> {
   const [sub, ...rest] = args
+  if (args.includes('--help') || args.includes('-h')) { io.out(CRUCIBLE_USAGE); return 0 }
   if (sub === 'init') return init(rest, io)
   if (sub === 'status') return status(rest, io)
-  if (sub === '--help' || sub === '-h') { io.out(CRUCIBLE_USAGE); return 0 }
   io.err(CRUCIBLE_USAGE)
   return 2
 }

@@ -52,6 +52,43 @@ fuzzSuite(suite, { title: 'cart' })
 It reports a test case for each world and one for each rule of each world (`in world empty:
 totalMatchesLines holds`), which `radical verify` can bind to a scenario or a fitness function.
 
+## The parts of a fuzz file
+
+- `name`: the suite's name, shown in its summary and its findings.
+- `file`: the fuzz file's path from the repository's top. Findings name it, and it is how a
+  finding knows which file replays it.
+- `rules`: every rule a step checks. Each rule becomes a test case in each world.
+- `actions`: what can be done, as a [fast-check](https://fast-check.dev) arbitrary (`fc` is
+  exported). Each run draws a random sequence of them.
+- `worlds`: the states a run can start from. Each world has its own `seed`, number of `runs` and
+  `maxLength` (the longest sequence) for the fixed plan. `radical fuzz night` draws a new seed
+  and runs more.
+- `prepare(world)`: runs once per world, before its runs: a server, a fixture, anything the runs
+  share.
+- `start(world, prepared, ctx)`: the start of one run. It returns the run's state.
+- `step(run, action, ctx)`: does one action, then checks the rules. It adds the action to
+  `ctx.actions` and what happened to `ctx.trace` (the trace becomes the steps of a finding), and it
+  calls `ctx.fail({ rule, detail, differences })` when a rule breaks. That ends the run.
+- `end(run, ctx)`: optional. Runs after each run, failed or not: stop a server, delete a file.
+- `known`: optional. Failures you know about and have not fixed yet, each with a note. A run that
+  breaks a rule in a known way passes, so a known bug does not hide a new one.
+
+`radical crucible init` writes a starter fuzz file like the one above, plus the settings to run
+it.
+
+## Findings replay by themselves
+
+`radical fuzz --survey` records each new way a rule breaks as a finding, a file such as
+`.radical/crucible/findings/F-0001.md`. When a finding is hardened or fixed, its fuzz file
+replays its steps as a test of its own, `<id> stays fixed: <title>`. The test fails until the bug
+is fixed.
+
+`fuzzSuite` finds the findings by itself. It looks for `.radical/crucible/crucible.json` starting
+in the folder the tests run in and going up, then reads the findings folder named there. To pass
+the findings yourself, give `fuzzSuite` a `findings` option.
+
+The package works with Vitest 3.2 and Vitest 4.
+
 ## Running it
 
 List the file in `.radical/crucible/crucible.json`:

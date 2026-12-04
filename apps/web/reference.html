@@ -429,6 +429,21 @@
             </tbody>
           </table>
         </div>
+        <h3 id="crucible">radical crucible</h3>
+        <p>Radical Crucible in the repository; the guide's chapter Radical Crucible explains it. Both commands only read and write files, with no network.</p>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>init</code></td><td>Writes <code>.radical/crucible/crucible.json</code> (the findings folder and one fuzz file), the fuzz file itself (a counter with one world, one action and one rule, which passes), and <code>.radical/crucible/rounds/</code> in <code>.gitignore</code>. A file that is already there is kept. Prints the <code>npm install</code> line for what <code>package.json</code> lacks.</td></tr>
+              <tr><td><code>init --file &lt;path&gt;</code></td><td>The fuzz file to write. Default: <code>tests/example.fuzz.test.ts</code>, or <code>.mjs</code> when the repository has no <code>tsconfig.json</code>.</td></tr>
+              <tr><td><code>status</code></td><td>The settings file, each fuzz file and whether it exists, the findings by status with the open ones, and the last exploration round.</td></tr>
+              <tr><td><code>status --json</code></td><td>The same as JSON, for a program.</td></tr>
+              <tr><td><code>fuzz</code>, <code>harden</code>, <code>explore</code></td><td>Run the fuzz files, turn a finding into a test and gate a fix, and run a round of exploring agents. Every option is in <a href="https://github.com/radicaltools/radical.tools/blob/main/docs/CRUCIBLE.md" target="_blank" rel="noopener">docs/CRUCIBLE.md</a>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Exit status: 0 done, 2 no settings (<code>status</code>) or a bad argument.</p>
         <h3>radical sense</h3>
 <p>A fitness function is classified as <em>Building Evolutionary Architectures</em> classifies it. Its result is read from its metrics: <em>static</em> for fixed limits, <em>dynamic</em> for one against a baseline.</p>
         <div class="doc-table-wrap">
@@ -606,6 +621,7 @@ radical-mcp --version</code></pre>
               <tr><td><strong>Metamodel</strong></td><td><code>upsert_node_type</code>, <code>delete_node_type</code>, <code>upsert_relation_type</code>, <code>delete_relation_type</code>, <code>upsert_viewpoint</code>, <code>delete_viewpoint</code></td></tr>
               <tr><td><strong>Radical Assay</strong></td><td><code>assay_start</code> (the code's directories or <code>.zip</code> files, their reports, the sources of documentation) · <code>assay_add_sources</code> · <code>assay_facts</code> · <code>assay_read</code> · <code>assay_search</code> · <code>assay_explore</code> → <code>assay_explore_act</code>, per step of a path through the running web application · <code>assay_apply</code> (a plan citing facts, or the lines of code or documents it quotes; mockups from screens; entities from tables, processes and state machines, written directly; its requirements, needs and decisions come back as proposals, a scenario resting on tests, explored paths or the code, which gets a pending test where the repository has a test framework) → <code>assay_answer</code>, per proposal · <code>assay_finish</code></td></tr>
               <tr><td><strong>Radical Forge</strong></td><td><code>forge_start</code> · <code>forge_clarify</code> → <code>forge_generate</code> (with <code>forge_propose_refinement</code> → <code>forge_answer_refinement</code> when a stage finds what an earlier one lacks) → <code>forge_complete_stage</code> → <code>forge_arrange</code>, per stage, or <code>forge_skip_stage</code> for stages not begun, with the reason · <code>forge_wireframe</code> · <code>forge_import_hub_concept</code> · <code>forge_finish</code></td></tr>
+              <tr><td><strong>Radical Crucible</strong></td><td><code>crucible_start</code> (where the repository stands, and the steps of a cycle) · <code>crucible_init</code> · <code>crucible_fuzz</code> (plan, survey, world, seed, runs, or a finding to replay) · <code>crucible_finding</code> · <code>crucible_harden</code> (a finding; <code>gate: true</code> for the gate; <code>scenario</code> to bind its test) · <code>crucible_explore_prepare</code> → <code>crucible_explore_verify</code> → <code>crucible_explore_record</code>, per round. Each runs one <code>radical</code> command in the model's repository and returns what it printed and its exit status.</td></tr>
             </tbody>
           </table>
         </div>

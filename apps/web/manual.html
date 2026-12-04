@@ -6,7 +6,7 @@
   <title>Guide — Radical.Tools</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="description" content="The Radical.Tools guide: one model of your architecture, with every diagram, table and wiki page derived from it. Modelling, views, milestones, the Inspector, the Concern Hub, Radical Forge and the MCP server for coding agents." />
+  <meta name="description" content="The Radical.Tools guide: one model of your architecture, with every diagram, table and wiki page derived from it. Modelling, views, milestones, the Inspector, the Concern Hub, Radical Forge, Radical Assay, Radical Crucible and the MCP server for coding agents." />
   <!-- Before any stylesheet: sets data-theme for the first paint and is not blocked by a slow font CDN. -->
   <script src="theme.js?v=__BUILD__"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -99,6 +99,7 @@
             <li><a href="#ai">AI assistant</a></li>
             <li><a href="#forge">Radical Forge</a></li>
             <li><a href="#assay">Radical Assay</a></li>
+            <li><a href="#crucible">Radical Crucible</a></li>
             <li><a href="#mcp">MCP server</a></li>
             <li><a href="#cli">Command line</a></li>
             <li><a href="#federation">Federation</a></li>
@@ -889,6 +890,29 @@ npx @radicaltools/cli setup</code></pre>
         <p>While the agent runs Assay, Studio open on the central model shows an Assay button beside the Forge button. It pulses blue while the agent works and amber while requirements, needs or decisions wait for your answer, and carries the stage the run is at. Click it for the stages from C4 to Scenarios, the repositories read, the plans the server wrote and refused, and the proposals waiting; <em>Follow on the canvas</em> has Studio open the view that shows what the agent just added, waiting while you type in a field. The server tells the stage from what the agent calls, so a stage the agent passes without a plan shows as skipped. Answer the proposals in the agent's chat. The Forge and Assay panels show one at a time: a click on either button shows its panel in place of the other. Studio's own Radical Forge, put aside or closed, comes back on the stage it was at, a stage being generated going on meanwhile.</p>
       </section>
 
+      <section class="doc-section" id="crucible">
+        <h2>Radical Crucible</h2>
+        <p>Radical Crucible tests your code against the model. Forge writes the model from what you mean, Assay finds it in the code you have, and Crucible checks that the code keeps the rules the model states. It finds bugs in three ways: random sequences of actions with the rules checked after every step, agents that use the product as a user would, and a gate that every fix must pass. Each bug becomes a test that fails until the bug is fixed.</p>
+        <ul>
+          <li><strong>Fuzz files.</strong> A fuzz file lists what can be done to your system (its actions), where a run starts (its worlds) and the rules that must hold after every step. <code>radical fuzz</code> runs it with fixed seeds, the same way every time; <code>radical fuzz night</code> draws a new seed and runs more. When a rule breaks, the sequence shrinks to the shortest one that still breaks it. Each rule of each world is a test the model can name, so a scenario can be verified by it. The engine is the npm package <a href="https://www.npmjs.com/package/@radicaltools/crucible" target="_blank" rel="noopener">@radicaltools/crucible</a>; it runs under Vitest 3.2 or 4.</li>
+          <li><strong>Findings.</strong> <code>radical fuzz --survey</code> goes on after each failure and records each new one as a finding: a file such as <code>.radical/crucible/findings/F-0001.md</code>, with the rule, the steps and what differs. A finding is <em>open</em> until it is fixed; a question for you is a <em>question</em>; a bug that is the intended behaviour is marked <em>intended</em>.</li>
+          <li><strong>Every finding becomes a test.</strong> <code>radical harden F-0001</code> marks a fuzz finding hardened, and from then on its fuzz file replays its steps as a test of its own, <em>F-0001 stays fixed: …</em>. With <code>--scenario</code> the test is bound to the scenario it proves, in <code>.radical/radical.json</code>, and <code>radical check</code> reads its result.</li>
+          <li><strong>A fix must prove itself.</strong> <code>radical harden --gate F-0001</code> sets the changed source files back to the base and runs the test: it must fail. Then it puts the fix back: the test must pass, and pass again in several runs at once. A test that does not run at all (a wrong name) fails the gate too. The working tree is left as it was, even when you stop it.</li>
+          <li><strong>Exploration.</strong> Some bugs no rule can describe: a wrong label, a camera that jumps. <code>radical explore prepare</code> builds the product once and writes a prompt for each agent of a round, each with its own area, folder and ports. Each agent hands back scripts that show what it found. <code>radical explore verify</code> runs every script again, and only what it reproduces is recorded, with <code>radical explore record</code>.</li>
+        </ul>
+        <h3>Set it up</h3>
+        <p>In the repository, run <code>radical crucible init</code>. It writes <code>.radical/crucible/crucible.json</code>, a fuzz file that passes as it is (a counter with one rule), and adds the rounds folder to <code>.gitignore</code>. It keeps any file that is already there. Install what it names, run <code>radical fuzz</code>, then change the counter into your system's actions and rules. <code>radical crucible status</code> shows where things stand: the fuzz files, the findings by status, the last round.</p>
+<pre class="code"><code>npx @radicaltools/cli crucible init
+npm install --save-dev @radicaltools/crucible vitest @radicaltools/cli
+npx radical fuzz
+npx radical crucible status</code></pre>
+        <h3>With your coding agent</h3>
+        <p>Ask your agent for Radical Crucible, or in Claude Code run <code>/mcp__radical-folder__crucible</code>. The MCP server's <code>crucible_*</code> tools each run one of the commands above in the model's repository and give the agent what it printed. <code>crucible_start</code> says where things stand and lists the steps of a cycle, always the same and in the same order: set up, fuzz, explore, read the findings, fix, harden and gate, bind, check. Only two steps need the agent's judgement: exploring the product and writing a fix. A command checks each of them afterwards, so what the agent does never counts until a command has confirmed it. Which findings to fix, and which are intended, is your decision.</p>
+        <div class="doc-tip">
+          <strong>Good to know.</strong> The steps that need no judgement give the same result every time for the same code. A fuzz run on its fixed seeds can go in CI with every pull request, and a night run with a new seed finds what the fixed seeds miss.
+        </div>
+      </section>
+
       <section class="doc-section" id="mcp">
         <h2>MCP server</h2>
         <p>The MCP server lets a coding agent work on your model directly: Claude Code, Claude Desktop, Codex or any client that speaks the Model Context Protocol. It runs locally, bound to one Markdown folder, with the same tools as the AI assistant. The agent reads the architecture, ADRs and requirements before it writes code, and updates the model when the design changes. Nothing leaves your machine except what the agent sends to its own provider.</p>
@@ -927,6 +951,8 @@ codex mcp add radical-folder -- npx -y @radicaltools/mcp --folder /path/to/my-mo
           <li><strong>Read</strong> — the model summary with the metamodel rules, a query language over elements and relations, the issues, the selection, the changes on branch.</li>
           <li><strong>Write</strong> — elements, relations, views, sequences, slides, milestones, alignments, Smart Layout and the metamodel. Writes are validated like Studio's: an invalid parent or pair is refused with a message the agent can act on; warnings come back with the result, and so does what the write did to <code>radical check</code> (the model's <code>check.json</code>, the implementation left out): the findings it brought in and how many it took away. During a Forge run the new ones are told apart: those the stage being generated is still to fill, those a later stage fills (fine for now), and the rest, most likely the change's mistake.</li>
           <li><strong>Run Radical Forge</strong> — the whole run, stage by stage, with the Hub's concern packs.</li>
+          <li><strong>Run Radical Assay</strong> — find the model in existing code, every element citing its evidence. See <a href="#assay">Radical Assay</a>.</li>
+          <li><strong>Run Radical Crucible</strong> — fuzz, explore and gate fixes, each step a command of the CLI. See <a href="#crucible">Radical Crucible</a>.</li>
         </ul>
         <div class="doc-tip">
           <strong>Good to know.</strong> Ask the agent to call <code>get_model_summary</code> first; the server's instructions tell it to as well. New elements show in <em>All elements</em> until a view lists them. Unrelated files in the folder are left as they are, so the agent's changes show up as small git diffs.
@@ -951,6 +977,11 @@ sh radical.sh &lt;command&gt;                  <span class="cm"># radical.cmd &l
               <tr><td><code>federation fetch [folder]</code></td><td>Fetches the models its <code>deps.json</code> names, for Studio and agents to show beside its own. See <a href="#federation">Federation</a>.</td></tr>
               <tr><td><code>export confluence</code></td><td>Exports a wiki view as Markdown or HTML, or publishes it to Confluence Cloud.</td></tr>
               <tr><td><code>assay extract &lt;directory or .zip&gt;…</code></td><td>Reads the facts of code repositories, folders of code or <code>.zip</code> files, for an agent to find their model. See <a href="#assay">Radical Assay</a>.</td></tr>
+              <tr><td><code>crucible init</code></td><td>Sets Radical Crucible up in the repository: its settings, a fuzz file that passes, the rounds folder in <code>.gitignore</code>. See <a href="#crucible">Radical Crucible</a>.</td></tr>
+              <tr><td><code>crucible status</code></td><td>The fuzz files, the findings by status with the open ones, and the last exploration round.</td></tr>
+              <tr><td><code>fuzz [night]</code></td><td>Runs the fuzz files: random sequences of actions, the rules checked after every step. <code>--survey</code> records each new failure as a finding.</td></tr>
+              <tr><td><code>harden &lt;finding&gt;</code></td><td>Turns a finding into a test; with <code>--gate</code>, checks that a test fails without the fix and passes with it.</td></tr>
+              <tr><td><code>explore prepare|verify|record</code></td><td>Prepares a round of exploring agents, re-runs the scripts they hand back, and records what they found.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1021,7 +1052,7 @@ radical check --metrics reports/metrics --trigger pull-request</code></pre>
           <li>It runs any command: <code>sh radical.sh check</code>. <code>sh radical.sh mcp</code> runs the MCP server, as the agents do; it never asks anything.</li>
           <li><code>setup</code> run through it pins its version, and the agents and the git hooks go through it too. Commit it with the model, and the team and every agent use one version. <code>RADICAL_VERSION=latest sh radical.sh setup</code> moves the project to the latest release.</li>
         </ul>
-        <p>Every option is in the <a href="reference.html#cli">Reference</a>. The commands that test the product itself (<code>radical fuzz</code>, <code>harden</code> and <code>explore</code>) are documented for contributors in <a href="https://github.com/radicaltools/radical.tools/blob/main/docs/CRUCIBLE.md" target="_blank" rel="noopener">docs/CRUCIBLE.md</a>.</p>
+        <p>Every option is in the <a href="reference.html#cli">Reference</a>. Radical Crucible's commands (<code>radical crucible</code>, <code>fuzz</code>, <code>harden</code> and <code>explore</code>) are documented in full in <a href="https://github.com/radicaltools/radical.tools/blob/main/docs/CRUCIBLE.md" target="_blank" rel="noopener">docs/CRUCIBLE.md</a>.</p>
         <div class="doc-tip">
           <strong>Good to know.</strong> This repository checks its own architecture model this way on every push. The Inspector shows the result of the same check in Studio.
         </div>

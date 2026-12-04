@@ -712,6 +712,31 @@ inferred. Each link cites the facts of both sides.
 stacks and ages: `npx tsx packages/assay/bench/bench.ts` (and `--held-out`
 for the ones no rule was tuned on).
 
+## radical crucible
+
+Sets Radical Crucible up in a repository, and says where it stands.
+
+```sh
+radical crucible init                       # settings, a fuzz file, .gitignore
+radical crucible init --file spec/cart.fuzz.test.mjs
+radical crucible status                     # fuzz files, findings, last round
+radical crucible status --json
+```
+
+`init` writes `.radical/crucible/crucible.json`, a fuzz file that passes as it
+is (`tests/example.fuzz.test.ts`, or `.mjs` without a `tsconfig.json`), and
+adds `.radical/crucible/rounds/` to `.gitignore`. It keeps any file that is
+already there, and says so. It installs nothing: it prints the
+`npm install --save-dev` line for what `package.json` does not list yet.
+
+`status` lists the settings file, each fuzz file and whether it exists, the
+findings by status with the open ones, and the last exploration round.
+
+Exit status: 0 done, 2 no settings (`status`) or a bad argument.
+
+An agent runs the same commands through the MCP server's `crucible_*` tools
+([docs/CRUCIBLE.md](../../docs/CRUCIBLE.md#crucible-over-mcp)).
+
 ## radical fuzz
 
 Runs a project's fuzz files (Radical Crucible): tests that do random sequences
@@ -748,6 +773,9 @@ A fuzz file is written with the engine,
 [`@radicaltools/crucible`](https://www.npmjs.com/package/@radicaltools/crucible). It reports
 a test case per world and one per world and rule (`on the bookstore model: undoRestores
 holds`), which `radical verify` can bind to a scenario or a fitness function.
+Each hardened or fixed finding of the file is a test case too, `<id> stays
+fixed: <title>`, which replays its steps: the fuzz file finds the findings
+folder through `.radical/crucible/crucible.json` by itself.
 
 Exit status: 0 every file passed, 1 one failed, 2 radical fuzz could not run.
 
@@ -794,6 +822,11 @@ e2e test) runs on what the files are at each step; its `repeat` (with
 cannot go side by side (web servers on fixed ports). `--test` takes the
 test's title with its describe blocks (`"<file> › <describe> › <name>"`);
 Vitest and Playwright get the parts joined by spaces, as they match them.
+
+A stage in which no test ran fails the gate, with a line that says so: the
+name matches no test, or the test was skipped. The gate checks this for
+runners that count their tests (Vitest, Playwright, Jest); for a runner of
+your own it goes by the exit status.
 
 Exit status: 0 done (the gate passed), 1 the gate failed, 2 radical harden
 could not run or was interrupted.
@@ -845,6 +878,9 @@ absolute paths.
       { "cwd": "apps/hub", "command": ["npx", "vite", "preview", "--port", "{hubPort}", "--strictPort", "--outDir", "{build}/hub"], "port": "hub" } ],
     "ports": 4500, "rules": ["…"] } }
 ```
+
+A project with no build can copy itself whole: `"build": [], "copy": { "app": "." }`.
+The copy leaves out the rounds folder and every `.git` folder.
 
 Exit status: 0 done, 2 radical explore could not run.
 
