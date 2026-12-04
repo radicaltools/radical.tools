@@ -9,3 +9,6 @@ source: "Product owner, 2026-11-14"
 "As for the Inspector: I want to be able to navigate from the Inspector along the whole validation path, that is ADR → fitness function → metric/test and result, or need → requirement → scenario → test and result."
 Settled after the proposal: the element panel stays as it is (Checks, Checked by); beside it a panel of its own shows the whole path graphically, rather than a temporary view on the canvas, because tests and metric conditions are no elements of the model; a test's file opens in VS Code through a vscode:// link. Agents get the same path over MCP and the CLI.
 Translated from Polish.
+
+Q: (No question: the product owner's own words, 2026-12-04, translated from Polish.)
+A: "I want a separate card dedicated to the verification path, that is, what is now shown after a click on Path I want in a separate tab of the Inspector, with the possibility of search and so on."

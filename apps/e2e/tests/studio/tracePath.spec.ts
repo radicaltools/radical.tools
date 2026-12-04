@@ -68,7 +68,7 @@ test('the verification path goes from a requirement to its need and to the test 
   await expect(panel).toBeVisible()
   // The path is a place of its own: a link opens it, Back leaves it. It
   // stands in place of the view, the Inspector's tabs in the left panel.
-  await expect(page).toHaveURL(/\/m\/viewer\/.*\/i\/overview\/tr\/req/)
+  await expect(page).toHaveURL(/\/m\/viewer\/.*\/i\/paths\/tr\/req/)
   await expect(report).toBeVisible()
   await expect(page.locator('.insp-main')).toBeHidden()
   await expect(panel.locator('.trace-col-head')).toHaveText(['Need', 'Requirement', 'Scenario', 'Test'])
@@ -117,10 +117,11 @@ test('the verification path goes from a requirement to its need and to the test 
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
   await expect(page).toHaveURL(/\/tr\/req/)
 
+  // Close leaves the path, and the Paths tab with its list stays.
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(panel).toBeHidden()
-  await expect(inspectorTab(page, /^Overview/)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.insp-main')).toBeVisible()
+  await expect(inspectorTab(page, /^Paths/)).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('path-row')).toHaveCount(4)
   await expect(page).not.toHaveURL(/\/tr\//)
   // Studio's Back returns to the path, Forward leaves it again.
   await page.getByRole('button', { name: 'Back', exact: true }).click()
@@ -251,4 +252,47 @@ test('with a milestone shown, the Inspector checks the live model, its links and
   await expect(page.locator('.toolbar-mode-btn.active')).toHaveText(/Designer/)
   await expect(page).toHaveURL(/\/s\/m1/)
   await expect(studio.node('s-red')).toBeVisible()
+})
+
+// The Paths tab: every element a path goes through, found by its name and
+// filtered by type, the failing ones first, and the path of the one picked
+// beside the list.
+test('the Paths tab finds an element by name and type and draws its path', async ({ page, studio }) => {
+  const folder = new ModelFolder(page)
+  await folder.install()
+  await page.goto('/')
+  for (const [path, content] of Object.entries(serializeToMdFolder(MODEL, 'Shop'))) await folder.write(path, content)
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await page.getByRole('button', { name: 'Folder…' }).click()
+  await expect(page.locator('.welcome-overlay')).toBeHidden()
+  await studio.ready()
+  await folder.write('.state/test-results.json', serializeTestResults([
+    { file: '/repo/tests/pay.test.ts', title: ['pays by card'], status: 'passed', durationMs: 40, line: 5 },
+    { file: '/repo/tests/pay.test.ts', title: ['refunds'], status: 'failed', durationMs: 1200, line: 12, message: 'AssertionError: expected "pending" to be "refunded"' },
+  ], ['reports/unit.json']))
+  const inspector = inspectorButton(page)
+  await expect(inspector).toBeEnabled({ timeout: 10_000 })
+  await inspector.click()
+  await inspectorTab(page, /^Paths/).click()
+  await expect(page).toHaveURL(/\/i\/paths/)
+  const rows = page.getByTestId('path-row')
+  // What does not pass comes first: the requirement and the scenario whose test fails.
+  await expect(rows).toHaveCount(4)
+  await expect(rows.first()).toHaveAttribute('data-id', 'req')
+  await expect(rows.nth(1)).toHaveAttribute('data-id', 's-red')
+  // Words of the name, in any order and case.
+  await page.getByRole('searchbox', { name: 'Find by name' }).fill('CARD take')
+  await expect(rows).toHaveCount(1)
+  await page.getByRole('searchbox', { name: 'Find by name' }).fill('card')
+  await expect(rows).toHaveCount(3)
+  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Scenario' }).click()
+  await expect(rows).toHaveCount(2)
+  await page.getByLabel('Only what does not pass').first().check()
+  await expect(rows).toHaveCount(1)
+  // Picked, its path is drawn beside the list, and the route names it.
+  await rows.first().click()
+  const panel = page.getByTestId('trace-panel')
+  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 's-red')
+  await expect(page).toHaveURL(/\/i\/paths\/tr\/s-red/)
+  await expect(rows.first()).toHaveAttribute('aria-current', 'true')
 })

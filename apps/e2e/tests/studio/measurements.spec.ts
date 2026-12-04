@@ -137,7 +137,9 @@ test('Path on a reader opens its verification path, and Back returns to the tab'
   // conditions, this measurement at the end.
   const panel = page.getByTestId('trace-panel')
   await expect(panel).toBeVisible()
-  await expect(page).toHaveURL(/\/i\/measurements\/tr\/ff$/)
+  // It opens in the Paths tab, the element picked.
+  await expect(page).toHaveURL(/\/i\/paths\/tr\/ff$/)
+  await expect(tab(page, /^Paths/)).toHaveAttribute('aria-selected', 'true')
   await expect(panel).toContainText('Fast checkout')
   await expect(panel).toContainText('Checkout latency')
   await expect(panel).toContainText('0.42 s')

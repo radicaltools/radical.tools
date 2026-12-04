@@ -202,7 +202,7 @@ test('the Inspector opens on what is to fix, keeps what does not fail the check 
   // Overview first: the scores of the model and of what the tests verify,
   // and under them To fix.
   await expect(tab(page, /^Overview/)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('tablist', { name: 'Inspector' }).getByRole('tab')).toHaveText([/^Overview/, /^Model/, /^Implementation/, /^Measurements/, /^Debt/, /^This branch/])
+  await expect(page.getByRole('tablist', { name: 'Inspector' }).getByRole('tab')).toHaveText([/^Overview/, /^Model/, /^Implementation/, /^Measurements/, /^Paths/, /^Debt/, /^This branch/])
   const toFix = page.getByRole('region', { name: 'To fix' })
   const scores = page.getByRole('region', { name: 'Model scores' }).locator('.insp-score')
   await expect(scores).toHaveCount(4)
