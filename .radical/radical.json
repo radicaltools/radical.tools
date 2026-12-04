@@ -4759,11 +4759,13 @@
     ] },
     { "element": "e26e3e08-ee90-4ab7-b7fa-0b2820aa87a8", "name": "Finding marked intended", "tests": [
       "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written; hardened and fixed left to radical harden; a file changed elsewhere kept",
-      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › writes a finding only over the text it was read with, else gives what the file holds now"
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › writes a finding only over the text it was read with, else gives what the file holds now",
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written, in Designer; hardened and fixed left to radical harden; a file changed elsewhere kept; Viewer only shows them"
     ] },
     { "element": "4e672217-5365-409b-a84f-a01bd7ef29a7", "name": "Crucible place tests", "tests": [
       "apps/e2e/tests/studio/crucible-place.spec.ts › Findings from the rail: counted, filtered by status, one picked whole with its replay; a section goes back to the view",
-      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written; hardened and fixed left to radical harden; a file changed elsewhere kept"
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written; hardened and fixed left to radical harden; a file changed elsewhere kept",
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written, in Designer; hardened and fixed left to radical harden; a file changed elsewhere kept; Viewer only shows them"
     ] }
   ]
 }

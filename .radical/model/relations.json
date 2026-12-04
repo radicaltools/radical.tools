@@ -20656,7 +20656,7 @@
   },
   {
     "id": "afacca05-6092-4bec-b1f8-813ab39ef284",
-    "quote": "Status edits in Studio",
+    "quote": "Status edits in Studio\nIn Viewer only a preview",
     "relationType": "derives",
     "sourceId": "4996f5dd-9bd0-44be-8d46-09025cb7be17",
     "targetId": "0b8c64d6-5aa1-4e45-b3a3-b00b4bd390fb"

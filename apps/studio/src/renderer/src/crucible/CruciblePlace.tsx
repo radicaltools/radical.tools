@@ -11,6 +11,8 @@ import type { C4Node } from '@radical/common/c4'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { SOURCES, STATUSES, STUDIO_STATUSES, closeCrucible, filtered, replayCommand, saveFinding, toLookAt, useCrucibleStore } from './crucibleStore'
 import { showElement, usePlaceHold } from '../navigation'
+import { switchPerspective } from '../presentationsPlace'
+import { useReadOnlyDocument } from '../persistence/readOnly'
 
 const STATUS_INFO: Record<FindingStatus, { label: string; about: string; tone: string }> = {
   open: { label: 'Open', about: 'Found, not settled', tone: 'bad' },
@@ -188,6 +190,9 @@ function FindingDetail({ finding: f, text, folder }: { finding: Finding; text: s
   const setNotes = (n: string): void => setDraft((d) => ({ ...d, notes: n }))
   const reset = (): void => setDraft({ status: f.status, notes: f.notes ?? '', base: text })
   const settable = STUDIO_STATUSES.includes(f.status)
+  // Status and notes are set in Designer only; Viewer shows them.
+  const designer = useDiagramStore((s) => s.appMode === 'designer')
+  const readOnlyDoc = useReadOnlyDocument()
   const scenario = useScenario(f.scenario)
   const replay = replayCommand(f, folder)
   const show = (id: string): void => {
@@ -222,6 +227,20 @@ function FindingDetail({ finding: f, text, folder }: { finding: Finding; text: s
       {replay && <Command label="Replay" text={replay} />}
       {settable && <Command label="Harden" text={`radical harden --finding ${f.id}`} />}
       <h3>Status and notes</h3>
+      {!designer ? (
+        // Viewer only shows them, as the Inspector edits nothing of its own there.
+        <div className="crucible-edit crucible-view-only">
+          <dl className="crucible-fields">
+            <dt>Status</dt><dd>{STATUS_INFO[f.status]?.label ?? f.status}</dd>
+            <dt>Notes</dt><dd className="crucible-notes-text">{f.notes?.trim() || <span className="insp-muted">None</span>}</dd>
+          </dl>
+          {!readOnlyDoc && (
+            <div className="crucible-actions">
+              <button type="button" className="insp-btn" onClick={() => switchPerspective('designer')}>Edit in Designer</button>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="crucible-edit">
         {settable
           ? (
@@ -251,6 +270,7 @@ function FindingDetail({ finding: f, text, folder }: { finding: Finding; text: s
           {notice && <span role="status" className={`crucible-notice ${notice.tone}`}>{notice.text}</span>}
         </div>
       </div>
+      )}
     </article>
   )
 }

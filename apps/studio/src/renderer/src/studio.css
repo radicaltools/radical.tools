@@ -5213,3 +5213,4 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .crucible-link:hover { text-decoration: underline; }
 .crucible-harden-only { margin: 0; }
 @media (max-width: 900px) { .crucible-split { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+.crucible-notes-text { white-space: pre-wrap; }

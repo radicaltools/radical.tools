@@ -319,10 +319,10 @@ function PresentationsRailButton(): React.ReactElement | null {
   )
 }
 
-/** A crucible: a vessel over a flame. */
+/** A crucible: a tapered vessel with a flame in it, on its stand. */
 const RailIconCrucible = () => (
   <RailIcon>
-    <path d="M5 5h14l-1.6 9.2a3 3 0 0 1-3 2.5H9.6a3 3 0 0 1-3-2.5Z" /><path d="M9 20h6" /><path d="M12 16.7V20" /><path d="M10 9.5c0 1.4 1 2.2 2 2.2s2-.8 2-2.2" />
+    <path d="M4 6h16l-2.2 10.2a3 3 0 0 1-3 2.3H9.2a3 3 0 0 1-3-2.3Z" /><path d="M12 15.5c-1.4 0-2.2-.8-2.2-1.9 0-1.3 1.3-2 2.2-3.3.9 1.3 2.2 2 2.2 3.3 0 1.1-.8 1.9-2.2 1.9Z" /><path d="M8 21.5h8" />
   </RailIcon>
 )
 

@@ -78,7 +78,7 @@ test('Findings from the rail: counted, filtered by status, one picked whole with
   await expect(page.locator('.react-flow')).toBeVisible()
 })
 
-test('Finding marked intended: only status and notes written; hardened and fixed left to radical harden; a file changed elsewhere kept', async ({ page, studio }) => {
+test('Finding marked intended: only status and notes written, in Designer; hardened and fixed left to radical harden; a file changed elsewhere kept; Viewer only shows them', async ({ page, studio }) => {
   const folder = await openRepository(page, studio)
   const button = page.locator('.activity-rail').getByRole('button', { name: /^Crucible/ })
   await expect(button).toBeEnabled({ timeout: 25_000 })
@@ -86,9 +86,15 @@ test('Finding marked intended: only status and notes written; hardened and fixed
   const place = page.getByRole('region', { name: 'Crucible' })
   const rows = place.getByRole('table', { name: 'Findings' }).locator('tbody tr')
 
-  // F-0002 in question → intended, with a note naming the decision.
+  // A folder model opens in Viewer: the status and notes are only shown, with Edit in Designer.
   await rows.filter({ hasText: 'F-0002' }).click()
   const f2 = place.getByRole('article', { name: 'Finding F-0002' })
+  await expect(f2.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
+  await expect(f2.getByRole('textbox', { name: 'Notes' })).toHaveCount(0)
+  await f2.getByRole('button', { name: 'Edit in Designer' }).click()
+  await expect(place).toBeVisible()
+
+  // F-0002 in question → intended, with a note naming the decision.
   await f2.getByRole('combobox', { name: 'Status' }).selectOption('intended')
   await f2.getByRole('textbox', { name: 'Notes' }).fill('Meant so: ADR "Days are listed by local time".')
   await f2.getByRole('button', { name: 'Save' }).click()
@@ -113,4 +119,11 @@ test('Finding marked intended: only status and notes written; hardened and fixed
   expect((await folder.files())[`${DIR}/F-0001.md`]).toBe(hardened)
   await expect(f1.locator('.crucible-detail-id')).toContainText('Hardened')
   await expect(f1.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
+
+  // Back in Viewer: shown only, and Edit in Designer goes back on the same finding.
+  await page.locator('.toolbar').getByRole('button', { name: /Viewer/ }).click()
+  await expect(f1.getByRole('textbox', { name: 'Notes' })).toHaveCount(0)
+  await expect(f1.locator('.crucible-view-only')).toContainText('Hardened')
+  await f1.getByRole('button', { name: 'Edit in Designer' }).click()
+  await expect(f1.getByRole('textbox', { name: 'Notes' })).toBeVisible()
 })

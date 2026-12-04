@@ -13,3 +13,7 @@ A: "Own rail place 'Crucible'"
 
 Q: Should Studio's Crucible place only show findings, or also let the user change them?
 A: "Status edits in Studio"
+
+Q: (none: a question after trying it) "can I change the status in viewer mode ?????"
+Q: Should the Crucible place in Viewer only show the findings (no status or notes change)?
+A: "In Viewer only a preview"

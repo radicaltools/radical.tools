@@ -319,8 +319,8 @@ with (`@radical/crucible/format`): the left panel counts them by status and
 source, each a filter, and in place of the view a table lists them with the
 one picked shown whole and its replay and harden commands.
 
-A person may set a finding's status to `open`, `question` or `intended` and
-write its notes there. Studio writes the file with only those changed, and
+In Designer a person may set a finding's status to `open`, `question` or
+`intended` and write its notes there; Viewer only shows them. Studio writes the file with only those changed, and
 only while it holds the text the edit started from; else it writes nothing
 and shows the file as it is. `hardened` and `fixed` are never offered: only
 `radical harden` sets them, after a test failed without the fix.
