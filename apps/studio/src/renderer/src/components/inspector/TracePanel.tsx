@@ -10,7 +10,7 @@
 // the view, with its properties card. A test links to its file in VS Code when
 // Studio knows the repository's folder.
 
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { parseTestIds, traceGap, traceOf, traceTypeLabel, formatAge, type Evidence, type TestCase, type TraceNode, type TraceResult } from '@radical/common/check'
 import type { C4Node, C4Relation } from '@radical/common/c4'
 import { MARK, PASSING, SHORT_TYPE, tone } from './shared'
@@ -176,7 +176,7 @@ function ResultCard({ r, root }: { r: TraceResult; root: string | null }): React
   )
 }
 
-export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, onTrace, onBack, onClose, onDetails }: {
+export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onClose, onDetails }: {
   stack: string[]
   nodes: Record<string, C4Node>
   relations: Record<string, C4Relation>
@@ -185,13 +185,17 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   /** When the test results ran (ISO), for their age. */
   ranAt: string | undefined
   folderPath: string | undefined
+  /** Start with only what does not pass, and follow it when it changes:
+   *  the Paths tab's list filter. */
+  onlyFailing?: boolean
   onTrace: (id: string) => void
   onBack: () => void
   onClose: () => void
   onDetails: (id: string) => void
 }): React.ReactElement {
   const id = stack[stack.length - 1]
-  const [onlyFails, setOnlyFails] = useState(false)
+  const [onlyFails, setOnlyFails] = useState(onlyFailingAsked)
+  useEffect(() => setOnlyFails(onlyFailingAsked), [onlyFailingAsked])
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const trace = useMemo(() => traceOf({ nodes, relations, evidence, cases }, id), [nodes, relations, evidence, cases, id])
   const roots = useMemo(() => onlyFails ? trace.roots.map(onlyFailing).filter((r): r is TraceNode => !!r) : trace.roots, [trace, onlyFails])

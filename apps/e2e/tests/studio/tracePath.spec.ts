@@ -302,6 +302,9 @@ test('the Paths tab finds an element by name and type and draws its path', async
   await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Need' }).click()
   await page.getByRole('searchbox', { name: 'Find by name' }).fill('')
   await rows.first().click()
+  // With only what does not pass asked for in the list, the path shows only that too.
+  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
+  await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(0)
   const causes = panel.getByTestId('trace-cause')
   await expect(causes).toHaveCount(1)
   await expect(causes.first()).toContainText('tests/pay.test.ts › refunds')
@@ -311,4 +314,8 @@ test('the Paths tab finds an element by name and type and draws its path', async
   await expect(panel.locator('[data-cause]')).toContainText('refunds')
   await causes.first().click()
   await expect(panel.locator('[data-cause]')).toBeInViewport()
+  // Without that filter, the path shows what passes as well.
+  await page.getByLabel('Only what does not pass').first().uncheck()
+  await expect(panel.getByLabel('Only what does not pass')).not.toBeChecked()
+  await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(1)
 })

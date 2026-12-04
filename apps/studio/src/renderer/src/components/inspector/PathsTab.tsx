@@ -61,7 +61,7 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
       </aside>
       {picked && nodes[picked] ? (
         <TracePanel stack={stack} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
-          onTrace={onTrace} onBack={onBack} onClose={() => onTrace(null)} onDetails={onDetails} />
+          onlyFailing={onlyFailing} onTrace={onTrace} onBack={onBack} onClose={() => onTrace(null)} onDetails={onDetails} />
       ) : (
         <div className="insp-paths-empty"><p className="insp-muted">Pick an element to see its verification path: from the need or ADR it rests on to the tests and measurements that check it.</p></div>
       )}
