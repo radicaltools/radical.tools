@@ -132,9 +132,28 @@ nothing and needs no network: it prints the `npm install --save-dev` line for
 the packages `package.json` does not list yet. Then change the counter into
 your system's actions and rules, and run `radical fuzz`.
 
+`radical crucible init --explore` (`crucible_init` with `explore: true`) also
+writes the `explore` settings of an exploration round and the `runners` of
+`radical harden`, found from the repository's files only, so the same
+repository always gets the same settings:
+
+| Setting | Found from |
+| --- | --- |
+| `explore.build` | the `build` script of the root `package.json`, run with the lockfile's package manager (npm, pnpm, yarn) |
+| `explore.copy`, `explore.serve` | Vite in the dependencies: a copy of its `outDir` (from `vite.config.*`, else `dist`) served by `vite preview`; else Next: `next start`; else the `start` script with `PORT` set to the run's port |
+| `explore.brief` | `docs/EXPLORATORY-TESTING.md`, `EXPLORATORY-TESTING.md` or `README.md`, the first there is |
+| `explore.known` | `docs/IMPROVEMENTS.md`, `docs/KNOWN-ISSUES.md`, `KNOWN-ISSUES.md`, those there are |
+| `explore.model` | `.radical/model`, when there is one |
+| `runners` | `@playwright/test` with a `testDir` in `playwright.config.*`: a runner for that folder, with the build, and a `repeat` command when it starts a `webServer`; Jest without Vitest: a runner for every other test |
+
+Settings that have no `explore` get it added, their other keys kept; settings
+that have one are kept as they are. Init lists what each setting was found
+from and what it could not find (no build script, no server, no brief), to
+fill in by hand.
+
 `radical crucible status` prints the settings file, each fuzz file and whether
 it exists, the findings counted by status with the open ones listed, and the
-last exploration round. `--json` gives the same for a program (the MCP
+last exploration round, and whether there are explore settings. `--json` gives the same for a program (the MCP
 server's `crucible_start` reads it). Exit status: 0 done, 2 no settings.
 
 ## radical fuzz

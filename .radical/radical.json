@@ -4764,6 +4764,12 @@
     { "element": "4e672217-5365-409b-a84f-a01bd7ef29a7", "name": "Crucible place tests", "tests": [
       "apps/e2e/tests/studio/crucible-place.spec.ts › Findings from the rail: counted, filtered by status, one picked whole with its replay; a section goes back to the view",
       "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written, in Designer; hardened and fixed left to radical harden; a file changed elsewhere kept; Viewer only shows them"
+    ] },
+    { "element": "1833e916-92df-4712-b1c4-e38e0d60beea", "name": "Explore settings found in a Vite project", "tests": [
+      "apps/cli/src/crucible.test.ts › radical crucible init --explore › finds how to build, serve and harden from the repository's files, and run again keeps them",
+      "apps/cli/src/crucible.test.ts › radical crucible init --explore › adds explore settings to settings that have none, keeping their keys, and says what it could not find",
+      "apps/cli/src/crucible.test.ts › radical crucible init --explore › serves with the start script on PORT through the lockfile's package manager",
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › turns each tool's arguments into the radical command line, and refuses a call that lacks what it needs"
     ] }
   ]
 }

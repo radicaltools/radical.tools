@@ -11,8 +11,9 @@ import { readFindings, type Finding, type FindingStatus } from '@radical/crucibl
 import { CRUCIBLE_FILE, CRUCIBLE_FINDINGS, CRUCIBLE_ROUNDS, repositoryRoot } from '@radical/node-files/repositoryLayout'
 import type { Io } from './check'
 import { crucibleConfig } from './modelFolder'
+import { findExploreSettings } from './crucibleExplore'
 
-export const CRUCIBLE_USAGE = `Usage: radical crucible init [--file <path>]
+export const CRUCIBLE_USAGE = `Usage: radical crucible init [--file <path>] [--explore]
        radical crucible status [--json]
 
 Radical Crucible in this repository.
@@ -25,6 +26,13 @@ Radical Crucible in this repository.
                       as it is.
   --file <path>       the fuzz file to write (default:
                       tests/example.fuzz.test.ts or .mjs)
+  --explore           also the "explore" settings of an exploration round
+                      and the "runners" of radical harden, found from the
+                      repository's files: the root package.json's scripts
+                      and dependencies, the lockfile, the Vite and Playwright
+                      configs, the brief and known-issue files, the model
+                      folder. Added to settings that have none; it says
+                      what each was found from and what it could not find
   status              the settings, each fuzz file and whether it exists, the
                       findings by status with the open ones, and the last
                       exploration round
@@ -47,9 +55,9 @@ export async function crucibleCommand(args: string[], io: Io): Promise<number> {
 // ─── init ────────────────────────────────────────────────────────────────────
 
 async function init(args: string[], io: Io): Promise<number> {
-  let values: { file?: string }
+  let values: { file?: string; explore?: boolean }
   try {
-    ({ values } = parseArgs({ args, options: { file: { type: 'string' } }, strict: true }))
+    ({ values } = parseArgs({ args, options: { file: { type: 'string' }, explore: { type: 'boolean' } }, strict: true }))
   } catch (error) {
     io.err(`${(error as Error).message}\n\n${CRUCIBLE_USAGE}`)
     return 2
@@ -59,13 +67,30 @@ async function init(args: string[], io: Io): Promise<number> {
   const fuzzFile = values.file ?? `tests/example.fuzz.test.${typescript ? 'ts' : 'mjs'}`
   const say = (path: string, written: boolean) => io.out(`${written ? 'Wrote ' : 'Kept  '} ${path}${written ? '' : ' (it exists)'}`)
 
-  // The settings: the findings folder and the fuzz file.
+  // The settings: the findings folder and the fuzz file, and with --explore
+  // what an exploration round and radical harden need, found from files.
   const settings = join(root, CRUCIBLE_FILE)
+  const found = values.explore ? findExploreSettings(root) : undefined
+  const exploreOf = (f: NonNullable<typeof found>) => ({ ...(f.runners.length ? { runners: f.runners } : {}), explore: f.explore })
   if (existsSync(settings)) {
-    say(CRUCIBLE_FILE, false)
+    let raw: Record<string, unknown> | undefined
+    try { raw = JSON.parse(readFileSync(settings, 'utf8')) as Record<string, unknown> } catch { raw = undefined }
+    if (!found) {
+      say(CRUCIBLE_FILE, false)
+    } else if (!raw || typeof raw !== 'object') {
+      io.err(`${CRUCIBLE_FILE} is no JSON object: correct it, then run radical crucible init --explore again.`)
+      return 2
+    } else if (raw.explore !== undefined) {
+      io.out(`Kept   ${CRUCIBLE_FILE} (it has explore settings)`)
+    } else {
+      // Added after the keys there are; runners that exist stay as they are.
+      const added = { ...raw, ...(raw.runners === undefined && found.runners.length ? { runners: found.runners } : {}), explore: found.explore }
+      writeFileSync(settings, `${JSON.stringify(added, null, 2)}\n`)
+      io.out(`Added  explore settings to ${CRUCIBLE_FILE}`)
+    }
   } else {
     mkdirSync(dirname(settings), { recursive: true })
-    writeFileSync(settings, `${JSON.stringify({ findings: CRUCIBLE_FINDINGS, fuzz: [{ file: fuzzFile, cwd: '.' }] }, null, 2)}\n`)
+    writeFileSync(settings, `${JSON.stringify({ findings: CRUCIBLE_FINDINGS, fuzz: [{ file: fuzzFile, cwd: '.' }], ...(found ? exploreOf(found) : {}) }, null, 2)}\n`)
     say(CRUCIBLE_FILE, true)
   }
 
@@ -96,6 +121,17 @@ async function init(args: string[], io: Io): Promise<number> {
   io.out('')
   if (missing.length) io.out(`Install what the fuzz file needs: npm install --save-dev ${missing.join(' ')}`)
   io.out(`Run it: radical fuzz. Then change ${fuzzFile} into your system's actions and rules.`)
+  if (found) {
+    io.out('')
+    io.out('Explore settings found from:')
+    for (const line of found.found) io.out(`  ${line}`)
+    if (found.missing.length) {
+      io.out(`Not found: fill in by hand in ${CRUCIBLE_FILE}:`)
+      for (const line of found.missing) io.out(`  ${line}`)
+    }
+  } else {
+    io.out(`For exploration rounds: radical crucible init --explore.`)
+  }
   return 0
 }
 
@@ -169,6 +205,8 @@ export interface CrucibleStatus {
   settings: string | null
   root: string
   fuzz: { file: string; exists: boolean }[]
+  /** Whether the settings say how to build and serve for an exploration round. */
+  explore: boolean
   findings: Record<FindingStatus, number>
   open: { id: string; title: string; source: string }[]
   /** The last round of exploration, when there was one. */
@@ -179,8 +217,8 @@ export interface CrucibleStatus {
 export async function crucibleStatus(cwd: string): Promise<CrucibleStatus> {
   const config = await crucibleConfig(undefined, cwd)
   const empty = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<FindingStatus, number>
-  if (!existsSync(config.file)) return { settings: null, root: config.root, fuzz: [], findings: empty, open: [], lastRound: null }
-  let raw: { findings?: unknown; fuzz?: unknown; explore?: { rounds?: unknown } } = {}
+  if (!existsSync(config.file)) return { settings: null, root: config.root, fuzz: [], explore: false, findings: empty, open: [], lastRound: null }
+  let raw: { findings?: unknown; fuzz?: unknown; explore?: { rounds?: unknown } | null } = {}
   try { raw = JSON.parse(readFileSync(config.file, 'utf8')) } catch { raw = {} }
   const fuzz = (Array.isArray(raw.fuzz) ? raw.fuzz : [])
     .filter((e): e is { file: string } => !!e && typeof (e as { file?: unknown }).file === 'string')
@@ -200,7 +238,8 @@ export async function crucibleStatus(cwd: string): Promise<CrucibleStatus> {
       lastRound = { round: name, from: Number(m[1]), to: Number(m[2]), ...(journal.commit ? { commit: journal.commit } : {}), ...(journal.created ? { created: journal.created } : {}) }
     }
   }
-  return { settings: relative(config.root, config.file), root: config.root, fuzz, findings, open, lastRound }
+  const explore = !!raw.explore && typeof raw.explore === 'object'
+  return { settings: relative(config.root, config.file), root: config.root, fuzz, explore, findings, open, lastRound }
 }
 
 async function status(args: string[], io: Io): Promise<number> {
@@ -223,6 +262,7 @@ async function status(args: string[], io: Io): Promise<number> {
   io.out(`Settings: ${s.settings}`)
   io.out(`Fuzz files (${s.fuzz.length}):`)
   for (const f of s.fuzz) io.out(`  ${f.file}${f.exists ? '' : '  ✖ missing'}`)
+  io.out(s.explore ? 'Explore settings: yes' : 'Explore settings: none (radical crucible init --explore)')
   io.out(`Findings: ${STATUSES.map((st) => `${s.findings[st]} ${st}`).join(', ')}`)
   for (const f of s.open) io.out(`  ${f.id}  ${f.title} (${f.source})`)
   io.out(s.lastRound

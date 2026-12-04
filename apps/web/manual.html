@@ -901,8 +901,8 @@ npx @radicaltools/cli setup</code></pre>
           <li><strong>Exploration.</strong> Some bugs no rule can describe: a wrong label, a camera that jumps. <code>radical explore prepare</code> builds the product once and writes a prompt for each agent of a round, each with its own area, folder and ports. Each agent hands back scripts that show what it found. <code>radical explore verify</code> runs every script again, and only what it reproduces is recorded, with <code>radical explore record</code>.</li>
         </ul>
         <h3>Set it up</h3>
-        <p>In the repository, run <code>radical crucible init</code>. It writes <code>.radical/crucible/crucible.json</code>, a fuzz file that passes as it is (a counter with one rule), and adds the rounds folder to <code>.gitignore</code>. It keeps any file that is already there. Install what it names, run <code>radical fuzz</code>, then change the counter into your system's actions and rules. <code>radical crucible status</code> shows where things stand: the fuzz files, the findings by status, the last round.</p>
-<pre class="code"><code>npx @radicaltools/cli crucible init
+        <p>In the repository, run <code>radical crucible init</code>. It writes <code>.radical/crucible/crucible.json</code>, a fuzz file that passes as it is (a counter with one rule), and adds the rounds folder to <code>.gitignore</code>. It keeps any file that is already there. Install what it names, run <code>radical fuzz</code>, then change the counter into your system's actions and rules. For exploration rounds add <code>--explore</code>: init then also writes how a round builds and serves the product, found from your <code>package.json</code> scripts, Vite, Next and Playwright configs, and lists what it could not find, to fill in by hand. <code>radical crucible status</code> shows where things stand: the fuzz files, the findings by status, the last round.</p>
+<pre class="code"><code>npx @radicaltools/cli crucible init --explore
 npm install --save-dev @radicaltools/crucible vitest @radicaltools/cli
 npx radical fuzz
 npx radical crucible status</code></pre>
