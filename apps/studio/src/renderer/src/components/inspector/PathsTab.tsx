@@ -31,7 +31,7 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
   const [query, setQuery] = useState('')
   const [type, setType] = useState<PathType | null>(null)
   const [onlyFailing, setOnlyFailing] = useState(false)
-  const rows = useMemo(() => pathRows(nodes, evidence?.nodes, { query, type, onlyFailing }), [nodes, evidence, query, type, onlyFailing])
+  const rows = useMemo(() => pathRows(nodes, relations, evidence?.nodes, { query, type, onlyFailing }), [nodes, relations, evidence, query, type, onlyFailing])
   const picked = stack[stack.length - 1]
   return (
     <div className="insp-paths">

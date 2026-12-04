@@ -276,10 +276,12 @@ test('the Paths tab finds an element by name and type and draws its path', async
   await inspectorTab(page, /^Paths/).click()
   await expect(page).toHaveURL(/\/i\/paths/)
   const rows = page.getByTestId('path-row')
-  // What does not pass comes first: the requirement and the scenario whose test fails.
+  // What does not pass comes first, in the order of a path: the need (its
+  // requirement is broken), the requirement and the scenario whose test fails.
   await expect(rows).toHaveCount(4)
-  await expect(rows.first()).toHaveAttribute('data-id', 'req')
-  await expect(rows.nth(1)).toHaveAttribute('data-id', 's-red')
+  await expect(rows.first()).toHaveAttribute('data-id', 'need')
+  await expect(rows.nth(1)).toHaveAttribute('data-id', 'req')
+  await expect(rows.nth(2)).toHaveAttribute('data-id', 's-red')
   // Words of the name, in any order and case.
   await page.getByRole('searchbox', { name: 'Find by name' }).fill('CARD take')
   await expect(rows).toHaveCount(1)
