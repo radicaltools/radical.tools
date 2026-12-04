@@ -31,6 +31,7 @@ import { readFindings } from '@radicaltools/crucible/findings'
 
 const suite = (bug) => ({
   name: 'counter',
+  file: 'tests/counter.fuzz.test.js',
   rules: ['bounded'],
   actions: fc.record({ by: fc.integer({ min: 1, max: 9 }) }),
   worlds: { zero: { seed: 7, runs: 100, maxLength: 8 } },
@@ -73,29 +74,43 @@ try {
     assert(!(await readFile(join(workspace, file), 'utf8')).includes('@radical/crucible'), `${file} names no private package`)
   }
 
-  await mkdir(join(project, 'tests'), { recursive: true })
-  await writeFile(join(project, 'package.json'), JSON.stringify({ name: 'consumer', private: true, type: 'module' }, null, 2))
-  await writeFile(join(project, 'tests', 'counter.fuzz.test.js'), FUZZ_FILE)
-  // What the README tells people to write has to work as it stands.
+  // A hardened finding of the counter, which fuzzSuite replays by default:
+  // the findings folder of the project's .radical/crucible/crucible.json.
+  const FINDING = ['---', 'id: "F-0001"', 'title: "bounded broken after a step"', 'source: "fuzz"', 'status: "hardened"', 'rule: "bounded"',
+    'file: "tests/counter.fuzz.test.js"', 'suite: "counter"', 'world: "zero"', 'sequence: [{"by":9},{"by":9},{"by":9}]', '---', '', '## Steps', ''].join('\n')
   const readme = await readFile(join(workspace, 'README.md'), 'utf8')
   const example = readme.match(/```ts\n([\s\S]*?)```/)
   assert(example, 'the README has a fuzz file')
-  await writeFile(join(project, 'tests', 'cart.fuzz.test.ts'), example[1])
-  npm(['install', '--no-audit', '--no-fund', tarball, 'vitest@^4'], project)
-  const report = join(temporary, 'report.json')
-  npm(['exec', '--offline', '--workspaces=false', '--', 'vitest', 'run', '--reporter=json', `--outputFile=${report}`], project)
-  const { testResults } = JSON.parse(await readFile(report, 'utf8'))
-  const cases = testResults.flatMap((f) => f.assertionResults).map((t) => [t.title, t.status])
-  assert.deepEqual(cases.find(([title]) => title === 'in world zero: bounded holds'), ['in world zero: bounded holds', 'passed'], 'a case per rule of a world')
-  assert.deepEqual(cases.find(([title]) => title === 'in world zero'), ['in world zero', 'passed'], 'a case per world')
-  assert.deepEqual(cases.find(([title]) => title === 'in world empty: totalMatchesLines holds'), ['in world empty: totalMatchesLines holds', 'passed'], "the README's fuzz file runs")
-  assert(cases.every(([, status]) => status === 'passed'), `every case passes: ${JSON.stringify(cases)}`)
+  // Each Vitest the package declares it works with.
+  for (const vitest of ['^4', '3.2']) {
+    await rm(project, { recursive: true, force: true })
+    await mkdir(join(project, 'tests'), { recursive: true })
+    await mkdir(join(project, '.radical', 'crucible', 'findings'), { recursive: true })
+    await writeFile(join(project, 'package.json'), JSON.stringify({ name: 'consumer', private: true, type: 'module' }, null, 2))
+    await writeFile(join(project, '.radical', 'crucible', 'crucible.json'), JSON.stringify({ findings: '.radical/crucible/findings', fuzz: [{ file: 'tests/counter.fuzz.test.js' }] }))
+    await writeFile(join(project, '.radical', 'crucible', 'findings', 'F-0001.md'), FINDING)
+    await writeFile(join(project, 'tests', 'counter.fuzz.test.js'), FUZZ_FILE)
+    // What the README tells people to write has to work as it stands.
+    await writeFile(join(project, 'tests', 'cart.fuzz.test.ts'), example[1])
+    npm(['install', '--no-audit', '--no-fund', tarball, `vitest@${vitest}`], project)
+    const report = join(temporary, 'report.json')
+    npm(['exec', '--offline', '--workspaces=false', '--', 'vitest', 'run', '--reporter=json', `--outputFile=${report}`], project)
+    const { testResults } = JSON.parse(await readFile(report, 'utf8'))
+    const cases = testResults.flatMap((f) => f.assertionResults).map((t) => [t.title, t.status])
+    const named = (title) => cases.find(([t]) => t === title)
+    assert.deepEqual(named('in world zero: bounded holds'), ['in world zero: bounded holds', 'passed'], `a case per rule of a world (Vitest ${vitest})`)
+    assert.deepEqual(named('in world zero'), ['in world zero', 'passed'], `a case per world (Vitest ${vitest})`)
+    assert.deepEqual(named('F-0001 stays fixed: bounded broken after a step'), ['F-0001 stays fixed: bounded broken after a step', 'passed'], `a hardened finding replays without the file naming the findings (Vitest ${vitest})`)
+    assert.deepEqual(named('in world empty: totalMatchesLines holds'), ['in world empty: totalMatchesLines holds', 'passed'], `the README's fuzz file runs (Vitest ${vitest})`)
+    assert(cases.every(([, status]) => status === 'passed'), `every case passes: ${JSON.stringify(cases)}`)
+    console.log(`Vitest ${vitest}: ${cases.length} cases passed.`)
+  }
 
   if (output) {
     await mkdir(output, { recursive: true })
     await copyFile(tarball, join(output, packed.filename))
   }
-  console.log(`${packed.filename}: installs outside the monorepo and runs a fuzz file (${cases.length} cases).`)
+  console.log(`${packed.filename}: installs outside the monorepo beside Vitest 4 and 3.2 and runs a fuzz file.`)
 } finally {
   await rm(temporary, { recursive: true, force: true })
 }

@@ -4,12 +4,14 @@
 // case per rule of that world, which fails when a run of the world broke the
 // rule outside the known failures. radical check binds tests by name, so a
 // scenario or a fitness function can name one rule of one world. Each
-// hardened or fixed finding of the file is a case too, which replays its steps.
+// hardened or fixed finding of the file is a case too, which replays its steps:
+// the findings of the project's Crucible settings, unless the file gives them.
 
 import { afterAll, describe, expect, it } from 'vitest'
 import { Fuzzer, fuzzOptionsFromEnv, type FuzzOptions, type FuzzSuite } from './engine'
 import type { Action } from './violation'
 import type { Finding } from './findings'
+import { projectFindings } from './findingFiles'
 
 export interface FuzzSuiteOptions {
   /** The describe block's title. */
@@ -19,8 +21,10 @@ export interface FuzzSuiteOptions {
   worldTitle?: (world: string) => string
   /** The settings (default: the FUZZ_* environment variables). */
   options?: FuzzOptions
-  /** The project's findings (loadFindings): each hardened or fixed one of
-   *  this file becomes a case that replays its steps. */
+  /** The project's findings: each hardened or fixed one of this file
+   *  becomes a case that replays its steps. Default: the findings folder of
+   *  the project's .radical/crucible/crucible.json, found from the folder
+   *  the tests run in up. */
   findings?: readonly Finding[]
 }
 
@@ -44,7 +48,7 @@ export function fuzzSuite<A extends Action, P, R>(suite: FuzzSuite<A, P, R>, set
         })
       }
     }
-    for (const regression of fuzzer.regressions(settings.findings ?? [])) {
+    for (const regression of fuzzer.regressions(settings.findings ?? projectFindings())) {
       it(regression.name, async () => {
         await fuzzer.replay(regression.world, regression.sequence)
       }, 600_000)

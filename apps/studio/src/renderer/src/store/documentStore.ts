@@ -60,6 +60,8 @@ import {
   readCheckFilesFromHandle,
   writeCheckConfigToHandle,
   writeRepositoryFileToHandle,
+  readFindingsFromHandle,
+  writeFindingToHandle,
 } from '../persist/webFolder'
 
 const LS_INDEX_KEY = 'radical-docs-index'
@@ -1052,6 +1054,15 @@ export interface DocumentsAPI {
   canWriteRepositoryFile(id: string): Promise<boolean>
   /** Writes it; throws where Studio cannot reach it. */
   writeRepositoryFile(id: string, content: string): Promise<void>
+  /** Crucible's findings of the repository a folder model is in: each
+   *  F-0001.md's text by id and the folder's path from the repository's
+   *  root. `none` names why there are none to show: no Crucible settings,
+   *  or a model Studio cannot reach the repository of; null while the
+   *  folder cannot be read yet. */
+  readFindings(id: string): Promise<{ folder: string; files: Record<string, string> } | { none: 'no-settings' | 'unreachable' } | null>
+  /** Writes finding `findingId`'s file, only while it holds `expected`;
+   *  else what it holds now. Throws where Studio cannot write it. */
+  writeFinding(id: string, findingId: string, content: string, expected: string): Promise<{ written: true } | { written: false; current: string | null }>
 
   /** Convenience: ensure there's at least one document; create an empty LS
    *  doc if the index is empty. Returns the active doc. */
@@ -1755,6 +1766,39 @@ export const documents: DocumentsAPI = {
     if (!repository) throw new Error('Studio cannot reach the repository\'s .radical/radical.json: open the model by its repository.')
     if (!(await verifyPermission(repository, 'readwrite', true))) throw new Error('Studio may not write the repository\'s .radical/radical.json.')
     await writeRepositoryFileToHandle(repository, content)
+  },
+
+  async readFindings(id) {
+    const meta = readIndex().docs.find((d) => d.id === id)
+    if (meta?.source !== 'md') return { none: 'unreachable' }
+    const h = host()
+    if (meta.folderPath) {
+      if (!h.readFindings) return { none: 'unreachable' }
+      const res = await h.readFindings(meta.folderPath)
+      if (!res.success) return null
+      return res.files && res.folder ? { folder: res.folder, files: res.files } : { none: 'no-settings' }
+    }
+    if (h.readFolder || !connectedWebHandles.has(id)) return null
+    // A browser folder reaches the findings only when opened by its repository.
+    const repository = await loadHandle(repositoryKey(id)).catch(() => null)
+    if (!repository) return { none: 'unreachable' }
+    return (await readFindingsFromHandle(repository)) ?? { none: 'no-settings' }
+  },
+
+  async writeFinding(id, findingId, content, expected) {
+    const meta = readIndex().docs.find((d) => d.id === id)
+    if (meta?.source !== 'md') throw new Error('Only a model kept in a folder has findings beside it.')
+    const h = host()
+    if (meta.folderPath) {
+      if (!h.writeFinding) throw new Error('This Studio cannot write findings.')
+      const res = await h.writeFinding(meta.folderPath, findingId, content, expected)
+      if (!res.success) throw new Error(res.error ?? `${findingId} could not be written.`)
+      return res.written ? { written: true } : { written: false, current: res.current ?? null }
+    }
+    const repository = await loadHandle(repositoryKey(id)).catch(() => null)
+    if (!repository) throw new Error('Studio cannot reach the repository\'s findings: open the model by its repository.')
+    if (!(await verifyPermission(repository, 'readwrite', true))) throw new Error('Studio may not write the repository\'s findings.')
+    return writeFindingToHandle(repository, findingId, content, expected)
   },
 
   async writeCheckConfig(id, content) {

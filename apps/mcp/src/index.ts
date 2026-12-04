@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { FolderModel, PRESETS, type OpenOptions } from './folderModel'
 import { FORGE_PROCEDURE } from './forge'
 import { ASSAY_PROCEDURE } from './assay'
+import { CRUCIBLE_PROCEDURE } from './crucible'
 import { displayVersion } from '@radical/common/version'
 import { findModelFolder } from '@radical/node-files/repositoryLayout'
 import { toolAnnotations, toolTitle } from './annotations'
@@ -56,6 +57,7 @@ const INSTRUCTIONS = [
   'Keep the model current as you work: write into it what you learn and decide when you learn and decide it, a few elements at a time (a need for what a person asks for, the requirements you derive from it, the elements that satisfy them, an ADR for each decision, a scenario for a requirement you test), and the model before the code. Add each question you ask a person and their answer to the need word for word; after you change requirements and before you write their code, call review_requirements and correct each requirement that does not say what the person said.',
   'Run Radical Forge only when the user asks for it: it turns a free-text description into requirements, a domain model, fitness functions, scenarios, state machines, processes, mockups and a C4 model, each stage filling gaps in the ones before and a review of the whole model at the end, the way Studio\'s Radical Forge does. Start with forge_start and follow the steps it returns, and leave out with forge_skip_stage the stages a system of its size does not need.',
   'To find the model in existing code (Radical Assay: one or several local repositories, this folder being their central model), start with assay_start and follow the steps it returns: every element cites the facts it rests on, and requirements are written only when the user accepts them.',
+  'To test the code against the model (Radical Crucible: fuzzing with the rules checked after every step, exploratory rounds of agents, findings turned into tests that must fail without their fix), start with crucible_start and follow the steps it returns: each crucible_* tool runs one command of the radical CLI in the model\'s repository and returns what it printed.',
 ].join(' ')
 
 const FORGE_ARGS = fromJsonSchema({
@@ -211,6 +213,10 @@ async function main(): Promise<void> {
     const { directories } = (args ?? {}) as { directories?: unknown }
     return { messages: [{ role: 'user', content: { type: 'text', text: assayPrompt(typeof directories === 'string' ? directories.trim() : '') } }] }
   })
+  server.registerPrompt('crucible', {
+    title: 'Radical Crucible',
+    description: 'Test the code against the model: fuzz the rules after every step, explore with agents, and turn each finding into a test that fails without its fix, one command at a time.',
+  }, () => ({ messages: [{ role: 'user', content: { type: 'text', text: `Run a cycle of Radical Crucible in the repository of the radical MCP server's model. Call crucible_start first.\n\n${CRUCIBLE_PROCEDURE}` } }] }))
   await server.connect(new StdioServerTransport())
   // The client is gone: stop instead of computing (and writing) a result nobody
   // will read. A running Smart Layout notices at its next step.

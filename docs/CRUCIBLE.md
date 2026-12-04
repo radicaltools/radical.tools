@@ -9,6 +9,17 @@ in which agents use the product as a user would. All three are commands of the
 (`crucible.json` at the root before `.radical/`), found from the folder you run them
 in; its paths are from the repository's root. Findings are files in the findings folder (`.radical/crucible/findings/F-0001.md`).
 
+`radical crucible init` sets Crucible up in a repository, and
+`radical crucible status` says where it stands. An agent reaches all of it
+through the MCP server's `crucible_*` tools (see
+[Crucible over MCP](#crucible-over-mcp)).
+
+The cycle is deterministic by design. Every step is a command whose result
+depends only on the repository, except two: exploring the product, and
+writing a fix. Those need an agent, and a command checks each of them after:
+`radical explore verify` re-runs every script an agent hands back, and
+`radical harden --gate` checks every fix.
+
 ## How a cycle runs
 
 A cycle finds bugs, re-runs each before anyone reads it, records it, fixes it
@@ -106,6 +117,26 @@ findings. Eight groups fixed them, with 63 new tests, and the fixes went in
 as one pull request (#245). The round also found what the gate could not yet
 do for e2e tests, which #247 adds.
 
+## radical crucible
+
+`radical crucible init` sets Crucible up in the repository:
+
+- `.radical/crucible/crucible.json`, with the findings folder and one fuzz file;
+- the fuzz file itself, `tests/example.fuzz.test.ts` (or `.mjs` when the
+  repository has no `tsconfig.json`; `--file` names another): a counter with
+  one world, one action and one rule, which passes as it is;
+- `.radical/crucible/rounds/` in `.gitignore`.
+
+A file that is already there is kept as it is, and init says so. It installs
+nothing and needs no network: it prints the `npm install --save-dev` line for
+the packages `package.json` does not list yet. Then change the counter into
+your system's actions and rules, and run `radical fuzz`.
+
+`radical crucible status` prints the settings file, each fuzz file and whether
+it exists, the findings counted by status with the open ones listed, and the
+last exploration round. `--json` gives the same for a program (the MCP
+server's `crucible_start` reads it). Exit status: 0 done, 2 no settings.
+
 ## radical fuzz
 
 A test of a scenario proves that one sequence of actions works. A fuzz file
@@ -157,6 +188,11 @@ decision that the behaviour is meant `intended`.
 
 Exit status: 0 every file passed, 1 one failed, 2 `radical fuzz` could not run.
 
+A fuzz file replays its hardened and fixed findings without code of its own:
+`fuzzSuite` looks for `.radical/crucible/crucible.json` from the folder the
+tests run in up, and reads the findings folder it names. A `findings` option
+of `fuzzSuite` overrides that.
+
 ## radical harden
 
 A finding is done when a test that fails on it is bound to the model.
@@ -199,6 +235,11 @@ servers on fixed ports cannot. Name the test with its describe blocks when it
 has them (`"<file> › <describe> › <name>"`): Vitest's `-t` and Playwright's
 `-g` get the title with its parts joined by spaces, as they match it.
 
+A stage in which no test ran fails the gate, and says so: the name matches
+no test, or the test was skipped. This holds for runners that count their
+tests (Vitest, Playwright, Jest). A runner of the project's own may print
+anything, so for it the gate goes by the exit status alone.
+
 Exit status: 0 done (the gate passed), 1 the gate failed, 2 `radical harden`
 could not run or was interrupted.
 
@@ -239,6 +280,50 @@ issues, the model folder, the builds, what to copy, the commands that serve a
 run's build (each with `{port}`, `{hubPort}` or `{otherPort}` and `{build}`,
 and the port it answers on), the first port, and rules of the project's for
 every run.
+
+A project with no build can copy itself whole (`"build": [], "copy": { "app": "." }`):
+the copy leaves out the rounds folder and every `.git` folder.
+
+## Crucible over MCP
+
+The MCP server (`@radicaltools/mcp`) has a tool for each step. Each tool runs
+one command of the `radical` CLI in the model's repository and returns what it
+printed and its exit status, unchanged. It uses the repository's own
+`node_modules/.bin/radical`, else the CLI of the server's version through
+`npx`. One Crucible command runs at a time in a repository.
+
+| Tool | Runs |
+|---|---|
+| `crucible_start` | `radical crucible status --json`, then the steps of a cycle |
+| `crucible_init` | `radical crucible init` |
+| `crucible_fuzz` | `radical fuzz` (plan, survey, world, seed, runs, or a finding to replay) |
+| `crucible_finding` | reads a finding's file; without an id, `radical crucible status` |
+| `crucible_harden` | `radical harden`, with `gate: true` the gate, with `scenario` the binding |
+| `crucible_explore_prepare` | `radical explore prepare` |
+| `crucible_explore_verify` | `radical explore verify` |
+| `crucible_explore_record` | `radical explore record` |
+
+`crucible_start` returns the same steps every time, in order: set up, fuzz,
+explore (an agent step, optional), read the findings, fix (an agent step),
+harden and gate, bind, check. The server's `crucible` prompt starts a cycle
+with them, as a slash command in Claude Code. An agent picks the next step;
+the command does it.
+
+## Crucible in Studio
+
+Studio's activity rail has a *Crucible* button beside the Inspector's, for a
+model opened by its repository's folder (the desktop app, or a browser folder
+picked at the repository). It reads the findings folder that
+`.radical/crucible/crucible.json` names, with the same parser the CLI writes
+with (`@radical/crucible/format`): the left panel counts them by status and
+source, each a filter, and in place of the view a table lists them with the
+one picked shown whole and its replay and harden commands.
+
+In Designer a person may set a finding's status to `open`, `question` or
+`intended` and write its notes there; Viewer only shows them. Studio writes the file with only those changed, and
+only while it holds the text the edit started from; else it writes nothing
+and shows the file as it is. `hardened` and `fixed` are never offered: only
+`radical harden` sets them, after a test failed without the fix.
 
 ## In this repository
 

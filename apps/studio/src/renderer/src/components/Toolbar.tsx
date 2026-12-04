@@ -11,6 +11,8 @@ import { useOtherModelsStore } from '../persistence/otherModels'
 import { NavHistory } from './NavHistory'
 import { inspectorAvailable, useInspectorAvailable, useInspectorMayShow, useInspectorStore, useSettingsUnsaved } from '../persistence/inspector'
 import { toggleInspector, useInspectorNav } from '../navigation'
+import { closeCrucible, toLookAt, toggleCrucible, useCrucibleStore } from '../crucible/crucibleStore'
+import { noneText } from '../crucible/CruciblePlace'
 import { setLeftCollapsed, toggleLeftPanel } from '../leftPanelFold'
 import { closePresentations, openPresentations, switchPerspective, usePresentationsFrom, usePresentationsOpen } from '../presentationsPlace'
 import { FORGE_WRITING_NOTICE, forgeRunning, useLocalForgeStore } from '../ai/forgeRun'
@@ -317,6 +319,42 @@ function PresentationsRailButton(): React.ReactElement | null {
   )
 }
 
+/** A crucible: a tapered vessel with a flame in it, on its stand. */
+const RailIconCrucible = () => (
+  <RailIcon>
+    <path d="M4 6h16l-2.2 10.2a3 3 0 0 1-3 2.3H9.2a3 3 0 0 1-3-2.3Z" /><path d="M12 15.5c-1.4 0-2.2-.8-2.2-1.9 0-1.3 1.3-2 2.2-3.3.9 1.3 2.2 2 2.2 3.3 0 1.1-.8 1.9-2.2 1.9Z" /><path d="M8 21.5h8" />
+  </RailIcon>
+)
+
+/** The Crucible button on the activity rail, beside the Inspector's (ADR
+ *  Crucible findings are a place of the rail), drawn as the left panel's
+ *  sections are, with the count of findings open or in question: it shows
+ *  the filters in the left panel and the findings in place of the view;
+ *  lit, it folds the left panel and opens it again. Greyed out with why,
+ *  where the model's repository has no findings Studio can read. */
+function CrucibleRailButton(): React.ReactElement | null {
+  const open = useCrucibleStore((s) => s.open)
+  const none = useCrucibleStore((s) => s.none)
+  const read = useCrucibleStore((s) => s.readFor !== null)
+  const findings = useCrucibleStore((s) => s.findings)
+  const metamodel = useDiagramStore((s) => s.appMode === 'metamodel')
+  const count = toLookAt(findings)
+  if (metamodel) return null
+  const enabled = open || (read && !none)
+  const title = !read ? 'Crucible — reading the findings…'
+    : none ? `Crucible — ${noneText(none)}`
+    : `Crucible — the findings of radical fuzz and radical explore: ${count} open or in question, ${findings.length} in all`
+  return (
+    <button type="button" className={`lp-rail-tab rail-crucible ${count ? 'e' : 'ok'}${open ? ' active' : ''}`} disabled={!enabled}
+      onClick={() => { if (!open) { toggleCrucible(true); setLeftCollapsed(false) } else toggleLeftPanel() }}
+      title={title} aria-label={`Crucible, ${count} to look at`} aria-pressed={open}
+      aria-controls={open ? 'crucible-dock' : undefined}>
+      <span className="lp-section-icon"><RailIconCrucible /></span>
+      <span className="lp-rail-count">{enabled ? count : '–'}</span>
+    </button>
+  )
+}
+
 const RailIconInspector = () => (
   <RailIcon>
     <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /><path d="M7.5 10.5l2 2 3.5-4" />
@@ -357,7 +395,7 @@ function InspectorRailButton(): React.ReactElement | null {
       onClick={() => {
         // As a section's tab: open, it shows its place with the left panel;
         // lit, it folds the left panel and opens it again, the report staying.
-        if (!open) { closePresentations(); toggleInspector(true); setLeftCollapsed(false) } else toggleLeftPanel()
+        if (!open) { closePresentations(); closeCrucible(); toggleInspector(true); setLeftCollapsed(false) } else toggleLeftPanel()
       }}
       title={title} aria-label={count === null ? 'Inspector' : `Inspector, ${short(count)} to fix`} aria-pressed={open}
       // The Inspector's place is drawn only while it is open.
@@ -578,6 +616,7 @@ function AppMenu({
 
   const menus = (
     <>
+      <CrucibleRailButton />
       <InspectorRailButton />
       <hr className="activity-rail-divider" aria-hidden />
       {railMenu('settings', 'Settings', <RailIconSettings />, (<>

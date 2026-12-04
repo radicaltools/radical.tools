@@ -388,6 +388,24 @@
       <p class="assay-links"><a href="manual.html#assay">How Assay works →</a><a href="usecases.html#existing-code">The use case →</a></p>
     </section>
 
+    <section class="assay crucible" id="crucible" style="--c-assay:var(--c-code)" aria-labelledby="crucible-title">
+      <div class="assay-head">
+        <span class="assay-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6 1h4v1.5H9.25v3.2l3.9 6.5A1.9 1.9 0 0 1 11.5 15h-7a1.9 1.9 0 0 1-1.65-2.8l3.9-6.5V2.5H6V1Zm2.25 1.5h-.5v3.6L6.2 8.75h3.6L8.25 6.1V2.5Z"/></svg></span>
+        <h2 id="crucible-title">Want proof the code keeps the model's rules? <span class="accent">Radical Crucible tests it.</span></h2>
+      </div>
+      <p>Write down what can be done to your system and the rules your requirements state. Crucible tries random sequences of those actions and checks <b>every rule after every step</b>. Agents can also explore the product as users would. Each bug becomes <b>a test that fails until it is fixed</b>, and a fix counts only when that test fails without it and passes with it.</p>
+      <div class="assay-facts">
+        <div class="assay-fact"><span class="n">Every step checked</span><span class="t">a broken rule shrinks to the shortest sequence that breaks it</span></div>
+        <div class="assay-fact"><span class="n">Same result every time</span><span class="t">commands do the work; an agent only explores and writes fixes</span></div>
+        <div class="assay-fact"><span class="n">Every bug a test</span><span class="t">bound to the scenario it proves, read by <code>radical check</code> in CI</span></div>
+      </div>
+      <div class="get-started">
+        <div class="get-started-label">With Radical MCP connected, ask your agent:</div>
+        <div class="get-started-cmd"><code>Run a Radical Crucible cycle on this repository.</code><button type="button" class="copy">Copy</button></div>
+      </div>
+      <p class="assay-links"><a href="usecases.html#tested-against-model">The use case →</a><a href="https://github.com/radicaltools/radical.tools/blob/main/docs/CRUCIBLE.md" target="_blank" rel="noopener">How Crucible works →</a></p>
+    </section>
+
   </main>
 
 

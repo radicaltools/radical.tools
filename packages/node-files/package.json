@@ -10,6 +10,7 @@
     "./gitDeps": "./src/gitDeps.ts",
     "./repositoryLayout": "./src/repositoryLayout.ts",
     "./selectionFile": "./src/selectionFile.ts",
+    "./crucibleFiles": "./src/crucibleFiles.ts",
     "./buildInfo": {
       "types": "./buildInfo.d.cts",
       "default": "./buildInfo.cjs"
@@ -20,7 +21,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@radical/common": "*"
+    "@radical/common": "*",
+    "@radical/crucible": "*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

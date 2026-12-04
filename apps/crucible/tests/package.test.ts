@@ -2,6 +2,7 @@
 // scripts/test-package.mjs, outside the monorepo.
 
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { Fuzzer, fc, fuzzOptionsFromEnv, type FuzzSuite } from '../src/index'
 import { fuzzSuite } from '../src/vitest'
 import { findingTestName, readFindings } from '../src/findings'
@@ -50,6 +51,14 @@ describe('Crucible engine package', () => {
     await expect(buggy.runWorld('zero')).rejects.toThrow('undoRestores')
     expect([...buggy.brokenIn('zero')]).toEqual(['undoRestores'])
   })
+  it('takes Vitest 3 (from 3.2) or Vitest 4, and its archive is run beside each', () => {
+    const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    expect(manifest.peerDependencies.vitest).toBe('^3.2.0 || ^4.1.4')
+    // scripts/test-package.mjs installs the archive beside each of them.
+    const script = readFileSync(new URL('../scripts/test-package.mjs', import.meta.url), 'utf8')
+    expect(script).toContain("for (const vitest of ['^4', '3.2'])")
+  })
+
   it('offers the Vitest registration and the finding files', () => {
     expect(typeof fuzzSuite).toBe('function')
     expect(typeof readFindings).toBe('function')

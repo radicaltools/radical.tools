@@ -5,6 +5,7 @@ import { access, readdir, readFile as readFileAsync, writeFile as writeFileAsync
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { MdFolderSession, mergeMdFolderFiles } from '@radical/common/formats/mdFolderSync'
 import { diskFolderStorage } from '@radical/node-files/diskFolderStorage'
+import { readFindingFiles, writeFindingFile } from '@radical/node-files/crucibleFiles'
 import { readCheckFiles, readEditorStateFile, readFederationFiles, writeCheckConfig, writeEditorStateFile, writeRepositoryFile, writeSelectionFile } from '@radical/node-files/selectionFile'
 import { FORGE_RUN_FILE } from '@radical/common/formats/forgeRunStatus'
 import { ASSAY_RUN_FILE } from '@radical/common/formats/assayRunStatus'
@@ -334,6 +335,26 @@ app.whenReady().then(() => {
   ipcMain.handle('folder:read-check-files', async (_event, folderPath: string) => {
     try {
       return { success: true, ...(await readCheckFiles(folderPath)) }
+    } catch (e) {
+      return { success: false, error: (e as Error).message }
+    }
+  })
+
+  // Crucible's findings of the repository, for Studio's Crucible place.
+  ipcMain.handle('folder:read-findings', async (_event, folderPath: string) => {
+    try {
+      const found = await readFindingFiles(folderPath)
+      return { success: true, folder: found?.folder ?? null, files: found?.files ?? null }
+    } catch (e) {
+      return { success: false, error: (e as Error).message }
+    }
+  })
+
+  // A finding's status or notes set in the Crucible place, over the text read only.
+  ipcMain.handle('folder:write-finding', async (_event, folderPath: string, id: string, content: string, expected: string) => {
+    try {
+      const res = await writeFindingFile(folderPath, id, content, expected)
+      return { success: true, ...res }
     } catch (e) {
       return { success: false, error: (e as Error).message }
     }

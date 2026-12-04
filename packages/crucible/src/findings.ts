@@ -96,6 +96,22 @@ export function findingFromMarkdown(text: string): Finding {
   }
 }
 
+/** The Crucible settings a repository keeps, from its root: the layout's
+ *  own, then the old layout's. */
+export const CRUCIBLE_SETTINGS = ['.radical/crucible/crucible.json', 'crucible.json'] as const
+
+/** The findings folder of a repository, from its root: the settings'
+ *  "findings", else the folder of their layout (`old` for crucible.json at
+ *  the root). */
+export function findingsFolderOf(settingsText: string | null, old = false): string {
+  let named: unknown
+  try { named = settingsText === null ? undefined : (JSON.parse(settingsText) as { findings?: unknown }).findings } catch { named = undefined }
+  return typeof named === 'string' && named.trim() ? named.trim().replace(/\/+$/, '') : old ? 'crucible/findings' : '.radical/crucible/findings'
+}
+
+/** A finding's file name: its id and .md. */
+export const FINDING_FILE = /^F-\d+\.md$/
+
 /** The id after the highest of `ids` (F-0001 for none). */
 export function nextFindingId(ids: Iterable<string>): string {
   let high = 0

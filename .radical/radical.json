@@ -519,7 +519,9 @@
     ] },
     { "element": "46a8b0e8-c61d-4a02-a37d-d62d8302212f", "name": "Finding replayed as test", "tests": [
       "packages/crucible/tests/engine.test.ts › replay › replays a finding's sequence without the known list",
-      "packages/crucible/tests/engine.test.ts › replay › makes a case of each hardened or fixed finding of the suite's file"
+      "packages/crucible/tests/engine.test.ts › replay › makes a case of each hardened or fixed finding of the suite's file",
+      "packages/crucible/tests/findings.test.ts › the findings of the project the tests run in › reads the findings folder of the Crucible settings found from the folder up",
+      "packages/crucible/tests/findings.test.ts › the findings of the project the tests run in › takes the layout's own folder when the settings name none, and finds none without settings"
     ] },
     { "element": "18ca3ee3-9596-43f4-b02b-e7297c59f5d6", "name": "Finding replayed", "tests": [
       "apps/cli/src/fuzz.test.ts › radical fuzz › replays a finding with its world, seed, path and length",
@@ -538,7 +540,8 @@
       "apps/cli/src/harden.test.ts › radical harden --gate › fails a test that fails now and then",
       "apps/cli/src/harden.test.ts › radical harden --gate › leaves the working tree as it found it",
       "apps/cli/src/harden.test.ts › puts the fix back when it is interrupted (SIGINT to the process group, as Ctrl+C does)",
-      "apps/cli/src/harden.test.ts › puts the fix back when it is interrupted (SIGTERM)"
+      "apps/cli/src/harden.test.ts › puts the fix back when it is interrupted (SIGTERM)",
+      "apps/cli/src/harden.test.ts › radical harden --gate › fails a stage in which no test of that name ran, rather than count it as passed or failed"
     ] },
     { "element": "853a5b25-ea1c-4f3d-a96a-61c6979f3023", "name": "Gate on an e2e fix", "tests": [
       "apps/cli/src/harden.test.ts › radical harden --gate › builds before the runs without and with the fix, so a test of the build judges the fix",
@@ -564,7 +567,8 @@
       "apps/cli/src/explore.test.ts › radical explore prepare › writes a brief of what changed since the last round, in the code and the model",
       "apps/cli/src/explore.test.ts › radical explore prepare › exits 2 without explore settings",
       "apps/cli/src/explore.test.ts › radical explore prepare › lists the earlier runs' folders where they are now, and verifies a run there",
-      "apps/cli/src/explore.test.ts › radical explore prepare › gives runs 5 and 6 the ports 4505 and 4506 where the settings name no ports"
+      "apps/cli/src/explore.test.ts › radical explore prepare › gives runs 5 and 6 the ports 4505 and 4506 where the settings name no ports",
+      "apps/cli/src/explore.test.ts › radical explore prepare › copies a project with no build whole, without the rounds folder and .git"
     ] },
     { "element": "041ef604-3c32-4528-acad-15ff32cca3a8", "name": "Rules as test cases", "tests": [
       "packages/ui/tests/invariants.test.ts › the rules hold over random sequences of actions › on the bookstore model: undoRestores holds",
@@ -2988,7 +2992,8 @@
       "packages/node-files/tests/repositoryLayout.test.ts › code paths in descriptions"
     ] },
     { "element": "a7c2deb1-5f86-4c06-b3ed-a26371b105b8", "name": "Fuzz file from the package", "tests": [
-      "apps/crucible/tests/package.test.ts › Crucible engine package › a suite written with the package has a case per world and per rule"
+      "apps/crucible/tests/package.test.ts › Crucible engine package › a suite written with the package has a case per world and per rule",
+      "apps/crucible/tests/package.test.ts › Crucible engine package › takes Vitest 3 (from 3.2) or Vitest 4, and its archive is run beside each"
     ] },
     { "element": "cf558ebc-3001-422c-942e-a92de2676977", "name": "A dependency in .radical/model", "tests": [
       "apps/cli/src/federation.test.ts › transitive dependencies › fetches a model in .radical/model, the folder name starting with a dot"
@@ -4725,6 +4730,40 @@
       "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › runs as the paths do, what fails first, and a need takes the status of what derives from it",
       "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › draws every path at once, a root for each need and ADR and then what is on no path, what fails first",
       "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › finds by words of the name in any order and case, keeping what leads to each match and all under it"
+    ] },
+    { "element": "ade45cf0-eff5-42ac-b7ed-d2467265decc", "name": "Crucible step over MCP", "tests": [
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › runs radical fuzz with the survey and radical harden, and returns what each printed and its exit status",
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › refuses a second Crucible command in the same repository while the first runs"
+    ] },
+    { "element": "af03cf6d-48f3-4035-8b8b-696e9b31e79d", "name": "Cycle steps from crucible_start", "tests": [
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › crucible_start says where the repository stands and gives the steps of a cycle, the agent steps marked"
+    ] },
+    { "element": "1cb8970d-0ec3-4d7e-8cfa-694bddfd921d", "name": "Crucible set up in a project", "tests": [
+      "apps/cli/src/crucible.test.ts › radical crucible init › writes the settings, a fuzz file and the rounds folder in .gitignore, and run again keeps each",
+      "apps/cli/src/crucible.test.ts › radical crucible init › writes a TypeScript fuzz file where the repository has a tsconfig.json, or the file it is given",
+      "apps/cli/src/crucible.test.ts › radical crucible init › writes a fuzz file whose world and rule pass, in JavaScript and in TypeScript"
+    ] },
+    { "element": "ef2af305-631f-4f73-bf0f-1f27d590fc2f", "name": "Crucible status told", "tests": [
+      "apps/cli/src/crucible.test.ts › radical crucible status › names the fuzz files and the one missing, counts the findings by status and lists the open ones",
+      "apps/cli/src/crucible.test.ts › radical crucible status › exits 2 in a repository without Crucible settings, and says how to set it up"
+    ] },
+    { "element": "f252f69c-abf6-4d59-a882-0fe138d35baf", "name": "Crucible tools run the CLI", "tests": [
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › turns each tool's arguments into the radical command line, and refuses a call that lacks what it needs",
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › runs radical fuzz with the survey and radical harden, and returns what each printed and its exit status"
+    ] },
+    { "element": "4e925ddd-731f-4d01-90cd-7e3c6ea31fcf", "name": "Findings from the rail", "tests": [
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Findings from the rail: counted, filtered by status, one picked whole with its replay; a section goes back to the view",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › reads the folder the Crucible settings name, each finding by id, and nothing else in it",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › takes the layout's own folder without one named, the old layout's crucible.json too, and none without settings",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › reads no folder named outside the repository, and no finding that is a symlink"
+    ] },
+    { "element": "e26e3e08-ee90-4ab7-b7fa-0b2820aa87a8", "name": "Finding marked intended", "tests": [
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › writes a finding only over the text it was read with, else gives what the file holds now",
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written, in Designer; hardened and fixed left to radical harden; a file changed elsewhere kept; Viewer only shows them"
+    ] },
+    { "element": "4e672217-5365-409b-a84f-a01bd7ef29a7", "name": "Crucible place tests", "tests": [
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Findings from the rail: counted, filtered by status, one picked whole with its replay; a section goes back to the view",
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written, in Designer; hardened and fixed left to radical harden; a file changed elsewhere kept; Viewer only shows them"
     ] }
   ]
 }

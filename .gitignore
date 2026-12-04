@@ -50,3 +50,5 @@ apps/e2e/all-blob-reports/
 /.radical/model/.state/
 /.radical/model/.radical/
 
+apps/*/.crucible-mcp-*/
+apps/*/.crucible-example-*/

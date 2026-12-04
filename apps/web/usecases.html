@@ -66,6 +66,7 @@
         <li style="--c:var(--c-cli)"><a href="#code-follows"><span class="uc-step">5</span>The architecture the code follows</a></li>
         <li style="--c:var(--c-mcp)"><a href="#vibe-coding"><span class="uc-step">6</span>A harness for vibe coding</a></li>
         <li style="--c:var(--c-assay)"><a href="#existing-code"><span class="uc-step">7</span>A system found in its code</a></li>
+        <li style="--c:var(--c-code)"><a href="#tested-against-model"><span class="uc-step">8</span>Code tested against the model</a></li>
       </ol>
     </section>
 
@@ -342,6 +343,40 @@
       </p>
     </section>
 
+
+    <!-- ── 8 ── -->
+    <section class="uc" id="tested-against-model" style="--c:var(--c-code)" aria-labelledby="uc8-title">
+      <div class="uc-head">
+        <span class="uc-num">8</span>
+        <div>
+          <h2 id="uc8-title">Code tested against the model</h2>
+          <p class="uc-tagline">Bugs no test describes, found on purpose, and each one kept from coming back.</p>
+        </div>
+      </div>
+      <div class="uc-body">
+        <div class="uc-context">
+          <h3>When</h3>
+          <p>The tests pass, yet users still find bugs: a rule that breaks after an odd order of steps, a time zone nobody tried, a label that says the wrong thing. Coding agents write more code than anyone can read, and each fix might break something else.</p>
+          <h3>How</h3>
+          <p>Run <code>radical crucible init</code>, then change the fuzz file it writes into your system's actions and the rules your requirements state. <code>radical fuzz</code> tries random sequences of those actions and checks every rule after every step. When a rule breaks, the sequence shrinks to the shortest one that breaks it, and it is saved as a finding. Agents can also explore the product as users would, and every bug they report is run again before it counts. Each finding becomes a test, and a fix counts only when that test fails without it and passes with it. Over MCP, your coding agent runs the whole cycle one command at a time.</p>
+          <p class="uc-parts"><span class="uc-part">Radical Crucible</span><span class="uc-part">Radical MCP</span><span class="uc-part">Radical CLI</span></p>
+        </div>
+        <div class="uc-benefits">
+          <h3>What you get</h3>
+          <ul>
+            <li><b>Bugs found before users find them,</b> by trying thousands of sequences the tests never wrote down.</li>
+            <li><b>The same result every time.</b> A run on fixed seeds gives the same answer for the same code, so it can gate every pull request; a night run with a new seed looks further.</li>
+            <li><b>Every bug becomes a test.</b> A finding's own steps replay as a test that fails until the bug is fixed, bound to the scenario it proves.</li>
+            <li><b>Fixes that prove themselves.</b> The gate checks that the test fails without the fix, passes with it, and passes again under load.</li>
+            <li><b>AI only where it is needed.</b> An agent explores and writes fixes; commands do everything else and check what the agent did.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="uc-links">
+        <a href="https://github.com/radicaltools/radical.tools/blob/main/docs/CRUCIBLE.md" target="_blank" rel="noopener">How Crucible works →</a>
+        <a href="https://www.npmjs.com/package/@radicaltools/crucible" target="_blank" rel="noopener">The fuzz engine on npm →</a>
+      </p>
+    </section>
   </main>
 
   <footer class="footer">
