@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadFindings, nextFindingId, readFindings, writeFinding, type Finding } from '../src/findingFiles'
+import { loadFindings, nextFindingId, projectFindings, readFindings, writeFinding, type Finding } from '../src/findingFiles'
 
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
@@ -44,5 +44,31 @@ describe('findings', () => {
   it('numbers new findings after the highest id', () => {
     expect(nextFindingId([])).toBe('F-0001')
     expect(nextFindingId(['F-0002', 'F-0010', 'notes'])).toBe('F-0011')
+  })
+})
+
+describe('the findings of the project the tests run in', () => {
+  const finding = (id: string): Finding => ({ id, title: 'a rule broke', source: 'fuzz', status: 'hardened', rule: 'r', signature: 's', found: '2026-12-04', steps: [], detail: '' })
+
+  it('reads the findings folder of the Crucible settings found from the folder up', () => {
+    const root = mkdtempSync(join(tmpdir(), 'crucible-project-'))
+    dirs.push(root)
+    mkdirSync(join(root, '.radical', 'crucible'), { recursive: true })
+    writeFileSync(join(root, '.radical', 'crucible', 'crucible.json'), JSON.stringify({ findings: 'qa/findings' }))
+    writeFinding(join(root, 'qa', 'findings'), finding('F-0001'))
+    mkdirSync(join(root, 'packages', 'shop', 'tests'), { recursive: true })
+    expect(projectFindings(join(root, 'packages', 'shop', 'tests')).map((f) => f.id)).toEqual(['F-0001'])
+  })
+
+  it("takes the layout's own folder when the settings name none, and finds none without settings", () => {
+    const root = mkdtempSync(join(tmpdir(), 'crucible-project-'))
+    dirs.push(root)
+    mkdirSync(join(root, '.radical', 'crucible'), { recursive: true })
+    writeFileSync(join(root, '.radical', 'crucible', 'crucible.json'), '{}')
+    writeFinding(join(root, '.radical', 'crucible', 'findings'), finding('F-0002'))
+    expect(projectFindings(root).map((f) => f.id)).toEqual(['F-0002'])
+    const bare = mkdtempSync(join(tmpdir(), 'crucible-bare-'))
+    dirs.push(bare)
+    expect(projectFindings(bare)).toEqual([])
   })
 })
