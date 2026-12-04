@@ -75,6 +75,11 @@ interface TestRun {
   repeat?: { command: string; args: string[] }
 }
 
+/** Whether a run's output counts its tests: Vitest, Playwright and Jest do;
+ *  a runner of the project's own may print anything. */
+const countsTests = (run: { command: string; args: string[] }): boolean =>
+  [run.command, ...run.args].some((part) => /(^|[\\/\s-])(vitest|playwright|jest)(\.[cm]?js)?(\s|$)/.test(part))
+
 /** Files the gate never sets back: tests, findings, Crucible's settings. */
 const NOT_A_FIX = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$|^crucible\/|^crucible\.json$|^\.radical\/crucible(\.json$|\/)/
 
@@ -186,7 +191,7 @@ export async function hardenCommand(args: string[], io: Io): Promise<number> {
       putBack = setBack(top, base, changed)
       try {
         if (!await build(run, 'without the fix', io)) return BUILD_FAILED
-        return await runTest(run, io)
+        return await runCase(run, io)
       } finally {
         const done = putBack
         putBack = undefined
@@ -202,20 +207,28 @@ export async function hardenCommand(args: string[], io: Io): Promise<number> {
 async function gate(run: TestRun, runs: number, io: Io, withoutFix: () => Promise<number>): Promise<number> {
   const without = await withoutFix()
   if (without === BUILD_FAILED) return 2
+  if (without === NOT_RUN) {
+    io.out(`1. Without the fix: ${NOT_RUN_HELP}`)
+    return 1
+  }
   if (without === 0) {
     io.out('1. Without the fix: passed. ✖ The test does not fail without the fix, so it does not prove it.')
     return 1
   }
   io.out(`1. Without the fix: failed (exit ${without}), as it should.`)
   if (!await build(run, 'with the fix', io)) return 2
-  const withFix = await runTest(run, io)
+  const withFix = await runCase(run, io)
+  if (withFix === NOT_RUN) {
+    io.out(`2. With the fix: ${NOT_RUN_HELP}`)
+    return 1
+  }
   if (withFix !== 0) {
     io.out(`2. With the fix: failed (exit ${withFix}). ✖`)
     return 1
   }
   io.out('2. With the fix: passed.')
   if (run.repeat) {
-    const code = await runTest({ ...run, ...run.repeat, args: run.repeat.args.map((a) => a.replace('{runs}', String(runs))) }, { ...io, out: () => {}, err: () => {} })
+    const code = await runCase({ ...run, ...run.repeat, args: run.repeat.args.map((a) => a.replace('{runs}', String(runs))) }, { ...io, out: () => {}, err: () => {} })
     if (code !== 0) {
       io.out(`3. ${runs} runs at once, as one run of the repeat command: failed (exit ${code}). ✖ The test is flaky under load.`)
       return 1
@@ -224,7 +237,7 @@ async function gate(run: TestRun, runs: number, io: Io, withoutFix: () => Promis
     io.out('The gate passed.')
     return 0
   }
-  const codes = await Promise.all(Array.from({ length: runs }, () => runTest(run, { ...io, out: () => {}, err: () => {} })))
+  const codes = await Promise.all(Array.from({ length: runs }, () => runCase(run, { ...io, out: () => {}, err: () => {} })))
   const failed = codes.filter((c) => c !== 0).length
   if (failed) {
     io.out(`3. ${runs} runs at once: ${failed} failed. ✖ The test is flaky under load.`)
@@ -345,6 +358,30 @@ function setBack(root: string, base: string, files: string[]): () => void {
 
 /** What the run without the fix returns when its build failed. */
 const BUILD_FAILED = -1
+/** A run in which no test ran: no test has the name, or it was skipped. */
+const NOT_RUN = -2
+
+/** Whether a test runner's output says a test ran ("1 passed", "2 failed",
+ *  as Vitest, Playwright and Jest count them). A run that found no test, or
+ *  skipped every one, says neither, whatever its exit status. */
+export function testRan(output: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  return /\b[1-9]\d* (passed|failed)\b/.test(output.replace(/\x1b\[[0-9;]*m/g, ''))
+}
+
+/** Runs the test like runTest; NOT_RUN when a runner that counts its tests
+ *  says none ran. */
+async function runCase(run: TestRun, io: Io): Promise<number> {
+  let printed = ''
+  const code = await runTest(run, {
+    ...io,
+    out: (t) => { printed += `${t}\n`; io.out(t) },
+    err: (t) => { printed += `${t}\n`; io.err(t) },
+  })
+  return !countsTests(run) || testRan(printed) ? code : NOT_RUN
+}
+
+const NOT_RUN_HELP = 'no test of that name ran (none has the name, or it was skipped). ✖ Check the name: a fuzz finding\'s case is there only when its fuzz file replays the project\'s findings.'
 
 /** Makes the run's build, if it has one, saying so; false when a step
  *  fails, with the end of what it printed. */

@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { nextFindingId, readFindings, writeFinding, type Finding } from '@radical/crucible/findings'
 import { diffCommand } from './diff'
@@ -140,6 +140,18 @@ function readSettings({ file, root, findings }: { file: string; root: string; fi
 }
 
 /** Runs `radical explore` with `args` (after the command name); returns the exit status. */
+/** Copies `from` to `to`, leaving out `skip` (and what is below it) and
+ *  every .git folder. cpSync refuses to copy a folder into itself, which a
+ *  project with no build that copies itself whole does. */
+function copyTree(from: string, to: string, skip: string): void {
+  const at = resolve(from)
+  if (at === skip || basename(at) === '.git') return
+  const stat = lstatSync(at)
+  if (!stat.isDirectory()) { cpSync(at, to, { verbatimSymlinks: true }); return }
+  mkdirSync(to, { recursive: true })
+  for (const entry of readdirSync(at)) copyTree(join(at, entry), join(to, entry), skip)
+}
+
 export async function exploreCommand(args: string[], io: Io): Promise<number> {
   let parsed
   try {
@@ -242,7 +254,9 @@ async function prepare(settings: Settings, count: number, areas: string[], since
   for (const [copyName, path] of Object.entries(explore.copy)) {
     const source = resolve(root, path)
     if (!existsSync(source)) { io.err(`Nothing to copy at ${path}: build it first, or leave out --no-build.`); return 2 }
-    cpSync(source, join(dir, 'build', copyName), { recursive: true })
+    // A folder that holds the rounds folder (a project with no build copies
+    // itself whole) is copied without it, and without .git.
+    copyTree(source, join(dir, 'build', copyName), resolve(roundsDir))
   }
 
   const runs: RunEntry[] = []

@@ -112,6 +112,17 @@ describe('radical explore prepare', () => {
     expect(execFileSync('git', ['status', '--porcelain'], { cwd, encoding: 'utf8' })).toBe('')
   })
 
+  it('copies a project with no build whole, without the rounds folder and .git', async () => {
+    const { cwd } = await project({ build: [], copy: { app: '.' }, serve: { command: ['node', '{build}/app/serve.mjs', '{port}', '{build}/app'] } })
+    const { code, out } = await run(cwd, 'prepare', '--runs', '1')
+    expect(code).toBe(0)
+    expect(out).toContain('Prepared runs 5–5')
+    const copy = join(cwd, 'rounds', 'round-5-5', 'build', 'app')
+    expect(await readFile(join(copy, 'app.txt'), 'utf8')).toBe('two\n')
+    expect(existsSync(join(copy, 'rounds'))).toBe(false)
+    expect(existsSync(join(copy, '.git'))).toBe(false)
+  })
+
   it('gives runs 5 and 6 the ports 4505 and 4506 where the settings name no ports', async () => {
     const { cwd } = await project({ ports: undefined })
     const { code, out } = await run(cwd, 'prepare', '--runs', '2', '--areas', 'layout;undo')

@@ -118,6 +118,13 @@
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
   },
   {
+    "id": "010ef91d-83f7-4545-b587-f5623b62a9a5",
+    "relationType": "interacts",
+    "sourceId": "babd3370-e4f8-4f30-88a7-6ffac90fc228",
+    "targetId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
+    "technology": "child process"
+  },
+  {
     "id": "01162bf5-8a32-42e4-9654-359041e95375",
     "relationType": "satisfies",
     "sourceId": "0dd058ca-b674-4a65-8b4e-07d87e50a5b0",
@@ -832,6 +839,13 @@
     "relationType": "derives",
     "sourceId": "3610f961-fc0d-45a9-937f-69998c12f08e",
     "targetId": "a9394a73-6e11-43a8-a8af-1fa1e42ba31f"
+  },
+  {
+    "id": "073df830-b8c1-4c8a-9001-25ccd436b23d",
+    "quote": "release crucible as a full tool of the radical.tools family",
+    "relationType": "derives",
+    "sourceId": "00803158-0ddd-40ed-a8f4-e637a14c643d",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
   },
   {
     "id": "0765a327-619e-4cf2-8f15-19fbf0d26adc",
@@ -4041,6 +4055,12 @@
     "targetId": "a9394a73-6e11-43a8-a8af-1fa1e42ba31f"
   },
   {
+    "id": "23fc0054-3455-4101-a46d-3309249e141d",
+    "relationType": "verifies",
+    "sourceId": "ade45cf0-eff5-42ac-b7ed-d2467265decc",
+    "targetId": "5a8b3f0d-314d-4aad-995d-2c8ad7c85cac"
+  },
+  {
     "id": "2425421a-3682-48e2-a4a7-e7db07a3cad1",
     "relationType": "satisfies",
     "sourceId": "eff2f9a4-1743-4db0-937d-2d94e6d7f68a",
@@ -4614,6 +4634,13 @@
     "targetId": "e02ad18c-bbbc-4a2f-95f5-909b661ce105"
   },
   {
+    "id": "29922307-cae5-4817-a8be-3bf7da81bf20",
+    "quote": "available through mcp",
+    "relationType": "derives",
+    "sourceId": "5a8b3f0d-314d-4aad-995d-2c8ad7c85cac",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
     "id": "299a2007-791d-4387-875b-56e4a15fd1e6",
     "relationType": "derives",
     "sourceId": "613d0578-8f4f-4a05-9407-fed21de18d09",
@@ -5002,6 +5029,12 @@
     "relationType": "satisfies",
     "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
     "targetId": "004e02d0-ffc6-4232-8652-dba0a2895635"
+  },
+  {
+    "id": "2c8a3f4a-9cc6-479e-9ade-d2769eace455",
+    "relationType": "verifies",
+    "sourceId": "1cb8970d-0ec3-4d7e-8cfa-694bddfd921d",
+    "targetId": "22f8c84a-28f2-4e6b-a4c4-6805121553b8"
   },
   {
     "id": "2c99ea4c-d10f-4c39-9a49-bf2fb4c89184",
@@ -10676,6 +10709,12 @@
     "targetId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712"
   },
   {
+    "id": "5c0463e5-3d29-45b8-8127-fea101ba773c",
+    "relationType": "satisfies",
+    "sourceId": "89283739-153a-4e54-a251-70a983a2c4cd",
+    "targetId": "22f8c84a-28f2-4e6b-a4c4-6805121553b8"
+  },
+  {
     "id": "5c13582b-84bd-4086-9d2c-e43ee7786788",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -11328,6 +11367,13 @@
     "relationType": "constrains",
     "sourceId": "76ec53ca-f143-45c4-bf8e-f5b0abf5d631",
     "targetId": "156f4473-a44b-424f-b5c1-62e044522faf"
+  },
+  {
+    "id": "613213a4-f318-4d7c-a119-5c10947e20d4",
+    "quote": "the package does not install in a project with Vitest 3",
+    "relationType": "derives",
+    "sourceId": "3be3c4db-ccd3-44af-9646-a37a102a5533",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
   },
   {
     "id": "613f8d51-08dd-43e1-b2cd-73ab004180c8",
@@ -14186,6 +14232,12 @@
     "targetId": "104eb9ed-8c87-4875-9339-a251240b3897"
   },
   {
+    "id": "78f8e90a-0ac9-4afd-80f4-267a3a684b0e",
+    "relationType": "satisfies",
+    "sourceId": "babd3370-e4f8-4f30-88a7-6ffac90fc228",
+    "targetId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a"
+  },
+  {
     "id": "791867ad-f346-44c5-b91e-9ed1f73d315c",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -14203,6 +14255,12 @@
     "relationType": "satisfies",
     "sourceId": "a8f54fd7-75fb-4914-a888-6499f4175f0e",
     "targetId": "dbd8b82b-93bc-4320-98b8-31c3ddbb0a0b"
+  },
+  {
+    "id": "79363aea-be29-458a-aadc-3bda239760dd",
+    "relationType": "traces-to",
+    "sourceId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a",
+    "targetId": "9dbe2e0e-5c64-4b3f-89a9-47639f113263"
   },
   {
     "id": "793b6fe8-8b5f-405c-ae9b-243a09bed034",
@@ -19849,6 +19907,13 @@
     "targetId": "0f125eb5-6f65-4523-a583-3b4a0bec44b7"
   },
   {
+    "id": "a9ff56e6-59de-4285-ae3d-b01f80174792",
+    "quote": "a hardened finding's test silently does not exist, because the fuzz file must load the findings itself\nradical.tools' own fuzz file reads its findings from crucible/findings, a folder that is gone",
+    "relationType": "derives",
+    "sourceId": "31bc6fb0-a477-4c1b-995c-483cc40492cf",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
     "id": "aa1dc86d-da72-4dff-8bec-e9e1ecc0007c",
     "relationType": "traces-to",
     "sourceId": "5525110f-8857-4fa0-b15d-80b482cb1f2a",
@@ -20619,6 +20684,12 @@
     "relationType": "satisfies",
     "sourceId": "32793ee9-a939-498b-a71e-77831ce7ef4c",
     "targetId": "33ed83f4-5df3-42a3-a5d8-cce2ddabc6ac"
+  },
+  {
+    "id": "b05e49ba-8e8d-4c0c-9be0-f421d91c3f55",
+    "relationType": "traces-to",
+    "sourceId": "5a8b3f0d-314d-4aad-995d-2c8ad7c85cac",
+    "targetId": "9dbe2e0e-5c64-4b3f-89a9-47639f113263"
   },
   {
     "id": "b05f59ba-f583-4c5a-bafb-0ee09670e467",
@@ -21478,6 +21549,12 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "0b1dbef8-eb37-4311-b410-07809b7b45d3"
+  },
+  {
+    "id": "b8188e08-b804-4320-8899-c4aa47264358",
+    "relationType": "verifies",
+    "sourceId": "ef2af305-631f-4f73-bf0f-1f27d590fc2f",
+    "targetId": "00803158-0ddd-40ed-a8f4-e637a14c643d"
   },
   {
     "id": "b86ce070-1538-40ed-81a4-753c534022cf",
@@ -24611,6 +24688,13 @@
     "targetId": "5b4757c4-4138-4256-89e2-047b7d499b9a"
   },
   {
+    "id": "d274d0bb-fc9b-4250-b318-0686c7c24af7",
+    "quote": "make sure the flow is deterministic, minimise the impact of AI wherever possible",
+    "relationType": "derives",
+    "sourceId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
     "id": "d28d8b75-eb14-45bb-b2fa-9c31cafab08a",
     "quote": "improve the quality of reverse engineering, from new technologies and old ones alike",
     "relationType": "derives",
@@ -25395,6 +25479,13 @@
     "targetId": "233d5df5-4cec-466b-a414-aa9bc96e75bd"
   },
   {
+    "id": "d82498e4-1eb9-4a1d-82c1-dfce747d270d",
+    "quote": "the gate passes it as \"Without the fix: passed\"",
+    "relationType": "derives",
+    "sourceId": "cb9b43e5-de2b-413a-9e5e-b1475b973491",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
     "id": "d82b748b-3b75-42f3-9cdd-8d831944cbc7",
     "relationType": "satisfies",
     "sourceId": "15700a5d-75a0-4f03-be4f-78f596580088",
@@ -25657,6 +25748,12 @@
     "targetId": "ba5fdafe-5f7e-4fe0-8f4c-19a5881ea99a"
   },
   {
+    "id": "dad11eb0-9bf0-4f9b-a17b-d700d9a76c04",
+    "relationType": "satisfies",
+    "sourceId": "89283739-153a-4e54-a251-70a983a2c4cd",
+    "targetId": "00803158-0ddd-40ed-a8f4-e637a14c643d"
+  },
+  {
     "id": "dae03008-ecf1-47d4-abac-a9c7b6948367",
     "relationType": "verifies",
     "sourceId": "bf6789a1-98c1-44b0-8cc8-01958b12b10d",
@@ -25731,6 +25828,12 @@
     "relationType": "derives",
     "sourceId": "bcde343d-1b42-45bb-b0a8-b9241d458fea",
     "targetId": "7ef5cf61-e50b-4455-b7be-80ee13afafc2"
+  },
+  {
+    "id": "db649302-4234-4b43-a46e-b3fcd51e6c2d",
+    "relationType": "constrains",
+    "sourceId": "9dbe2e0e-5c64-4b3f-89a9-47639f113263",
+    "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
   },
   {
     "id": "db67b3a7-c678-4b65-98c6-6f227527e98b",
@@ -26359,6 +26462,13 @@
     "targetId": "a77977b2-7c32-4dc1-ac33-a1f808a55235"
   },
   {
+    "id": "e0df9438-a01f-4042-9d38-03d5fd992d79",
+    "quote": "make all the changes needed to release crucible as a full tool of the radical.tools family\nwhat is missing to add it to the radical tools toolset and advertise it",
+    "relationType": "derives",
+    "sourceId": "22f8c84a-28f2-4e6b-a4c4-6805121553b8",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
     "event": "8821fc35-4eb4-49ab-b196-827ada439082",
     "id": "e0df9e3c-a60f-4515-a06c-8b41ea87ad8f",
     "relationType": "transition",
@@ -26690,6 +26800,12 @@
     "relationType": "traces-to",
     "sourceId": "a8f2e310-daf9-4560-bd8f-7933be8b1215",
     "targetId": "0b9b797f-abce-415a-9e13-57028054028d"
+  },
+  {
+    "id": "e411c376-3fc3-4730-9aaf-bac239b476d3",
+    "relationType": "verifies",
+    "sourceId": "af03cf6d-48f3-4035-8b8b-696e9b31e79d",
+    "targetId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a"
   },
   {
     "cardinality": "one",
@@ -27629,6 +27745,13 @@
     "relationType": "verifies",
     "sourceId": "4ae055f8-51cd-4baa-ada6-535303ae060b",
     "targetId": "0b9c2915-363e-42dd-bb9f-59a64357412c"
+  },
+  {
+    "id": "ecfead15-220d-4df6-9edb-ae2f3fc5117b",
+    "quote": "explore prepare fails with a stack trace when a project without a build copies itself whole",
+    "relationType": "derives",
+    "sourceId": "565e5122-1760-436e-abc1-27ede4312bdc",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
   },
   {
     "id": "ed035853-23f8-4a95-857b-614e3f7c673a",
@@ -28991,6 +29114,12 @@
     "relationType": "constrains",
     "sourceId": "12a21c0f-dd2e-465d-adc5-3b3373bb079e",
     "targetId": "700904a2-cba3-4b18-aa76-522dd2f141e9"
+  },
+  {
+    "id": "f89d94af-7873-48b9-bcad-33c722719770",
+    "relationType": "satisfies",
+    "sourceId": "babd3370-e4f8-4f30-88a7-6ffac90fc228",
+    "targetId": "5a8b3f0d-314d-4aad-995d-2c8ad7c85cac"
   },
   {
     "id": "f8b821c5-8dec-4e7c-9959-d288daa92cdc",

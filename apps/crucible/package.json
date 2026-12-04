@@ -37,7 +37,7 @@
     "fast-check": "^4.10.2"
   },
   "peerDependencies": {
-    "vitest": "^4.1.4"
+    "vitest": "^3.2.0 || ^4.1.4"
   },
   "peerDependenciesMeta": {
     "vitest": {

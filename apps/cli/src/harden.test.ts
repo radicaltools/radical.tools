@@ -139,6 +139,30 @@ describe('radical harden --gate', () => {
     expect(out).toContain('1. Without the fix: passed. ✖ The test does not fail without the fix')
   })
 
+  it('fails a stage in which no test of that name ran, rather than count it as passed or failed', async () => {
+    const cwd = await repository()
+    // A stand-in for Vitest: runs the test the name picks and counts it, as
+    // Vitest does; a name no test has runs nothing and exits 0.
+    await mkdir(join(cwd, 'counted'), { recursive: true })
+    await writeFile(join(cwd, 'tests', 'tools-vitest.mjs'), [
+      "import { add } from '../src/calc.mjs'",
+      "if (process.argv[3] !== 'adds') { console.log('Tests  1 skipped (1)'); process.exit(0) }",
+      "const ok = add(2, 3) === 5",
+      "console.log(ok ? 'Tests  1 passed (1)' : 'Tests  1 failed (1)')",
+      'process.exit(ok ? 0 : 1)',
+    ].join('\n') + '\n')
+    await writeFile(join(cwd, 'counted', 'calc.test.mjs'), '')
+    await writeFile(join(cwd, 'crucible.json'), JSON.stringify({ runners: [{ files: 'counted/', command: ['node', 'tests/tools-vitest.mjs', '{file}', '{name}'] }] }))
+    const before = await state(cwd)
+    const found = await run(cwd, '--gate', '--test', 'counted/calc.test.mjs › adds', '--base', 'main')
+    expect(found.out).toContain('1. Without the fix: failed (exit 1), as it should.')
+    const { code, out } = await run(cwd, '--gate', '--test', 'counted/calc.test.mjs › no such test', '--base', 'main')
+    expect(code).toBe(1)
+    expect(out).toContain('1. Without the fix: no test of that name ran (none has the name, or it was skipped). ✖')
+    expect(out).not.toContain('as it should')
+    expect(await state(cwd)).toEqual(before)
+  })
+
   it('fails a test that fails now and then', async () => {
     const cwd = await repository()
     const { code, out } = await run(cwd, '--gate', '--test', 'tests/flaky.test.mjs › adds', '--base', 'main', '--runs', '4')
