@@ -205,7 +205,7 @@ function ResultCard({ r, root }: { r: TraceResult; root: string | null }): React
   )
 }
 
-export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, forest, tools, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onUp, onClose, onDetails }: {
+export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, forest, tools, onlyErrors = false, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onUp, onClose, onDetails }: {
   stack: string[]
   nodes: Record<string, C4Node>
   relations: Record<string, C4Relation>
@@ -222,6 +222,9 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   /** Start with only what does not pass, and follow it when it changes:
    *  the Paths tab's filter. */
   onlyFailing?: boolean
+  /** "Only what does not pass" keeps only what fails (✗), as the whole
+   *  tree's Only errors does, not what is merely not verified yet. */
+  onlyErrors?: boolean
   /** Back to the whole tree, from the first path opened from it. */
   onUp?: () => void
   onTrace: (id: string) => void
@@ -234,7 +237,8 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   useEffect(() => setOnlyFails(onlyFailingAsked), [onlyFailingAsked])
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const trace = useMemo(() => forest ? { id: '', roots: forest } : traceOf({ nodes, relations, evidence, cases }, id), [forest, nodes, relations, evidence, cases, id])
-  const roots = useMemo(() => !onlyFails ? trace.roots : trace.roots.map(forest ? onlyBroken : onlyFailing).filter((r): r is TraceNode => !!r), [trace, onlyFails, forest])
+  const strict = !!forest || onlyErrors
+  const roots = useMemo(() => !onlyFails ? trace.roots : trace.roots.map(strict ? onlyBroken : onlyFailing).filter((r): r is TraceNode => !!r), [trace, onlyFails, strict])
   // The whole tree starts with what passes folded, again each time it changes.
   useEffect(() => { if (forest) setFolded(foldedWherePassing(roots)) }, [forest, roots])
   const { items, cols } = useMemo(() => layout(roots, folded), [roots, folded])
@@ -317,7 +321,7 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
           </div>
         </div>
         <div className="trace-tools">
-          {tools ?? <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> Only what does not pass</label>}
+          {tools ?? <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> {strict ? 'Only errors' : 'Only what does not pass'}</label>}
           {!forest && !onUp && <button type="button" className="insp-btn" onClick={onClose}>Close</button>}
         </div>
       </header>

@@ -48,7 +48,7 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
     <div className="insp-paths">
       {picked && nodes[picked] ? (
         <TracePanel stack={stack} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
-          onlyFailing={onlyErrors && stack[0] === openedHere} onTrace={onTrace} onBack={onBack} onUp={() => onTrace(null)} onClose={() => onTrace(null)} onDetails={onDetails} />
+          onlyErrors={stack[0] === openedHere} onlyFailing={onlyErrors && stack[0] === openedHere} onTrace={onTrace} onBack={onBack} onUp={() => onTrace(null)} onClose={() => onTrace(null)} onDetails={onDetails} />
       ) : (
         <TracePanel stack={[]} forest={found} tools={tools} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
           onlyFailing={onlyErrors} onTrace={openFromCanvas} onBack={onBack} onClose={() => onTrace(null)} onDetails={onDetails} />
