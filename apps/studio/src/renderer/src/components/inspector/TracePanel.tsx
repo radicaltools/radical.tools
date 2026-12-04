@@ -13,7 +13,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { parseTestIds, traceGap, traceOf, traceTypeLabel, formatAge, type Evidence, type TestCase, type TraceNode, type TraceResult } from '@radical/common/check'
 import type { C4Node, C4Relation } from '@radical/common/c4'
-import { MARK, PASSING, SHORT_TYPE, tone } from './shared'
+import { FAILING, MARK, PASSING, SHORT_TYPE, tone } from './shared'
 
 type Item =
   | { kind: 'node'; key: string; col: number; row: number; parent?: string; node: TraceNode; folded: boolean; hidden: number }
@@ -122,6 +122,35 @@ export function causesOf(roots: TraceNode[]): Cause[] {
   return out
 }
 
+/** Whether anything under it, itself included, does not pass. */
+function holdsFailure(n: TraceNode): boolean {
+  return FAILING.has(n.status ?? '') || n.results.some((r) => FAILING.has(r.outcome ?? ''))
+    || (n.elements ?? []).some((e) => FAILING.has(e.status)) || n.children.some(holdsFailure)
+}
+
+/** Only what fails (✗) and what leads to it: the whole tree's "Only errors",
+ *  which leaves out what is merely not verified yet. */
+export function onlyBroken(n: TraceNode): TraceNode | null {
+  if (!holdsFailure(n)) return null
+  const children = n.children.map(onlyBroken).filter((c): c is TraceNode => !!c)
+  const results = n.results.filter((r) => FAILING.has(r.outcome ?? ''))
+  const elements = n.elements?.filter((e) => FAILING.has(e.status)).map((e) => ({ ...e, results: e.results.filter((r) => FAILING.has(r.outcome ?? '')) }))
+  return { ...n, children, results, ...(elements ? { elements } : {}) }
+}
+
+/** For the whole tree: every branch folded where nothing fails, so what
+ *  fails is open and the rest takes one card a root. Keys as layout makes them. */
+export function foldedWherePassing(roots: TraceNode[]): Set<string> {
+  const out = new Set<string>()
+  const visit = (n: TraceNode, key: string): void => {
+    const under = n.children.length + n.results.length + (n.elements?.length ?? 0)
+    if (under && !holdsFailure(n)) { out.add(key); return }
+    for (const c of n.children) visit(c, `${key}/${c.id}`)
+  }
+  roots.forEach((r) => visit(r, r.id))
+  return out
+}
+
 /** What a column holds, from its items. */
 function columnTitle(items: Item[]): string {
   const names = new Set<string>()
@@ -176,7 +205,7 @@ function ResultCard({ r, root }: { r: TraceResult; root: string | null }): React
   )
 }
 
-export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onClose, onDetails }: {
+export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, folderPath, forest, tools, onlyFailing: onlyFailingAsked = false, onTrace, onBack, onUp, onClose, onDetails }: {
   stack: string[]
   nodes: Record<string, C4Node>
   relations: Record<string, C4Relation>
@@ -185,9 +214,16 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   /** When the test results ran (ISO), for their age. */
   ranAt: string | undefined
   folderPath: string | undefined
+  /** Every path of the model at once, in place of the paths of stack's last:
+   *  the Paths tab's whole tree. */
+  forest?: TraceNode[]
+  /** The tools of the header in place of its own filter. */
+  tools?: React.ReactNode
   /** Start with only what does not pass, and follow it when it changes:
-   *  the Paths tab's list filter. */
+   *  the Paths tab's filter. */
   onlyFailing?: boolean
+  /** Back to the whole tree, from the first path opened from it. */
+  onUp?: () => void
   onTrace: (id: string) => void
   onBack: () => void
   onClose: () => void
@@ -197,8 +233,10 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   const [onlyFails, setOnlyFails] = useState(onlyFailingAsked)
   useEffect(() => setOnlyFails(onlyFailingAsked), [onlyFailingAsked])
   const [folded, setFolded] = useState<Set<string>>(new Set())
-  const trace = useMemo(() => traceOf({ nodes, relations, evidence, cases }, id), [nodes, relations, evidence, cases, id])
-  const roots = useMemo(() => onlyFails ? trace.roots.map(onlyFailing).filter((r): r is TraceNode => !!r) : trace.roots, [trace, onlyFails])
+  const trace = useMemo(() => forest ? { id: '', roots: forest } : traceOf({ nodes, relations, evidence, cases }, id), [forest, nodes, relations, evidence, cases, id])
+  const roots = useMemo(() => !onlyFails ? trace.roots : trace.roots.map(forest ? onlyBroken : onlyFailing).filter((r): r is TraceNode => !!r), [trace, onlyFails, forest])
+  // The whole tree starts with what passes folded, again each time it changes.
+  useEffect(() => { if (forest) setFolded(foldedWherePassing(roots)) }, [forest, roots])
   const { items, cols } = useMemo(() => layout(roots, folded), [roots, folded])
   const causes = useMemo(() => causesOf(roots), [roots])
   const causeKeys = useMemo(() => new Set(causes.map((c) => c.key)), [causes])
@@ -245,6 +283,20 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
     return () => observer.disconnect()
   }, [items])
 
+  // The canvas moves under a drag that starts off a button or link, as a map does.
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const startPan = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const box = scrollRef.current
+    if (!box || e.button !== 0 || (e.target as HTMLElement).closest('button, a, input, pre')) return
+    const from = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop }
+    box.setPointerCapture(e.pointerId)
+    box.classList.add('panning')
+    const move = (m: PointerEvent): void => { box.scrollLeft = from.left - (m.clientX - from.x); box.scrollTop = from.top - (m.clientY - from.y) }
+    const end = (): void => { box.classList.remove('panning'); box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', end); box.removeEventListener('pointercancel', end) }
+    box.addEventListener('pointermove', move)
+    box.addEventListener('pointerup', end)
+    box.addEventListener('pointercancel', end)
+  }
   const toggle = (key: string): void => setFolded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const ref = (key: string) => (el: HTMLElement | null): void => { if (el) cards.current.set(key, el); else cards.current.delete(key) }
   const byCol = Array.from({ length: cols }, (_, c) => items.filter((i) => i.col === c))
@@ -253,22 +305,24 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
     <section className="trace" aria-label="Verification path" data-testid="trace-panel">
       <header className="trace-head">
         <div className="trace-title">
-          <button type="button" className="insp-btn" onClick={onBack} disabled={stack.length < 2} title={stack.length > 1 ? `Back to ${nodes[stack[stack.length - 2]]?.label ?? 'the path before'}` : undefined}>← Back</button>
+          {!forest && (stack.length < 2 && onUp
+            ? <button type="button" className="insp-btn" onClick={onUp}>← All paths</button>
+            : <button type="button" className="insp-btn" onClick={onBack} disabled={stack.length < 2} title={stack.length > 1 ? `Back to ${nodes[stack[stack.length - 2]]?.label ?? 'the path before'}` : undefined}>← Back</button>)}
           <div>
-            <h1>Verification path</h1>
+            <h1>{forest ? 'All verification paths' : 'Verification path'}</h1>
             <p className="insp-meta">
-              {node ? <>{SHORT_TYPE[node.type] ?? node.type} <b>{node.label}</b></> : id}
+              {forest ? `${roots.length} ${roots.length === 1 ? 'path' : 'paths'}` : node ? <>{SHORT_TYPE[node.type] ?? node.type} <b>{node.label}</b></> : id}
               {' · '}{evidence ? (ranAt ? `test results ${formatAge(Math.max(0, Date.now() - Date.parse(ranAt)))} old` : 'measurements only') : 'no test results beside the model'}
             </p>
           </div>
         </div>
         <div className="trace-tools">
-          <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> Only what does not pass</label>
-          <button type="button" className="insp-btn" onClick={onClose}>Close</button>
+          {tools ?? <label className="trace-toggle"><input type="checkbox" checked={onlyFails} onChange={(e) => setOnlyFails(e.target.checked)} /> Only what does not pass</label>}
+          {!forest && !onUp && <button type="button" className="insp-btn" onClick={onClose}>Close</button>}
         </div>
       </header>
       {!evidence && <p className="insp-notice">No test results or measurements beside this model, so the path shows no outcomes. Run <code>radical check &lt;folder&gt; --report &lt;reports&gt;</code> (or <code>--from-ci</code>); Studio picks them up by itself.</p>}
-      {causes.length > 0 && (
+      {!forest && causes.length > 0 && (
         <div className="trace-causes" role="region" aria-label="What does not pass" data-testid="trace-causes">
           <h2>What does not pass <span className="insp-muted">· {causes.length}</span></h2>
           <ul>
@@ -288,9 +342,9 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
         </div>
       )}
       {!roots.length ? (
-        <p className="insp-muted">{trace.roots.length ? 'Everything on this path passes.' : 'This element is on no verification path.'}</p>
+        <p className="insp-muted">{forest ? 'Nothing matches.' : trace.roots.length ? 'Everything on this path passes.' : 'This element is on no verification path.'}</p>
       ) : (
-        <div className="trace-scroll">
+        <div className="trace-scroll" ref={scrollRef} onPointerDown={startPan} data-testid="trace-canvas">
           <div className="trace-grid" ref={gridRef} style={{ gridTemplateColumns: `repeat(${cols}, minmax(200px, 270px))` }}>
             <svg className="trace-lines" width={size.w} height={size.h} aria-hidden="true">
               {lines.map((l) => <path key={l.key} d={l.d} className={`trace-line ${l.tone}`} />)}

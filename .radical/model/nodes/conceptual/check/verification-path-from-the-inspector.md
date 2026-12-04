@@ -18,3 +18,6 @@ A: "I tick only those that did not pass, I look at the view and everything is gr
 
 Q: (No question: the product owner's own words, 2026-12-04, translated from Polish.)
 A: "I want you to mark exactly what did not pass."
+
+Q: (No question: the product owner's own words, 2026-12-04, translated from Polish, with a picture of the verification path.)
+A: "ok, once more ... I want 1 canvas ... without the menu on the right, in the middle a tree view, like here: on the canvas all paths filtered by those that do not pass .... the possibility of search and of moving around this canvas"

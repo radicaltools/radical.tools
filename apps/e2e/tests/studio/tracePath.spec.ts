@@ -117,17 +117,19 @@ test('the verification path goes from a requirement to its need and to the test 
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
   await expect(page).toHaveURL(/\/tr\/req/)
 
-  // Close leaves the path, and the Paths tab with its list stays.
-  await panel.getByRole('button', { name: 'Close' }).click()
-  await expect(panel).toBeHidden()
+  // All paths leaves the path for every path of the model, in the Paths tab.
+  const allPaths = panel.getByRole('heading', { name: 'All verification paths' })
+  await panel.getByRole('button', { name: '← All paths' }).click()
+  await expect(allPaths).toBeVisible()
   await expect(inspectorTab(page, /^Paths/)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByTestId('path-row')).toHaveCount(4)
+  await expect(panel.getByTestId('trace-node')).toHaveCount(3)
+  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveCount(0)
   await expect(page).not.toHaveURL(/\/tr\//)
   // Studio's Back returns to the path, Forward leaves it again.
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
   await page.getByRole('button', { name: 'Forward', exact: true }).click()
-  await expect(panel).toBeHidden()
+  await expect(allPaths).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
 
@@ -257,7 +259,7 @@ test('with a milestone shown, the Inspector checks the live model, its links and
 // The Paths tab: every element a path goes through, found by its name and
 // filtered by type, the failing ones first, and the path of the one picked
 // beside the list.
-test('the Paths tab finds an element by name and type and draws its path', async ({ page, studio }) => {
+test('the Paths tab draws every path that fails on one canvas, finds by name, moves by dragging, and draws the path of the one clicked', async ({ page, studio }) => {
   const folder = new ModelFolder(page)
   await folder.install()
   await page.goto('/')
@@ -275,47 +277,53 @@ test('the Paths tab finds an element by name and type and draws its path', async
   await inspector.click()
   await inspectorTab(page, /^Paths/).click()
   await expect(page).toHaveURL(/\/i\/paths/)
-  const rows = page.getByTestId('path-row')
-  // What does not pass comes first, in the order of a path: the need (its
-  // requirement is broken), the requirement and the scenario whose test fails.
-  await expect(rows).toHaveCount(4)
-  await expect(rows.first()).toHaveAttribute('data-id', 'need')
-  await expect(rows.nth(1)).toHaveAttribute('data-id', 'req')
-  await expect(rows.nth(2)).toHaveAttribute('data-id', 's-red')
-  // Words of the name, in any order and case.
-  await page.getByRole('searchbox', { name: 'Find by name' }).fill('CARD take')
-  await expect(rows).toHaveCount(1)
-  await page.getByRole('searchbox', { name: 'Find by name' }).fill('card')
-  await expect(rows).toHaveCount(3)
-  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Scenario' }).click()
-  await expect(rows).toHaveCount(2)
-  await page.getByLabel('Only what does not pass').first().check()
-  await expect(rows).toHaveCount(1)
-  // Picked, its path is drawn beside the list, and the route names it.
-  await rows.first().click()
+  // Every path of the model on one canvas, drawn as one path is, and by
+  // default only what does not pass: the need, its requirement, the
+  // scenario whose test fails, and that test marked.
   const panel = page.getByTestId('trace-panel')
-  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 's-red')
-  await expect(page).toHaveURL(/\/i\/paths\/tr\/s-red/)
-  await expect(rows.first()).toHaveAttribute('aria-current', 'true')
-  // The need's path is red only because of one test: the list above the path
-  // names exactly that test and the elements that lead to it, and marks its card.
-  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Need' }).click()
-  await page.getByRole('searchbox', { name: 'Find by name' }).fill('')
-  await rows.first().click()
-  // With only what does not pass asked for in the list, the path shows only that too.
-  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
-  await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(0)
-  const causes = panel.getByTestId('trace-cause')
-  await expect(causes).toHaveCount(1)
-  await expect(causes.first()).toContainText('tests/pay.test.ts › refunds')
-  await expect(causes.first()).toContainText('failed')
-  await expect(causes.first()).toContainText('Pay online › Take card payments › Refunding a card')
+  const cards = panel.getByTestId('trace-node')
+  const errors = page.getByRole('button', { name: /Only errors/ })
+  await expect(panel.getByRole('heading', { name: 'All verification paths' })).toBeVisible()
+  await expect(errors).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(0)).toHaveAttribute('data-id', 'need')
+  await expect(cards.nth(1)).toHaveAttribute('data-id', 'req')
+  await expect(cards.nth(2)).toHaveAttribute('data-id', 's-red')
   await expect(panel.locator('[data-cause]')).toHaveCount(1)
   await expect(panel.locator('[data-cause]')).toContainText('refunds')
-  await causes.first().click()
-  await expect(panel.locator('[data-cause]')).toBeInViewport()
-  // Without that filter, the path shows what passes as well.
-  await page.getByLabel('Only what does not pass').first().uncheck()
-  await expect(panel.getByLabel('Only what does not pass')).not.toBeChecked()
+  // With what passes too: the other scenario, folded.
+  await errors.click()
+  await expect(cards).toHaveCount(4)
   await expect(panel.locator('[data-testid="trace-node"][data-id="s-green"]')).toHaveCount(1)
+  // Words of the name, in any order and case: the match, what leads to it, and all under it.
+  const find = page.getByRole('searchbox', { name: 'Find by name' })
+  await find.fill('CARD refund')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(2)).toHaveAttribute('data-id', 's-red')
+  await find.fill('nothing like it')
+  await expect(cards).toHaveCount(0)
+  await expect(panel).toContainText('Nothing matches.')
+  await find.fill('')
+  await errors.click()
+  await expect(cards).toHaveCount(3)
+  // The canvas moves under a drag, as a map does.
+  const canvas = panel.getByTestId('trace-canvas')
+  await canvas.evaluate((el) => { (el.firstElementChild as HTMLElement).style.minWidth = '4000px' })
+  const box = (await canvas.boundingBox())!
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height - 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 320, box.y + box.height - 20, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(() => canvas.evaluate((el) => el.scrollLeft)).toBeGreaterThan(200)
+  // A click on an element draws its path alone, still only what fails; the route names it.
+  await cards.filter({ hasText: 'Refunding a card' }).locator('.trace-label').click()
+  await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 's-red')
+  await expect(page).toHaveURL(/\/i\/paths\/tr\/s-red/)
+  await expect(panel.getByLabel('Only what does not pass')).toBeChecked()
+  await expect(panel.getByTestId('trace-cause')).toHaveCount(1)
+  // All paths returns to every path, as it was left.
+  await panel.getByRole('button', { name: '← All paths' }).click()
+  await expect(page).not.toHaveURL(/\/tr\//)
+  await expect(errors).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards).toHaveCount(3)
 })

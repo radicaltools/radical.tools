@@ -4720,10 +4720,11 @@
       "packages/ci-reader/tests/ciResults.test.ts › the test results of CI for a branch › reads the last night's measurements and their history",
       "packages/common/tests/checkBaseline.test.ts › a baseline kept beside the model › compares a measurement with earlier ones, never with itself"
     ] },
-    { "element": "35074b09-a11d-4c3c-9b80-95b5a5b4f8e6", "name": "Paths found by name", "tests": [
-      "apps/e2e/tests/studio/tracePath.spec.ts › the Paths tab finds an element by name and type and draws its path",
-      "apps/studio/tests/inspectorPaths.test.ts › the list of the Paths tab › lists every element a path goes through, what does not pass first, then not verified yet, then what passes, by the order of a path within each",
-      "apps/studio/tests/inspectorPaths.test.ts › the list of the Paths tab › finds by words of the name in any order and case, and filters by type and by what does not pass"
+    { "element": "35074b09-a11d-4c3c-9b80-95b5a5b4f8e6", "name": "Every failing path on one canvas", "tests": [
+      "apps/e2e/tests/studio/tracePath.spec.ts › the Paths tab draws every path that fails on one canvas, finds by name, moves by dragging, and draws the path of the one clicked",
+      "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › runs as the paths do, what fails first, and a need takes the status of what derives from it",
+      "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › draws every path at once, a root for each need and ADR and then what is on no path, what fails first",
+      "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › finds by words of the name in any order and case, keeping what leads to each match and all under it"
     ] }
   ]
 }
