@@ -38,6 +38,11 @@ describe('the tree of the Paths tab', () => {
     expect(forest.some((r) => r.target)).toBe(false)
     // What fails is open; a branch where everything passes is folded.
     expect([...foldedWherePassing(forest)]).toEqual(['n-ok'])
+    // A need with a requirement not verified yet stays open; it folds once all under it passes.
+    const leaf = { id: 's', type: 'scenario', label: 'S', status: 'passed', children: [], results: [{ condition: 'test(t) passed', outcome: 'passed' as const }] }
+    const need = (req: string) => [{ id: 'n', type: 'need', label: 'N', status: req === 'verified' ? 'verified' : 'unverified', children: [{ id: 'r', type: 'requirement', label: 'R', status: req, children: [leaf], results: [] }], results: [] }]
+    expect([...foldedWherePassing(need('unverified'))]).toEqual(['n/r/s'])
+    expect([...foldedWherePassing(need('verified'))]).toEqual(['n'])
     // Only errors: what fails and what leads to it, not what is merely not verified.
     const broken = forest.map(onlyBroken).filter((r) => !!r)
     expect(broken.map((r) => r!.id)).toEqual(['need'])

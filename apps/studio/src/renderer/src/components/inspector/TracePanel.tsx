@@ -138,13 +138,21 @@ export function onlyBroken(n: TraceNode): TraceNode | null {
   return { ...n, children, results, ...(elements ? { elements } : {}) }
 }
 
-/** For the whole tree: every branch folded where nothing fails, so what
- *  fails is open and the rest takes one card a root. Keys as layout makes them. */
+/** Whether all of it, itself and all under it, passes: nothing failing, not
+ *  verified yet, or missing. */
+function allPasses(n: TraceNode): boolean {
+  return PASSING.has(n.status ?? '') && n.results.every((r) => r.outcome === 'passed')
+    && (n.elements ?? []).every((e) => PASSING.has(e.status)) && n.children.every(allPasses)
+}
+
+/** For the whole tree: every branch folded where all passes, so what fails
+ *  or is not verified yet is open and the rest takes one card. Keys as
+ *  layout makes them. */
 export function foldedWherePassing(roots: TraceNode[]): Set<string> {
   const out = new Set<string>()
   const visit = (n: TraceNode, key: string): void => {
     const under = n.children.length + n.results.length + (n.elements?.length ?? 0)
-    if (under && !holdsFailure(n)) { out.add(key); return }
+    if (under && allPasses(n)) { out.add(key); return }
     for (const c of n.children) visit(c, `${key}/${c.id}`)
   }
   roots.forEach((r) => visit(r, r.id))
