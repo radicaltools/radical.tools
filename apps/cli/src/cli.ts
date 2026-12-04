@@ -12,6 +12,7 @@ import { SENSE_USAGE, senseCommand } from './sense'
 import { IMPLEMENT_USAGE, implementCommand } from './implement'
 import { VERIFY_USAGE, verifyCommand } from './verify'
 import { ASSAY_USAGE, assayCommand } from './assay'
+import { CRUCIBLE_USAGE, crucibleCommand } from './crucible'
 import { displayVersion } from '@radical/common/version'
 
 const USAGE = `Usage: radical <command> [options]
@@ -41,6 +42,9 @@ Commands:
   federation fetch [folder]
                    fetch the models its deps.json names, to show and check
                    beside it, read-only (radical federation --help)
+  crucible init|status
+                   set Radical Crucible up in this repository, or say where
+                   it stands (radical crucible --help)
   fuzz [plan]      run the fuzz files .radical/crucible/crucible.json lists (Radical Crucible;
                    radical fuzz --help)
   harden <finding> turn a finding into a test, and gate a test: it fails
@@ -68,13 +72,14 @@ export async function main(args: string[], io: Io): Promise<number> {
   if (command === 'discussions') return discussionsCommand(rest, io)
   if (command === 'export') return exportCommand(rest, io)
   if (command === 'federation') return federationCommand(rest, io)
+  if (command === 'crucible') return crucibleCommand(rest, io)
   if (command === 'fuzz') return fuzzCommand(rest, io)
   if (command === 'harden') return hardenCommand(rest, io)
   if (command === 'explore') return exploreCommand(rest, io)
   if (command === 'assay') return assayCommand(rest, io)
   if (command === '--version' || command === '-v') { io.out(displayVersion()); return 0 }
   if (command === undefined || command === '--help' || command === '-h' || command === 'help') {
-    io.out(rest[0] === 'discussions' ? DISCUSSIONS_USAGE : rest[0] === 'setup' ? SETUP_USAGE : rest[0] === 'check' ? CHECK_USAGE : rest[0] === 'sense' ? SENSE_USAGE : rest[0] === 'implement' ? IMPLEMENT_USAGE : rest[0] === 'verify' ? VERIFY_USAGE : rest[0] === 'diff' ? DIFF_USAGE : rest[0] === 'hooks' ? HOOKS_USAGE : rest[0] === 'export' ? EXPORT_USAGE : rest[0] === 'federation' ? FEDERATION_USAGE : rest[0] === 'fuzz' ? FUZZ_USAGE : rest[0] === 'harden' ? HARDEN_USAGE : rest[0] === 'explore' ? EXPLORE_USAGE : rest[0] === 'assay' ? ASSAY_USAGE : USAGE)
+    io.out(rest[0] === 'discussions' ? DISCUSSIONS_USAGE : rest[0] === 'setup' ? SETUP_USAGE : rest[0] === 'check' ? CHECK_USAGE : rest[0] === 'sense' ? SENSE_USAGE : rest[0] === 'implement' ? IMPLEMENT_USAGE : rest[0] === 'verify' ? VERIFY_USAGE : rest[0] === 'diff' ? DIFF_USAGE : rest[0] === 'hooks' ? HOOKS_USAGE : rest[0] === 'export' ? EXPORT_USAGE : rest[0] === 'federation' ? FEDERATION_USAGE : rest[0] === 'crucible' ? CRUCIBLE_USAGE : rest[0] === 'fuzz' ? FUZZ_USAGE : rest[0] === 'harden' ? HARDEN_USAGE : rest[0] === 'explore' ? EXPLORE_USAGE : rest[0] === 'assay' ? ASSAY_USAGE : USAGE)
     return 0
   }
   io.err(`Unknown command: ${command}\n\n${USAGE}`)

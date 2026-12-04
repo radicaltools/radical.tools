@@ -36,6 +36,7 @@ import { viewDrawnIds } from '@radical/common/viewPipeline'
 import { FORGE_READ_ONLY, FORGE_TOOL_DEFS, FORGE_TOOLS, Forge, type ForgeResult } from './forge'
 import { changeFeedback, forgeModelCheck, formatChangeFeedbackBrief, ruleBehind } from '@radical/common/ai/forge'
 import { ASSAY_TOOL_DEFS, ASSAY_TOOLS, Assay, type AssayResult } from './assay'
+import { CRUCIBLE_READ_ONLY, CRUCIBLE_TOOL_DEFS, CRUCIBLE_TOOLS, crucibleCall } from './crucible'
 
 /** The shared AI catalogue minus its Studio-only tools: set_active_view and
  *  focus_node drive the canvas, and reset_diagram is too destructive for an
@@ -158,13 +159,14 @@ const SERVER_TOOL_DEFS: ToolDef[] = [
 const BUILT_TYPES = new Set(['system', 'container', 'component', 'database', 'webapp', 'queue'])
 
 /** Read-only tools, for MCP annotations. */
-export const READ_ONLY_TOOLS = new Set([...READ_ONLY, ...FORGE_READ_ONLY])
+export const READ_ONLY_TOOLS = new Set([...READ_ONLY, ...FORGE_READ_ONLY, ...CRUCIBLE_READ_ONLY])
 
 const buildTools = (metamodel: Metamodel | undefined): ToolDef[] => [
   ...SERVER_TOOL_DEFS,
   ...buildToolDefs(metamodel).filter((tool) => !EXCLUDED_TOOLS.has(tool.name)),
   ...FORGE_TOOL_DEFS,
   ...ASSAY_TOOL_DEFS,
+  ...CRUCIBLE_TOOL_DEFS,
 ]
 
 /** Per call: progress for a client that asked for it, and the client's cancel. */
@@ -542,6 +544,9 @@ export class FolderModel {
   }
 
   call(name: string, input: unknown, options: CallOptions = {}): Promise<CallOutcome> {
+    // Crucible runs radical commands in the repository and writes nothing of
+    // the model: a fuzz run of minutes holds up no other call.
+    if (CRUCIBLE_TOOLS.has(name)) return crucibleCall(this.folder, name, input, options.signal)
     const run = this.tail.then(() => this.run(name, input, options))
     this.tail = run.catch(() => {})
     return run

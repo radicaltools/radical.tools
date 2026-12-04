@@ -8,7 +8,7 @@ const ADDING = new Set([
   'assay_procedure', 'assay_read', 'assay_search', 'assay_facts', 'assay_add_sources',
 ])
 
-const FAMILIES: Record<string, string> = { forge: 'Radical Forge', assay: 'Radical Assay' }
+const FAMILIES: Record<string, string> = { forge: 'Radical Forge', assay: 'Radical Assay', crucible: 'Radical Crucible' }
 
 /** A tool's name for people: "add_node" is "Add node", "forge_start" is "Radical Forge: start". */
 export function toolTitle(name: string): string {
