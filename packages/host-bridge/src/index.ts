@@ -147,6 +147,14 @@ export interface HostCapabilities {
    *  (the one readCheckFiles reads, else a new one beside the model's
    *  `.radical/`), as the Inspector's Settings save its test files. */
   writeRepositoryFile?(folderPath: string, content: string): Promise<HostResult>
+  /** Crucible's findings of the repository an md-folder model is in (the
+   *  folder its .radical/crucible/crucible.json names): each F-0001.md's
+   *  text by id, and the folder's path from the repository's root; null
+   *  `files` without Crucible settings. */
+  readFindings?(folderPath: string): Promise<HostResult & { folder?: string | null; files?: Record<string, string> | null }>
+  /** Writes one finding's file, only while it holds `expected`; else
+   *  `written` is false and `current` is what it holds now. */
+  writeFinding?(folderPath: string, id: string, content: string, expected: string): Promise<HostResult & { written?: boolean; current?: string | null }>
   /** The file the host opened Studio with (CLI --file, VS Code editor), if any. */
   getWatchedPath?(): Promise<string | null>
   /** Called when the watched file changes outside Studio. */

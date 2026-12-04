@@ -309,6 +309,22 @@ harden and gate, bind, check. The server's `crucible` prompt starts a cycle
 with them, as a slash command in Claude Code. An agent picks the next step;
 the command does it.
 
+## Crucible in Studio
+
+Studio's activity rail has a *Crucible* button beside the Inspector's, for a
+model opened by its repository's folder (the desktop app, or a browser folder
+picked at the repository). It reads the findings folder that
+`.radical/crucible/crucible.json` names, with the same parser the CLI writes
+with (`@radical/crucible/format`): the left panel counts them by status and
+source, each a filter, and in place of the view a table lists them with the
+one picked shown whole and its replay and harden commands.
+
+A person may set a finding's status to `open`, `question` or `intended` and
+write its notes there. Studio writes the file with only those changed, and
+only while it holds the text the edit started from; else it writes nothing
+and shows the file as it is. `hardened` and `fixed` are never offered: only
+`radical harden` sets them, after a test failed without the fix.
+
 ## In this repository
 
 - `npm run fuzz` runs the fuzz files of `.radical/crucible/crucible.json`.

@@ -36,6 +36,7 @@
   "devDependencies": {
     "@radical/ci-reader": "*",
     "@radical/common": "*",
+    "@radical/crucible": "*",
     "@radical/host-bridge": "*",
     "@radical/hub-catalogue": "*",
     "@radical/layout": "*",

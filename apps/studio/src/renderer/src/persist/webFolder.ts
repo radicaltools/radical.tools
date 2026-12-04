@@ -21,6 +21,7 @@ import { MODEL_CACHE_DIR, MODEL_CACHE_NAMES } from '@radical/common/formats/mode
 import { readEach, type MdFolderStorage } from '@radical/common/formats/mdFolderSync'
 import { DEPS_FILE, FEDERATION_FILE } from '@radical/common/federation'
 import { RADICAL_DIR, modelBelow, modelFolderCandidates, noModelIn, startsEmpty } from '@radical/common/modelFolders'
+import { FINDING_FILE, findingsFolderOf } from '@radical/crucible/format'
 
 // Minimal structural typings for the File System Access API (avoids depending
 // on lib.dom variants that may not ship these definitions).
@@ -402,6 +403,66 @@ export async function readCheckFilesFromHandle(root: FsDirHandle, repository?: F
       ? await text(repository, 'radical.json') ?? await repository.getDirectoryHandle('.radical').then((dir) => text(dir, 'radical.json'), () => null)
       : null,
   }
+}
+
+/** The findings folder of the repository whose .radical/ folder (or, kept
+ *  by an earlier version, whose root) is `repository`, as its Crucible
+ *  settings name it; null without settings, or for a folder this handle
+ *  cannot reach (outside .radical/ when only .radical/ is kept). */
+async function findingsFolderHandle(repository: FsDirHandle, create = false): Promise<{ dir: FsDirHandle | null; path: string } | null> {
+  const isRadical = repository.name === '.radical'
+  const text = async (dir: FsDirHandle | null, name: string): Promise<string | null> => {
+    if (!dir) return null
+    try { return await (await (await dir.getFileHandle(name)).getFile()).text() } catch { return null }
+  }
+  const sub = async (dir: FsDirHandle | null, parts: string[]): Promise<FsDirHandle | null> => {
+    for (const part of parts) {
+      if (!dir) return null
+      dir = await dir.getDirectoryHandle(part, create ? { create: true } : undefined).catch(() => null)
+    }
+    return dir
+  }
+  const radical = isRadical ? repository : await repository.getDirectoryHandle('.radical').catch(() => null)
+  let settings = await text(await sub(radical, ['crucible']), 'crucible.json')
+  let old = false
+  if (settings === null && !isRadical) { settings = await text(repository, 'crucible.json'); old = settings !== null }
+  if (settings === null) return null
+  const path = findingsFolderOf(settings, old)
+  const parts = path.split('/').filter((p) => p && p !== '.')
+  if (parts.some((p) => p === '..')) return null
+  if (isRadical) {
+    if (parts[0] !== '.radical') return null
+    return { dir: await sub(repository, parts.slice(1)), path }
+  }
+  return { dir: await sub(repository, parts), path }
+}
+
+/** Crucible's findings of the repository (see findingsFolderHandle): each
+ *  F-0001.md's text by id, and the folder's path; null without settings. */
+export async function readFindingsFromHandle(repository: FsDirHandle): Promise<{ folder: string; files: Record<string, string> } | null> {
+  const folder = await findingsFolderHandle(repository)
+  if (!folder) return null
+  const files: Record<string, string> = {}
+  if (folder.dir) {
+    const names: string[] = []
+    for await (const [name, entry] of folder.dir.entries()) if (entry.kind === 'file' && FINDING_FILE.test(name)) names.push(name)
+    for (const name of names.sort()) {
+      try { files[name.slice(0, -3)] = await (await (await folder.dir.getFileHandle(name)).getFile()).text() } catch { /* gone meanwhile */ }
+    }
+  }
+  return { folder: folder.path, files }
+}
+
+/** Writes finding `id`'s file, only while it holds `expected`; else what it holds now. */
+export async function writeFindingToHandle(repository: FsDirHandle, id: string, content: string, expected: string): Promise<{ written: true } | { written: false; current: string | null }> {
+  if (!FINDING_FILE.test(`${id}.md`)) throw new Error(`Not a finding id: ${id}`)
+  const folder = await findingsFolderHandle(repository)
+  if (!folder?.dir) throw new Error('Studio cannot reach the repository\'s findings folder.')
+  let current: string | null
+  try { current = await (await (await folder.dir.getFileHandle(`${id}.md`)).getFile()).text() } catch { current = null }
+  if (current !== expected) return { written: false, current }
+  await writeText(folder.dir, `${id}.md`, content)
+  return { written: true }
 }
 
 /** Writes the model's check.json, as the Inspector's Settings save it. */

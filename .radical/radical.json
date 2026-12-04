@@ -4750,6 +4750,20 @@
     { "element": "f252f69c-abf6-4d59-a882-0fe138d35baf", "name": "Crucible tools run the CLI", "tests": [
       "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › turns each tool's arguments into the radical command line, and refuses a call that lacks what it needs",
       "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › runs radical fuzz with the survey and radical harden, and returns what each printed and its exit status"
+    ] },
+    { "element": "4e925ddd-731f-4d01-90cd-7e3c6ea31fcf", "name": "Findings from the rail", "tests": [
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Findings from the rail: counted, filtered by status, one picked whole with its replay; a section goes back to the view",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › reads the folder the Crucible settings name, each finding by id, and nothing else in it",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › takes the layout's own folder without one named, the old layout's crucible.json too, and none without settings",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › reads no folder named outside the repository, and no finding that is a symlink"
+    ] },
+    { "element": "e26e3e08-ee90-4ab7-b7fa-0b2820aa87a8", "name": "Finding marked intended", "tests": [
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written; hardened and fixed left to radical harden; a file changed elsewhere kept",
+      "packages/node-files/tests/crucibleFiles.test.ts › the findings of the repository a model folder is in › writes a finding only over the text it was read with, else gives what the file holds now"
+    ] },
+    { "element": "4e672217-5365-409b-a84f-a01bd7ef29a7", "name": "Crucible place tests", "tests": [
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Findings from the rail: counted, filtered by status, one picked whole with its replay; a section goes back to the view",
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Finding marked intended: only status and notes written; hardened and fixed left to radical harden; a file changed elsewhere kept"
     ] }
   ]
 }

@@ -8,4 +8,4 @@ export { differences, describeDifference, shortValue, type Difference, type Diff
 export { knownMatches, pathMatches, pathShape, signatureOf, type Known, type KnownContext } from './signature'
 export { Fuzzer, fuzzOptionsFromEnv, showAction, type FuzzOptions, type FuzzSuite, type Plan, type Regression, type RunContext, type SurveyRecord, type WorldResult } from './engine'
 export { manualTimers, mulberry32, sequentialIds } from './determinism'
-export { findingFromMarkdown, findingTestName, findingToMarkdown, loadFindings, nextFindingId, type Finding, type FindingStatus } from './findings'
+export { CRUCIBLE_SETTINGS, findingFromMarkdown, findingsFolderOf, findingTestName, findingToMarkdown, loadFindings, nextFindingId, type Finding, type FindingStatus } from './findings'

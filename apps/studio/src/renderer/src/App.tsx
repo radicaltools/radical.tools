@@ -40,6 +40,8 @@ import { webFolderSupported } from './persist/webFolder'
 import { useNodeDiscussions } from './discussions/useNodeDiscussions'
 import { OPEN_HUB_EVENT, useInspectorMayShow } from './persistence/inspector'
 import { closePresentations, usePresentationsFrom } from './presentationsPlace'
+import { closeCrucible, useCrucibleStore } from './crucible/crucibleStore'
+import { CrucibleMain, CrucibleSection } from './crucible/CruciblePlace'
 
 
 /** The Hub's packs a link asks to import (`?hub=id1,id2`, its Open in
@@ -117,8 +119,12 @@ function AppInner(): React.ReactElement {
   const inspectorOpen = useInspectorNav((s) => s.open)
   const inspectorHas = useInspectorMayShow()
   const showInspector = inspectorOpen && inspectorHas && !isPresenting && !isMetamodel
+  // The Crucible place (ADR Crucible findings are a place of the rail): the
+  // filters in the left panel, the findings in place of the view.
+  const crucibleOpen = useCrucibleStore((s) => s.open)
+  const showCrucible = crucibleOpen && !showInspector && !isPresenting && !isMetamodel && !isPresenter
   // A click on a section of the rail goes back to the view and shows the section.
-  useEffect(() => { setCanvasCovered(showInspector) }, [showInspector])
+  useEffect(() => { setCanvasCovered(showInspector || showCrucible) }, [showInspector, showCrucible])
   // The Presentations place (ADR Presentations are a place of the rail):
   // the slides in the left panel, the slide picked on the canvas.
   const showPresentations = isPresenter && !showInspector && !isPresenting
@@ -126,10 +132,11 @@ function AppInner(): React.ReactElement {
   const presentationsReadOnly = usePresentationsFrom((s) => s.from) === 'viewer'
   const inspectorOver = useMemo(() => showPresentations
     ? { open: true, close: closePresentations }
-    : { open: showInspector, close: () => toggleInspector(false) }, [showInspector, showPresentations])
+    : showCrucible ? { open: true, close: closeCrucible }
+    : { open: showInspector, close: () => toggleInspector(false) }, [showInspector, showPresentations, showCrucible])
   // Another model's view (a federation), of any view type: its bar says
   // whose it is, in a row of its own above the view.
-  const otherModelBar = useDiagramStore((s) => !!otherModelViewShown(s)) && !isPresenting && !showInspector && (isDesigner || isViewer)
+  const otherModelBar = useDiagramStore((s) => !!otherModelViewShown(s)) && !isPresenting && !showInspector && !showCrucible && (isDesigner || isViewer)
 
   const leftCollapsed = useLeftPanelFold((s) => s.collapsed)
   // The welcome screen is a web-only landing splash. Skip it when the user
@@ -189,7 +196,7 @@ function AppInner(): React.ReactElement {
   const layoutClass = [
     'app-layout',
     isPresenting ? 'mode-presenting' : '',
-    showInspector ? 'with-inspector' : '',
+    showInspector || showCrucible ? 'with-inspector' : '',
     !isPresenting && isMetamodel ? 'mode-metamodel' : '',
     !isPresenting && isReadOnlyMode ? 'mode-presentation' : '',
     !isPresenting && leftCollapsed ? 'lp-collapsed' : '',
@@ -202,29 +209,30 @@ function AppInner(): React.ReactElement {
       {/* As in VS Code: the left panel's sections and the app's actions
           (the Toolbar puts them there) along the left edge. */}
       {!isPresenting && <ActivityRail sections={isDesigner || isViewer || isPresenter} collapsed={leftCollapsed} onToggleCollapsed={toggleLeft} over={inspectorOver} />}
-      {!isPresenting && isDesigner && <LeftPanel mode="designer" collapsed={leftCollapsed} onToggleCollapsed={toggleLeft} place={showInspector ? <InspectorSection /> : undefined} />}
-      {!isPresenting && isViewer && <LeftPanel mode="viewer" collapsed={leftCollapsed} onToggleCollapsed={toggleLeft} place={showInspector ? <InspectorSection /> : undefined} />}
+      {!isPresenting && isDesigner && <LeftPanel mode="designer" collapsed={leftCollapsed} onToggleCollapsed={toggleLeft} place={showInspector ? <InspectorSection /> : showCrucible ? <CrucibleSection /> : undefined} />}
+      {!isPresenting && isViewer && <LeftPanel mode="viewer" collapsed={leftCollapsed} onToggleCollapsed={toggleLeft} place={showInspector ? <InspectorSection /> : showCrucible ? <CrucibleSection /> : undefined} />}
       {!isPresenting && isPresenter && <LeftPanel mode="presenter" collapsed={leftCollapsed} onToggleCollapsed={toggleLeft} place={showInspector ? <InspectorSection /> : <PresenterDock readOnly={presentationsReadOnly} />} />}
       {/* The Inspector covers the view, which stays mounted under it: its
           camera and its places stay as they were, and going back is at once. */}
       {showInspector && <InspectorMain />}
+      {showCrucible && <CrucibleMain />}
       {isTreemapView ? <TreemapView /> : isSequenceView ? <SequenceView /> : isTableView ? <TableView onDiscuss={discussionDocumentId ? openDiscussion : undefined} /> : isMatrixView ? <MatrixView /> : isWikiView ? <WikiView onDiscuss={discussionDocumentId ? openDiscussion : undefined} /> : isWarnierView ? <WarnierView /> : oversized ? <LargeCanvasNotice view={oversized.view} count={oversized.count} readOnly={!isDesigner} /> : <Canvas onDiscuss={discussionDocumentId ? openDiscussion : undefined} nodeDiscussions={nodeDiscussions} />}
       {/* The canvas and the flow view name the milestone in their own
           corner; the other views have it at the bottom left of theirs. */}
-      {!isPresenting && !showInspector && !isCanvasView && !isSequenceView && (
+      {!isPresenting && !showInspector && !showCrucible && !isCanvasView && !isSequenceView && (
         <MilestoneChip style={{ gridArea: 'canvas', justifySelf: 'start', alignSelf: 'end', margin: 10, position: 'relative', zIndex: 7 }} />
       )}
       {/* Another model's view (a federation), of any view type: whose it
           is, read-only, and Copy to this model, above the view and over
           none of its controls. */}
       {otherModelBar && <OtherModelViewBar style={{ gridArea: 'otherbar' }} />}
-      {!isPresenting && !showInspector && isDesigner && <RightPanel />}
-      {!isPresenting && !showInspector && isViewer && <RightPanel readOnly />}
+      {!isPresenting && !showInspector && !showCrucible && isDesigner && <RightPanel />}
+      {!isPresenting && !showInspector && !showCrucible && isViewer && <RightPanel readOnly />}
       <PresentationBar />
       <CheckSettingsDialog />
-      {!isPresenting && !showInspector && isCanvasView && <SelectionActionBar />}
+      {!isPresenting && !showInspector && !showCrucible && isCanvasView && <SelectionActionBar />}
       <QuickSearch />
-      {!isPresenting && !isMetamodel && !showInspector && <FindInView />}
+      {!isPresenting && !isMetamodel && !showInspector && !showCrucible && <FindInView />}
       {/* The Inspector's Add scenario and Add fitness function start one too
           (from Viewer and Presenter, in Designer). */}
       {isDesigner && <NodeWizard />}
