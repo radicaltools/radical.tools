@@ -9,6 +9,9 @@
 import React, { useMemo, useState } from 'react'
 import type { Evidence, TestCase } from '@radical/common/check'
 import type { C4Node, C4Relation } from '@radical/common/c4'
+import { ElementCard } from '@radical/ui/components/RightPanel'
+import { useDiagramStore } from '@radical/ui/store/diagramStore'
+import { toggleInspector } from '../../navigation'
 import { TracePanel } from './TracePanel'
 import { findInForest, pathForest, pathTree } from './paths'
 
@@ -26,6 +29,9 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
   onDetails: (id: string) => void
 }): React.ReactElement {
   const [query, setQuery] = useState('')
+  // The element whose properties card is open over the canvas: Details.
+  const [details, setDetails] = useState<string | null>(null)
+  const openView = (viewId: string): void => { toggleInspector(false); useDiagramStore.getState().setActiveView(viewId) }
   const [onlyErrors, setOnlyErrors] = useState(true)
   const forest = useMemo(() => pathForest({ nodes, relations, evidence, cases }), [nodes, relations, evidence, cases])
   const found = useMemo(() => findInForest(forest, query), [forest, query])
@@ -48,10 +54,17 @@ export function PathsTab({ nodes, relations, evidence, cases, ranAt, folderPath,
     <div className="insp-paths">
       {picked && nodes[picked] ? (
         <TracePanel stack={stack} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
-          onlyErrors={stack[0] === openedHere} onlyFailing={onlyErrors && stack[0] === openedHere} onTrace={onTrace} onBack={onBack} onUp={() => onTrace(null)} onClose={() => onTrace(null)} onDetails={onDetails} />
+          onlyErrors={stack[0] === openedHere} onlyFailing={onlyErrors && stack[0] === openedHere} onTrace={onTrace} onBack={onBack} onUp={() => onTrace(null)} onClose={() => onTrace(null)} onDetails={setDetails} />
       ) : (
         <TracePanel stack={[]} forest={found} tools={tools} nodes={nodes} relations={relations} evidence={evidence} cases={cases} ranAt={ranAt} folderPath={folderPath}
-          onlyFailing={onlyErrors} onTrace={openFromCanvas} onBack={onBack} onClose={() => onTrace(null)} onDetails={onDetails} />
+          onlyFailing={onlyErrors} onTrace={openFromCanvas} onBack={onBack} onClose={() => onTrace(null)} onDetails={setDetails} />
+      )}
+      {details && nodes[details] && (
+        <ElementCard nodeId={details} onClose={() => setDetails(null)} onOpenView={openView} onNavigate={setDetails}
+          actions={<>
+            <button type="button" className="insp-btn" onClick={() => { setDetails(null); onTrace(details) }}>Its path</button>
+            <button type="button" className="insp-btn" onClick={() => onDetails(details)}>Show on a view</button>
+          </>} />
       )}
     </div>
   )

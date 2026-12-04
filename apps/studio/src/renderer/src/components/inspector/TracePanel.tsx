@@ -381,10 +381,10 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
                     )}
                   </div>
                   <button type="button" className="trace-label" onClick={() => n.target ? onDetails(n.id) : onTrace(n.id)}
-                    title={n.target ? 'Show it on the view, with its properties card' : 'Make the path this element\'s'}>{n.label}</button>
+                    title={n.target ? 'Its details' : 'Make the path this element\'s'}>{n.label}</button>
                   {n.repeated && <div className="trace-detail">Again: drawn higher on this path.</div>}
                   <div className="trace-acts">
-                    <button type="button" onClick={() => onDetails(n.id)} title="Show it on the view, with its properties card">Show</button>
+                    <button type="button" onClick={() => onDetails(n.id)} title="Its properties card, over the path">Details</button>
                   </div>
                 </div>
               )

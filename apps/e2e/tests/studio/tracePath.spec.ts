@@ -133,8 +133,17 @@ test('the verification path goes from a requirement to its need and to the test 
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 'req')
 
-  // Show shows an element of the path on its view, with its card.
-  await panel.getByTestId('trace-node').filter({ hasText: 'Refunding a card' }).getByRole('button', { name: 'Show' }).click()
+  // Details opens the element's properties card over the path; the path stays.
+  await panel.getByTestId('trace-node').filter({ hasText: 'Refunding a card' }).getByRole('button', { name: 'Details' }).click()
+  const card = page.getByRole('complementary', { name: 'Properties' })
+  await expect(card).toContainText('Refunding a card')
+  await expect(panel).toBeVisible()
+  // Its card closes, and opens again.
+  await card.getByRole('button', { name: /Close/ }).first().click()
+  await expect(card).toBeHidden()
+  await panel.getByTestId('trace-node').filter({ hasText: 'Refunding a card' }).getByRole('button', { name: 'Details' }).click()
+  // Show on a view shows it on its view, with its card.
+  await card.getByRole('button', { name: 'Show on a view' }).click()
   await expect(report).toHaveCount(0)
   await expect(studio.node('s-red')).toHaveClass(/selected/)
   await expect(peek).toContainText('Refunding a card')

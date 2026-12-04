@@ -4126,7 +4126,7 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
    need or ADR to the tests and measurements, lines drawn between the cards. */
 .insp-main[hidden] { display: none; }
 /* The element's card (340 px, 10 px from the edge) keeps its room. */
-.insp-paths { flex: 1; min-width: 0; display: flex; overflow: hidden; }
+.insp-paths { position: relative; flex: 1; min-width: 0; display: flex; overflow: hidden; }
 .insp-paths-search { width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm, 6px); background: var(--bg-panel); color: var(--text-primary); font: inherit; }
 .insp-paths-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .insp-paths-empty { flex: 1; display: grid; place-items: center; padding: 24px; }
@@ -5148,3 +5148,5 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .insp-paths-errors span[aria-hidden] { color: var(--danger); }
 .insp-paths-errors[aria-pressed="true"] { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--text-primary); }
 .insp-paths-n { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* Inspector, Paths: an element's card (Details) under the header, the search and Only errors kept in sight */
+.insp-paths > .right-panel.element-card { top: 72px; }
