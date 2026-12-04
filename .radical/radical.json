@@ -4731,7 +4731,8 @@
       "apps/studio/tests/inspectorPaths.test.ts › the tree of the Paths tab › finds by words of the name in any order and case, keeping what leads to each match and all under it"
     ] },
     { "element": "ade45cf0-eff5-42ac-b7ed-d2467265decc", "name": "Crucible step over MCP", "tests": [
-      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › runs radical fuzz with the survey and radical harden, and returns what each printed and its exit status"
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › runs radical fuzz with the survey and radical harden, and returns what each printed and its exit status",
+      "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › refuses a second Crucible command in the same repository while the first runs"
     ] },
     { "element": "af03cf6d-48f3-4035-8b8b-696e9b31e79d", "name": "Cycle steps from crucible_start", "tests": [
       "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › crucible_start says where the repository stands and gives the steps of a cycle, the agent steps marked"

@@ -87,6 +87,14 @@ describe('Radical Crucible over MCP', () => {
     expect(readFileSync(findingFile, 'utf8')).toContain('status: "hardened"')
   }, 120_000)
 
+  it('refuses a second Crucible command in the same repository while the first runs', async () => {
+    const { model } = await repository(true, BROKEN)
+    const [first, second] = await Promise.all([model.call('crucible_fuzz', {}), model.call('crucible_fuzz', {})])
+    expect(first.text).toMatch(/^\$ radical fuzz\n\(exit 1\)/)
+    expect(second.ok).toBe(false)
+    expect(second.text).toContain('Another Crucible command runs in this repository now')
+  }, 120_000)
+
   it('crucible_start says where the repository stands and gives the steps of a cycle, the agent steps marked', async () => {
     const { root, model } = await repository(true)
     const findings = join(root, '.radical/crucible/findings')
