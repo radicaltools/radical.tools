@@ -12,3 +12,9 @@ Translated from Polish.
 
 Q: (No question: the product owner's own words, 2026-12-04, translated from Polish.)
 A: "I want a separate card dedicated to the verification path, that is, what is now shown after a click on Path I want in a separate tab of the Inspector, with the possibility of search and so on."
+
+Q: (No question: the product owner's own words, 2026-12-04, translated from Polish, after trying the Paths tab.)
+A: "I tick only those that did not pass, I look at the view and everything is green."
+
+Q: (No question: the product owner's own words, 2026-12-04, translated from Polish.)
+A: "I want you to mark exactly what did not pass."

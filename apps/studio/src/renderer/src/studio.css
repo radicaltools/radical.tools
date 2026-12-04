@@ -5135,3 +5135,21 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .forge-one-mark.not-applicable { color: var(--text-muted); }
 .forge-one-mark.left { color: var(--danger); }
 .forge-one-reason { display: block; margin-top: 2px; }
+
+/* Inspector, verification path: what does not pass, listed and marked */
+.trace-causes { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--danger); border-left-width: 3px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 6%, var(--bg-app)); }
+.trace-causes h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+.trace-causes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 220px; overflow: auto; }
+.trace-causes button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; width: 100%; text-align: left; background: none; border: 0; border-radius: var(--radius-sm); padding: 3px 6px; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.trace-causes button:hover { background: var(--bg-hover, rgba(127,127,127,.12)); }
+.trace-cause-what { color: var(--text-muted); font-size: 11px; }
+.trace-cause-label { font-weight: 600; overflow-wrap: anywhere; }
+.trace-cause-status { font-size: 11px; font-weight: 600; }
+.trace-cause-status.bad { color: var(--danger); } .trace-cause-status.none { color: var(--text-muted); }
+.trace-cause-along { flex-basis: 100%; padding-left: 20px; color: var(--text-muted); font-size: 11px; }
+.trace-card.cause, .trace-slot.cause > .trace-card { box-shadow: 0 0 0 2px var(--danger); }
+.trace-card.cause::before, .trace-slot.cause > .trace-card::before { content: 'Does not pass here'; position: absolute; top: -9px; right: 8px; padding: 0 5px; border-radius: 3px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; }
+.trace-card.trace-gap.cause { box-shadow: 0 0 0 2px var(--text-muted); }
+.trace-card.trace-gap.cause::before { content: 'Missing here'; background: var(--text-muted); }
+.trace-card.cause.flash, .trace-slot.cause.flash > .trace-card { animation: trace-flash 1.6s ease-out; }
+@keyframes trace-flash { 0%, 40% { box-shadow: 0 0 0 5px var(--danger); } 100% { box-shadow: 0 0 0 2px var(--danger); } }

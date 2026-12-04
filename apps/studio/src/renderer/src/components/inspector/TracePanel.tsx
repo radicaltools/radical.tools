@@ -89,6 +89,39 @@ function layout(roots: TraceNode[], folded: Set<string>): { items: Item[]; cols:
   return { items, cols: Math.max(0, ...items.map((i) => i.col)) + 1, rows: row + 1 }
 }
 
+/** One place on the path where it stops passing: a test or metric that did
+ *  not pass, an element a fitness function failed for, or a missing link. */
+export interface Cause { key: string; what: string; label: string; status: string; along: string[] }
+
+/** Every place where the path stops passing, in the order drawn, with the
+ *  elements that lead to it. Folding does not hide one. */
+export function causesOf(roots: TraceNode[]): Cause[] {
+  const { items } = layout(roots, new Set())
+  const byKey = new Map(items.map((i) => [i.key, i]))
+  const along = (parent: string | undefined): string[] => {
+    const names: string[] = []
+    for (let k = parent; k; ) {
+      const i = byKey.get(k)
+      if (!i) break
+      names.unshift(i.kind === 'node' ? i.node.label : i.kind === 'element' ? i.el.label : '')
+      k = i.parent
+    }
+    return names.filter(Boolean)
+  }
+  const out: Cause[] = []
+  for (const i of items) {
+    if (i.kind === 'result' && i.r.outcome !== 'passed') {
+      const id = i.r.test ? parseTestIds(i.r.test)[0] : undefined
+      out.push({ key: i.key, what: i.r.test ? 'Test' : 'Metric', label: id ? [id.file, ...id.title].join(' › ') : i.r.condition, status: i.r.outcome ?? 'no results', along: along(i.parent) })
+    } else if (i.kind === 'element' && failing(i.el.status) && !i.el.results.length) {
+      out.push({ key: i.key, what: 'Measured for', label: i.el.label, status: i.el.status, along: along(i.parent) })
+    } else if (i.kind === 'gap') {
+      out.push({ key: i.key, what: 'Missing', label: i.text, status: 'missing', along: along(i.parent) })
+    }
+  }
+  return out
+}
+
 /** What a column holds, from its items. */
 function columnTitle(items: Item[]): string {
   const names = new Set<string>()
@@ -163,6 +196,16 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
   const trace = useMemo(() => traceOf({ nodes, relations, evidence, cases }, id), [nodes, relations, evidence, cases, id])
   const roots = useMemo(() => onlyFails ? trace.roots.map(onlyFailing).filter((r): r is TraceNode => !!r) : trace.roots, [trace, onlyFails])
   const { items, cols } = useMemo(() => layout(roots, folded), [roots, folded])
+  const causes = useMemo(() => causesOf(roots), [roots])
+  const causeKeys = useMemo(() => new Set(causes.map((c) => c.key)), [causes])
+  const [flash, setFlash] = useState<string | null>(null)
+  /** Unfolds what hides it, scrolls to it and marks it for a moment. */
+  const goTo = (key: string): void => {
+    setFolded((s) => new Set([...s].filter((k) => !(key.startsWith(`${k}/`) || key.startsWith(`${k}#`) || key.startsWith(`${k}@`)))))
+    setFlash(key)
+    requestAnimationFrame(() => requestAnimationFrame(() => cards.current.get(key)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })))
+    window.setTimeout(() => setFlash((f) => (f === key ? null : f)), 1600)
+  }
   const root = repositoryRootOf(folderPath)
   const node = nodes[id]
 
@@ -221,6 +264,25 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
         </div>
       </header>
       {!evidence && <p className="insp-notice">No test results or measurements beside this model, so the path shows no outcomes. Run <code>radical check &lt;folder&gt; --report &lt;reports&gt;</code> (or <code>--from-ci</code>); Studio picks them up by itself.</p>}
+      {causes.length > 0 && (
+        <div className="trace-causes" role="region" aria-label="What does not pass" data-testid="trace-causes">
+          <h2>What does not pass <span className="insp-muted">· {causes.length}</span></h2>
+          <ul>
+            {causes.slice(0, 50).map((c) => (
+              <li key={c.key}>
+                <button type="button" onClick={() => goTo(c.key)} title="Show it on the path" data-testid="trace-cause">
+                  <Mark status={c.status === 'missing' ? 'unverified' : c.status} />
+                  <span className="trace-cause-what">{c.what}</span>
+                  <b className="trace-cause-label">{c.label}</b>
+                  <span className={`trace-cause-status ${c.status === 'missing' ? 'none' : tone(c.status)}`}>{c.status}</span>
+                  {c.along.length > 0 && <span className="trace-cause-along">{c.along.join(' › ')}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {causes.length > 50 && <p className="insp-muted">and {causes.length - 50} more on the path below</p>}
+        </div>
+      )}
       {!roots.length ? (
         <p className="insp-muted">{trace.roots.length ? 'Everything on this path passes.' : 'This element is on no verification path.'}</p>
       ) : (
@@ -232,11 +294,12 @@ export function TracePanel({ stack, nodes, relations, evidence, cases, ranAt, fo
             {byCol.map((col, c) => <div key={`h${c}`} className="trace-col-head" style={{ gridColumn: c + 1, gridRow: 1 }}>{columnTitle(col)}</div>)}
             {items.map((item) => {
               const style = { gridColumn: item.col + 1, gridRow: item.row + 2 }
-              if (item.kind === 'gap') return <div key={item.key} ref={ref(item.key)} style={style} className="trace-card trace-gap">{item.text}</div>
-              if (item.kind === 'result') return <div key={item.key} ref={ref(item.key)} style={style}><ResultCard r={item.r} root={root} /></div>
+              const cause = causeKeys.has(item.key) ? ` cause${flash === item.key ? ' flash' : ''}` : ''
+              if (item.kind === 'gap') return <div key={item.key} ref={ref(item.key)} style={style} className={`trace-card trace-gap${cause}`} data-cause={cause ? '' : undefined}>{item.text}</div>
+              if (item.kind === 'result') return <div key={item.key} ref={ref(item.key)} style={style} className={`trace-slot${cause}`} data-cause={cause ? '' : undefined}><ResultCard r={item.r} root={root} /></div>
               if (item.kind === 'element') {
                 return (
-                  <div key={item.key} ref={ref(item.key)} style={style} className={`trace-card trace-element ${tone(item.el.status)}`}>
+                  <div key={item.key} ref={ref(item.key)} style={style} className={`trace-card trace-element ${tone(item.el.status)}${cause}`} data-cause={cause ? '' : undefined}>
                     <div className="trace-card-head"><Mark status={item.el.status} /><span className="trace-kind">{nodes[item.el.id] ? SHORT_TYPE[nodes[item.el.id].type] ?? nodes[item.el.id].type : 'Element'}</span><span className="trace-status">{item.el.status}</span></div>
                     <button type="button" className="trace-label" onClick={() => onDetails(item.el.id)}>{item.el.label}</button>
                   </div>

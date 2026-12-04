@@ -16512,7 +16512,7 @@
   },
   {
     "id": "8ce7192b-f36e-44ad-aeb8-3c18cbec056f",
-    "quote": "a separate card dedicated to the verification path\nin a separate tab of the Inspector, with the possibility of search",
+    "quote": "a separate card dedicated to the verification path\nin a separate tab of the Inspector, with the possibility of search\nI tick only those that did not pass, I look at the view and everything is green\nmark exactly what did not pass",
     "relationType": "derives",
     "sourceId": "2655a61a-012f-4eaf-97ba-12a6880e1d73",
     "targetId": "b77fe22f-9dc0-4e07-b355-65cb4647a412"

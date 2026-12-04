@@ -297,4 +297,18 @@ test('the Paths tab finds an element by name and type and draws its path', async
   await expect(panel.locator('[data-testid="trace-node"].target')).toHaveAttribute('data-id', 's-red')
   await expect(page).toHaveURL(/\/i\/paths\/tr\/s-red/)
   await expect(rows.first()).toHaveAttribute('aria-current', 'true')
+  // The need's path is red only because of one test: the list above the path
+  // names exactly that test and the elements that lead to it, and marks its card.
+  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Need' }).click()
+  await page.getByRole('searchbox', { name: 'Find by name' }).fill('')
+  await rows.first().click()
+  const causes = panel.getByTestId('trace-cause')
+  await expect(causes).toHaveCount(1)
+  await expect(causes.first()).toContainText('tests/pay.test.ts › refunds')
+  await expect(causes.first()).toContainText('failed')
+  await expect(causes.first()).toContainText('Pay online › Take card payments › Refunding a card')
+  await expect(panel.locator('[data-cause]')).toHaveCount(1)
+  await expect(panel.locator('[data-cause]')).toContainText('refunds')
+  await causes.first().click()
+  await expect(panel.locator('[data-cause]')).toBeInViewport()
 })
