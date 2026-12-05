@@ -439,9 +439,20 @@ async function findingsFolderHandle(repository: FsDirHandle, create = false): Pr
 
 /** Crucible's findings of the repository (see findingsFolderHandle): each
  *  F-0001.md's text by id, and the folder's path; null without settings. */
-export async function readFindingsFromHandle(repository: FsDirHandle): Promise<{ folder: string; files: Record<string, string> } | null> {
+export async function readFindingsFromHandle(repository: FsDirHandle): Promise<{ folder: string; files: Record<string, string>; suites: Record<string, string> } | null> {
   const folder = await findingsFolderHandle(repository)
   if (!folder) return null
+  // The suite specs, .radical/crucible/suites/*.json.
+  const suites: Record<string, string> = {}
+  const radical = repository.name === '.radical' ? repository : await repository.getDirectoryHandle('.radical').catch(() => null)
+  const suitesDir = radical ? await radical.getDirectoryHandle('crucible').then((d) => d.getDirectoryHandle('suites')).catch(() => null) : null
+  if (suitesDir) {
+    const names: string[] = []
+    for await (const [name, entry] of suitesDir.entries()) if (entry.kind === 'file' && name.endsWith('.json')) names.push(name)
+    for (const name of names.sort()) {
+      try { suites[`.radical/crucible/suites/${name}`] = await (await (await suitesDir.getFileHandle(name)).getFile()).text() } catch { /* gone meanwhile */ }
+    }
+  }
   const files: Record<string, string> = {}
   if (folder.dir) {
     const names: string[] = []
@@ -450,7 +461,7 @@ export async function readFindingsFromHandle(repository: FsDirHandle): Promise<{
       try { files[name.slice(0, -3)] = await (await (await folder.dir.getFileHandle(name)).getFile()).text() } catch { /* gone meanwhile */ }
     }
   }
-  return { folder: folder.path, files }
+  return { folder: folder.path, files, suites }
 }
 
 /** Writes finding `id`'s file, only while it holds `expected`; else what it holds now. */

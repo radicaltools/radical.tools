@@ -9,6 +9,8 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { readFindings, type Finding, type FindingStatus } from '@radical/crucible/findings'
 import { CRUCIBLE_FILE, CRUCIBLE_FINDINGS, CRUCIBLE_ROUNDS, repositoryRoot } from '@radical/node-files/repositoryLayout'
+import { readSuiteSpecFiles } from '@radical/node-files/crucibleFiles'
+import { CRUCIBLE_SUITES, parseSuiteSpec, type SuiteSpec } from '@radical/crucible/spec'
 import type { Io } from './check'
 import { crucibleConfig } from './modelFolder'
 import { findExploreSettings } from './crucibleExplore'
@@ -19,11 +21,12 @@ export const CRUCIBLE_USAGE = `Usage: radical crucible init [--file <path>] [--e
 Radical Crucible in this repository.
 
   init                sets it up: writes ${CRUCIBLE_FILE} (the findings
-                      folder and one fuzz file), the fuzz file itself (an
-                      example world, action and rule that pass; a TypeScript
-                      file where the repository has a tsconfig.json), and the
-                      rounds folder in .gitignore. A file that exists is kept
-                      as it is.
+                      folder and one fuzz file), a suite's spec
+                      (${CRUCIBLE_SUITES}/counter.json: an example world,
+                      actions and rule), the fuzz file that implements it
+                      (it passes; a TypeScript file where the repository has
+                      a tsconfig.json), and the rounds folder in .gitignore.
+                      A file that exists is kept as it is.
   --file <path>       the fuzz file to write (default:
                       tests/example.fuzz.test.ts or .mjs)
   --explore           also the "explore" settings of an exploration round
@@ -34,7 +37,8 @@ Radical Crucible in this repository.
                       folder. Added to settings that have none; it says
                       what each was found from, what it could not find,
                       and what to check (no build, a start script's port)
-  status              the settings, each fuzz file and whether it exists, the
+  status              the settings, each fuzz file and whether it exists, each
+                      suite spec with its worlds, actions and rules, the
                       findings by status with the open ones, and the last
                       exploration round
   --json              status as JSON, for a program
@@ -95,7 +99,18 @@ async function init(args: string[], io: Io): Promise<number> {
     say(CRUCIBLE_FILE, true)
   }
 
-  // The fuzz file: an example that passes, to change into the project's own.
+  // The suite's spec: what it runs on, does and checks (the example's).
+  const specFile = `${CRUCIBLE_SUITES}/counter.json`
+  const specPath = join(root, specFile)
+  if (existsSync(specPath)) {
+    say(specFile, false)
+  } else {
+    mkdirSync(dirname(specPath), { recursive: true })
+    writeFileSync(specPath, `${JSON.stringify(exampleSpec(fuzzFile), null, 2)}\n`)
+    say(specFile, true)
+  }
+
+  // The fuzz file: the spec's implementation, to change into the project's own.
   const fuzzPath = join(root, fuzzFile)
   if (existsSync(fuzzPath)) {
     say(fuzzFile, false)
@@ -121,7 +136,7 @@ async function init(args: string[], io: Io): Promise<number> {
   const missing = missingPackages(root)
   io.out('')
   if (missing.length) io.out(`Install what the fuzz file needs: npm install --save-dev ${missing.join(' ')}`)
-  io.out(`Run it: radical fuzz. Then change ${fuzzFile} into your system's actions and rules.`)
+  io.out(`Run it: radical fuzz. Then change ${specFile} into your system's worlds, actions and rules, and ${fuzzFile} into their implementation.`)
   if (found) {
     io.out('')
     io.out('Explore settings found from:')
@@ -152,40 +167,54 @@ function missingPackages(root: string): string[] {
   return ['@radicaltools/crucible', 'vitest', '@radicaltools/cli'].filter((name) => !(name in listed))
 }
 
-/** A fuzz file that passes as it is: a counter that never goes past its
- *  limit. Each part says what it becomes in the project's own file. */
-export function exampleFuzzFile(file: string, typescript: boolean): string {
+/** The spec of the example suite: a counter that never goes past its limit.
+ *  Each part says what it becomes in the project's own spec. */
+export function exampleSpec(file: string): SuiteSpec {
+  return {
+    suite: 'counter',
+    implementation: file,
+    description: 'An example: a counter that never goes past 100. Change it into your system: what it runs on, what can be done to it, and the rules that must hold after every step.',
+    worlds: [{ name: 'empty', seed: 1, runs: 100, length: 20, description: 'A counter at 0.' }],
+    actions: [
+      { name: 'add', weight: 3, description: 'Adds to the counter, up to its limit.', parameters: { by: '1 to 30' } },
+      { name: 'reset', weight: 1, description: 'Sets the counter back to 0.' },
+    ],
+    rules: [{ name: 'withinLimit', description: 'The counter is never past 100.' }],
+  }
+}
+
+/** The implementation of the example spec: a fuzz file that passes as it is.
+ *  Each part says what it becomes in the project's own file. */
+export function exampleFuzzFile(file: string, typescript: boolean, specPath = `${CRUCIBLE_SUITES}/counter.json`): string {
   const types = typescript
-  return `// A fuzz file of Radical Crucible: random sequences of actions, with the
-// system's rules checked after every step. radical fuzz runs it; a broken
-// rule shrinks to the shortest sequence that breaks it, and
-// radical fuzz --survey records it as a finding in .radical/crucible/findings.
-//
-// Change the counter below into your system: the actions a user or a client
-// can take, what a run starts from, and the rules that must hold after each
-// step. Each hardened or fixed finding of this file replays as its own test.
-import { fc${types ? ', type FuzzSuite' : ''} } from '@radicaltools/crucible'
-import { fuzzSuite } from '@radicaltools/crucible/vitest'
+  let spec = relative(dirname(file), specPath).split('\\').join('/')
+  if (!spec.startsWith('.')) spec = `./${spec}`
+  return `// A fuzz file of Radical Crucible: the implementation of the suite spec
+// ${specPath}. The spec says what the suite runs on (its worlds,
+// with the seeds and runs of CI), what can be done (its actions, with their
+// weights) and what must hold after every step (its rules); this file gives
+// each action's arguments, how a run starts and steps, and each rule's check,
+// by the spec's names. radical fuzz runs it; a broken rule shrinks to the
+// shortest sequence that breaks it, and radical fuzz --survey records it as a
+// finding in .radical/crucible/findings. Each hardened or fixed finding of
+// this file replays as its own test.
+import { fc${types ? ', type SuiteImplementation' : ''} } from '@radicaltools/crucible'
+import { fuzzSpec } from '@radicaltools/crucible/vitest'
+import spec from '${spec}'
 ${types ? `
 type Action = { a: 'add'; by: number } | { a: 'reset' }
 interface Run { value: number }
 ` : ''}
 const LIMIT = 100
 
-${types ? 'const suite: FuzzSuite<Action, null, Run> = {' : 'const suite = {'}
-  name: 'counter',
-  // This file, from the repository's top, as findings name it.
-  file: '${file}',
-  // Every rule a step checks: each becomes a test case of each world.
+${types ? 'const implementation: SuiteImplementation<Action, null, Run> = {' : 'const implementation = {'}
+  // Each action's arguments, by its name in the spec.
+  actions: {
+    add: fc.record({ by: fc.integer({ min: 1, max: 30 }) }),
+    reset: fc.constant({}),
+  },
+  // The rules a step checks, by their names in the spec.
   rules: ['withinLimit'],
-  // What can be done, drawn at random.
-  actions: fc.oneof(
-    fc.record({ a: fc.constant('add'${types ? ' as const' : ''}), by: fc.integer({ min: 1, max: 30 }) }),
-    fc.constant({ a: 'reset'${types ? ' as const' : ''} }),
-  ),
-  // The states a run starts from, with the seed, runs and longest sequence
-  // of the fixed plan (radical fuzz night draws a seed and runs more).
-  worlds: { empty: { seed: 1, runs: 100, maxLength: 20 } },
   // Once per world: what its runs share (a server, a fixture).
   prepare: () => null,
   // The start of one run.
@@ -199,7 +228,7 @@ ${types ? 'const suite: FuzzSuite<Action, null, Run> = {' : 'const suite = {'}
   },
 }
 
-fuzzSuite(suite, { title: 'counter' })
+fuzzSpec(spec, implementation)
 `
 }
 
@@ -210,6 +239,9 @@ export interface CrucibleStatus {
   settings: string | null
   root: string
   fuzz: { file: string; exists: boolean }[]
+  /** The suite specs of .radical/crucible/suites, each with what it holds,
+   *  whether its implementation exists, and what is wrong with it. */
+  suites: { spec: string; suite?: string; implementation?: string; exists: boolean; worlds: number; actions: number; rules: number; problems: string[] }[]
   /** Whether the settings say how to build and serve for an exploration round. */
   explore: boolean
   findings: Record<FindingStatus, number>
@@ -222,7 +254,7 @@ export interface CrucibleStatus {
 export async function crucibleStatus(cwd: string): Promise<CrucibleStatus> {
   const config = await crucibleConfig(undefined, cwd)
   const empty = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<FindingStatus, number>
-  if (!existsSync(config.file)) return { settings: null, root: config.root, fuzz: [], explore: false, findings: empty, open: [], lastRound: null }
+  if (!existsSync(config.file)) return { settings: null, root: config.root, fuzz: [], suites: await suitesOf(config.root), explore: false, findings: empty, open: [], lastRound: null }
   let raw: { findings?: unknown; fuzz?: unknown; explore?: { rounds?: unknown } | null } = {}
   try { raw = JSON.parse(readFileSync(config.file, 'utf8')) } catch { raw = {} }
   const fuzz = (Array.isArray(raw.fuzz) ? raw.fuzz : [])
@@ -244,7 +276,17 @@ export async function crucibleStatus(cwd: string): Promise<CrucibleStatus> {
     }
   }
   const explore = !!raw.explore && typeof raw.explore === 'object'
-  return { settings: relative(config.root, config.file), root: config.root, fuzz, explore, findings, open, lastRound }
+  return { settings: relative(config.root, config.file), root: config.root, fuzz, suites: await suitesOf(config.root), explore, findings, open, lastRound }
+}
+
+/** Each suite spec of the repository, as status shows it. */
+async function suitesOf(root: string): Promise<CrucibleStatus['suites']> {
+  return (await readSuiteSpecFiles(root)).map((file) => {
+    const { spec, problems } = parseSuiteSpec(file.text, file.path)
+    return spec
+      ? { spec: file.path, suite: spec.suite, implementation: spec.implementation, exists: existsSync(join(root, spec.implementation)), worlds: spec.worlds.length, actions: spec.actions.length, rules: spec.rules.length, problems }
+      : { spec: file.path, exists: false, worlds: 0, actions: 0, rules: 0, problems }
+  })
 }
 
 async function status(args: string[], io: Io): Promise<number> {
@@ -267,6 +309,11 @@ async function status(args: string[], io: Io): Promise<number> {
   io.out(`Settings: ${s.settings}`)
   io.out(`Fuzz files (${s.fuzz.length}):`)
   for (const f of s.fuzz) io.out(`  ${f.file}${f.exists ? '' : '  ✖ missing'}`)
+  io.out(`Suites (${s.suites.length}):`)
+  for (const t of s.suites) {
+    if (t.problems.length) { io.out(`  ${t.spec}  ✖ ${t.problems.join(' ')}`); continue }
+    io.out(`  ${t.suite}: ${t.worlds} world${t.worlds === 1 ? '' : 's'}, ${t.actions} action${t.actions === 1 ? '' : 's'}, ${t.rules} rule${t.rules === 1 ? '' : 's'} (${t.spec}) → ${t.implementation}${t.exists ? '' : '  ✖ missing'}`)
+  }
   io.out(s.explore ? 'Explore settings: yes' : 'Explore settings: none (radical crucible init --explore)')
   io.out(`Findings: ${STATUSES.map((st) => `${s.findings[st]} ${st}`).join(', ')}`)
   for (const f of s.open) io.out(`  ${f.id}  ${f.title} (${f.source})`)

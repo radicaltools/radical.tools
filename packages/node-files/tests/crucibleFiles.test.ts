@@ -30,15 +30,18 @@ describe('the findings of the repository a model folder is in', () => {
       'qa/findings/F-0001.md': F1,
       'qa/findings/README.md': '# Findings',
       'qa/findings/F-0001/script.mjs': '',
+      '.radical/crucible/suites/store.json': '{ "suite": "store" }',
+      '.radical/crucible/suites/notes.md': 'not a spec',
     })
-    expect(await readFindingFiles(join(repo, '.radical/model'))).toEqual({ folder: 'qa/findings', files: { 'F-0001': F1 } })
+    // The suite specs beside them, each JSON file's text by its path.
+    expect(await readFindingFiles(join(repo, '.radical/model'))).toEqual({ folder: 'qa/findings', files: { 'F-0001': F1 }, suites: { '.radical/crucible/suites/store.json': '{ "suite": "store" }' } })
   })
 
   it("takes the layout's own folder without one named, the old layout's crucible.json too, and none without settings", async () => {
     const own = await repository({ '.radical/crucible/crucible.json': '{}', '.radical/crucible/findings/F-0002.md': F1 })
-    expect(await readFindingFiles(join(own, '.radical/model'))).toEqual({ folder: '.radical/crucible/findings', files: { 'F-0002': F1 } })
+    expect(await readFindingFiles(join(own, '.radical/model'))).toEqual({ folder: '.radical/crucible/findings', files: { 'F-0002': F1 }, suites: {} })
     const old = await repository({ 'crucible.json': '{}', 'crucible/findings/F-0003.md': F1 })
-    expect(await readFindingFiles(join(old, '.radical/model'))).toEqual({ folder: 'crucible/findings', files: { 'F-0003': F1 } })
+    expect(await readFindingFiles(join(old, '.radical/model'))).toEqual({ folder: 'crucible/findings', files: { 'F-0003': F1 }, suites: {} })
     expect(await readFindingFiles(join(await repository({}), '.radical/model'))).toBeNull()
   })
 

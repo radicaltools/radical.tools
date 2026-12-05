@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A Crucible suite has a spec.** `.radical/crucible/suites/<name>.json` says what a fuzz suite runs on (its worlds, with the seeds and runs of CI), what can be done (its actions, with their weights) and what must hold after every step (its rules, each with the scenario it verifies); the fuzz file implements it with `fuzzSpec(spec, implementation)`. A case `the implementation follows the spec` fails, naming them, when the two name different actions or rules. `radical check` counts a rule's test cases as the verification of its scenario and reports a rule naming no element and a spec that cannot be read. `radical crucible init` writes an example spec with its implementation, `crucible status` and `crucible_start` list the suites, and Studio's Crucible place has a *Suites* tab with each spec's worlds, actions and rules, a rule's scenario a link to it.
+
 ### Changed
 - `radical crucible init --explore` lists a repository without a build script, and the start script's port, under *To check* rather than *Not found*: a product that needs no build is set up right as it is.
 

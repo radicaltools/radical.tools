@@ -16,7 +16,7 @@ import type { ToolDef } from '@radical/common/ai/tools'
 /** The steps of a cycle, the same every time. */
 export const CRUCIBLE_PROCEDURE = `Radical Crucible: a cycle, step by step. Every step but two is a command of the radical CLI that this server runs and whose result depends only on the repository; do the steps in this order and do not do their work yourself.
 
-1. Set up (once): crucible_init. It writes .radical/crucible/crucible.json, a fuzz file that passes, and the rounds folder in .gitignore; with explore: true also how an exploration round builds and serves the product, found from the repository's files (run it again with explore: true on settings that have none). Correct by hand only what it says it could not find. Then install what it names, and change the fuzz file into the system's actions and rules: the actions a user or a client can take, and the rules the requirements and scenarios of the model say must hold after every step (search_model for them). Run crucible_fuzz until the example's world passes with the real actions.
+1. Set up (once): crucible_init. It writes .radical/crucible/crucible.json, a suite's spec (.radical/crucible/suites/counter.json: its worlds, actions and rules), the fuzz file that implements it and passes, and the rounds folder in .gitignore; with explore: true also how an exploration round builds and serves the product, found from the repository's files (run it again with explore: true on settings that have none). Correct by hand only what it says it could not find. Then install what it names. Change the spec first: its worlds (what a run starts from, with CI's seed and runs), the actions a user or a client can take (with their weights), and the rules the requirements and scenarios of the model say must hold after every step (search_model for them), each rule with "verifies": the id of the scenario it checks. Then change the fuzz file into the spec's implementation: each action's arguments and each rule's check by the spec's names; a run fails when the two name different actions or rules. Run crucible_fuzz until every world passes.
 2. Fuzz: crucible_fuzz (plan "ci": the fixed seeds). With survey: true it goes on after each failure and records each new one as a finding (F-NNNN in .radical/crucible/findings). Plan "night" draws a seed and runs more.
 3. Explore (an agent step, optional): needs explore settings (crucible_start says whether there are; else crucible_init with explore: true). crucible_explore_prepare with the number of runs. It builds once and writes a prompt per run. Start one agent per run with its PROMPT.md as its whole task, at the same time; each hands back a report ending in a JSON block. Then crucible_explore_verify re-runs every script a run hands back, and crucible_explore_record writes the findings of a report. Nothing an agent found counts before verify reproduced it.
 4. Read the findings: crucible_finding with an id. Ask the user which to fix; a finding that is the intended behaviour is theirs to mark.
@@ -214,7 +214,7 @@ export async function crucibleCall(folder: string, name: string, input: unknown,
 
 /** crucible_start: the status, read, and the steps of a cycle. */
 function start(output: string, code: number): { ok: boolean; text: string } {
-  let status: { settings: string | null; fuzz: { file: string; exists: boolean }[]; explore?: boolean; findings: Record<string, number>; open: { id: string; title: string; source: string }[]; lastRound: { round: string; commit?: string } | null }
+  let status: { settings: string | null; fuzz: { file: string; exists: boolean }[]; suites?: { spec: string; suite?: string; implementation?: string; exists: boolean; worlds: number; actions: number; rules: number; problems: string[] }[]; explore?: boolean; findings: Record<string, number>; open: { id: string; title: string; source: string }[]; lastRound: { round: string; commit?: string } | null }
   try {
     status = JSON.parse(output.slice(output.indexOf('{')))
   } catch {
@@ -226,6 +226,7 @@ function start(output: string, code: number): { ok: boolean; text: string } {
   } else {
     lines.push(`Settings: ${status.settings}`)
     lines.push(`Fuzz files: ${status.fuzz.map((f) => `${f.file}${f.exists ? '' : ' (missing)'}`).join(', ') || 'none'}`)
+    for (const t of status.suites ?? []) lines.push(t.problems.length ? `Suite spec ${t.spec}: ${t.problems.join(' ')}` : `Suite ${t.suite}: ${t.worlds} worlds, ${t.actions} actions, ${t.rules} rules (${t.spec}) → ${t.implementation}${t.exists ? '' : ' (missing)'}`)
     lines.push(status.explore ? 'Explore settings: yes' : 'Explore settings: none (crucible_init with explore: true, before step 3)')
     lines.push(`Findings: ${Object.entries(status.findings).map(([s, n]) => `${n} ${s}`).join(', ')}`)
     for (const f of status.open) lines.push(`  ${f.id}  ${f.title} (${f.source})`)

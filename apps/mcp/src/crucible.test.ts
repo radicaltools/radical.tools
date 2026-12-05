@@ -109,6 +109,7 @@ describe('Radical Crucible over MCP', () => {
     expect(started.text).toContain('  F-0001  The total drifts (fuzz)')
     expect(started.text).toContain('  F-0002  A room booked twice (fuzz)')
     expect(started.text).toContain('3. Explore (an agent step, optional)')
+    expect(started.text).toContain('Change the spec first')
     expect(started.text).toContain('Explore settings: none (crucible_init with explore: true, before step 3)')
     expect(started.text).toContain('5. Fix (an agent step)')
 

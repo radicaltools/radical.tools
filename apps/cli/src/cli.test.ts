@@ -179,6 +179,44 @@ describe('radical check', () => {
     expect((await run(cwd, 'check', 'model')).err).toContain('Cannot read the config')
   })
 
+  it('counts the cases of a suite spec\'s rule as verifying the scenario the rule names, and reports a rule naming no element', async () => {
+    const cwd = await workspace({
+      nodes: [
+        node('need', 'need', 'Brief', { description: 'Undo gives back the model.' }),
+        node('req', 'requirement', 'Undo restores', { action: 'give back the model' }),
+        node('sc', 'scenario', 'Undo over random sequences', { given: 'g', when: 'w', then: 't' }),
+      ],
+      relations: [
+        { id: 'r1', relationType: 'derives', sourceId: 'req', targetId: 'need', quote: 'Undo gives back the model' } as DiagramData['relations'][number],
+        { id: 'v', relationType: 'verifies', sourceId: 'sc', targetId: 'req' },
+      ],
+    })
+    await mkdir(join(cwd, '.radical/crucible/suites'), { recursive: true })
+    await writeFile(join(cwd, '.radical', 'radical.json'), JSON.stringify({ verifies: [] }))
+    await writeFile(join(cwd, '.radical/crucible/suites/store.json'), JSON.stringify({
+      suite: 'store', implementation: 'tests/store.fuzz.test.ts', title: 'the store keeps its rules', worldTitle: 'on {world}',
+      worlds: [{ name: 'small', seed: 1, runs: 5, length: 5 }, { name: 'large', seed: 2, runs: 5, length: 5 }],
+      actions: [{ name: 'add', weight: 1 }],
+      rules: [{ name: 'undoRestores', verifies: 'sc' }, { name: 'gone', verifies: 'no-such-element' }],
+    }))
+    const report = (large: string) => JSON.stringify({ testResults: [{ name: `${cwd}/tests/store.fuzz.test.ts`, assertionResults: [
+      { ancestorTitles: ['the store keeps its rules'], title: 'on small: undoRestores holds', status: 'passed' },
+      { ancestorTitles: ['the store keeps its rules'], title: 'on large: undoRestores holds', status: large },
+    ] }] })
+    await writeFile(join(cwd, 'green.json'), report('passed'))
+    await writeFile(join(cwd, 'red.json'), report('failed'))
+
+    const green = await run(cwd, 'check', 'model', '--report', 'green.json', '--evidence', 'evidence.json')
+    expect(JSON.parse(await readFile(join(cwd, 'evidence.json'), 'utf8')).nodes.req).toMatchObject({ status: 'verified', by: ['sc'] })
+    expect(green.out).toContain('.radical/crucible/suites/store.json (rule gone): tests bound to no-such-element, which is no element of the model.')
+    const red = await run(cwd, 'check', 'model', '--report', 'red.json')
+    expect(red.out).toContain('Scenario "Undo over random sequences": test tests/store.fuzz.test.ts › the store keeps its rules › on large: undoRestores holds failed.')
+
+    // A spec that cannot be read is reported, and binds nothing.
+    await writeFile(join(cwd, '.radical/crucible/suites/broken.json'), '{ "suite": "broken" }')
+    expect((await run(cwd, 'check', 'model')).out).toContain('.radical/crucible/suites/broken.json: "implementation" names no file.')
+  })
+
   it('reads test reports, fails on a failed test, and writes the evidence', async () => {
     const cwd = await workspace({
       nodes: [

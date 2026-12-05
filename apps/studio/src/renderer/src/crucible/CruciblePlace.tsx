@@ -9,7 +9,8 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { findingFromMarkdown, type Finding, type FindingStatus } from '@radical/crucible/format'
 import type { C4Node } from '@radical/common/c4'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
-import { SOURCES, STATUSES, STUDIO_STATUSES, closeCrucible, filtered, replayCommand, saveFinding, toLookAt, useCrucibleStore } from './crucibleStore'
+import { SOURCES, STATUSES, STUDIO_STATUSES, closeCrucible, filtered, replayCommand, saveFinding, toLookAt, useCrucibleStore, type SuiteEntry } from './crucibleStore'
+import type { SuiteSpec } from '@radical/crucible/spec'
 import { showElement, usePlaceHold } from '../navigation'
 import { switchPerspective } from '../presentationsPlace'
 import { useReadOnlyDocument } from '../persistence/readOnly'
@@ -138,11 +139,132 @@ export function CrucibleMain(): React.ReactElement {
         : <div className="crucible-detail crucible-detail-empty"><p className="insp-muted">Pick a finding to see it whole.</p></div>}
     </div>
   )
+  const tab = state.tab
+  const setTab = (t: 'findings' | 'suites'): void => useCrucibleStore.setState({ tab: t })
+  const tabs: Array<['findings' | 'suites', string, number]> = [['findings', 'Findings', state.findings.length], ['suites', 'Suites', state.suites.length]]
   return (
     <section id="crucible-dock" className="insp insp-area crucible" aria-label="Crucible">
-      <div className="insp-body"><div className="insp-main crucible-main">{body}</div></div>
+      <div className="insp-body"><div className="insp-main crucible-main">
+        <div className="insp-tabs crucible-tabs" role="tablist" aria-label="Crucible">
+          {tabs.map(([t, label, n]) => (
+            <button key={t} type="button" role="tab" id={`crucible-tab-${t}`} aria-selected={tab === t} aria-controls={`crucible-panel-${t}`}
+              className={`insp-tab${tab === t ? ' active' : ''}`} onClick={() => setTab(t)}
+              onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = t === 'findings' ? 'suites' : 'findings'; setTab(next); document.getElementById(`crucible-tab-${next}`)?.focus() } }}>
+              {label} <span className="insp-pill none">{n}</span>
+            </button>
+          ))}
+        </div>
+        <div className="crucible-panel" role="tabpanel" id={`crucible-panel-${tab}`} aria-labelledby={`crucible-tab-${tab}`}>
+          {tab === 'findings' ? body : <SuitesView />}
+        </div>
+      </div></div>
     </section>
   )
+}
+
+// ─── The suites: each spec's worlds, actions and rules ──────────────────────
+// ADR "Fuzz suite spec in .radical/crucible": a suite's spec says what it runs
+// on, does and checks; Studio shows it as it is, each rule's element a link.
+
+function SuitesView(): React.ReactElement {
+  const state = useCrucibleStore()
+  if (!state.readFor) return <p className="insp-muted">Reading the suites…</p>
+  if (state.none) return <p className="insp-muted crucible-none">{noneText(state.none)}</p>
+  if (!state.suites.length) return <p className="insp-muted crucible-none">No suite specs in .radical/crucible/suites. radical crucible init writes one, with the fuzz file that implements it.</p>
+  const picked = state.suites.find((s) => s.path === state.pickedSuite) ?? state.suites[0]
+  return (
+    <div className="crucible-split crucible-suites">
+      <div className="crucible-suite-list" role="listbox" aria-label="Suites">
+        {state.suites.map((s) => (
+          <button key={s.path} type="button" role="option" aria-selected={s === picked} className={`crucible-suite-card${s === picked ? ' active' : ''}`}
+            onClick={() => useCrucibleStore.setState({ pickedSuite: s.path })}>
+            <span className="crucible-suite-name">{s.spec?.suite ?? s.path.split('/').pop()}</span>
+            {s.spec
+              ? <span className="crucible-suite-counts">{count(s.spec.worlds.length, 'world')} · {count(s.spec.actions.length, 'action')} · {count(s.spec.rules.length, 'rule')}</span>
+              : <span className="crucible-suite-counts bad">cannot be read</span>}
+          </button>
+        ))}
+      </div>
+      <SuiteDetail key={picked.path} entry={picked} findings={state.findings} />
+    </div>
+  )
+}
+
+const count = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`
+
+function SuiteDetail({ entry, findings }: { entry: SuiteEntry; findings: readonly Finding[] }): React.ReactElement {
+  const spec = entry.spec
+  if (!spec) {
+    return (
+      <article className="crucible-detail" aria-label={entry.path}>
+        <header><div className="crucible-detail-id">{entry.path}</div><h2>This spec cannot be read</h2></header>
+        <ul className="crucible-problems">{entry.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
+      </article>
+    )
+  }
+  const maxWeight = Math.max(1, ...spec.actions.map((a) => a.weight))
+  const total = spec.actions.reduce((n, a) => n + a.weight, 0)
+  const byRule = new Map<string, number>()
+  for (const f of findings) if (f.file === spec.implementation && (f.status === 'open' || f.status === 'question')) byRule.set(f.rule, (byRule.get(f.rule) ?? 0) + 1)
+  return (
+    <article className="crucible-detail crucible-suite" aria-label={`Suite ${spec.suite}`}>
+      <header>
+        <div className="crucible-detail-id">{entry.path}</div>
+        <h2>{spec.suite}</h2>
+        {spec.description && <p className="crucible-suite-about">{spec.description}</p>}
+        <dl className="crucible-fields"><dt>Implemented by</dt><dd><code>{spec.implementation}</code></dd></dl>
+      </header>
+      <h3>Worlds</h3>
+      <table className="crucible-table crucible-spec-table" aria-label="Worlds">
+        <thead><tr><th>World</th><th>Seed</th><th>Runs</th><th>Longest</th><th>What it is</th></tr></thead>
+        <tbody>{spec.worlds.map((w) => (
+          <tr key={w.name}><td className="crucible-id">{w.name}</td><td className="crucible-num">{w.seed}</td><td className="crucible-num">{w.runs}</td><td className="crucible-num">{w.length}</td><td>{w.description ?? ''}</td></tr>
+        ))}</tbody>
+      </table>
+      <h3>Actions</h3>
+      <table className="crucible-table crucible-spec-table" aria-label="Actions">
+        <thead><tr><th>Action</th><th>Weight</th><th>Takes</th><th>What it does</th></tr></thead>
+        <tbody>{spec.actions.map((a) => (
+          <tr key={a.name}>
+            <td className="crucible-id">{a.name}</td>
+            <td className="crucible-weight" title={`${a.weight} of ${total}: drawn ${Math.round((a.weight / total) * 100)} % of the time`}>
+              <span className="crucible-weight-bar" style={{ width: `${Math.round((a.weight / maxWeight) * 48)}px` }} /><span className="crucible-num">{a.weight}</span>
+            </td>
+            <td className="crucible-params">{a.parameters ? Object.entries(a.parameters).map(([k, v]) => <span key={k} title={v}>{k}</span>) : <span className="insp-muted">—</span>}</td>
+            <td>{a.description ?? ''}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <h3>Rules</h3>
+      <table className="crucible-table crucible-spec-table" aria-label="Rules">
+        <thead><tr><th>Rule</th><th>What must hold after every step</th><th>Verifies</th><th>Open</th></tr></thead>
+        <tbody>{spec.rules.map((r) => (
+          <tr key={r.name}>
+            <td className="crucible-id">{r.name}</td>
+            <td>{r.description ?? ''}</td>
+            <td><RuleTarget id={r.verifies} /></td>
+            <td className="crucible-num">{byRule.get(r.name) ? <span className="insp-pill bad">{byRule.get(r.name)}</span> : <span className="insp-muted">0</span>}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </article>
+  )
+}
+
+/** The model element a rule verifies, a link that shows it. */
+function RuleTarget({ id }: { id: SuiteSpec['rules'][number]['verifies'] }): React.ReactElement {
+  const node = useDiagramStore((s) => {
+    if (!id) return null
+    const nodes = s.activeSnapshotId && s.liveBackup ? s.liveBackup.nodes : s.c4Nodes
+    return (nodes[id] as C4Node | undefined) ?? null
+  })
+  if (!id) return <span className="insp-muted">—</span>
+  if (!node) return <span className="insp-muted" title={id}>not in this model</span>
+  const show = (): void => {
+    usePlaceHold.setState((h) => ({ held: h.held + 1 }))
+    try { closeCrucible(); showElement(node.id) } finally { usePlaceHold.setState((h) => ({ held: Math.max(0, h.held - 1) })) }
+  }
+  return <button type="button" className="crucible-link" onClick={show} title="Show it in the model">{node.label}</button>
 }
 
 /** A finding's status and notes as the text `base` holds them; `or` when it does not read. */

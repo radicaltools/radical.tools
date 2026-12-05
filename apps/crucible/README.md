@@ -9,26 +9,48 @@ every change and on a random seed at night.
 npm install --save-dev @radicaltools/crucible vitest @radicaltools/cli
 ```
 
-## A fuzz file
+## A suite: its spec and its implementation
+
+A suite is written twice: a spec in JSON says what it runs on, what can be done and what must
+hold, and a fuzz file implements it. The spec is the source of truth: the worlds, their seeds
+and runs, and the actions' weights come from it, and a run fails when the two name different
+actions or rules. Studio shows the spec in its Crucible place, and `radical check` counts a
+rule's test cases as the verification of the scenario the rule names.
+
+The spec, `.radical/crucible/suites/cart.json`:
+
+```json
+{
+  "suite": "cart",
+  "implementation": "tests/cart.fuzz.test.ts",
+  "description": "A shopping cart: lines added and cleared, its total kept.",
+  "worlds": [{ "name": "empty", "seed": 1, "runs": 100, "length": 20, "description": "An empty cart." }],
+  "actions": [
+    { "name": "add", "weight": 3, "description": "Adds a line.", "parameters": { "price": "1 to 100" } },
+    { "name": "clear", "weight": 1, "description": "Empties the cart." }
+  ],
+  "rules": [{ "name": "totalMatchesLines", "description": "The total is the sum of the lines.", "verifies": "<id of a scenario>" }]
+}
+```
+
+The fuzz file that implements it, `tests/cart.fuzz.test.ts`:
 
 ```ts
-// tests/cart.fuzz.test.ts
-import { fc, type FuzzSuite } from '@radicaltools/crucible'
-import { fuzzSuite } from '@radicaltools/crucible/vitest'
+import { fc, type SuiteImplementation } from '@radicaltools/crucible'
+import { fuzzSpec } from '@radicaltools/crucible/vitest'
+import spec from '../.radical/crucible/suites/cart.json'
 
 type Action = { a: 'add'; price: number } | { a: 'clear' }
 interface Run { lines: number[]; total: number }
 
-const suite: FuzzSuite<Action, null, Run> = {
-  name: 'cart',
-  file: 'tests/cart.fuzz.test.ts',
+const implementation: SuiteImplementation<Action, null, Run> = {
+  // Each action's arguments, by its name in the spec.
+  actions: {
+    add: fc.record({ price: fc.integer({ min: 1, max: 100 }) }),
+    clear: fc.constant({}),
+  },
+  // The rules a step checks, by their names in the spec.
   rules: ['totalMatchesLines'],
-  actions: fc.oneof(
-    fc.record({ a: fc.constant('add' as const), price: fc.integer({ min: 1, max: 100 }) }),
-    fc.constant({ a: 'clear' as const }),
-  ),
-  // The models a run starts from, each with the seed and runs of the fixed plan.
-  worlds: { empty: { seed: 1, runs: 100, maxLength: 20 } },
   prepare: () => null,
   start: () => ({ lines: [], total: 0 }),
   step(run, action, ctx) {
@@ -46,23 +68,34 @@ const suite: FuzzSuite<Action, null, Run> = {
   },
 }
 
-fuzzSuite(suite, { title: 'cart' })
+fuzzSpec(spec, implementation)
 ```
 
-It reports a test case for each world and one for each rule of each world (`in world empty:
-totalMatchesLines holds`), which `radical verify` can bind to a scenario or a fitness function.
+`fuzzSpec` also takes the suite's name instead of the spec (`fuzzSpec('cart', implementation)`):
+it then reads `.radical/crucible/suites/cart.json` of the repository the tests run in, found from
+their folder up, for a fuzz file that cannot import a file outside its package.
 
-## The parts of a fuzz file
+It reports a case that checks the implementation against the spec (`the implementation follows
+the spec`), a test case for each world, and one for each rule of each world (`in world empty:
+totalMatchesLines holds`). The describe block is named by the spec's `title` (default: the
+suite's name) and a world's case by its `worldTitle` (default `in world {world}`).
 
-- `name`: the suite's name, shown in its summary and its findings.
-- `file`: the fuzz file's path from the repository's top. Findings name it, and it is how a
-  finding knows which file replays it.
-- `rules`: every rule a step checks. Each rule becomes a test case in each world.
-- `actions`: what can be done, as a [fast-check](https://fast-check.dev) arbitrary (`fc` is
-  exported). Each run draws a random sequence of them.
-- `worlds`: the states a run can start from. Each world has its own `seed`, number of `runs` and
-  `maxLength` (the longest sequence) for the fixed plan. `radical fuzz night` draws a new seed
-  and runs more.
+## The spec
+
+- `suite`, `implementation`, `description`: the suite's name (in summaries and findings), the
+  fuzz file from the repository's top, and what it is about.
+- `worlds`: the states a run can start from, each with the `seed`, number of `runs` and `length`
+  (the longest sequence) of the fixed plan. `radical fuzz night` draws a new seed and runs more.
+- `actions`: what can be done, each with its `weight` (how often it is drawn against the others)
+  and, for a reader, its `parameters`.
+- `rules`: what must hold after every step, each with the id of the model's scenario or fitness
+  function it `verifies`.
+
+## The implementation
+
+- `actions`: each action's arguments as a [fast-check](https://fast-check.dev) arbitrary (`fc`
+  is exported), by the action's name; the engine adds the name as the action's `a`.
+- `rules`: the rules its steps check, by their names in the spec.
 - `prepare(world)`: runs once per world, before its runs: a server, a fixture, anything the runs
   share.
 - `start(world, prepared, ctx)`: the start of one run. It returns the run's state.
@@ -73,8 +106,9 @@ totalMatchesLines holds`), which `radical verify` can bind to a scenario or a fi
 - `known`: optional. Failures you know about and have not fixed yet, each with a note. A run that
   breaks a rule in a known way passes, so a known bug does not hide a new one.
 
-`radical crucible init` writes a starter fuzz file like the one above, plus the settings to run
-it.
+`radical crucible init` writes a starter spec and the fuzz file that implements it, plus the
+settings to run it. A suite without a spec still runs: `fuzzSuite(suite, { title })` takes its
+name, file, rules, actions (one arbitrary) and worlds in TypeScript.
 
 ## Findings replay by themselves
 
@@ -111,7 +145,10 @@ npx radical fuzz --replay F-0003  # runs a finding again
 
 - `@radicaltools/crucible`: `Fuzzer`, `fc` (fast-check), `differences`, `RuleBroken`,
   `fuzzOptionsFromEnv`, `mulberry32`, `sequentialIds`, `manualTimers`, and the findings' parsing.
-- `@radicaltools/crucible/vitest`: `fuzzSuite` registers a suite as test cases.
+- `@radicaltools/crucible/vitest`: `fuzzSpec` registers a suite from its spec and
+  implementation as test cases; `fuzzSuite` one written in TypeScript only.
+- `@radicaltools/crucible`: also `parseSuiteSpec`, `suiteFromSpec`, `specDifferences`, and the
+  case names of a spec's rules (`ruleCaseIds`).
 - `@radicaltools/crucible/findings`: `readFindings` and `writeFinding`, for the finding files.
 
 MIT licensed.

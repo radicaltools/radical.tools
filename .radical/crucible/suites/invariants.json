@@ -1,0 +1,317 @@
+{
+  "suite": "invariants",
+  "implementation": "packages/ui/tests/invariants.test.ts",
+  "description": "The product's rules (docs/EXPLORATORY-TESTING.md, \"How to tell that something is wrong\") as invariants over random sequences of what a user or an agent does in Studio's store, checked after every step.",
+  "title": "the rules hold over random sequences of actions",
+  "worldTitle": "on the {world} model",
+  "worlds": [
+    {
+      "name": "bookstore",
+      "seed": 20261021,
+      "runs": 80,
+      "length": 20,
+      "description": "A small bookstore model read from a .radical file (tests/fixtures/bookstore.radical)."
+    },
+    {
+      "name": "nested",
+      "seed": 4242,
+      "runs": 40,
+      "length": 20,
+      "description": "Systems of containers of components laid out tidily, people above, relations, a row and a pin, two milestones, a sequence, and views: a context view, one system's containers, a filter chain and a flow."
+    },
+    {
+      "name": "sample",
+      "seed": 777,
+      "runs": 12,
+      "length": 15,
+      "description": "The Fintech sample with the governance metamodel."
+    }
+  ],
+  "actions": [
+    {
+      "name": "add",
+      "weight": 6,
+      "description": "Adds an element of a type the metamodel allows in the parent, at a place in it.",
+      "parameters": {
+        "parent": "an element, by index into the elements sorted by id",
+        "type": "a node type, by index",
+        "fx": "where across the parent, 5–95 %",
+        "fy": "where down the parent, 5–95 %"
+      }
+    },
+    {
+      "name": "delete",
+      "weight": 3,
+      "description": "Deletes an element, or hides it from the view shown.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id",
+        "hide": "hide from the view instead of deleting"
+      }
+    },
+    {
+      "name": "deleteRel",
+      "weight": 2,
+      "description": "Deletes a relation.",
+      "parameters": {
+        "rel": "a relation, by index"
+      }
+    },
+    {
+      "name": "rename",
+      "weight": 3,
+      "description": "Renames an element.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id",
+        "text": "Orders, API, Shop DB, Billing, x or Payment Gateway"
+      }
+    },
+    {
+      "name": "describe",
+      "weight": 1,
+      "description": "Writes an element's description.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id",
+        "text": "a word"
+      }
+    },
+    {
+      "name": "reparent",
+      "weight": 3,
+      "description": "Moves an element into another parent.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id",
+        "to": "the new parent, by index"
+      }
+    },
+    {
+      "name": "drag",
+      "weight": 6,
+      "description": "Drags an element on the canvas shown; the drop pins it.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id",
+        "dx": "-400 to 400 px",
+        "dy": "-400 to 400 px"
+      }
+    },
+    {
+      "name": "collapse",
+      "weight": 4,
+      "description": "Folds or unfolds a container.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id"
+      }
+    },
+    {
+      "name": "align",
+      "weight": 2,
+      "description": "Keeps an element and its neighbours in a row or a column.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id",
+        "axis": "horizontal or vertical",
+        "n": "how many neighbours, 1 or 2"
+      }
+    },
+    {
+      "name": "unalign",
+      "weight": 1,
+      "description": "Removes a row or a column.",
+      "parameters": {
+        "c": "an alignment, by index"
+      }
+    },
+    {
+      "name": "unpin",
+      "weight": 2,
+      "description": "Unpins an element.",
+      "parameters": {
+        "el": "an element, by index into the elements sorted by id"
+      }
+    },
+    {
+      "name": "smartLayout",
+      "weight": 2,
+      "description": "Runs Smart Layout on the view shown."
+    },
+    {
+      "name": "view",
+      "weight": 5,
+      "description": "Shows another view, or All elements.",
+      "parameters": {
+        "v": "a view, by index; -1 for All elements"
+      }
+    },
+    {
+      "name": "newView",
+      "weight": 1,
+      "description": "Makes a new view."
+    },
+    {
+      "name": "viewKind",
+      "weight": 1,
+      "description": "Turns the view shown into another kind.",
+      "parameters": {
+        "kind": "static, table, dynamic or wiki"
+      }
+    },
+    {
+      "name": "viewpointView",
+      "weight": 1,
+      "description": "Makes a view of a viewpoint.",
+      "parameters": {
+        "vp": "a viewpoint, by index"
+      }
+    },
+    {
+      "name": "createMilestone",
+      "weight": 1,
+      "description": "Saves the model as a new milestone."
+    },
+    {
+      "name": "openMilestone",
+      "weight": 3,
+      "description": "Shows a milestone.",
+      "parameters": {
+        "m": "a milestone, by index"
+      }
+    },
+    {
+      "name": "discard",
+      "weight": 2,
+      "description": "Leaves the milestone shown, its edits dropped."
+    },
+    {
+      "name": "saveAsNew",
+      "weight": 1,
+      "description": "Saves the milestone shown, with its edits, as a new milestone."
+    },
+    {
+      "name": "propagate",
+      "weight": 1,
+      "description": "Carries the edits made in the milestone shown into the live model."
+    },
+    {
+      "name": "connect",
+      "weight": 3,
+      "description": "Adds a relation of a type the metamodel allows between two elements.",
+      "parameters": {
+        "from": "an element, by index into the elements sorted by id",
+        "to": "an element, by index into the elements sorted by id",
+        "pick": "a relation type, by index"
+      }
+    },
+    {
+      "name": "seqAdd",
+      "weight": 2,
+      "description": "Adds a step to a sequence.",
+      "parameters": {
+        "seq": "a sequence, by index",
+        "rel": "a relation, by index"
+      }
+    },
+    {
+      "name": "seqRemove",
+      "weight": 1,
+      "description": "Removes a step of a sequence.",
+      "parameters": {
+        "seq": "a sequence, by index",
+        "step": "a step, by index"
+      }
+    },
+    {
+      "name": "seqBackward",
+      "weight": 1,
+      "description": "Turns a step of a sequence backward.",
+      "parameters": {
+        "seq": "a sequence, by index",
+        "step": "a step, by index"
+      }
+    },
+    {
+      "name": "agent",
+      "weight": 3,
+      "description": "An agent's write through the MCP server, merged as Studio merges an outside change.",
+      "parameters": {
+        "kind": "add, rename, delete, move, relate or describe",
+        "el": "an element, by index into the elements sorted by id",
+        "el2": "a second element (the parent or the relation's target)"
+      }
+    },
+    {
+      "name": "save",
+      "weight": 2,
+      "description": "Saves the model."
+    },
+    {
+      "name": "undo",
+      "weight": 5,
+      "description": "Undo."
+    },
+    {
+      "name": "redo",
+      "weight": 3,
+      "description": "Redo."
+    },
+    {
+      "name": "reload",
+      "weight": 2,
+      "description": "Reads the model again from what was saved."
+    }
+  ],
+  "rules": [
+    {
+      "name": "undoRestores",
+      "description": "Undo of the step gives back the model as it was before it (0.5 px for places); a chain of undos and redos walks the same states.",
+      "verifies": "4795c0ec-7c76-42ff-b841-44e1aa8e0985"
+    },
+    {
+      "name": "redoRestores",
+      "description": "Redo gives back the model as it was after the step.",
+      "verifies": "06093cb6-79e9-435b-885b-67bc50e21d62"
+    },
+    {
+      "name": "oneStepPerAction",
+      "description": "One action of the user makes at most one undo step.",
+      "verifies": "c142ffd3-0759-496e-a570-81c875e02558"
+    },
+    {
+      "name": "folderRoundTrip",
+      "description": "The model written as a Markdown folder and read back is the same model (what the folder writes as nothing aside).",
+      "verifies": "da2a35d0-956a-4814-aa36-aa21506b87cc"
+    },
+    {
+      "name": "reloadKeeps",
+      "description": "The model read again (as the .radical JSON, into a second store) moves nothing on the canvas shown and saves the same.",
+      "verifies": "f9d693b2-50ce-4e71-a866-6a895ecd5f2e"
+    },
+    {
+      "name": "nothingMovesByItself",
+      "description": "An action that edits nothing (a view or milestone switch, a save) leaves the document as it was.",
+      "verifies": "454a3413-f9fe-4d67-88a6-137d28515d3f"
+    },
+    {
+      "name": "geometry",
+      "description": "On the canvas shown no drawn child lies outside its drawn parent and no two drawn siblings overlap (0.5 px), that were not so when the model was opened.",
+      "verifies": "355039c7-3c9a-4ae7-b280-104e434118d7"
+    },
+    {
+      "name": "references",
+      "description": "No relation, parent, step, view entry, alignment or slide points at nothing; step texts and backward flags stay parallel to the steps.",
+      "verifies": "65ce89d5-a5e3-459f-bb9c-e1b43e4a277a"
+    },
+    {
+      "name": "milestoneKeepsLive",
+      "description": "While a milestone is shown, the live model is as it was when it was opened until Save as new or Propagate; Discard gives it back.",
+      "verifies": "41fe218e-e890-471e-ba64-53f783b19757"
+    },
+    {
+      "name": "validation",
+      "description": "A user's edit adds no Validation issue that says the model breaks its metamodel's structure (a parent, a place, a relation's ends or type, a reference, a maximum).",
+      "verifies": "a7afc7f9-dfba-4760-9470-6e5f09c78c76"
+    },
+    {
+      "name": "noErrors",
+      "description": "No action throws and nothing is written to console.error.",
+      "verifies": "0ab8378a-fa3c-45ea-9e7c-fbfd99a43112"
+    }
+  ]
+}

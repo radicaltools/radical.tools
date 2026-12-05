@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./vitest": "./src/vitest.ts",
     "./findings": "./src/findingFiles.ts",
-    "./format": "./src/findings.ts"
+    "./format": "./src/findings.ts",
+    "./spec": "./src/suiteSpec.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

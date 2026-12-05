@@ -9,6 +9,7 @@
 import { lstat, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { CRUCIBLE_SETTINGS, FINDING_FILE, findingsFolderOf } from '@radical/crucible/format'
+import { CRUCIBLE_SUITES, parseSuiteSpec, specBindings, type SuiteSpec } from '@radical/crucible/spec'
 import { findRepositoryFile } from './repositoryLayout'
 
 /** The findings folder of the repository the model folder `root` is in:
@@ -26,10 +27,13 @@ export async function findingsFolder(root: string): Promise<{ dir: string; path:
 }
 
 /** The findings of the repository the model folder `root` is in, each
- *  file's text by its id; null without Crucible settings. */
-export async function readFindingFiles(root: string): Promise<{ folder: string; files: Record<string, string> } | null> {
+ *  file's text by its id, and its suite specs' texts by their paths; null
+ *  without Crucible settings. */
+export async function readFindingFiles(root: string): Promise<{ folder: string; files: Record<string, string>; suites: Record<string, string> } | null> {
   const folder = await findingsFolder(root)
   if (!folder) return null
+  const settings = await findRepositoryFile(root, CRUCIBLE_SETTINGS[0], CRUCIBLE_SETTINGS[1])
+  const suites = Object.fromEntries((settings ? await readSuiteSpecFiles(settings.root) : []).map((f) => [f.path, f.text]))
   const names = await readdir(folder.dir).catch(() => [] as string[])
   const files: Record<string, string> = {}
   for (const name of names.filter((n) => FINDING_FILE.test(n)).sort()) {
@@ -39,7 +43,7 @@ export async function readFindingFiles(root: string): Promise<{ folder: string; 
     const text = await readFile(file, 'utf-8').catch(() => null)
     if (text !== null) files[name.slice(0, -3)] = text
   }
-  return { folder: folder.path, files }
+  return { folder: folder.path, files, suites }
 }
 
 /** Writes finding `id`'s file with `content`, only while it holds
@@ -55,4 +59,34 @@ export async function writeFindingFile(root: string, id: string, content: string
   if (current !== expected) return { written: false, current }
   await writeFile(file, content, 'utf-8')
   return { written: true }
+}
+
+/** The suite specs of the repository at `repositoryRoot`
+ *  (.radical/crucible/suites/*.json), each file's path from the root and
+ *  its text, by name. */
+export async function readSuiteSpecFiles(repositoryRoot: string): Promise<Array<{ path: string; text: string }>> {
+  const dir = join(repositoryRoot, CRUCIBLE_SUITES)
+  const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.json')).sort()
+  const files: Array<{ path: string; text: string }> = []
+  for (const name of names) {
+    const file = join(dir, name)
+    if (await lstat(file).then((s) => !s.isFile(), () => true)) continue
+    const text = await readFile(file, 'utf-8').catch(() => null)
+    if (text !== null) files.push({ path: `${CRUCIBLE_SUITES}/${name}`, text })
+  }
+  return files
+}
+
+/** The suites of the repository at `repositoryRoot`: each spec read, what
+ *  is wrong with those that cannot be, and the tests their rules bind to
+ *  the model's elements (as .radical/radical.json binds them). */
+export async function readSuiteSpecs(repositoryRoot: string): Promise<{ specs: Array<{ path: string; spec: SuiteSpec }>; problems: string[]; verifies: Array<{ element: string; tests: string[]; from: string }> }> {
+  const specs: Array<{ path: string; spec: SuiteSpec }> = []
+  const problems: string[] = []
+  for (const file of await readSuiteSpecFiles(repositoryRoot)) {
+    const read = parseSuiteSpec(file.text, file.path)
+    if (read.spec) specs.push({ path: file.path, spec: read.spec })
+    problems.push(...read.problems)
+  }
+  return { specs, problems, verifies: specs.flatMap((s) => specBindings(s.spec, s.path)) }
 }
