@@ -148,8 +148,9 @@ repository always gets the same settings:
 
 Settings that have no `explore` get it added, their other keys kept; settings
 that have one are kept as they are. Init lists what each setting was found
-from and what it could not find (no build script, no server, no brief), to
-fill in by hand.
+from, what it could not find (no server, no brief), to fill in by hand, and
+what to check: no build script (a round then builds nothing, right for a
+product that needs no build) and whether the start script listens on `PORT`.
 
 `radical crucible status` prints the settings file, each fuzz file and whether
 it exists, the findings counted by status with the open ones listed, and the

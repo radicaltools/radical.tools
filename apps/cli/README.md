@@ -737,7 +737,9 @@ nothing else: the build script, a server (Vite's `preview` of a copy of its
 (`docs/EXPLORATORY-TESTING.md` or `README.md`), known-issue files, the model
 folder, and a Playwright runner for its `testDir`. Settings without `explore`
 get it added, their other keys kept. It lists what each setting was found
-from and what it could not find, to fill in by hand.
+from, what it could not find, to fill in by hand, and what to check (no build
+script, which is right for a product that needs no build; whether the start
+script listens on `PORT`).
 
 `status` lists the settings file, each fuzz file and whether it exists, the
 findings by status with the open ones, and the last exploration round.
