@@ -11,7 +11,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { Fuzzer, fuzzOptionsFromEnv, type FuzzOptions, type FuzzSuite } from './engine'
 import type { Action } from './violation'
 import type { Finding } from './findings'
-import { projectFindings } from './findingFiles'
+import { projectFindings, projectSuiteSpec } from './findingFiles'
 import { parseSuiteSpec, specTitle, specWorldTitle, type SuiteSpec } from './suiteSpec'
 import { specDifferences, suiteFromSpec, type SuiteImplementation } from './specSuite'
 
@@ -62,12 +62,21 @@ export function fuzzSuite<A extends Action, P, R>(suite: FuzzSuite<A, P, R>, set
 
 /** Registers a suite whose spec (.radical/crucible/suites/<name>.json,
  *  imported as JSON) says its worlds, actions and rules, done by
- *  `implementation`. A first case checks that the two name the same actions
+ *  `implementation`, or found by its name (`'invariants'`: the
+ *  .radical/crucible/suites/invariants.json of the repository the tests run
+ *  in). A first case checks that the two name the same actions
  *  and rules; when they do not, it fails naming them and no world runs. The
  *  cases are named from the spec's title and worldTitle, as radical check
  *  expects them for the rules' bindings. */
 export function fuzzSpec<A extends Action, P, R>(spec: SuiteSpec | unknown, implementation: SuiteImplementation<A, P, R>, settings: Omit<FuzzSuiteOptions, 'title' | 'worldTitle'> = {}): Fuzzer<A, P, R> | null {
-  const read = parseSuiteSpec(spec)
+  let read: ReturnType<typeof parseSuiteSpec>
+  try {
+    read = typeof spec === 'string' && !spec.trimStart().startsWith('{')
+      ? parseSuiteSpec(projectSuiteSpec(spec), `${spec}.json`)
+      : parseSuiteSpec(spec)
+  } catch (error) {
+    read = { spec: null, problems: [(error as Error).message] }
+  }
   if (!read.spec) {
     describe('suite spec', () => {
       it('the implementation follows the spec', () => { expect.fail(read.problems.join('\n')) })

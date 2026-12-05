@@ -62,8 +62,6 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { describeDifference, differences as diffList, fc, fuzzOptionsFromEnv, mulberry32, RuleBroken, sequentialIds, showAction, type Difference, type Known, type SuiteImplementation, type RunContext, type Violation } from '@radical/crucible'
 import { fuzzSpec } from '@radical/crucible/vitest'
-// The suite's spec: its worlds, actions and rules (this file implements it).
-import spec from '../../../.radical/crucible/suites/invariants.json'
 import type { C4Node, C4Relation, DiagramData, DiagramSequence, DiagramView, LayoutConstraint } from '@radical/common/c4'
 import { isContainerType, nodeTypeSize, pinnedNodeIds, withCanvasPositions, NODE_SIZES } from '@radical/common/c4'
 import { viewDrawnIds } from '@radical/common/viewPipeline'
@@ -1573,4 +1571,6 @@ afterAll(() => {
 
 // Each hardened or fixed finding of this file (.radical/crucible/findings) is
 // a case that replays its steps: fuzzSpec reads them from the settings.
-fuzzSpec(spec, implementation, { options: OPTIONS })
+// The spec, .radical/crucible/suites/invariants.json, found from here up:
+// its worlds, actions and rules (this file implements it).
+fuzzSpec('invariants', implementation, { options: OPTIONS })

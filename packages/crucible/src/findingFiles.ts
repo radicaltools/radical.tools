@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { CRUCIBLE_SETTINGS, FINDING_FILE, findingFromMarkdown, findingToMarkdown, findingsFolderOf, type Finding } from './findings'
+import { CRUCIBLE_SUITES } from './suiteSpec'
 
 export * from './findings'
 
@@ -39,6 +40,20 @@ export function projectFindings(from: string = process.cwd()): Finding[] {
     }
     const up = dirname(dir)
     if (up === dir) return []
+    dir = up
+  }
+}
+
+/** The text of suite `name`'s spec: .radical/crucible/suites/<name>.json of
+ *  the first repository found from `from` up that has it; throws, saying
+ *  where it looked, when none has. */
+export function projectSuiteSpec(name: string, from: string = process.cwd()): string {
+  let dir = resolve(from)
+  for (;;) {
+    const file = join(dir, CRUCIBLE_SUITES, `${name}.json`)
+    if (existsSync(file)) return readFileSync(file, 'utf8')
+    const up = dirname(dir)
+    if (up === dir) throw new Error(`No ${CRUCIBLE_SUITES}/${name}.json from ${resolve(from)} up.`)
     dir = up
   }
 }

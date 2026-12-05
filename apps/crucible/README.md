@@ -69,6 +69,10 @@ const implementation: SuiteImplementation<Action, null, Run> = {
 fuzzSpec(spec, implementation)
 ```
 
+`fuzzSpec` also takes the suite's name instead of the spec (`fuzzSpec('cart', implementation)`):
+it then reads `.radical/crucible/suites/cart.json` of the repository the tests run in, found from
+their folder up, for a fuzz file that cannot import a file outside its package.
+
 It reports a case that checks the implementation against the spec (`the implementation follows
 the spec`), a test case for each world, and one for each rule of each world (`in world empty:
 totalMatchesLines holds`). The describe block is named by the spec's `title` (default: the
