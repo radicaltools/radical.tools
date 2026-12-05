@@ -140,16 +140,21 @@ describe('radical crucible init --explore', () => {
     expect(settings.runners).toBeUndefined()
     expect(settings.explore).toMatchObject({ build: [], copy: {}, serve: [], known: [] })
     expect(out).toContain('Not found: fill in by hand in .radical/crucible/crucible.json:')
-    expect(out).toContain('  build: package.json has no build script')
+    expect(out).toContain('To check:\n  build: no build script, so a round builds nothing')
+    expect(out.slice(out.indexOf('Not found'), out.indexOf('To check:'))).not.toContain('build:')
     expect(out).toContain('  serve: no Vite, Next or start script')
     expect(out).toContain('  brief: no ')
   })
 
   it('serves with the start script on PORT through the lockfile\'s package manager', async () => {
     const cwd = await repository({ 'package.json': JSON.stringify({ scripts: { start: 'node server.js' } }), 'pnpm-lock.yaml': '' })
-    await run(cwd, 'init', '--explore')
+    const { out } = await run(cwd, 'init', '--explore')
     const settings = JSON.parse(readFileSync(join(cwd, '.radical/crucible/crucible.json'), 'utf8'))
     expect(settings.explore.serve).toEqual([{ cwd: '.', command: ['env', 'PORT={port}', 'pnpm', 'run', 'start'] }])
+    // No build script and the start script's port are to check, not missing.
+    expect(out).toContain('To check:\n  build: no build script, so a round builds nothing')
+    expect(out).toContain('  serve: check that the start script listens on PORT')
+    expect(out.slice(out.indexOf('Not found'), out.indexOf('To check:'))).not.toContain('serve:')
   })
 })
 

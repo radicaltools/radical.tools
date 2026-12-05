@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `radical crucible init --explore` lists a repository without a build script, and the start script's port, under *To check* rather than *Not found*: a product that needs no build is set up right as it is.
+
 ## [0.6.4] - 2026-12-05
 
 ### Added

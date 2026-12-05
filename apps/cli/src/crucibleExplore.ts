@@ -39,6 +39,8 @@ export interface FoundSettings {
   found: string[]
   /** What could not be found, for the user to fill in. */
   missing: string[]
+  /** What was set but is worth a look: not wrong, only not certain. */
+  notes: string[]
 }
 
 const BRIEFS = ['docs/EXPLORATORY-TESTING.md', 'EXPLORATORY-TESTING.md', 'README.md']
@@ -78,11 +80,12 @@ export function findExploreSettings(root: string): FoundSettings {
   const pm = packageManager(root)
   const found: string[] = []
   const missing: string[] = []
+  const notes: string[] = []
 
   // The build: the build script, once a round.
   const build = scripts.build ? [[pm, 'run', 'build']] : []
   if (build.length) found.push(`build: the build script (${pm} run build)`)
-  else missing.push('build: package.json has no build script; add the commands that build the product to explore.build')
+  else notes.push('build: no build script, so a round builds nothing; add the commands to explore.build if the product needs building')
 
   // The server: Vite's preview of a copy of the build, Next's start, or the
   // start script on PORT; the copy keeps a rebuild during the round away.
@@ -100,7 +103,7 @@ export function findExploreSettings(root: string): FoundSettings {
   } else if (scripts.start) {
     serve.push({ cwd: '.', command: ['env', 'PORT={port}', pm, 'run', 'start'] })
     found.push(`serve: the start script with PORT set to the run's port (${pm} run start)`)
-    missing.push('serve: check that the start script listens on PORT')
+    notes.push('serve: check that the start script listens on PORT')
   } else {
     missing.push('serve: no Vite, Next or start script; add the command that serves the product on {port} to explore.serve, or leave it empty for a library or a CLI')
   }
@@ -144,6 +147,6 @@ export function findExploreSettings(root: string): FoundSettings {
 
   return {
     explore: { rounds: CRUCIBLE_ROUNDS, ...(brief ? { brief } : {}), known, ...(model ? { model } : {}), build, copy, serve, ports: 4500, rules },
-    runners, found, missing,
+    runners, found, missing, notes,
   }
 }
