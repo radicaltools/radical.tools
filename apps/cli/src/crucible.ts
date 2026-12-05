@@ -32,7 +32,8 @@ Radical Crucible in this repository.
                       and dependencies, the lockfile, the Vite and Playwright
                       configs, the brief and known-issue files, the model
                       folder. Added to settings that have none; it says
-                      what each was found from and what it could not find
+                      what each was found from, what it could not find,
+                      and what to check (no build, a start script's port)
   status              the settings, each fuzz file and whether it exists, the
                       findings by status with the open ones, and the last
                       exploration round
@@ -128,6 +129,10 @@ async function init(args: string[], io: Io): Promise<number> {
     if (found.missing.length) {
       io.out(`Not found: fill in by hand in ${CRUCIBLE_FILE}:`)
       for (const line of found.missing) io.out(`  ${line}`)
+    }
+    if (found.notes.length) {
+      io.out('To check:')
+      for (const line of found.notes) io.out(`  ${line}`)
     }
   } else {
     io.out(`For exploration rounds: radical crucible init --explore.`)
