@@ -68,8 +68,8 @@
            map is a named group of links (not an image, which may not hold
            links), described by its <desc>; the icons are decoration. -->
       <div class="map-wrap">
-      <svg class="map" viewBox="-4 0 1108 620" role="group" aria-label="radical.tools as a map" aria-describedby="map-desc">
-        <desc id="map-desc">One model in the middle, the Radical Model; Radical Assay finds it in your code, Radical Studio reads and writes it, Radical Hub packs concerns in, Radical CLI checks it, Radical Forge generates it, Radical MCP reads and writes it, and it harnesses your code. Your agent uses Radical MCP, which uses Radical Forge, and writes your code; your CI runs Radical CLI and tests your code.</desc>
+      <svg class="map" viewBox="-4 0 1108 652" role="group" aria-label="radical.tools as a map" aria-describedby="map-desc">
+        <desc id="map-desc">One model in the middle, the Radical Model; Radical Assay finds it in your code, Radical Studio reads and writes it, Radical Hub packs concerns in, Radical CLI checks it, Radical Crucible tests your code against it, Radical Forge generates it, Radical MCP reads and writes it, and it harnesses your code. Your agent uses Radical MCP, which uses Radical Forge, and writes your code; your CI runs Radical CLI and tests your code.</desc>
         <defs>
           <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--border-strong)"/></marker>
         
@@ -79,6 +79,7 @@
           <marker id="m-forge" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--c-forge)"/></marker>
           <marker id="m-mcp" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--c-mcp)"/></marker>
           <marker id="m-assay" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--c-assay)"/></marker>
+          <marker id="m-crucible" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--c-crucible)"/></marker>
           <marker id="m-code" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--c-code)"/></marker>
         </defs>
         <!-- the branches: from the model to each card, in the card's colour -->
@@ -86,27 +87,29 @@
         <g style="--c:var(--c-studio)"><rect class="pill tint" x="261.5" y="146" width="99" height="18" rx="9"/><text class="lbl tint" x="311" y="159" text-anchor="middle">reads · writes</text></g>
         <path class="branch" style="--c:var(--c-hub)" marker-start="url(#m-hub)" d="M 390 298 C 311 298, 311 298, 232 298"/>
         <g style="--c:var(--c-hub)"><rect class="pill tint" x="279" y="289" width="64" height="18" rx="9"/><text class="lbl tint" x="311" y="302" text-anchor="middle">packs in</text></g>
-        <path class="branch" style="--c:var(--c-cli)" marker-start="url(#m-cli)" d="M 390 374 C 311 374, 311 534, 232 534"/>
-        <g style="--c:var(--c-cli)"><rect class="pill tint" x="284.5" y="445" width="53" height="18" rx="9"/><text class="lbl tint" x="311" y="458" text-anchor="middle">checks</text></g>
+        <path class="branch" style="--c:var(--c-cli)" marker-start="url(#m-cli)" d="M 390 374 C 311 374, 311 564, 232 564"/>
+        <g style="--c:var(--c-cli)"><rect class="pill tint" x="284.5" y="460" width="53" height="18" rx="9"/><text class="lbl tint" x="311" y="473" text-anchor="middle">checks</text></g>
         <path class="branch" style="--c:var(--c-forge)" marker-start="url(#m-forge)" d="M 710 222 C 789 222, 789 88, 868 88"/>
         <g style="--c:var(--c-forge)"><rect class="pill tint" x="754" y="146" width="70" height="18" rx="9"/><text class="lbl tint" x="789" y="159" text-anchor="middle">generates</text></g>
         <path class="branch" style="--c:var(--c-mcp)" marker-start="url(#m-mcp)" marker-end="url(#m-mcp)" d="M 710 298 C 789 298, 789 298, 868 298"/>
         <g style="--c:var(--c-mcp)"><rect class="pill tint" x="739.5" y="289" width="99" height="18" rx="9"/><text class="lbl tint" x="789" y="302" text-anchor="middle">reads · writes</text></g>
-        <path class="branch" style="--c:var(--c-code)" marker-end="url(#m-code)" d="M 710 374 C 789 374, 789 534, 868 534"/>
-        <g style="--c:var(--c-code)"><rect class="pill tint" x="754" y="445" width="70" height="18" rx="9"/><text class="lbl tint" x="789" y="458" text-anchor="middle">harnesses</text></g>
+        <path class="branch" style="--c:var(--c-code)" marker-end="url(#m-code)" d="M 710 374 C 789 374, 789 564, 868 564"/>
+        <g style="--c:var(--c-code)"><rect class="pill tint" x="754" y="460" width="70" height="18" rx="9"/><text class="lbl tint" x="789" y="473" text-anchor="middle">harnesses</text></g>
         <path class="branch" style="--c:var(--c-assay)" marker-end="url(#m-assay)" d="M 550 128 L 550 196"/>
         <g style="--c:var(--c-assay)"><rect class="pill tint" x="498" y="153" width="104" height="18" rx="9"/><text class="lbl tint" x="550" y="166" text-anchor="middle">finds it in code</text></g>
+        <path class="branch" style="--c:var(--c-crucible)" marker-start="url(#m-crucible)" d="M 550 400 L 550 444"/>
+        <g style="--c:var(--c-crucible)"><rect class="pill tint" x="484" y="413" width="132" height="18" rx="9"/><text class="lbl tint" x="550" y="426" text-anchor="middle">tests code against it</text></g>
         <!-- what uses what, at the edges -->
         <path class="edge" d="M 985 248 L 985 140"/>
         <text class="lbl" x="994" y="198">uses Forge</text>
         <path class="edge" d="M 985 402 L 985 350"/>
         <text class="lbl" x="994" y="380">uses</text>
-        <path class="edge" d="M 985 458 L 985 506"/>
-        <text class="lbl" x="994" y="486">writes</text>
-        <path class="edge" d="M 433 586 L 232 586"/>
-        <rect class="pill" x="312" y="577" width="41" height="18" rx="9"/><text class="lbl" x="332.5" y="590" text-anchor="middle">runs</text>
-        <path class="edge" d="M 667 586 L 868 586"/>
-        <rect class="pill" x="744" y="577" width="47" height="18" rx="9"/><text class="lbl" x="767.5" y="590" text-anchor="middle">tests</text>
+        <path class="edge" d="M 985 458 L 985 536"/>
+        <text class="lbl" x="994" y="500">writes</text>
+        <path class="edge" d="M 433 618 L 232 618"/>
+        <rect class="pill" x="312" y="609" width="41" height="18" rx="9"/><text class="lbl" x="332.5" y="622" text-anchor="middle">runs</text>
+        <path class="edge" d="M 667 618 L 868 618"/>
+        <rect class="pill" x="744" y="609" width="47" height="18" rx="9"/><text class="lbl" x="767.5" y="622" text-anchor="middle">tests</text>
         <a href="manual.html#documents" style="--c:var(--accent)">
           <g transform="translate(390 198)">
             <rect class="core" width="320" height="200" rx="16"/>
@@ -143,16 +146,16 @@
           </g>
         </a>
         <a href="manual.html#cli" style="--c:var(--c-cli)">
-          <g transform="translate(0 510)">
+          <g transform="translate(0 540)">
             <rect class="box" width="230" height="96" rx="12"/>
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
             <svg class="icon" aria-hidden="true" x="21" y="41" width="14" height="14" viewBox="0 0 16 16"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5v-9Zm1.5-.5a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-9Zm1.3 2.3 2.7 2.2-2.7 2.2-.8-.9L5.4 7.5 4 6.2l.8-.9ZM8 10h4v1.2H8V10Z"/></svg>
             <text class="name" x="54" y="31">Radical CLI</text>
-            <text class="sub" x="54" y="49">check · fuzz · harden · explore</text>
+            <text class="sub" x="54" y="49">check · sense · diff</text>
             <text class="why" x="54" y="72">tested, not just trusted</text>
           </g>
         </a>
-        <a href="manual.html#forge" style="--c:var(--c-forge)">
+        <a href="#forge" style="--c:var(--c-forge)">
           <g transform="translate(870 40)">
             <rect class="box" width="230" height="96" rx="12"/>
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
@@ -162,7 +165,7 @@
             <text class="why" x="54" y="72">no blank page to start from</text>
           </g>
         </a>
-        <a href="manual.html#assay" style="--c:var(--c-assay)">
+        <a href="#assay" style="--c:var(--c-assay)">
           <g transform="translate(435 30)">
             <rect class="box" width="230" height="96" rx="12"/>
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
@@ -183,7 +186,7 @@
           </g>
         </a>
         <a href="manual.html#cli" style="--c:var(--c-code)">
-          <g transform="translate(870 510)">
+          <g transform="translate(870 540)">
             <rect class="box" width="230" height="96" rx="12"/>
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
             <svg class="icon" aria-hidden="true" x="21" y="41" width="14" height="14" viewBox="0 0 16 16"><path d="M5.5 2 1 8l4.5 6 1.2-.9L2.6 8l4.1-5.1L5.5 2Zm5 0-1.2.9L13.4 8l-4.1 5.1 1.2.9L15 8l-4.5-6Z"/></svg>
@@ -192,8 +195,18 @@
             <text class="why" x="54" y="72">what is built stays true to it</text>
           </g>
         </a>
+        <a href="#crucible" style="--c:var(--c-crucible)">
+          <g transform="translate(435 446)">
+            <rect class="box" width="230" height="96" rx="12"/>
+            <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
+            <svg class="icon" aria-hidden="true" x="21" y="41" width="14" height="14" viewBox="0 0 16 16"><path d="M6 1h4v1.5H9.25v3.2l3.9 6.5A1.9 1.9 0 0 1 11.5 15h-7a1.9 1.9 0 0 1-1.65-2.8l3.9-6.5V2.5H6V1Zm2.25 1.5h-.5v3.6L6.2 8.75h3.6L8.25 6.1V2.5Z"/></svg>
+            <text class="name" x="54" y="31">Radical Crucible</text>
+            <text class="sub" x="54" y="49">fuzz · explore · harden</text>
+            <text class="why" x="54" y="72">proof the code keeps the rules</text>
+          </g>
+        </a>
         <a href="manual.html#cli" class="leaf" style="--c:var(--c-cli)">
-          <g transform="translate(435 558)">
+          <g transform="translate(435 590)">
             <rect class="box" width="230" height="56" rx="12"/>
             <rect class="icon-bg" x="12" y="14" width="28" height="28" rx="7"/>
             <svg class="icon" aria-hidden="true" x="19" y="21" width="14" height="14" viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm2.6 3.2L7.2 9.1 5.4 7.3l-1 1 2.8 2.8 4.4-4.4-1-1Z"/></svg>
@@ -211,13 +224,13 @@
           </g>
         </a>
       </svg>
-      <svg class="map map-tall" viewBox="0 0 420 1280" role="group" aria-label="radical.tools as a map" aria-describedby="map-tall-desc">
-        <desc id="map-tall-desc">Radical Studio reads and writes one model and Radical Hub packs concerns in; Radical Assay finds the model in code that exists; Radical Forge generates it, Radical MCP reads and writes it and uses Forge, your agent uses MCP and writes your code, which the model harnesses; your CI tests the code and runs Radical CLI, which checks the model.</desc>
+      <svg class="map map-tall" viewBox="0 0 420 1400" role="group" aria-label="radical.tools as a map" aria-describedby="map-tall-desc">
+        <desc id="map-tall-desc">Radical Studio reads and writes one model and Radical Hub packs concerns in; Radical Assay finds the model in code that exists; Radical Forge generates it, Radical MCP reads and writes it and uses Forge, your agent uses MCP and writes your code, which the model harnesses; your CI tests the code and runs Radical CLI, which checks the model; Radical Crucible tests the code against the model's rules.</desc>
         <defs>
           <marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill:var(--border-strong)"/></marker>
         </defs>
         <line class="edge" x1="32" y1="54" x2="32" y2="238"/>
-        <line class="bus" x1="32" y1="442" x2="32" y2="1220"/>
+        <line class="bus" x1="32" y1="442" x2="32" y2="1340"/>
         <path class="edge both" d="M 128 54 L 36 54"/>
         <text class="lbl" x="82" y="44" text-anchor="middle">reads · writes</text>
         <a href="https://studio.radical.tools" target="_blank" rel="noopener" style="--c:var(--c-studio)">
@@ -259,7 +272,7 @@
         </a>
         <path class="edge" d="M 128 520 L 36 520"/>
         <rect class="pill" x="47" y="511" width="70" height="18" rx="9"/><text class="lbl" x="82" y="524" text-anchor="middle">generates</text>
-        <a href="manual.html#forge" style="--c:var(--c-forge)">
+        <a href="#forge" style="--c:var(--c-forge)">
           <g transform="translate(132 472)">
             <rect class="box" width="272" height="96" rx="12"/>
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
@@ -329,13 +342,13 @@
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
             <svg class="icon" aria-hidden="true" x="21" y="41" width="14" height="14" viewBox="0 0 16 16"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5v-9Zm1.5-.5a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-9Zm1.3 2.3 2.7 2.2-2.7 2.2-.8-.9L5.4 7.5 4 6.2l.8-.9ZM8 10h4v1.2H8V10Z"/></svg>
             <text class="name" x="54" y="31">Radical CLI</text>
-            <text class="sub" x="54" y="49">check · fuzz · harden · explore</text>
+            <text class="sub" x="54" y="49">check · sense · diff</text>
             <text class="why" x="54" y="72">tested, not just trusted</text>
           </g>
         </a>
         <path class="edge" d="M 128 1220 L 36 1220"/>
         <rect class="pill" x="54" y="1211" width="56" height="18" rx="9"/><text class="lbl" x="82" y="1224" text-anchor="middle">finds it</text>
-        <a href="manual.html#assay" style="--c:var(--c-assay)">
+        <a href="#assay" style="--c:var(--c-assay)">
           <g transform="translate(132 1172)">
             <rect class="box" width="272" height="96" rx="12"/>
             <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
@@ -343,6 +356,18 @@
             <text class="name" x="54" y="31">Radical Assay</text>
             <text class="sub" x="54" y="49">reads the code you have</text>
             <text class="why" x="54" y="72">the model of what is built</text>
+          </g>
+        </a>
+        <path class="edge" d="M 128 1340 L 36 1340"/>
+        <rect class="pill" x="54" y="1331" width="56" height="18" rx="9"/><text class="lbl" x="82" y="1344" text-anchor="middle">tests it</text>
+        <a href="#crucible" style="--c:var(--c-crucible)">
+          <g transform="translate(132 1292)">
+            <rect class="box" width="272" height="96" rx="12"/>
+            <rect class="icon-bg" x="14" y="34" width="28" height="28" rx="7"/>
+            <svg class="icon" aria-hidden="true" x="21" y="41" width="14" height="14" viewBox="0 0 16 16"><path d="M6 1h4v1.5H9.25v3.2l3.9 6.5A1.9 1.9 0 0 1 11.5 15h-7a1.9 1.9 0 0 1-1.65-2.8l3.9-6.5V2.5H6V1Zm2.25 1.5h-.5v3.6L6.2 8.75h3.6L8.25 6.1V2.5Z"/></svg>
+            <text class="name" x="54" y="31">Radical Crucible</text>
+            <text class="sub" x="54" y="49">fuzz · explore · harden</text>
+            <text class="why" x="54" y="72">proof the code keeps the rules</text>
           </g>
         </a>
       </svg>
@@ -369,6 +394,25 @@
     </section>
 
 
+    <!-- Radical Forge: a model from a description (manual.html#forge). -->
+    <section class="assay forge" id="forge" style="--c-assay:var(--c-forge); --c:var(--c-forge)" aria-labelledby="forge-title">
+      <div class="assay-head">
+        <span class="assay-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2v2M8 12v2M2 8h2M12 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4" style="stroke:var(--c)" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="8" cy="8" r="2"/></svg></span>
+        <h2 id="forge-title">Starting from an idea? <span class="accent">Radical Forge models it with you.</span></h2>
+      </div>
+      <p>Describe the system in your own words. Forge turns the description into a model <b>one stage at a time</b>: requirements, the domain, fitness functions, scenarios, state machines, processes, mockups and the C4 model, then a review of the whole. Each stage asks before it writes, finds what the stages before it missed, and fixes what it broke. Run it in Studio with an AI key, or from your coding agent over MCP with the agent's own model.</p>
+      <div class="assay-facts">
+        <div class="assay-fact"><span class="n">9 stages</span><span class="t">each one reviewable, each asking a few questions before it writes</span></div>
+        <div class="assay-fact"><span class="n">In your words</span><span class="t">every requirement quotes the words of yours it rests on</span></div>
+        <div class="assay-fact"><span class="n">Passes its check</span><span class="t">the finished model is checked as <code>radical check</code> does, and what fails is fixed</span></div>
+      </div>
+      <div class="get-started">
+        <div class="get-started-label">With Radical MCP connected, ask your agent:</div>
+        <div class="get-started-cmd ask"><q>Run Radical Forge: a room booking app for our office, with a calendar and email reminders.</q><button type="button" class="copy">Copy</button></div>
+      </div>
+      <p class="assay-links"><a href="manual.html#forge">How Forge works →</a><a href="usecases.html#no-blank-page">The use case →</a></p>
+    </section>
+
     <!-- Radical Assay: the model of code that already exists (manual.html#assay). -->
     <section class="assay" id="assay" aria-labelledby="assay-title">
       <div class="assay-head">
@@ -383,12 +427,12 @@
       </div>
       <div class="get-started">
         <div class="get-started-label">With Radical MCP connected, ask your agent:</div>
-        <div class="get-started-cmd"><code>Run Radical Assay on ../my-repositories and write the model.</code><button type="button" class="copy">Copy</button></div>
+        <div class="get-started-cmd ask"><q>Run Radical Assay on ../my-repositories and write the model.</q><button type="button" class="copy">Copy</button></div>
       </div>
       <p class="assay-links"><a href="manual.html#assay">How Assay works →</a><a href="usecases.html#existing-code">The use case →</a></p>
     </section>
 
-    <section class="assay crucible" id="crucible" style="--c-assay:var(--c-code)" aria-labelledby="crucible-title">
+    <section class="assay crucible" id="crucible" style="--c-assay:var(--c-crucible)" aria-labelledby="crucible-title">
       <div class="assay-head">
         <span class="assay-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6 1h4v1.5H9.25v3.2l3.9 6.5A1.9 1.9 0 0 1 11.5 15h-7a1.9 1.9 0 0 1-1.65-2.8l3.9-6.5V2.5H6V1Zm2.25 1.5h-.5v3.6L6.2 8.75h3.6L8.25 6.1V2.5Z"/></svg></span>
         <h2 id="crucible-title">Want proof the code keeps the model's rules? <span class="accent">Radical Crucible tests it.</span></h2>
@@ -401,9 +445,9 @@
       </div>
       <div class="get-started">
         <div class="get-started-label">With Radical MCP connected, ask your agent:</div>
-        <div class="get-started-cmd"><code>Run a Radical Crucible cycle on this repository.</code><button type="button" class="copy">Copy</button></div>
+        <div class="get-started-cmd ask"><q>Test this repository with Radical Crucible against the rules of the model.</q><button type="button" class="copy">Copy</button></div>
       </div>
-      <p class="assay-links"><a href="usecases.html#tested-against-model">The use case →</a><a href="https://github.com/radicaltools/radical.tools/blob/main/docs/CRUCIBLE.md" target="_blank" rel="noopener">How Crucible works →</a></p>
+      <p class="assay-links"><a href="manual.html#crucible">How Crucible works →</a><a href="usecases.html#tested-against-model">The use case →</a></p>
     </section>
 
   </main>
