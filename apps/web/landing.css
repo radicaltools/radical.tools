@@ -25,7 +25,7 @@
   --w: min(1080px, 92vw);
 
   /* the parts of the product, in the hero diagram and the Made for cards */
-  --c-studio: #5aa0f0; --c-forge: #b794f6; --c-hub: #2dd4bf; --c-mcp: #22d3ee; --c-cli: #fbbf24; --c-code: #4ade80; --c-assay: #fb7185;
+  --c-studio: #5aa0f0; --c-forge: #b794f6; --c-hub: #2dd4bf; --c-mcp: #22d3ee; --c-cli: #fbbf24; --c-code: #4ade80; --c-assay: #fb7185; --c-crucible: #fb923c;
 
   /* aliases used by style.css (manual.html) */
   --text-muted: var(--muted);
@@ -50,7 +50,7 @@
   --hover-faint:   rgba(0,0,0,0.022);
   --shadow-sm: 0 1px 2px rgba(20,30,60,0.06);
   --shadow-md: 0 4px 12px rgba(20,30,60,0.10), 0 1px 3px rgba(20,30,60,0.06);
-  --c-studio: #1168bd; --c-forge: #6d28d9; --c-hub: #0f766e; --c-mcp: #0e7490; --c-cli: #b45309; --c-code: #15803d; --c-assay: #be123c;
+  --c-studio: #1168bd; --c-forge: #6d28d9; --c-hub: #0f766e; --c-mcp: #0e7490; --c-cli: #b45309; --c-code: #15803d; --c-assay: #be123c; --c-crucible: #c2410c;
 }
 
 /* Until theme.js has run, follow the OS preference to avoid a flash. */
@@ -60,7 +60,7 @@
     --text: #1a1a2e; --text-2: #44485a; --muted: #6b6b80;
     --accent: #2f62d8; --accent-rgb: 47,98,216;
     --hover: rgba(0,0,0,0.05); --hover-faint: rgba(0,0,0,0.022);
-    --c-studio: #1168bd; --c-forge: #6d28d9; --c-hub: #0f766e; --c-mcp: #0e7490; --c-cli: #b45309; --c-code: #15803d; --c-assay: #be123c;
+    --c-studio: #1168bd; --c-forge: #6d28d9; --c-hub: #0f766e; --c-mcp: #0e7490; --c-cli: #b45309; --c-code: #15803d; --c-assay: #be123c; --c-crucible: #c2410c;
   }
 }
 
