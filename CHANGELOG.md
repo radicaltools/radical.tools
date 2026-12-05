@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-05
+
 ### Added
 - **Radical Crucible over MCP.** The MCP server has `crucible_*` tools: `crucible_start`, `crucible_init`, `crucible_fuzz`, `crucible_finding`, `crucible_harden`, `crucible_explore_prepare`, `crucible_explore_verify` and `crucible_explore_record`, plus a `crucible` prompt. Each tool runs one command of the `radical` CLI in the model's repository and returns what it printed and its exit status. `crucible_start` says where the repository stands and lists the fixed steps of a cycle. Only two steps need an agent, exploring and writing a fix, and a command checks each of them.
 - **Crucible in Studio.** A *Crucible* button on the activity rail, beside the Inspector, opens the findings of the model's repository: counted by status and source in the left panel, each a filter, and in place of the view a table of findings with the one picked shown whole, its replay and harden commands to copy. In Designer a finding's status can be set to open, question or intended, and its notes written (Viewer only shows them); Studio writes the file only over the text it read, and leaves *hardened* and *fixed* to `radical harden`.
@@ -569,7 +571,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/radicaltools/radical.tools/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/radicaltools/radical.tools/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/radicaltools/radical.tools/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/radicaltools/radical.tools/compare/v0.6.0...v0.6.1
