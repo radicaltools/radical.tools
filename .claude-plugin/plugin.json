@@ -1,0 +1,14 @@
+{
+  "name": "radical-tools",
+  "displayName": "Radical",
+  "version": "0.6.4",
+  "description": "Read and edit a C4 architecture model with ADRs and requirements, kept as Markdown in your repository.",
+  "author": { "name": "radical.tools", "email": "contact@radical.tools", "url": "https://radical.tools" },
+  "homepage": "https://radical.tools",
+  "repository": "https://github.com/radicaltools/radical.tools",
+  "documentationUrl": "https://radical.tools/reference.html#mcp",
+  "supportUrl": "https://github.com/radicaltools/radical.tools/issues",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "keywords": ["architecture", "c4", "adr", "requirements", "mcp"]
+}

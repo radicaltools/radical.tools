@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "radical": {
+      "command": "npx",
+      "args": ["-y", "@radicaltools/mcp@0.6.4"]
+    }
+  }
+}
