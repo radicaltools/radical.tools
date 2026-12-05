@@ -269,6 +269,9 @@ main:not(.doc-main) > section { width: var(--w); margin: 0 auto; }
 }
 .get-started-cmd .copy:hover { background: #26263e; }
 .get-started .hero-note { margin-top: 10px; line-height: 1.7; }
+/* A request to the agent, not a command: the dark box of the commands,
+   in the page's own type with its quotes drawn (Copy leaves them out). */
+.get-started-cmd.ask q { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.5; font-weight: 500; }
 
 /* ── The product in one picture (hero) ───────────────────────────── */
 .map-wrap { width: 100%; overflow-x: auto; margin: 0 auto; }
