@@ -719,6 +719,7 @@ Sets Radical Crucible up in a repository, and says where it stands.
 ```sh
 radical crucible init                       # settings, a fuzz file, .gitignore
 radical crucible init --file spec/cart.fuzz.test.mjs
+radical crucible init --explore             # + how a round builds and serves
 radical crucible status                     # fuzz files, findings, last round
 radical crucible status --json
 ```
@@ -728,6 +729,15 @@ is (`tests/example.fuzz.test.ts`, or `.mjs` without a `tsconfig.json`), and
 adds `.radical/crucible/rounds/` to `.gitignore`. It keeps any file that is
 already there, and says so. It installs nothing: it prints the
 `npm install --save-dev` line for what `package.json` does not list yet.
+
+`--explore` also writes what an exploration round and `radical harden` need,
+the `explore` and `runners` settings, found from the repository's files and
+nothing else: the build script, a server (Vite's `preview` of a copy of its
+`outDir`, `next start`, or the start script with `PORT` set), the brief
+(`docs/EXPLORATORY-TESTING.md` or `README.md`), known-issue files, the model
+folder, and a Playwright runner for its `testDir`. Settings without `explore`
+get it added, their other keys kept. It lists what each setting was found
+from and what it could not find, to fill in by hand.
 
 `status` lists the settings file, each fuzz file and whether it exists, the
 findings by status with the open ones, and the last exploration round.

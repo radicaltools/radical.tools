@@ -90,6 +90,69 @@ describe('radical crucible init', () => {
   })
 })
 
+describe('radical crucible init --explore', () => {
+  const vite = {
+    'package.json': JSON.stringify({ name: 'shop', scripts: { build: 'vite build', test: 'vitest' }, devDependencies: { vite: '^6.0.0', vitest: '^3.2.0', '@playwright/test': '^1.50.0' } }),
+    'package-lock.json': '{}',
+    'vite.config.ts': "export default { build: { outDir: './web-dist' } }",
+    'playwright.config.ts': "export default { testDir: './e2e', webServer: { command: 'npm run preview', port: 4173 } }",
+    'README.md': '# Shop',
+    '.radical/model/radical.md': '# model',
+  }
+
+  it('finds how to build, serve and harden from the repository\'s files, and run again keeps them', async () => {
+    const cwd = await repository(vite)
+    const first = await run(cwd, 'init', '--explore')
+    expect(first.code).toBe(0)
+    const settings = JSON.parse(readFileSync(join(cwd, '.radical/crucible/crucible.json'), 'utf8'))
+    expect(settings.fuzz).toEqual([{ file: 'tests/example.fuzz.test.mjs', cwd: '.' }])
+    expect(settings.explore).toEqual({
+      rounds: '.radical/crucible/rounds', brief: 'README.md', known: [], model: '.radical/model',
+      build: [['npm', 'run', 'build']], copy: { app: 'web-dist' },
+      serve: [{ cwd: '.', command: ['npx', 'vite', 'preview', '--port', '{port}', '--strictPort', '--outDir', '{build}/app'] }],
+      ports: 4500,
+      rules: ['Do not change the repository: write scripts, screenshots and notes only in your run\'s folder.', 'Do not edit .radical/model: copy it into your run\'s folder first.'],
+    })
+    expect(settings.runners).toEqual([{
+      files: 'e2e/', cwd: '.', command: ['npx', 'playwright', 'test', '{file}', '-g', '{name}', '--reporter', 'line'], build: [['npm', 'run', 'build']],
+      repeat: ['npx', 'playwright', 'test', '{file}', '-g', '{name}', '--repeat-each', '{runs}', '--workers', '{runs}', '--reporter', 'line'],
+    }])
+    expect(first.out).toContain('  serve: vite preview of a copy of web-dist (outDir of vite.config.ts)')
+    expect(first.out).toContain('  runner: Playwright for e2e/ (testDir of playwright.config.ts)')
+    expect(first.out).not.toContain('Not found')
+
+    const before = snapshot(cwd, ['.radical/crucible/crucible.json'])
+    const second = await run(cwd, 'init', '--explore')
+    expect(second.out).toContain('Kept   .radical/crucible/crucible.json (it has explore settings)')
+    expect(snapshot(cwd, ['.radical/crucible/crucible.json'])).toEqual(before)
+  })
+
+  it('adds explore settings to settings that have none, keeping their keys, and says what it could not find', async () => {
+    const cwd = await repository({
+      'package.json': JSON.stringify({ name: 'lib', devDependencies: { vitest: '^3.2.0' } }),
+      '.radical/crucible/crucible.json': JSON.stringify({ findings: '.radical/crucible/findings', fuzz: [{ file: 'tests/a.fuzz.test.mjs', cwd: '.' }] }),
+    })
+    const { code, out } = await run(cwd, 'init', '--explore')
+    expect(code).toBe(0)
+    expect(out).toContain('Added  explore settings to .radical/crucible/crucible.json')
+    const settings = JSON.parse(readFileSync(join(cwd, '.radical/crucible/crucible.json'), 'utf8'))
+    expect(settings.fuzz).toEqual([{ file: 'tests/a.fuzz.test.mjs', cwd: '.' }])
+    expect(settings.runners).toBeUndefined()
+    expect(settings.explore).toMatchObject({ build: [], copy: {}, serve: [], known: [] })
+    expect(out).toContain('Not found: fill in by hand in .radical/crucible/crucible.json:')
+    expect(out).toContain('  build: package.json has no build script')
+    expect(out).toContain('  serve: no Vite, Next or start script')
+    expect(out).toContain('  brief: no ')
+  })
+
+  it('serves with the start script on PORT through the lockfile\'s package manager', async () => {
+    const cwd = await repository({ 'package.json': JSON.stringify({ scripts: { start: 'node server.js' } }), 'pnpm-lock.yaml': '' })
+    await run(cwd, 'init', '--explore')
+    const settings = JSON.parse(readFileSync(join(cwd, '.radical/crucible/crucible.json'), 'utf8'))
+    expect(settings.explore.serve).toEqual([{ cwd: '.', command: ['env', 'PORT={port}', 'pnpm', 'run', 'start'] }])
+  })
+})
+
 describe('radical crucible status', () => {
   it('names the fuzz files and the one missing, counts the findings by status and lists the open ones', async () => {
     const cwd = await repository({
@@ -115,6 +178,7 @@ describe('radical crucible status', () => {
     expect(out).toContain('  F-0001  The total drifts (fuzz)')
     expect(out).toContain('  F-0004  Unknown room booked (fuzz)')
     expect(out).toContain('Last round: round-3-4 at def5678, 2026-12-03')
+    expect(out).toContain('Explore settings: none (radical crucible init --explore)')
 
     const json = await run(cwd, 'status', '--json')
     expect(json.code).toBe(0)
@@ -122,6 +186,7 @@ describe('radical crucible status', () => {
     expect(status.findings).toEqual({ open: 2, question: 0, hardened: 1, fixed: 1, intended: 0 })
     expect(status.fuzz).toEqual([{ file: 'tests/a.fuzz.test.mjs', exists: true }, { file: 'tests/gone.fuzz.test.mjs', exists: false }])
     expect(status.open.map((f: { id: string }) => f.id)).toEqual(['F-0001', 'F-0004'])
+    expect(status.explore).toBe(false)
   })
 
   it('exits 2 in a repository without Crucible settings, and says how to set it up', async () => {

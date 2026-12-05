@@ -109,6 +109,7 @@ describe('Radical Crucible over MCP', () => {
     expect(started.text).toContain('  F-0001  The total drifts (fuzz)')
     expect(started.text).toContain('  F-0002  A room booked twice (fuzz)')
     expect(started.text).toContain('3. Explore (an agent step, optional)')
+    expect(started.text).toContain('Explore settings: none (crucible_init with explore: true, before step 3)')
     expect(started.text).toContain('5. Fix (an agent step)')
 
     const bare = await repository(false)
@@ -120,6 +121,8 @@ describe('Radical Crucible over MCP', () => {
   it('turns each tool\'s arguments into the radical command line, and refuses a call that lacks what it needs', () => {
     expect(crucibleArgs('crucible_fuzz', { plan: 'night', survey: true, world: 'zero' })).toEqual(['fuzz', 'night', '--survey', '--world', 'zero'])
     expect(crucibleArgs('crucible_fuzz', { replay: 'F-0003' })).toEqual(['fuzz', '--replay', 'F-0003'])
+    expect(crucibleArgs('crucible_init', { explore: true })).toEqual(['crucible', 'init', '--explore'])
+    expect(crucibleArgs('crucible_init', { file: 'spec/a.fuzz.test.mjs' })).toEqual(['crucible', 'init', '--file', 'spec/a.fuzz.test.mjs'])
     expect(crucibleArgs('crucible_harden', { gate: true, test: 'tests/a.test.ts › adds', runs: 3 })).toEqual(['harden', '--gate', '--test', 'tests/a.test.ts › adds', '--runs', '3'])
     expect(crucibleArgs('crucible_harden', { finding: 'F-0002', scenario: 'Day listed in order' })).toEqual(['harden', 'F-0002', '--scenario', 'Day listed in order'])
     expect(crucibleArgs('crucible_explore_prepare', { runs: 2, areas: ['booking', 'listing'] })).toEqual(['explore', 'prepare', '--runs', '2', '--areas', 'booking;listing'])

@@ -15867,6 +15867,12 @@
     "targetId": "489f02f8-de47-415c-986a-ec32126fa7fe"
   },
   {
+    "id": "87208918-b494-430c-95f0-d1a9dd32d0b2",
+    "relationType": "verifies",
+    "sourceId": "1833e916-92df-4712-b1c4-e38e0d60beea",
+    "targetId": "265035f2-915d-42c8-9d5c-ce9e32c1f57e"
+  },
+  {
     "id": "872cc212-d5d9-4b3e-8d26-21f784ec242b",
     "quote": "I waste hours dragging boxes around every time a C4 view grows",
     "relationType": "derives",
@@ -22733,6 +22739,13 @@
     "targetId": "20ed3ed2-94d2-4a4e-bf76-7fbfcd6931bf"
   },
   {
+    "id": "c2634183-25a0-4e75-9dc5-7a7e0ecda1a4",
+    "quote": "make sure the flow is deterministic, minimise the impact of AI wherever possible",
+    "relationType": "derives",
+    "sourceId": "265035f2-915d-42c8-9d5c-ce9e32c1f57e",
+    "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
     "id": "c26f1c56-6817-4a5e-a8f4-644fab8bf48b",
     "relationType": "verifies",
     "sourceId": "4b12db2a-a1c9-46c3-a602-9d72b7489877",
@@ -24872,6 +24885,12 @@
     "relationType": "satisfies",
     "sourceId": "45c95a3b-968d-4b77-8fc3-94af06de5087",
     "targetId": "cd49e9b4-a1b6-4a53-973b-12544de84e77"
+  },
+  {
+    "id": "d35fcdab-687d-4ca0-a0ca-7db65184ef84",
+    "relationType": "satisfies",
+    "sourceId": "babd3370-e4f8-4f30-88a7-6ffac90fc228",
+    "targetId": "265035f2-915d-42c8-9d5c-ce9e32c1f57e"
   },
   {
     "id": "d370570d-ed4b-42d4-ae27-7dbf55cd944b",
@@ -28797,6 +28816,12 @@
     "relationType": "interacts",
     "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
     "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
+  },
+  {
+    "id": "f56cfefc-c8ce-48b3-9ec1-a5e6edd6ddfc",
+    "relationType": "satisfies",
+    "sourceId": "89283739-153a-4e54-a251-70a983a2c4cd",
+    "targetId": "265035f2-915d-42c8-9d5c-ce9e32c1f57e"
   },
   {
     "id": "f57befd1-09cb-441d-8911-14802f55e372",

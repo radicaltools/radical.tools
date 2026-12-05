@@ -21,3 +21,6 @@ A: "ok I will not be at the computer for the next 2 hours, make sure the laptop 
 make all the changes needed to release crucible as a full tool of the radical.tools family ... available through mcp ... etc ....
 
 make sure the flow is deterministic, minimise the impact of AI wherever possible ....."
+
+Q: A crucible.json from crucible_init has no "runners" and no "explore", so crucible_explore_prepare (step 3 of the MCP procedure) has no settings. Two fixes: 1) the MCP procedure describes how the agent writes "explore" and "runners" from the project's package.json; 2) crucible_init --explore finds the build and dev/preview scripts and writes a skeleton of the section. I prefer 2: the result is deterministic and the agent only corrects it. Add it to PR #422?
+A: "tak, opcja 2" (no requirement)
