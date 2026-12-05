@@ -9,3 +9,5 @@ export { knownMatches, pathMatches, pathShape, signatureOf, type Known, type Kno
 export { Fuzzer, fuzzOptionsFromEnv, showAction, type FuzzOptions, type FuzzSuite, type Plan, type Regression, type RunContext, type SurveyRecord, type WorldResult } from './engine'
 export { manualTimers, mulberry32, sequentialIds } from './determinism'
 export { CRUCIBLE_SETTINGS, findingFromMarkdown, findingsFolderOf, findingTestName, findingToMarkdown, loadFindings, nextFindingId, type Finding, type FindingStatus } from './findings'
+export { CRUCIBLE_SUITES, parseSuiteSpec, ruleCaseIds, specBindings, specCaseId, specTitle, specWorldTitle, type ActionSpec, type RuleSpec, type SuiteSpec, type WorldSpec } from './suiteSpec'
+export { specDifferences, suiteFromSpec, type SuiteImplementation } from './specSuite'

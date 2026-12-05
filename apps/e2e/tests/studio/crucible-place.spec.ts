@@ -127,3 +127,63 @@ test('Finding marked intended: only status and notes written, in Designer; harde
   await f1.getByRole('button', { name: 'Edit in Designer' }).click()
   await expect(f1.getByRole('textbox', { name: 'Notes' })).toBeVisible()
 })
+
+// ADR "Fuzz suite spec in .radical/crucible": each suite spec shows in the
+// place's Suites tab, read as it is; a rule's element is a link to it.
+const SUITE_MODEL: DiagramData = {
+  ...MODEL,
+  nodes: [...MODEL.nodes, node('sc-undo', 'scenario', 'Undo restores the step over random sequences', { x: 40, y: 260, given: 'g', when: 'w', then: 't' })],
+  views: [{ id: 'v-arch', name: 'Architecture', nodeIds: ['shop', 'sc-undo'], positions: {} }],
+}
+const SUITE = {
+  suite: 'store', implementation: 'tests/store.fuzz.test.ts',
+  description: 'What a user does to the store, the rules checked after every step.',
+  worlds: [{ name: 'small', seed: 7, runs: 40, length: 12, description: 'Two systems.' }, { name: 'large', seed: 8, runs: 10, length: 20 }],
+  actions: [{ name: 'add', weight: 6, description: 'Adds an element.', parameters: { parent: 'an element', type: 'a node type' } }, { name: 'undo', weight: 3, description: 'Undo.' }],
+  rules: [{ name: 'undoRestores', description: 'Undo gives back the model before the step.', verifies: 'sc-undo' }, { name: 'noErrors', description: 'Nothing is thrown.' }],
+}
+
+test('Suite shown in Studio: worlds, actions and rules of each spec, a rule\'s element a link to it, a spec that cannot be read says why', async ({ page, studio }) => {
+  const folder = new ModelFolder(page)
+  await folder.install()
+  await page.goto('/')
+  for (const [path, content] of Object.entries(serializeToMdFolder(SUITE_MODEL, 'Shop'))) await folder.write(`.radical/model/${path}`, content)
+  await folder.write('.radical/crucible/crucible.json', JSON.stringify({ findings: DIR, fuzz: [{ file: 'tests/store.fuzz.test.ts' }] }, null, 2))
+  await folder.write(`${DIR}/F-0001.md`, findingToMarkdown({ ...FINDINGS[0], file: 'tests/store.fuzz.test.ts', rule: 'undoRestores' }))
+  await folder.write('.radical/crucible/suites/store.json', JSON.stringify(SUITE, null, 2))
+  await folder.write('.radical/crucible/suites/zz-broken.json', JSON.stringify({ suite: 'broken', worlds: [], actions: [], rules: [] }))
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await page.getByRole('button', { name: 'Folder…' }).click()
+  await expect(page.locator('.welcome-overlay')).toBeHidden()
+  await studio.ready()
+
+  const rail = page.locator('.activity-rail')
+  await rail.getByRole('button', { name: /^Crucible/ }).click()
+  const place = page.getByRole('region', { name: 'Crucible' })
+  await place.getByRole('tab', { name: /^Suites/ }).click()
+  await expect(place.getByRole('tab', { name: /^Suites/ })).toHaveAttribute('aria-selected', 'true')
+  const list = place.getByRole('listbox', { name: 'Suites' })
+  await expect(list.getByRole('option')).toHaveText([/store\s*2 worlds · 2 actions · 2 rules/, /zz-broken\.json\s*cannot be read/])
+
+  const suite = place.getByRole('article', { name: 'Suite store' })
+  await expect(suite).toContainText('What a user does to the store')
+  await expect(suite).toContainText('tests/store.fuzz.test.ts')
+  await expect(suite.getByRole('table', { name: 'Worlds' }).locator('tbody tr')).toHaveText([/small\s*7\s*40\s*12\s*Two systems\./, /large\s*8\s*10\s*20/])
+  const actions = suite.getByRole('table', { name: 'Actions' }).locator('tbody tr')
+  await expect(actions).toHaveText([/add\s*6\s*parent\s*type\s*Adds an element\./, /undo\s*3\s*—\s*Undo\./])
+  const rules = suite.getByRole('table', { name: 'Rules' }).locator('tbody tr')
+  await expect(rules.nth(0)).toContainText('Undo restores the step over random sequences')
+  await expect(rules.nth(0).locator('td').last()).toHaveText('1')
+  await expect(rules.nth(1)).toContainText('—')
+  await page.screenshot({ path: test.info().outputPath('suites.png') })
+
+  // A spec that cannot be read says why.
+  await list.getByRole('option', { name: /zz-broken/ }).click()
+  await expect(place.getByRole('article', { name: '.radical/crucible/suites/zz-broken.json' })).toContainText('"implementation" names no file.')
+
+  // A rule's element shows it in the model.
+  await list.getByRole('option', { name: /store/ }).click()
+  await rules.nth(0).getByRole('button', { name: 'Undo restores the step over random sequences' }).click()
+  await expect(place).toBeHidden()
+  await expect(page.locator('.react-flow__node[data-id="sc-undo"]')).toBeVisible()
+})

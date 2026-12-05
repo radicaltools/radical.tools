@@ -4770,6 +4770,26 @@
       "apps/cli/src/crucible.test.ts › radical crucible init --explore › adds explore settings to settings that have none, keeping their keys, and says what it could not find",
       "apps/cli/src/crucible.test.ts › radical crucible init --explore › serves with the start script on PORT through the lockfile's package manager",
       "apps/mcp/src/crucible.test.ts › Radical Crucible over MCP › turns each tool's arguments into the radical command line, and refuses a call that lacks what it needs"
+    ] },
+    { "element": "509fac80-819f-4b3d-965d-d612801a23f4", "name": "Fuzz suites follow their spec", "tests": [
+      "packages/ui/tests/invariants.test.ts › the rules hold over random sequences of actions › the implementation follows the spec",
+      "packages/crucible/tests/spec.test.ts › suite from its spec › names each action and rule the spec and the implementation do not share"
+    ] },
+    { "element": "7b17fbc4-a4ec-4834-9d4b-04a374b469b2", "name": "Fuzz run from a suite spec", "tests": [
+      "packages/crucible/tests/spec.test.ts › suite spec › reads a spec, and says each thing wrong with one",
+      "packages/crucible/tests/spec.test.ts › suite from its spec › runs each world with the spec's seed, runs and length, and draws only the spec's actions",
+      "packages/crucible/tests/spec.test.ts › suite from its spec › fails a world on the rule the implementation breaks, under the spec's name",
+      "apps/cli/src/crucible.test.ts › radical crucible init › writes a spec and a fuzz file that implements it, whose world and rule pass, in JavaScript and in TypeScript"
+    ] },
+    { "element": "69a44305-d30e-4490-8d6e-c8f332b3a6e5", "name": "Spec and implementation out of step", "tests": [
+      "packages/crucible/tests/spec.test.ts › suite from its spec › names each action and rule the spec and the implementation do not share"
+    ] },
+    { "element": "8cb4ceec-3fe8-4786-87a5-754d4d3bd117", "name": "Rule cases verify a scenario", "tests": [
+      "apps/cli/src/cli.test.ts › radical check › counts the cases of a suite spec's rule as verifying the scenario the rule names, and reports a rule naming no element",
+      "packages/crucible/tests/spec.test.ts › suite spec › names each rule's cases as the tests name them, and binds the rules that verify an element"
+    ] },
+    { "element": "fb70976a-decf-43c1-b6db-a7e36b5cb85b", "name": "Suite shown in Studio", "tests": [
+      "apps/e2e/tests/studio/crucible-place.spec.ts › Suite shown in Studio: worlds, actions and rules of each spec, a rule's element a link to it, a spec that cannot be read says why"
     ] }
   ]
 }

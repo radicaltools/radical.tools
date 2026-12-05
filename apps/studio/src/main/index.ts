@@ -344,7 +344,7 @@ app.whenReady().then(() => {
   ipcMain.handle('folder:read-findings', async (_event, folderPath: string) => {
     try {
       const found = await readFindingFiles(folderPath)
-      return { success: true, folder: found?.folder ?? null, files: found?.files ?? null }
+      return { success: true, folder: found?.folder ?? null, files: found?.files ?? null, suites: found?.suites ?? null }
     } catch (e) {
       return { success: false, error: (e as Error).message }
     }

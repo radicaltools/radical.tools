@@ -60,8 +60,10 @@
  */
 
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { describeDifference, differences as diffList, fc, fuzzOptionsFromEnv, mulberry32, RuleBroken, sequentialIds, showAction, type Difference, type FuzzSuite, type Known, type RunContext, type Violation } from '@radical/crucible'
-import { fuzzSuite } from '@radical/crucible/vitest'
+import { describeDifference, differences as diffList, fc, fuzzOptionsFromEnv, mulberry32, RuleBroken, sequentialIds, showAction, type Difference, type Known, type SuiteImplementation, type RunContext, type Violation } from '@radical/crucible'
+import { fuzzSpec } from '@radical/crucible/vitest'
+// The suite's spec: its worlds, actions and rules (this file implements it).
+import spec from '../../../.radical/crucible/suites/invariants.json'
 import type { C4Node, C4Relation, DiagramData, DiagramSequence, DiagramView, LayoutConstraint } from '@radical/common/c4'
 import { isContainerType, nodeTypeSize, pinnedNodeIds, withCanvasPositions, NODE_SIZES } from '@radical/common/c4'
 import { viewDrawnIds } from '@radical/common/viewPipeline'
@@ -258,38 +260,41 @@ const idx = fc.nat({ max: 1000 })
 const frac = fc.integer({ min: 5, max: 95 }).map((n) => n / 100)
 const word = fc.constantFrom('Orders', 'API', 'Shop DB', 'Billing', 'x', 'Payment Gateway')
 
-const actionArb: fc.Arbitrary<Action> = fc.oneof(
-  { weight: 6, arbitrary: fc.record({ a: fc.constant('add' as const), parent: idx, type: idx, fx: frac, fy: frac }) },
-  { weight: 3, arbitrary: fc.record({ a: fc.constant('delete' as const), el: idx, hide: fc.boolean() }) },
-  { weight: 2, arbitrary: fc.record({ a: fc.constant('deleteRel' as const), rel: idx }) },
-  { weight: 3, arbitrary: fc.record({ a: fc.constant('rename' as const), el: idx, text: word }) },
-  { weight: 1, arbitrary: fc.record({ a: fc.constant('describe' as const), el: idx, text: word }) },
-  { weight: 3, arbitrary: fc.record({ a: fc.constant('reparent' as const), el: idx, to: idx }) },
-  { weight: 6, arbitrary: fc.record({ a: fc.constant('drag' as const), el: idx, dx: fc.integer({ min: -400, max: 400 }), dy: fc.integer({ min: -400, max: 400 }) }) },
-  { weight: 4, arbitrary: fc.record({ a: fc.constant('collapse' as const), el: idx }) },
-  { weight: 2, arbitrary: fc.record({ a: fc.constant('align' as const), el: idx, axis: fc.constantFrom('horizontal' as const, 'vertical' as const), n: fc.integer({ min: 1, max: 2 }) }) },
-  { weight: 1, arbitrary: fc.record({ a: fc.constant('unalign' as const), c: idx }) },
-  { weight: 2, arbitrary: fc.record({ a: fc.constant('unpin' as const), el: idx }) },
-  { weight: 2, arbitrary: fc.constant({ a: 'smartLayout' as const }) },
-  { weight: 5, arbitrary: fc.record({ a: fc.constant('view' as const), v: fc.integer({ min: -1, max: 1000 }) }) },
-  { weight: 1, arbitrary: fc.constant({ a: 'newView' as const }) },
-  { weight: 1, arbitrary: fc.record({ a: fc.constant('viewKind' as const), kind: fc.constantFrom('static' as const, 'table' as const, 'dynamic' as const, 'wiki' as const) }) },
-  { weight: 1, arbitrary: fc.record({ a: fc.constant('viewpointView' as const), vp: idx }) },
-  { weight: 1, arbitrary: fc.constant({ a: 'createMilestone' as const }) },
-  { weight: 3, arbitrary: fc.record({ a: fc.constant('openMilestone' as const), m: idx }) },
-  { weight: 2, arbitrary: fc.constant({ a: 'discard' as const }) },
-  { weight: 1, arbitrary: fc.constant({ a: 'saveAsNew' as const }) },
-  { weight: 1, arbitrary: fc.constant({ a: 'propagate' as const }) },
-  { weight: 3, arbitrary: fc.record({ a: fc.constant('connect' as const), from: idx, to: idx, pick: idx }) },
-  { weight: 2, arbitrary: fc.record({ a: fc.constant('seqAdd' as const), seq: idx, rel: idx }) },
-  { weight: 1, arbitrary: fc.record({ a: fc.constant('seqRemove' as const), seq: idx, step: idx }) },
-  { weight: 1, arbitrary: fc.record({ a: fc.constant('seqBackward' as const), seq: idx, step: idx }) },
-  { weight: 3, arbitrary: fc.record({ a: fc.constant('agent' as const), kind: fc.constantFrom('add' as const, 'rename' as const, 'delete' as const, 'move' as const, 'relate' as const, 'describe' as const), el: idx, el2: idx }) },
-  { weight: 2, arbitrary: fc.constant({ a: 'save' as const }) },
-  { weight: 5, arbitrary: fc.constant({ a: 'undo' as const }) },
-  { weight: 3, arbitrary: fc.constant({ a: 'redo' as const }) },
-  { weight: 2, arbitrary: fc.constant({ a: 'reload' as const }) },
-).map((action) => Object.defineProperty({ ...action }, fc.toStringMethod, { value: () => showAction(action), enumerable: false }))
+/** Each action's arguments, by its name in the spec (.radical/crucible/
+ *  suites/invariants.json, which gives the weights); the engine adds the
+ *  name as `a`. */
+const actionArgs: Record<Action['a'], fc.Arbitrary<Record<string, unknown>>> = {
+  add: fc.record({ parent: idx, type: idx, fx: frac, fy: frac }),
+  delete: fc.record({ el: idx, hide: fc.boolean() }),
+  deleteRel: fc.record({ rel: idx }),
+  rename: fc.record({ el: idx, text: word }),
+  describe: fc.record({ el: idx, text: word }),
+  reparent: fc.record({ el: idx, to: idx }),
+  drag: fc.record({ el: idx, dx: fc.integer({ min: -400, max: 400 }), dy: fc.integer({ min: -400, max: 400 }) }),
+  collapse: fc.record({ el: idx }),
+  align: fc.record({ el: idx, axis: fc.constantFrom('horizontal' as const, 'vertical' as const), n: fc.integer({ min: 1, max: 2 }) }),
+  unalign: fc.record({ c: idx }),
+  unpin: fc.record({ el: idx }),
+  smartLayout: fc.constant({}),
+  view: fc.record({ v: fc.integer({ min: -1, max: 1000 }) }),
+  newView: fc.constant({}),
+  viewKind: fc.record({ kind: fc.constantFrom('static' as const, 'table' as const, 'dynamic' as const, 'wiki' as const) }),
+  viewpointView: fc.record({ vp: idx }),
+  createMilestone: fc.constant({}),
+  openMilestone: fc.record({ m: idx }),
+  discard: fc.constant({}),
+  saveAsNew: fc.constant({}),
+  propagate: fc.constant({}),
+  connect: fc.record({ from: idx, to: idx, pick: idx }),
+  seqAdd: fc.record({ seq: idx, rel: idx }),
+  seqRemove: fc.record({ seq: idx, step: idx }),
+  seqBackward: fc.record({ seq: idx, step: idx }),
+  agent: fc.record({ kind: fc.constantFrom('add' as const, 'rename' as const, 'delete' as const, 'move' as const, 'relate' as const, 'describe' as const), el: idx, el2: idx }),
+  save: fc.constant({}),
+  undo: fc.constant({}),
+  redo: fc.constant({}),
+  reload: fc.constant({}),
+}
 
 // ─── Reading the store ──────────────────────────────────────────────────────
 
@@ -1529,17 +1534,12 @@ async function checkedStep(store: Store, action: Action, w: World, ctx: RunConte
 
 // ─── The suite ──────────────────────────────────────────────────────────────
 
-/** CI: fixed seeds, runs sized to keep the file under a minute. */
-const suite: FuzzSuite<Action, Prepared, World> = {
-  name: 'invariants',
-  file: 'packages/ui/tests/invariants.test.ts',
+/** The implementation of .radical/crucible/suites/invariants.json: its
+ *  worlds, their seeds and runs, the actions' weights and the rules' texts
+ *  are the spec's. */
+const implementation: SuiteImplementation<Action, Prepared, World> = {
   rules: ['undoRestores', 'redoRestores', 'oneStepPerAction', 'folderRoundTrip', 'reloadKeeps', 'nothingMovesByItself', 'geometry', 'references', 'milestoneKeepsLive', 'validation', 'noErrors'],
-  actions: actionArb,
-  worlds: {
-    bookstore: { seed: 20261021, runs: 80, maxLength: 20 },
-    nested: { seed: 4242, runs: 40, maxLength: 20 },
-    sample: { seed: 777, runs: 12, maxLength: 15 },
-  },
+  actions: actionArgs,
   prepare,
   async start(_world, prepared, ctx) {
     const store = useDiagramStore
@@ -1572,5 +1572,5 @@ afterAll(() => {
 })
 
 // Each hardened or fixed finding of this file (.radical/crucible/findings) is
-// a case that replays its steps: fuzzSuite reads them from the settings.
-fuzzSuite(suite, { title: 'the rules hold over random sequences of actions', worldTitle: (world) => `on the ${world} model`, options: OPTIONS })
+// a case that replays its steps: fuzzSpec reads them from the settings.
+fuzzSpec(spec, implementation, { options: OPTIONS })

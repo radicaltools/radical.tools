@@ -1059,7 +1059,7 @@ export interface DocumentsAPI {
    *  root. `none` names why there are none to show: no Crucible settings,
    *  or a model Studio cannot reach the repository of; null while the
    *  folder cannot be read yet. */
-  readFindings(id: string): Promise<{ folder: string; files: Record<string, string> } | { none: 'no-settings' | 'unreachable' } | null>
+  readFindings(id: string): Promise<{ folder: string; files: Record<string, string>; suites: Record<string, string> } | { none: 'no-settings' | 'unreachable' } | null>
   /** Writes finding `findingId`'s file, only while it holds `expected`;
    *  else what it holds now. Throws where Studio cannot write it. */
   writeFinding(id: string, findingId: string, content: string, expected: string): Promise<{ written: true } | { written: false; current: string | null }>
@@ -1776,7 +1776,7 @@ export const documents: DocumentsAPI = {
       if (!h.readFindings) return { none: 'unreachable' }
       const res = await h.readFindings(meta.folderPath)
       if (!res.success) return null
-      return res.files && res.folder ? { folder: res.folder, files: res.files } : { none: 'no-settings' }
+      return res.files && res.folder ? { folder: res.folder, files: res.files, suites: res.suites ?? {} } : { none: 'no-settings' }
     }
     if (h.readFolder || !connectedWebHandles.has(id)) return null
     // A browser folder reaches the findings only when opened by its repository.

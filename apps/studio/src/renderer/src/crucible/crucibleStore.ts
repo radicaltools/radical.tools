@@ -10,6 +10,7 @@
 
 import { create } from 'zustand'
 import { findingFromMarkdown, findingToMarkdown, type Finding, type FindingStatus } from '@radical/crucible/format'
+import { parseSuiteSpec, type SuiteSpec } from '@radical/crucible/spec'
 import { documents } from '../store/documentStore'
 import { onDocumentLoaded } from '../persistence/autosave'
 import { toggleInspector, useInspectorNav } from '../navigation'
@@ -48,6 +49,24 @@ interface CrucibleState {
   picked: string | null
   /** What the last save said, for the finding it was about. */
   notice: { id: string; text: string; tone: 'ok' | 'warn' | 'bad' } | null
+  /** The tab shown: the findings, or the suites' specs. */
+  tab: 'findings' | 'suites'
+  /** The suite specs of .radical/crucible/suites, each read or what is wrong with it. */
+  suites: SuiteEntry[]
+  /** The suite shown, by its spec's path. */
+  pickedSuite: string | null
+}
+
+/** A suite spec as the place shows it. */
+export interface SuiteEntry {
+  path: string
+  spec: SuiteSpec | null
+  problems: string[]
+}
+
+/** The suite specs read from their texts, by path. */
+export function readSuites(texts: Record<string, string>): SuiteEntry[] {
+  return Object.entries(texts).sort(([a], [b]) => a.localeCompare(b)).map(([path, text]) => ({ path, ...parseSuiteSpec(text, path) }))
 }
 
 const allOn = <K extends string>(keys: readonly K[]): Record<K, boolean> => Object.fromEntries(keys.map((k) => [k, true])) as Record<K, boolean>
@@ -55,6 +74,7 @@ const allOn = <K extends string>(keys: readonly K[]): Record<K, boolean> => Obje
 export const useCrucibleStore = create<CrucibleState>(() => ({
   open: false, readFor: null, folder: null, none: null, texts: {}, findings: [], unreadable: [],
   statuses: allOn(STATUSES), sources: allOn(SOURCES), query: '', picked: null, notice: null,
+  tab: 'findings', suites: [], pickedSuite: null,
 }))
 
 /** Findings to look at: open or in question. */
@@ -92,13 +112,13 @@ export async function readFindingsNow(): Promise<void> {
   if (documents.getActiveId() !== id || !res) return
   if ('none' in res) {
     lastKey = ''
-    useCrucibleStore.setState({ readFor: id, folder: null, none: res.none, texts: {}, findings: [], unreadable: [] })
+    useCrucibleStore.setState({ readFor: id, folder: null, none: res.none, texts: {}, findings: [], unreadable: [], suites: [] })
     return
   }
-  const key = `${id}\n${res.folder}\n${Object.entries(res.files).map(([k, v]) => `${k}:${v.length}:${v}`).join('\n')}`
+  const key = `${id}\n${res.folder}\n${[...Object.entries(res.files), ...Object.entries(res.suites)].map(([k, v]) => `${k}:${v.length}:${v}`).join('\n')}`
   if (key === lastKey && useCrucibleStore.getState().readFor === id) return
   lastKey = key
-  useCrucibleStore.setState({ readFor: id, folder: res.folder, none: null, texts: res.files, ...parse(res.files) })
+  useCrucibleStore.setState({ readFor: id, folder: res.folder, none: null, texts: res.files, ...parse(res.files), suites: readSuites(res.suites) })
 }
 
 /** Opens or closes the place. */
@@ -161,7 +181,7 @@ if (typeof window !== 'undefined') {
     if (id !== polledFor) {
       polledFor = id
       lastKey = ''
-      useCrucibleStore.setState({ readFor: null, folder: null, none: null, texts: {}, findings: [], unreadable: [], picked: null, notice: null })
+      useCrucibleStore.setState({ readFor: null, folder: null, none: null, texts: {}, findings: [], unreadable: [], picked: null, notice: null, suites: [], pickedSuite: null })
     }
     const every = useCrucibleStore.getState().open ? POLL_OPEN_MS : POLL_CLOSED_MS
     if (Date.now() - lastRead < every) return

@@ -14,6 +14,7 @@ import { CiError, downloadCiReports, downloadLatestMeasurements, findCiRuns, ghC
 import { composeFolder, describeDeps, federationOthers } from './federation'
 import { repositorySensors } from './repositorySensors'
 import { REVIEWS_FILE as REPOSITORY_REVIEWS, mappingRoot, missingCodePaths, readRepositoryMapping } from '@radical/node-files/repositoryLayout'
+import { readSuiteSpecs } from '@radical/node-files/crucibleFiles'
 import { modelFolderArg } from './modelFolder'
 import { deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
 import { readModelAtCommit, resolveGitBase } from '@radical/node-files/gitModel'
@@ -254,7 +255,11 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
       file: relative(io.cwd, mapping.file),
       ...(mapping.model ? { model: mapping.model } : {}),
       implements: mapping.implements.map((entry) => ({ ...entry, missing: entry.paths.filter((path) => !existsSync(resolve(mapping.root, path))) })),
-      verifies: mapping.verifies,
+      // The tests the rules of Crucible's suite specs bind, beside its own.
+      ...await (async () => {
+        const suites = await readSuiteSpecs(mapping.root)
+        return { verifies: [...mapping.verifies, ...suites.verifies], ...(suites.problems.length ? { suiteProblems: suites.problems } : {}) }
+      })(),
       ...(mapping.tests ? { tests: mapping.tests } : {}),
       ...(mapping.ci ? { ci: mapping.ci } : {}),
     }

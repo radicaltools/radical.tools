@@ -122,6 +122,8 @@ do for e2e tests, which #247 adds.
 `radical crucible init` sets Crucible up in the repository:
 
 - `.radical/crucible/crucible.json`, with the findings folder and one fuzz file;
+- `.radical/crucible/suites/counter.json`, the spec of an example suite: one
+  world, two actions, one rule;
 - the fuzz file itself, `tests/example.fuzz.test.ts` (or `.mjs` when the
   repository has no `tsconfig.json`; `--file` names another): a counter with
   one world, one action and one rule, which passes as it is;
@@ -154,7 +156,8 @@ product that needs no build) and whether the start script listens on `PORT`.
 
 `radical crucible status` prints the settings file, each fuzz file and whether
 it exists, the findings counted by status with the open ones listed, and the
-last exploration round, and whether there are explore settings. `--json` gives the same for a program (the MCP
+last exploration round, each suite spec with its worlds, actions and rules
+(or what is wrong with it), and whether there are explore settings. `--json` gives the same for a program (the MCP
 server's `crucible_start` reads it). Exit status: 0 done, 2 no settings.
 
 ## radical fuzz
@@ -177,8 +180,25 @@ A fuzz file is written with the engine,
 }
 ```
 
-Each file runs with `npx vitest run` in its `cwd`, or with its own command. A
-fuzz file names its worlds (the models a run starts from, each with the seed
+Each file runs with `npx vitest run` in its `cwd`, or with its own command.
+
+A suite has a spec, `.radical/crucible/suites/<name>.json`, and the fuzz file
+implements it (ADR "Fuzz suite spec in .radical/crucible"). The spec says what
+the suite runs on (its worlds, each with the seed, runs and longest sequence
+of CI), what can be done (its actions, each with its weight and parameters)
+and what must hold after every step (its rules, each with the id of the
+scenario or fitness function it verifies). The fuzz file gives each action's
+arguments and each rule's check by the spec's names (`fuzzSpec(spec,
+implementation)`); a case `the implementation follows the spec` fails, naming
+them, when the two name different actions or rules, and then no world runs.
+`radical check` counts a rule's cases as the verification of the element the
+rule names, as if `.radical/radical.json` bound them, and reports a rule that
+names an element the model does not have and a spec that cannot be read. This
+repository's own suite is `.radical/crucible/suites/invariants.json`: 3
+worlds, 30 actions, 11 rules, each rule verifying a scenario of Product
+principles.
+
+A fuzz file names its worlds (the models a run starts from, each with the seed
 and the number of runs CI uses), its actions, its rules and its known
 failures. It reports a test case for each world, and one for each rule of each
 world (`undoRestores holds`), so a scenario or a fitness function can name one
@@ -344,6 +364,13 @@ In Designer a person may set a finding's status to `open`, `question` or
 only while it holds the text the edit started from; else it writes nothing
 and shows the file as it is. `hardened` and `fixed` are never offered: only
 `radical harden` sets them, after a test failed without the fix.
+
+The place has two tabs: *Findings* and *Suites*. *Suites* lists the specs of
+`.radical/crucible/suites`; the one picked shows its description and
+implementation, its worlds (seed, runs, longest sequence), its actions (weight
+as a bar, parameters, what each does) and its rules (what must hold, the
+element each verifies as a link that shows it in the model, and the findings
+open on it). A spec that cannot be read says why.
 
 ## In this repository
 

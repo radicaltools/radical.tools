@@ -9,6 +9,6 @@ scope: "atomic"
 trigger: "pull-request"
 ---
 
-packages/ui/tests/invariants.test.ts, a fuzz file on Radical Crucible's engine (@radical/crucible): random sequences of store actions on the bookstore, the sample and a nested model, with the product's rules checked after every step (undo/redo exact, save round trip, reload changes nothing, containment and no sibling overlap, no dangling references, milestone edits leave the live model alone). It reports a case per model and one per model and rule; radical fuzz runs it by plan.
+packages/ui/tests/invariants.test.ts, the implementation of the suite spec .radical/crucible/suites/invariants.json (Radical Crucible's engine, @radical/crucible): random sequences of the spec's 30 store actions, by their weights, on its three worlds (the bookstore, the nested and the sample model), with the spec's 11 rules checked after every step (undo/redo exact, save round trip, reload changes nothing, containment and no sibling overlap, no dangling references, milestone edits leave the live model alone, …). It reports a case per world and one per world and rule; each rule's cases verify the scenario the spec names for it. radical fuzz runs it by plan.
 
 Threshold: Every invariant holds for the fixed seeds in CI

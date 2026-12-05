@@ -388,6 +388,20 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-05): Crucible suite specs
+
+The invariants suite moved onto `.radical/crucible/suites/invariants.json`, and its 11 rules got a requirement and a
+scenario each in Product principles, all through the worktree's own MCP server.
+
+- **The words check reads a Polish word as an English number.** A quote "studio czyta ten plik z katalogu crucible"
+  made `requirement-quote-values` say the requirement "does not say 10": `ten` is Polish for "this". The quote had to
+  leave the word out. The check should know the need's language, or take number words only in English text.
+- **`get_issues` passes while `radical check` fails on the same element.** A fitness function naming a file the
+  branch had not written yet (`.radical/crucible/suites/invariants.json`) and one with no test bound showed only in
+  `radical check`; the MCP write said nothing. The agent learns it at the end, not at the write.
+- **No requirement can be a rule's target.** Tests bind only to a scenario or a fitness function, so a rule "verifies"
+  a scenario even when the person said "scenario or requirement"; a requirement is verified through its scenarios.
+
 ### Dogfooding (2026-12-03): the repository's own check made strict
 
 Every rule of `.radical/model/check.json` an error, baselines only where a person has to decide, a goal for every

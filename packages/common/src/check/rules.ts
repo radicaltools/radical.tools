@@ -123,7 +123,9 @@ export interface RepositoryMapping {
   model?: { repo: string; ref?: string }
   implements: Array<{ element: string; name?: string; paths: string[]; missing: string[] }>
   /** The tests it binds to scenarios and fitness functions. */
-  verifies?: Array<{ element: string; name?: string; tests: string[] }>
+  verifies?: Array<{ element: string; name?: string; tests: string[]; from?: string }>
+  /** What is wrong with the suite specs of .radical/crucible/suites. */
+  suiteProblems?: string[]
   /** The test files test-unbound reads, and CI's artifacts. */
   tests?: { include?: string[]; exclude?: string[] }
   ci?: { artifacts?: string[]; measurements?: string[]; baseline?: string[] }
@@ -325,13 +327,15 @@ function repositoryMapping(model: CheckModel): RuleFinding[] {
     return found
   }).concat((mapping.verifies ?? []).flatMap((entry) => {
     const node = model.nodes[entry.element]
-    if (!node) return [{ message: `${mapping.file}: tests bound to ${entry.name ? `"${entry.name}" (${entry.element})` : entry.element}, which is no element of the model.` }]
+    // A suite spec's rule says where it is from; a binding of radical.json, the file.
+    const from = entry.from ?? mapping.file
+    if (!node) return [{ message: `${from}: tests bound to ${entry.name ? `"${entry.name}" (${entry.element})` : entry.element}, which is no element of the model.` }]
     const on = originOf(node) ? {} : { nodeId: node.id }
     const found: RuleFinding[] = []
-    if (!(TESTED_TYPES as readonly string[]).includes(node.type)) found.push({ ...on, message: `${mapping.file}: tests bound to ${node.type} ${quote(node)}; only a scenario or a fitness function is checked by tests.` })
-    if (entry.name !== undefined && entry.name !== node.label) found.push({ ...on, message: `${mapping.file}: ${entry.element} is named "${entry.name}"; the model calls it ${quote(node)}.` })
+    if (!(TESTED_TYPES as readonly string[]).includes(node.type)) found.push({ ...on, message: `${from}: tests bound to ${node.type} ${quote(node)}; only a scenario or a fitness function is checked by tests.` })
+    if (entry.name !== undefined && entry.name !== node.label) found.push({ ...on, message: `${from}: ${entry.element} is named "${entry.name}"; the model calls it ${quote(node)}.` })
     return found
-  }))
+  })).concat((mapping.suiteProblems ?? []).map((message) => ({ message })))
 }
 
 /** What in a node's checks cannot be read: lines that are no condition,
@@ -940,7 +944,7 @@ export const CHECK_RULES: CheckRule[] = [
   },
   {
     id: 'repository-mapping',
-    description: 'With the repository\'s .radical/radical.json (the CLI): **each entry names an element of the model**, its own or another model\'s of the federation, under the element\'s name, with paths the repository has; tests are bound to scenarios and fitness functions.',
+    description: 'With the repository\'s .radical/radical.json (the CLI): **each entry names an element of the model**, its own or another model\'s of the federation, under the element\'s name, with paths the repository has; tests are bound to scenarios and fitness functions, by the file or by a rule of a Crucible suite spec (.radical/crucible/suites), and each spec can be read.',
     severity: 'warning',
     dimension: 'traceability',
     run: repositoryMapping,

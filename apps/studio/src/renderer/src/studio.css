@@ -5206,6 +5206,26 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .crucible-notes textarea { resize: vertical; min-height: 64px; }
 .crucible-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .crucible-notice { font-size: 12px; }
+.crucible-tabs { margin: 0 0 12px; flex: none; }
+.crucible-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.crucible-suites { grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); }
+.crucible-suite-list { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 6px; }
+.crucible-suite-card { display: grid; gap: 2px; text-align: left; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-panel); color: var(--text-primary); font: inherit; cursor: pointer; }
+.crucible-suite-card:hover { background: var(--hover-bg); }
+.crucible-suite-card.active { border-color: var(--accent); background: var(--accent-soft); }
+.crucible-suite-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.crucible-suite-name { font-weight: 600; font-size: 13px; }
+.crucible-suite-counts { font-size: 11.5px; color: var(--text-muted); }
+.crucible-suite-counts.bad { color: var(--danger); }
+.crucible-suite-about { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary, var(--text-primary)); }
+.crucible-spec-table { border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+.crucible-spec-table tbody tr { cursor: default; }
+.crucible-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.crucible-weight { position: relative; min-width: 72px; white-space: nowrap; }
+.crucible-weight-bar { display: inline-block; height: 6px; max-width: 48px; margin-right: 6px; border-radius: 3px; background: var(--accent); vertical-align: middle; }
+.crucible-params { display: flex; flex-wrap: wrap; gap: 4px; }
+.crucible-params > span[title] { padding: 1px 6px; border-radius: 999px; background: var(--bg-app); font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, monospace); font-size: 11px; cursor: help; }
+.crucible-problems { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--danger); display: grid; gap: 4px; }
 .crucible-notice.ok { color: var(--success); }
 .crucible-notice.warn { color: var(--warning); }
 .crucible-notice.bad { color: var(--danger); }

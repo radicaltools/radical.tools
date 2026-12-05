@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeFinding } from '@radical/crucible/findings'
 import { main } from './cli'
-import { exampleFuzzFile } from './crucible'
+import { exampleFuzzFile, exampleSpec } from './crucible'
 
 const dirs: string[] = []
 afterEach(async () => {
@@ -40,7 +40,13 @@ describe('radical crucible init', () => {
     const first = await run(cwd, 'init')
     expect(first.code).toBe(0)
     expect(first.out).toContain('Wrote  .radical/crucible/crucible.json')
+    expect(first.out).toContain('Wrote  .radical/crucible/suites/counter.json')
     expect(first.out).toContain('Wrote  tests/example.fuzz.test.mjs')
+    expect(JSON.parse(readFileSync(join(cwd, '.radical/crucible/suites/counter.json'), 'utf8'))).toMatchObject({
+      suite: 'counter', implementation: 'tests/example.fuzz.test.mjs',
+      worlds: [{ name: 'empty', seed: 1, runs: 100, length: 20 }], actions: [{ name: 'add', weight: 3 }, { name: 'reset', weight: 1 }], rules: [{ name: 'withinLimit' }],
+    })
+    expect(readFileSync(join(cwd, 'tests/example.fuzz.test.mjs'), 'utf8')).toContain("import spec from '../.radical/crucible/suites/counter.json'")
     expect(first.out).toContain('Wrote  .gitignore (.radical/crucible/rounds/)')
     expect(first.out).toContain('npm install --save-dev @radicaltools/crucible @radicaltools/cli')
     expect(JSON.parse(readFileSync(join(cwd, '.radical/crucible/crucible.json'), 'utf8'))).toEqual({
@@ -48,11 +54,12 @@ describe('radical crucible init', () => {
     })
     expect(readFileSync(join(cwd, '.gitignore'), 'utf8')).toBe('node_modules/\n.radical/crucible/rounds/\n')
 
-    const paths = ['.radical/crucible/crucible.json', 'tests/example.fuzz.test.mjs', '.gitignore']
+    const paths = ['.radical/crucible/crucible.json', '.radical/crucible/suites/counter.json', 'tests/example.fuzz.test.mjs', '.gitignore']
     const before = snapshot(cwd, paths)
     const second = await run(cwd, 'init')
     expect(second.code).toBe(0)
     expect(second.out).toContain('Kept   .radical/crucible/crucible.json (it exists)')
+    expect(second.out).toContain('Kept   .radical/crucible/suites/counter.json (it exists)')
     expect(second.out).toContain('Kept   tests/example.fuzz.test.mjs (it exists)')
     expect(second.out).toContain('Kept   .gitignore (it ignores .radical/crucible/rounds/)')
     expect(snapshot(cwd, paths)).toEqual(before)
@@ -67,14 +74,16 @@ describe('radical crucible init', () => {
     expect(JSON.parse(readFileSync(join(other, '.radical/crucible/crucible.json'), 'utf8')).fuzz).toEqual([{ file: 'spec/cart.fuzz.test.mjs', cwd: '.' }])
   })
 
-  it('writes a fuzz file whose world and rule pass, in JavaScript and in TypeScript', async () => {
+  it('writes a spec and a fuzz file that implements it, whose world and rule pass, in JavaScript and in TypeScript', async () => {
     // Inside this workspace, so that the engine resolves: the published
     // package's names point at its sources here.
     const here = dirname(fileURLToPath(import.meta.url))
     const folder = await mkdtemp(join(here, '..', '.crucible-example-'))
     dirs.push(folder)
+    await mkdir(join(folder, 'suites'), { recursive: true })
     for (const [file, typescript] of [['a.fuzz.test.mjs', false], ['b.fuzz.test.ts', true]] as const) {
-      const text = exampleFuzzFile(file, typescript)
+      await writeFile(join(folder, 'suites', `${file}.json`), JSON.stringify(exampleSpec(file)))
+      const text = exampleFuzzFile(file, typescript, `suites/${file}.json`)
         .replace("from '@radicaltools/crucible/vitest'", "from '@radical/crucible/vitest'")
         .replace("from '@radicaltools/crucible'", "from '@radical/crucible'")
       await writeFile(join(folder, file), text)
@@ -86,6 +95,7 @@ describe('radical crucible init', () => {
     expect(cases.sort()).toEqual([
       'in world empty: passed', 'in world empty: passed',
       'in world empty: withinLimit holds: passed', 'in world empty: withinLimit holds: passed',
+      'the implementation follows the spec: passed', 'the implementation follows the spec: passed',
     ])
   })
 })
@@ -163,6 +173,8 @@ describe('radical crucible status', () => {
     const cwd = await repository({
       '.radical/crucible/crucible.json': JSON.stringify({ findings: '.radical/crucible/findings', fuzz: [{ file: 'tests/a.fuzz.test.mjs' }, { file: 'tests/gone.fuzz.test.mjs' }] }),
       'tests/a.fuzz.test.mjs': '',
+      '.radical/crucible/suites/a.json': JSON.stringify({ suite: 'store', implementation: 'tests/a.fuzz.test.mjs', worlds: [{ name: 'w', seed: 1, runs: 1, length: 1 }], actions: [{ name: 'add', weight: 1 }, { name: 'drop', weight: 1 }], rules: [{ name: 'r' }] }),
+      '.radical/crucible/suites/b.json': JSON.stringify({ suite: 'broken', worlds: [{ name: 'w', seed: 1, runs: 1, length: 1 }], actions: [{ name: 'add', weight: 1 }], rules: [{ name: 'r' }] }),
       '.radical/crucible/rounds/round-1-2/round.json': JSON.stringify({ commit: 'abc1234', created: '2026-12-01T10:00:00Z' }),
       '.radical/crucible/rounds/round-3-4/round.json': JSON.stringify({ commit: 'def5678', created: '2026-12-03T10:00:00Z' }),
     })
@@ -184,6 +196,7 @@ describe('radical crucible status', () => {
     expect(out).toContain('  F-0004  Unknown room booked (fuzz)')
     expect(out).toContain('Last round: round-3-4 at def5678, 2026-12-03')
     expect(out).toContain('Explore settings: none (radical crucible init --explore)')
+    expect(out).toContain('Suites (2):\n  store: 1 world, 2 actions, 1 rule (.radical/crucible/suites/a.json) → tests/a.fuzz.test.mjs\n  .radical/crucible/suites/b.json  ✖ .radical/crucible/suites/b.json: "implementation" names no file.')
 
     const json = await run(cwd, 'status', '--json')
     expect(json.code).toBe(0)
