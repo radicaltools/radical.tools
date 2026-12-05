@@ -17,8 +17,9 @@ and runs, and the actions' weights come from it, and a run fails when the two na
 actions or rules. Studio shows the spec in its Crucible place, and `radical check` counts a
 rule's test cases as the verification of the scenario the rule names.
 
+The spec, `.radical/crucible/suites/cart.json`:
+
 ```json
-// .radical/crucible/suites/cart.json
 {
   "suite": "cart",
   "implementation": "tests/cart.fuzz.test.ts",
@@ -32,8 +33,9 @@ rule's test cases as the verification of the scenario the rule names.
 }
 ```
 
+The fuzz file that implements it, `tests/cart.fuzz.test.ts`:
+
 ```ts
-// tests/cart.fuzz.test.ts
 import { fc, type SuiteImplementation } from '@radicaltools/crucible'
 import { fuzzSpec } from '@radicaltools/crucible/vitest'
 import spec from '../.radical/crucible/suites/cart.json'

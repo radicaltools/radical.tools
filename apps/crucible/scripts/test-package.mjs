@@ -81,6 +81,8 @@ try {
   const readme = await readFile(join(workspace, 'README.md'), 'utf8')
   const example = readme.match(/```ts\n([\s\S]*?)```/)
   assert(example, 'the README has a fuzz file')
+  const exampleSpec = readme.match(/```json\n([\s\S]*?)```/)
+  assert(exampleSpec && JSON.parse(exampleSpec[1]).suite === 'cart', 'the README has the spec its fuzz file implements')
   // Each Vitest the package declares it works with.
   for (const vitest of ['^4', '3.2']) {
     await rm(project, { recursive: true, force: true })
@@ -92,6 +94,8 @@ try {
     await writeFile(join(project, 'tests', 'counter.fuzz.test.js'), FUZZ_FILE)
     // What the README tells people to write has to work as it stands.
     await writeFile(join(project, 'tests', 'cart.fuzz.test.ts'), example[1])
+    await mkdir(join(project, '.radical', 'crucible', 'suites'), { recursive: true })
+    await writeFile(join(project, '.radical', 'crucible', 'suites', 'cart.json'), exampleSpec[1])
     npm(['install', '--no-audit', '--no-fund', tarball, `vitest@${vitest}`], project)
     const report = join(temporary, 'report.json')
     npm(['exec', '--offline', '--workspaces=false', '--', 'vitest', 'run', '--reporter=json', `--outputFile=${report}`], project)
@@ -102,6 +106,7 @@ try {
     assert.deepEqual(named('in world zero'), ['in world zero', 'passed'], `a case per world (Vitest ${vitest})`)
     assert.deepEqual(named('F-0001 stays fixed: bounded broken after a step'), ['F-0001 stays fixed: bounded broken after a step', 'passed'], `a hardened finding replays without the file naming the findings (Vitest ${vitest})`)
     assert.deepEqual(named('in world empty: totalMatchesLines holds'), ['in world empty: totalMatchesLines holds', 'passed'], `the README's fuzz file runs (Vitest ${vitest})`)
+    assert.deepEqual(named('the implementation follows the spec'), ['the implementation follows the spec', 'passed'], `the README's fuzz file follows its spec (Vitest ${vitest})`)
     assert(cases.every(([, status]) => status === 'passed'), `every case passes: ${JSON.stringify(cases)}`)
     console.log(`Vitest ${vitest}: ${cases.length} cases passed.`)
   }

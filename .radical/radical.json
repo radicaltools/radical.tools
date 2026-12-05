@@ -4741,7 +4741,7 @@
     { "element": "1cb8970d-0ec3-4d7e-8cfa-694bddfd921d", "name": "Crucible set up in a project", "tests": [
       "apps/cli/src/crucible.test.ts › radical crucible init › writes the settings, a fuzz file and the rounds folder in .gitignore, and run again keeps each",
       "apps/cli/src/crucible.test.ts › radical crucible init › writes a TypeScript fuzz file where the repository has a tsconfig.json, or the file it is given",
-      "apps/cli/src/crucible.test.ts › radical crucible init › writes a fuzz file whose world and rule pass, in JavaScript and in TypeScript"
+      "apps/cli/src/crucible.test.ts › radical crucible init › writes a spec and a fuzz file that implements it, whose world and rule pass, in JavaScript and in TypeScript"
     ] },
     { "element": "ef2af305-631f-4f73-bf0f-1f27d590fc2f", "name": "Crucible status told", "tests": [
       "apps/cli/src/crucible.test.ts › radical crucible status › names the fuzz files and the one missing, counts the findings by status and lists the open ones",
