@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `radical crucible init --explore` lists a repository without a build script, and the start script's port, under *To check* rather than *Not found*: a product that needs no build is set up right as it is.
 
+### Fixed
+- Studio on the web, opened without a link to a model, no longer loads the model open last time under the Welcome screen, where it showed through before anyone chose it. No model is loaded or saved until one is picked or created there; picking the one open last time loads it then.
+
 ## [0.6.4] - 2026-12-05
 
 ### Added

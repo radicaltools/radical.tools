@@ -22,6 +22,7 @@ import { useDiagramStore, afterDrag, dragHeld, historyMark, onExploration, parke
 import { documents, useDocumentsStore, DocumentUnreadableError, StorageFullError, type DocumentSource } from '../store/documentStore'
 import { host } from '../platform/host'
 import { openFirstView } from '../navigation'
+import { onWelcomeDone, welcomePending } from './welcomeGate'
 
 let reloadActive: () => void = () => {}
 let reloadInPlace: () => void = () => {}
@@ -153,7 +154,8 @@ if (typeof window !== 'undefined') {
    *  never run. The folder is written at once then, merged with the agent's
    *  edits as any write is. */
   const flushPersist = async (leaving = false): Promise<void> => {
-    if (_suspended || presenting()) return
+    // The Welcome screen stands over an empty model, not the document's.
+    if (_suspended || presenting() || welcomePending()) return
     const activeId = documents.getActiveId()
     if (!activeId) return
     // An agent writing the folder over MCP has it to itself: Studio holds its
@@ -334,6 +336,9 @@ if (typeof window !== 'undefined') {
     // Loading an outside edit replaces the model in memory. Treat that state
     // as the new baseline instead of queueing an autosave of the reload.
     if (_suspended) { prev = s; return }
+    // The Welcome screen waits for a model: the store holds an empty one,
+    // which is no document's and is never saved.
+    if (welcomePending()) { prev = s; return }
     // In viewer/presenter ("explore" mode), drags / collapses mutate the
     // model temporarily but must NEVER reach disk. The setAppMode snapshot
     // restores everything on the way back to designer, so by simply not
@@ -593,22 +598,32 @@ if (typeof window !== 'undefined') {
 
   reloadActive = () => {
     const id = documents.getActiveId()
-    if (!id) return
+    // Under the Welcome screen the model is loaded once it is picked.
+    if (!id || welcomePending()) return
     loadActive(id, documents.listDocuments().find(d => d.id === id)?.source)
   }
   reloadInPlace = () => {
     const id = documents.getActiveId()
-    if (!id || presenting()) return
+    if (!id || presenting() || welcomePending()) return
     loadActive(id, documents.listDocuments().find(d => d.id === id)?.source, { keepUi: true })
   }
 
   // ── Hydrate FS-backed active doc on boot ─────────────────────────────────
   // We rendered the sample synchronously above; if the active doc is FS,
-  // load the file now and replace the in-memory model.
-  const activeId = documents.getActiveId()
-  if (activeId) {
+  // load the file now and replace the in-memory model. Under the Welcome
+  // screen no model is loaded until one is picked there; the one picked is
+  // loaded by the switch below, or here when it is the one active already.
+  const hydrateActive = (opts?: { firstView?: boolean }): void => {
+    const activeId = documents.getActiveId()
+    if (!activeId) return
     const meta = documents.listDocuments().find(d => d.id === activeId)
-    if (meta?.source === 'fs' || meta?.source === 'md' || meta?.source === 'gh') loadActive(activeId, meta.source)
+    if (opts?.firstView || meta?.source === 'fs' || meta?.source === 'md' || meta?.source === 'gh') loadActive(activeId, meta?.source, opts)
+  }
+  if (welcomePending()) {
+    const bootSeq = _loadSeq
+    onWelcomeDone(() => { if (_loadSeq === bootSeq) hydrateActive({ firstView: true }) })
+  } else {
+    hydrateActive()
   }
   // A model that is only read keeps to Viewer, however a perspective is asked for.
   startReadOnlyGuard()
@@ -618,6 +633,8 @@ if (typeof window !== 'undefined') {
   let prevActive = documents.getActiveId()
   useDocumentsStore.subscribe((s) => {
     if (s.activeId === prevActive) {
+      // Picked again on the Welcome screen: it is loaded once that closes.
+      if (welcomePending()) return
       // The active document became folder-backed without a reload ("Save as
       // folder…"): start following its folder.
       const active = s.docs.find(d => d.id === s.activeId)
@@ -679,7 +696,7 @@ if (typeof window !== 'undefined') {
   // reload (within the 400 ms debounce) from losing the most recent edit
   // (e.g. a freshly-applied smart layout).
   const flushSync = (leaving: boolean): void => {
-    if (_suspended || presenting()) return
+    if (_suspended || presenting() || welcomePending()) return
     const activeId = documents.getActiveId()
     if (!activeId) return
     const meta = documents.listDocuments().find(d => d.id === activeId)

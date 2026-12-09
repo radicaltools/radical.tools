@@ -4790,6 +4790,10 @@
     ] },
     { "element": "fb70976a-decf-43c1-b6db-a7e36b5cb85b", "name": "Suite shown in Studio", "tests": [
       "apps/e2e/tests/studio/crucible-place.spec.ts › Suite shown in Studio: worlds, actions and rules of each spec, a rule's element a link to it, a spec that cannot be read says why"
+    ] },
+    { "element": "c54d5203-afd3-4866-a0b4-123a94415a60", "name": "Welcome screen loads no model", "tests": [
+      "apps/e2e/tests/studio/boot.spec.ts › returning visit › the Welcome screen loads no model under it, and the one picked under Recent loads",
+      "apps/studio/tests/welcomeGate.test.ts"
     ] }
   ]
 }

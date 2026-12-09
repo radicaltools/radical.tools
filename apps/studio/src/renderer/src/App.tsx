@@ -33,7 +33,8 @@ import { firstStart } from './firstStart'
 import { useApplyTheme } from './theme'
 import { MilestoneEditOverlay } from './components/MilestoneEditOverlay'
 import { otherModelViewShown, useDiagramStore } from '@radical/ui/store/diagramStore'
-import { useRouteSync, useShownMode, parseHash } from './route'
+import { useRouteSync, useShownMode } from './route'
+import { welcomeDone, welcomePending } from './persistence/welcomeGate'
 import { useDocumentsStore } from './store/documentStore'
 import { DiscussionPanel, type DiscussionTarget } from './components/DiscussionPanel'
 import { webFolderSupported } from './persist/webFolder'
@@ -142,10 +143,12 @@ function AppInner(): React.ReactElement {
   // The welcome screen is a web-only landing splash. Skip it when the user
   // arrived via a deep link (the hash already encodes a destination) so the
   // pasted URL lands straight on its target instead of behind the splash.
-  const [showWelcome, setShowWelcome] = useState(() => {
-    if (host().kind !== 'web') return false
-    return !parseHash(window.location.hash)
-  })
+  // No model is loaded under it until one is picked (welcomeGate.ts).
+  const [showWelcome, setShowWelcome] = useState(welcomePending)
+  const closeWelcome = useCallback(() => {
+    welcomeDone()
+    setShowWelcome(false)
+  }, [])
   // Only sync the URL once the welcome splash is gone: while it's up the user
   // hasn't chosen a model, so a clean URL must stay clean. A deep link skips
   // the splash (showWelcome starts false), so sync runs immediately.
@@ -240,7 +243,7 @@ function AppInner(): React.ReactElement {
       <MilestoneEditOverlay />
       {!isPresenting && discussionTarget && discussionTarget.documentId === discussionDocumentId && <DiscussionPanel key={`${discussionTarget.documentId}:${discussionTarget.nodeId}`} target={discussionTarget} onClose={closeDiscussion} />}
       {isMetamodel && !isPresenting && <MetamodelEditor />}
-      {showWelcome && <WelcomeScreen onDismiss={() => setShowWelcome(false)} hubWaits={hubLink} />}
+      {showWelcome && <WelcomeScreen onDismiss={closeWelcome} hubWaits={hubLink} />}
       <GitHubReadingNotice />
       <SetupWizard open={setupOpen} onClose={closeSetup} />
     </div>

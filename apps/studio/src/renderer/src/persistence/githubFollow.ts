@@ -5,6 +5,7 @@ import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { documents } from '../store/documentStore'
 import { loadingDocumentId, reloadActiveDocumentInPlace } from './autosave'
 import { githubProblem, githubToken, refreshGithubModel } from './github'
+import { welcomePending } from './welcomeGate'
 
 /** How often a model read with a token is looked at again. Without one every look counts against
  *  GitHub's 60 requests an hour, so it is read again only when asked. */
@@ -16,7 +17,8 @@ let busy = false
 export async function readAgainFromGitHub({ quiet = false }: { quiet?: boolean } = {}): Promise<void> {
   const id = documents.getActiveId()
   const meta = documents.listDocuments().find((d) => d.id === id)
-  if (!meta || meta.source !== 'gh' || !meta.repo || busy || loadingDocumentId() === id) return
+  // Under the Welcome screen no model is open yet.
+  if (!meta || meta.source !== 'gh' || !meta.repo || busy || loadingDocumentId() === id || welcomePending()) return
   busy = true
   const say = useDiagramStore.getState().pushNotification
   try {

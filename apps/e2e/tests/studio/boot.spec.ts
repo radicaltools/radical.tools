@@ -147,6 +147,24 @@ test.describe('returning visit', () => {
     await expect(page.getByRole('button', { name: 'File…' })).toBeVisible()
   })
 
+  test('the Welcome screen loads no model under it, and the one picked under Recent loads', async ({ page, studio }) => {
+    await studio.seed()
+    await page.goto('/')
+    await expect(page.locator('.welcome-overlay')).toBeVisible()
+    // The model open last time does not show through the Welcome screen.
+    await expect(page.locator('.welcome-start-recent .msteps-row')).toHaveText([/E2E/])
+    await expect(studio.nodes).toHaveCount(0)
+    // Leaving the page saves nothing: the empty model is no document's.
+    await page.reload()
+    await expect(page.locator('.welcome-overlay')).toBeVisible()
+    await expect(studio.nodes).toHaveCount(0)
+    await page.locator('.welcome-start-recent .msteps-row', { hasText: 'E2E' }).click()
+    await studio.ready()
+    await expect(page.locator('.welcome-overlay')).toBeHidden()
+    await expect(page).toHaveURL(/\/v\/v-context$/)
+    await expect(studio.nodes.first()).toBeVisible()
+  })
+
   test('Open lists recent models, the last one first and focused', async ({ page, studio }) => {
     await studio.seed()
     await page.goto('/')
