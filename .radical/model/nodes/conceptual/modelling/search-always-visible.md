@@ -6,5 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-18"
 ---
 
-"One more simple thing to fix... the search should always be visible; now it is only on the canvas."
-Translated from Polish.
+The search should always be visible; now it is only on the canvas. It should be at hand in every place of Studio, not only where a canvas is shown.

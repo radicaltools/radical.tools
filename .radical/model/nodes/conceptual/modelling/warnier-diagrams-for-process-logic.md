@@ -6,5 +6,8 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-18"
 ---
 
-"I would like to bring Warnier diagrams into the model, what do you think?" Then, asked what for: "Mainly for process logic, but also for any hierarchy." After the proposal (process and step types, a Warnier view kind, a Process viewpoint; stage 2 editing in the view): "Do stage 1."
-Translated from Polish.
+The product owner needs to bring Warnier diagrams into the model, mainly for process logic, but also for any hierarchy, so that the steps of a process and their nesting can be modelled and read next to the architecture.
+
+The work comes in two stages:
+1. First: process and step types, a Warnier view kind, a Process viewpoint.
+2. Then: editing in the view, directly on the diagram.

@@ -6,6 +6,11 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-02"
 ---
 
-"OK, I see another problem. We are doing everything to keep the model generic; look at the scenarios: test(apps/e2e/tests/hub/hub.spec.ts › concept wiki view) passed." Asked one by one: the binding of scenarios and fitness functions to tests goes into .radical/radical.json ("verifies", beside "implements"); nothing of it stays in the model: a scenario passes when its bound tests pass, and Metrics keeps the metric conditions, in scenarios as in fitness functions; all in one pull request. Then: "Who will check that the mapping of scenarios to tests is complete?"
+The architecture model is meant to stay generic, yet its scenarios name concrete tests of this repository, for example `test(apps/e2e/tests/hub/hub.spec.ts › concept wiki view) passed`. Test paths belong to the repository, not to the architecture.
 
-Translated from Polish.
+What is needed:
+- The binding of scenarios and fitness functions to tests goes into .radical/radical.json (under "verifies", beside "implements"); nothing of it stays in the model.
+- A scenario passes when its bound tests pass, and Metrics keeps the metric conditions, in scenarios as in fitness functions.
+- The whole change is made in one pull request.
+
+Open concern: Who will check that the mapping of scenarios to tests is complete? Something has to make sure that every scenario and fitness function that needs tests is bound to them.

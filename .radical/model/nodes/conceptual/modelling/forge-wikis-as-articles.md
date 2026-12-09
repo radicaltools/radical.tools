@@ -6,5 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-20"
 ---
 
-"One more fix: the wiki views Forge creates should choose Multi page and depth level 5 by themselves."
-Translated from Polish.
+The wiki views Forge creates should choose Multi page and depth level 5 by themselves, so the user does not have to set them on each wiki view Forge makes.

@@ -7,4 +7,3 @@ source: "Product owner, 2026-10-09"
 ---
 
 Add a stage to Forge that builds the domain model, right after the requirements and before the fitness functions. Add new relations between entities. For now put it in Conceptual too, but add a dedicated Domain view.
-Translated from Polish.

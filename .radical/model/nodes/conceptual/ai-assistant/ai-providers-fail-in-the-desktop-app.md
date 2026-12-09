@@ -6,6 +6,8 @@ kind: "stakeholder-note"
 source: "GitHub issue #398, VladimirCores"
 ---
 
+Users of the desktop app on Linux need to connect OpenAI- or Anthropic-compatible AI providers, so that Radical Forge works there.
+
 Issue #398, "[Bug] AI providers - Failed to fetch" (2026-11-28):
 "Can't connect OpenAI/Anthropic compatible models on Fedora 45 desktop version of Radical Tools installed from AppImage."
 Steps: "Go to 'Gear Icon'", "Click on 'AI providers'", "OpenAI (ChatGPT)", "Add model/url/key from DeepSeek Platform", "Click on 'Test connection'", "See error".

@@ -6,12 +6,11 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-12-02"
 ---
 
-"I want to register the MCP ... in the MCP registry, later in Anthropic's registry."
-Asked under which name to register the server in the MCP Registry (the name is permanent, a change means a new entry), io.github.radicaltools/mcp (ownership confirmed by GitHub Actions, no keys and no DNS change, tied to the GitHub organization) or tools.radical/mcp (named after the domain, with a DNS record and a secret key), the product owner chose "io.github.radicaltools/mcp".
-"Yes, now the plugin for Anthropic."
-Told that the plugin works in every project of the user, also where there is no Radical model yet, and that the MCP server then ends with an error, asked what it should do instead, wait for the request (the server starts and writes nothing; Claude makes a model in .radical/model only when the user asks), make a model at once, or ask for a folder at install, the product owner chose "Wait for the request".
-Asked what the plugin should be called in Anthropic's directory, radical-tools, radical or radical-architecture, the product owner chose "radical-tools".
-Asked whether the privacy page drafted for the plugin should cover only the plugin, be left out, or stay whole, the product owner answered "I don't want a privacy page."
-"The folder plugins/radical-tools? It should be in apps/anthropic ... what do you think?" Asked whether to move it to apps/claude-plugin, the product owner answered "Yes."
-Told how to test the plugin by hand in an empty project, the product owner asked: "I want you to add the test in radical ... to the test suite."
-Translated from Polish.
+Radical's MCP server should be listed in public registries, so that people find it in their client: I want to register the MCP server in the MCP registry, later in Anthropic's registry.
+
+- **Name in the MCP Registry:** io.github.radicaltools/mcp. The name is permanent (a change means a new entry). This one is confirmed by GitHub Actions, needs no keys and no DNS change, and is tied to the GitHub organization, unlike tools.radical/mcp, which would need a DNS record and a secret key.
+- **Then a plugin for Anthropic**, listed in Anthropic's directory, named "radical-tools" (not radical or radical-architecture).
+- **Without a model the server waits.** The plugin works in every project of the user, also where there is no Radical model yet. There the MCP server must not end with an error; it should wait for the request: the server starts and writes nothing, and Claude makes a model in .radical/model only when the user asks. It neither makes a model at once nor asks for a folder at install.
+- **No privacy page** for the plugin.
+- **Place in the repository:** the plugin lives in apps/claude-plugin, not in plugins/radical-tools.
+- **Tested automatically:** the check that the plugin works in an empty project is part of Radical's test suite, not a test by hand.

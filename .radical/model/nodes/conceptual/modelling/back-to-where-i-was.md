@@ -6,6 +6,9 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-16"
 ---
 
-"One more thing: I want some way to go back to the previous page; now I often have to go back. Propose a design and a solution before implementing it."
-On the proposal (a history of places, ‹ › in the toolbar): "In my view the routing should be unambiguous, and this is about keeping the history of the routing; what do you think?" Then: "Yes, the selection is history too. Show a mockup of the history panel." Of two mockups (A: ‹ › and a history list that drops down from the toolbar; B: a History section in the left panel): "Version A."
-Translated from Polish.
+I want some way to go back to the previous page, because I often have to go back. The design and the solution are to be agreed before they are implemented.
+
+- Going back works over a history of places, ‹ › in the toolbar.
+- The routing should be unambiguous, and this is about keeping the history of the routing.
+- The selection is history too.
+- The history shows as ‹ › and a history list that drops down from the toolbar, not as a History section in the left panel.

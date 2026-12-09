@@ -6,5 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-20"
 ---
 
-"Make sure the view is created by Forge before the elements, not after them." Said while trying Follow the agent: Studio had nowhere to follow the agent to while a stage was being generated, because its views were made only when the stage completed.
-Translated from Polish.
+Make sure the view is created by Forge before the elements, not after them. Otherwise Follow the agent has nowhere to follow the agent to while a stage is being generated, because the stage's views are made only when it completes.

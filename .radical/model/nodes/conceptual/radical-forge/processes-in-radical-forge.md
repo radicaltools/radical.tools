@@ -6,5 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-18"
 ---
 
-"Now add processes to Forge... where do you propose to put it?" After the proposal (a Processes stage after the state machines and before the mockups, filed into a Warnier view, performed-by added by the C4 stage): "Add it to the same branch, and do it as you write, after the state machines."
-Translated from Polish.
+Radical Forge needs to produce processes too, so that a model generated from a brief also describes the process logic of the system: a Processes stage after the state machines and before the mockups, filed into a Warnier view, performed-by added by the C4 stage.

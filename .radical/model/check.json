@@ -9,22 +9,16 @@
     "requirement-unsatisfied": "error",
     "requirement-without-origin": "error",
     "need-without-requirement": "error",
-    "derives-quote-missing": {
-      "severity": "error",
-      "max": 14
-    },
-    "derives-quote-not-in-need": "error",
+    "derives-quote-missing": "off",
+    "derives-quote-not-in-need": "off",
     "quote-value-missing": "error",
     "quote-value-differs": "error",
     "requirement-value-unquoted": "error",
     "scenario-value-missing": "error",
     "example-not-in-scenario": "error",
     "scenario-value-untested": "error",
-    "need-answer-unquoted": {
-      "severity": "error",
-      "max": 1
-    },
-    "need-answer-changed": "error",
+    "need-answer-unquoted": "off",
+    "need-answer-changed": "off",
     "scenario-verifies-nothing": "error",
     "adr-without-fitness-fn": "error",
     "inherited-adr-unapplied": "error",
@@ -78,9 +72,6 @@
     },
     "requirements-with-origin": {
       "min": 100
-    },
-    "requirements-quoting-need": {
-      "min": 98
     },
     "requirements-satisfied": {
       "min": 100

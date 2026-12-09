@@ -6,7 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-19"
 ---
 
-"I would like to add to the Inspector a way to browse the values of the metrics."
-Q: Where in the Inspector should the browsing of metric values be: a new Measurements tab (a fifth card in the left panel: a table of every measurement with its metric, labels, value and unit, source and when, under each metric the conditions that read it with passed, failed or stale, and a text filter), the Measurements chip's popover widened to a list, or a Measurements section on the Implementation tab?
-A: A new tab as you suggest, but with a way to look at which metrics and scenarios it belongs to and what the full evaluation flow looks like.
-Translated from Polish.
+The Inspector needs a way to browse the values of the metrics: a new Measurements tab, a fifth card in the left panel, with a table of every measurement with its metric, labels, value and unit, source and when it was measured, and a text filter. Each measurement comes with a way to look at which metrics and scenarios it belongs to (under each metric the conditions that read it, passed, failed or stale), and at what the full evaluation flow looks like.

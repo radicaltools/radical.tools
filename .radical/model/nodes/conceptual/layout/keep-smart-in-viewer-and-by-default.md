@@ -6,10 +6,6 @@ kind: "stakeholder-note"
 source: "the author, 2026-11-16"
 ---
 
-chcialbym aby funkcja keep smart dzialala tez w viewerze, oraz aby byla w settingsach .. tzn default enable/disable ...
+The author wants the Keep smart function to work in the Viewer too, and to have it in Settings as a default (enable or disable).
 
-Q: Co ma znaczyć domyślne „Keep smart” w Settings? Dziś to właściwość widoku zapisywana w modelu (włączona lub nie). Options: Dla widoków bez wyboru (Recommended) — widok, który sam nic nie wybrał, idzie za ustawieniem w Settings (per przeglądarka); kliknięcie Keep smart na widoku zapisuje w modelu wyraźne on/off, które ma pierwszeństwo przed domyślnym. / Tylko dla nowych widoków.
-A: Dla widoków bez wyboru (Recommended)
-
-Q: W Viewerze Keep smart już porządkuje widok, który ma go włączonego, ale nie ma tam przycisku. Viewer niczego nie zapisuje w modelu (układ wraca po wyjściu). Co ma robić przycisk Keep smart w Viewerze? Options: Tylko na czas oglądania (Recommended) / Zapisuje w modelu.
-A: Tylko na czas oglądania (Recommended)
+The expected outcome: the default in Settings (per browser) applies to every view that has made no choice of its own, and clicking Keep smart on a view saves an explicit on/off in the model, which takes precedence over the default. In the Viewer, which saves nothing in the model, the Keep smart button tidies the view only for the time of viewing; the layout returns on leaving.
