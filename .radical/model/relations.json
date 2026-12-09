@@ -1366,7 +1366,7 @@
   },
   {
     "id": "0bcc73e6-6e5e-4ca5-bfb3-8bdacd5ee7da",
-    "quote": "what happens if I switch to viewer mode during forge?\nA stage always in Designer\nwe don't want the user to change anything\nthen block starting the viewer altogether while forge runs ... grey out the button\nI can still switch to viewer with forge",
+    "quote": "A stage always runs in Designer\nthe Viewer button is greyed out, between stages too\nthe model is left alone while Forge runs",
     "relationType": "derives",
     "sourceId": "1006dc6d-6613-498f-b1dd-22b3f477f053",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -1534,7 +1534,7 @@
   },
   {
     "id": "0d411f22-993f-4e5c-90b7-633ad6d52d75",
-    "quote": "the views got a bit mixed up after Forge\nthe filters were created wrong\nKeep them in Concerns",
+    "quote": "the views got a bit mixed up after Forge\nthe filters were created wrong\nthese pack views are kept in the Concerns folder",
     "relationType": "derives",
     "sourceId": "e1db81db-0a60-4437-a539-7ff83974b99b",
     "targetId": "be1d75b2-88af-4450-afa1-75e0732c2595"
@@ -2562,7 +2562,7 @@
   },
   {
     "id": "15faa1c9-95a1-4df5-a989-6930b603e698",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "8d93ef13-34f5-445d-a6ac-5652feb4bf7a",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -2582,7 +2582,7 @@
   },
   {
     "id": "164d6981-665e-4e78-ba97-4dd815e9c37c",
-    "quote": "OK. Or maybe an extension of Studio after all?\nOK, do this version.",
+    "quote": "as an extension of Studio rather than a page of its own\nStudio gets a new source of a model, a GitHub repository, read-only",
     "relationType": "derives",
     "sourceId": "dbed3b84-0b93-441d-b046-708229e49bf6",
     "targetId": "6cc4ea43-f129-4a88-939e-527c8b067d3d"
@@ -2607,7 +2607,7 @@
   },
   {
     "id": "16660c7c-f3af-4d00-9a37-0d9106ee3111",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "1bc09ca4-d571-4589-acdb-36c7553bebd3",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -2815,7 +2815,7 @@
   },
   {
     "id": "1839cc88-3820-4600-845b-4d9ae1ebad51",
-    "quote": "it is done once, and later at the merge the source is checked\nThe CI of radical.tools the same way.",
+    "quote": "it is done once, and later at the merge the source is checked\nThe CI of radical.tools has to work the same way",
     "relationType": "derives",
     "sourceId": "c7ed708c-9b95-42b1-90f9-4d42ad67c627",
     "targetId": "2bbc001a-9b51-43af-ab6a-b6d2ff18b256"
@@ -2867,7 +2867,7 @@
   },
   {
     "id": "1896846c-2198-4c47-b20f-62f5582a192f",
-    "quote": "it has to go one by one\ndoes the agent go issue by issue through the check and try to fix it",
+    "quote": "The Review has to go one by one\nit goes issue by issue through the check and tries to fix each gap",
     "relationType": "derives",
     "sourceId": "58235c22-f168-4e02-b8ed-b6afc932807f",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -3145,7 +3145,7 @@
   },
   {
     "id": "1aebe2f7-0b76-451a-b094-3e2c3525c603",
-    "quote": "Locally + by hand in CI\nan npm script run on demand\nHaiku, another on request\nClaude Code (claude -p)\nwith a simulated product owner answering its questions\nthe agent from the subscription\nStudio and MCP ... must be as faithful as possible .. integration through the API\nwill I then use the API pool or my main pool?",
+    "quote": "Locally and by hand in CI\nan npm script run on demand\nHaiku by default … picks Sonnet or Opus for a run\nClaude Code (claude -p)\nwith a simulated product owner answering its questions\nThe agent runs on the Claude Code login of whoever runs the tests\nStudio and MCP must be as faithful as possible\nStudio's integration going through the API",
     "relationType": "derives",
     "sourceId": "3b6a2183-f277-48fa-a0f2-4ee1d96e9523",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -3214,7 +3214,7 @@
   },
   {
     "id": "1ba7e708-85b0-48ba-8581-a76943a2dfa9",
-    "quote": "If I have a token, can I refresh and pull in the changed files?",
+    "quote": "refresh and pull in the changed files\nread again from GitHub taking only the changed files",
     "relationType": "derives",
     "sourceId": "1c848db2-62f0-45c9-96fe-1498b410fa54",
     "targetId": "6cc4ea43-f129-4a88-939e-527c8b067d3d"
@@ -3546,7 +3546,7 @@
   },
   {
     "id": "1ec6a2c3-c685-480e-8ad5-05c182b62978",
-    "quote": "it should be a nice UI\nyes, I finished, and the direction is good\nmake the popup a little bigger ... and work on the UI",
+    "quote": "What Forge shows in Studio should be a nice UI\nthe questions one pack at a time, generating, a stage's result, a proposed refinement as a diff, and the end of the run\nthe panel a little bigger",
     "relationType": "derives",
     "sourceId": "f6e3eb61-1cc0-4673-b989-ea195034df38",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -3708,7 +3708,7 @@
   },
   {
     "id": "20e40013-e0d6-4bca-a664-9fd191cd1cbb",
-    "quote": "--from-ci reads the metrics too (Recommended): the same artifacts (ci.artifacts in radical.json): radical-metrics/1 files go to .state/measurements.json, merged by the time of measurement (the latest wins, as today). … The Measurements chip says which come from CI (run, commit).",
+    "quote": "--from-ci reads the metrics too, from the same artifacts (ci.artifacts in radical.json): radical-metrics/1 files go to .state/measurements.json, merged by the time of measurement (the latest wins, as today).\nThe Measurements chip says which come from CI (run, commit).",
     "relationType": "derives",
     "sourceId": "6e373c10-1d13-411c-893d-0c6ee252fc11",
     "targetId": "2a496bde-c1cf-4a4a-b21f-c284328d0946"
@@ -3923,7 +3923,7 @@
   },
   {
     "id": "2263daa0-435d-4f77-bba4-90c5ea658de4",
-    "quote": "make the Inspector a panel... like in VS Code",
+    "quote": "The Inspector is a place of the activity rail, just above Settings",
     "relationType": "derives",
     "sourceId": "52095280-db3e-473b-9ada-b9e7e95766c4",
     "targetId": "dcad8a18-0089-4c1d-9b99-c6898da261fd"
@@ -4179,7 +4179,7 @@
   },
   {
     "id": "24cdd8c5-0e5a-44f4-a2a8-67d98935ff23",
-    "quote": "I don't see the quoting of the requirements\nthe stage's task asks for the quote (Studio and MCP)\nStudio writes the questions and answers into the need word for word",
+    "quote": "the quotes of the requirements showed nowhere\nthe stage's task asks for the quote (Studio and MCP)\nStudio writes the questions and answers into the need word for word",
     "relationType": "derives",
     "sourceId": "0a774662-b1ac-4291-adfc-6cfba8dbc809",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -4803,7 +4803,7 @@
   },
   {
     "id": "2aa491b6-ce30-4741-a1f2-fee2b41cab4c",
-    "quote": "The model passes its check, Expectations of the brief, Studio = MCP, Judged by an LLM\nradical check of the model (the implementation left out) without errors, every stage done, none at its round limit, no tool errors\nfor each test brief a list of what must be in the model\nthe counts of elements of each type and the check's result compared, within set ranges\na separate model scoring the model against the brief (e.g. 1-10) with its reasons",
+    "quote": "radical check of the model (the implementation left out) without errors, every stage done, none at its round limit, no tool errors\nfor each test brief a list of what must be in the model\nthe counts of elements of each type and the check's result compared, within set ranges\na separate model scoring the model against the brief (e.g. 1-10) with its reasons",
     "relationType": "derives",
     "sourceId": "69f91d0f-63bc-4f76-8374-e65912b792f2",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -5607,7 +5607,7 @@
   },
   {
     "id": "310879a7-3c84-44d9-a48e-dccb5629d2fc",
-    "quote": "confirm answers does not go on at once ... I have to click once more",
+    "quote": "Confirming the answers goes on at once, with no second click",
     "relationType": "derives",
     "sourceId": "e6abb346-57c0-48d2-a8a8-99a1c44c23e1",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -5621,7 +5621,7 @@
   },
   {
     "id": "311d266c-c77a-468f-bf3f-1882f881f30b",
-    "quote": "the list of presentations takes the full width, with one ⋯ beside it: New presentation, Rename, Duplicate, Delete. Present and Add slide stay below\nLista + menu ⋯ (Recommended)\nchce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok",
+    "quote": "the list of presentations takes the full width, with one ⋯ beside it: New presentation, Rename, Duplicate, Delete. Present and Add slide stay below\nThe menu must appear the same way as on other elements of this kind, such as a view",
     "relationType": "derives",
     "sourceId": "12062180-d1f2-467e-b43c-0b85f36468b2",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -6127,7 +6127,6 @@
   },
   {
     "id": "34f79a4f-f945-4ab0-95ba-937c538f6aa7",
-    "quote": "an extra check after every stage",
     "relationType": "derives",
     "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -6196,7 +6195,7 @@
   },
   {
     "id": "3584413e-13ae-4fce-a76a-7f162de53702",
-    "quote": "wants it to be part of the left panel like the other places\nBez perspektywy (Recommended)\nprzechodze z viewer na designer ... otwiera sie kanwas, layout nie zostaje w trybie prezentacji\ndopasuj ikone ... w tym momencie nie jest idealnie w takim samym stylu jak inne",
+    "quote": "wants it to be part of the left panel like the other places\nThe Presenter perspective goes\nSwitching from Viewer to Designer while in presentations keeps the layout in presentations instead of opening the canvas\nThe Presentations icon matches the style of the other icons",
     "relationType": "derives",
     "sourceId": "c8e2e282-69ff-47a3-8eae-edadc1616e02",
     "targetId": "836ccef2-64a4-4d27-82f1-ba64413242d7"
@@ -7122,7 +7121,7 @@
   },
   {
     "id": "3cde82f5-8df2-4f08-ae70-74214de10300",
-    "quote": "fix these too in this PR",
+    "quote": "they are to be fixed in the same work",
     "relationType": "derives",
     "sourceId": "f5b72a9c-6238-446b-bc89-37d98d5e162c",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -8807,7 +8806,7 @@
   },
   {
     "id": "4a43c6c6-f54f-45b7-974b-939354a35145",
-    "quote": "I want a button name that says what will happen",
+    "quote": "a name that says what will happen",
     "relationType": "derives",
     "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
     "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
@@ -9077,7 +9076,7 @@
   },
   {
     "id": "4cbc1620-9c6f-4aa2-ab69-ab66b8c8c917",
-    "quote": "browse the values of the metrics\nA new tab as you suggest",
+    "quote": "browse the values of the metrics\na new Measurements tab",
     "relationType": "derives",
     "sourceId": "31be950d-eb79-46ca-8d2b-2c7adebeb4e4",
     "targetId": "372273e4-8af5-46b7-a608-30af64164053"
@@ -9212,7 +9211,7 @@
   },
   {
     "id": "4d98ec57-aa43-410e-adcc-1cfd0c9ce8ca",
-    "quote": "The model too will be available in read-only mode? That is, everything read-only only.",
+    "quote": "everything is read-only, the model included",
     "relationType": "derives",
     "sourceId": "f2f858f3-b0f7-478f-be57-46234eb8c834",
     "targetId": "6cc4ea43-f129-4a88-939e-527c8b067d3d"
@@ -9485,7 +9484,7 @@
   },
   {
     "id": "5047a54f-f6ba-4c7a-8fd0-c01af33fcd22",
-    "quote": "Refuse, unless user asked\nforge_skip_stage refuses C4 and Review unless the agent passes the user's own words asking to finish without them",
+    "quote": "forge_skip_stage refuses C4 and Review unless the agent passes the user's own words asking to finish without them",
     "relationType": "derives",
     "sourceId": "0c10fc56-3fd0-42e9-9ce4-1c0b8369da64",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -10154,7 +10153,7 @@
   },
   {
     "id": "5606f1c4-454d-4915-92da-f7bf00aece63",
-    "quote": "Simple questions that say algorithmically what to import?",
+    "quote": "simple questions that say algorithmically what to import",
     "relationType": "derives",
     "sourceId": "fd4bbc67-0b08-414b-b976-68b7728a1d12",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -10168,7 +10167,7 @@
   },
   {
     "id": "561a78e1-e7a7-4dbb-a6b2-ee64c5ec9433",
-    "quote": "it seems the wireframes are not being created in the mockups\nAsk, but in sight",
+    "quote": "the wireframes of the mockups were easy to miss\ndoes not draw them by itself but asks, in sight",
     "relationType": "derives",
     "sourceId": "ff316abd-3bc9-4bb2-b357-441d307d880d",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -10231,7 +10230,7 @@
   },
   {
     "id": "56f5d68b-a798-4aef-a0eb-9262dda499f2",
-    "quote": "Simple questions that say algorithmically what to import?",
+    "quote": "simple questions that say algorithmically what to import",
     "relationType": "derives",
     "sourceId": "3f8b55ee-c1e2-4aa2-ab79-07437856c594",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -10294,7 +10293,7 @@
   },
   {
     "id": "57b0bfa6-b563-49d9-8d77-a1807fe01bcc",
-    "quote": "does it always make sense? I think not",
+    "quote": "does not make sense for every element",
     "relationType": "derives",
     "sourceId": "013de998-b841-4da7-90ec-4625c05c94a0",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -10524,7 +10523,7 @@
   },
   {
     "id": "598ecc62-972a-400a-8d24-57b64260add5",
-    "quote": "what if I choose nothing and click Generate Fitness functions",
+    "quote": "chooses nothing and clicks Generate Fitness functions",
     "relationType": "derives",
     "sourceId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc",
     "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
@@ -10538,7 +10537,7 @@
   },
   {
     "id": "5999d164-a1fc-495a-8112-cfecfe0083d9",
-    "quote": "do you understand what is written here and what the error is?\nshow somehow what the condition of the test is",
+    "quote": "leaves the reader unsure what is written and what the error is\nshould also show what the condition of the test is",
     "relationType": "derives",
     "sourceId": "472f86e2-735f-4228-b1e3-f81dce3b38aa",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -10852,7 +10851,7 @@
   },
   {
     "id": "5c6c890d-b07e-4893-932e-31b87c64b8ce",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "03d5327a-8a72-49c8-a35a-8193bea8cb71",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -11272,7 +11271,7 @@
   },
   {
     "id": "5fd3b4a3-df70-49ce-9c15-095bb5e15a28",
-    "quote": "why are all the concerns from the hub added automatically?\nchecked only the packs the AI read in the description",
+    "quote": "every Hub concern was added automatically\nchecked only the packs the AI read in the description",
     "relationType": "derives",
     "sourceId": "54fbd45f-199b-41c2-8670-cfd0d756eb97",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -11600,7 +11599,7 @@
   },
   {
     "id": "6201f24e-4ed6-40e2-8bcc-eedca5a9d30f",
-    "quote": "A new slide from Add slide goes after the selected one, not at the end.\nPrzeciąganie + klawisze (Recommended)",
+    "quote": "A new slide from Add slide goes after the selected one, not at the end.",
     "relationType": "derives",
     "sourceId": "280d506b-cf21-48a3-8652-9e5dab6b752f",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -11638,7 +11637,7 @@
   },
   {
     "id": "62309d8c-a840-4ecd-95ad-0c4ef574259d",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "e8063ea2-2bc4-436d-a761-0cf48bbe94ce",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -12305,7 +12304,7 @@
   },
   {
     "id": "67f78aa5-1693-41b9-8005-84eaccb1d3a7",
-    "quote": "Tylko na czas oglądania (Recommended)",
+    "quote": "the Keep smart button tidies the view only for the time of viewing",
     "relationType": "derives",
     "sourceId": "5d58c3d6-6c32-4969-a88c-874de735ea7a",
     "targetId": "84182994-491c-4799-ba74-0f2ced3c0f9f"
@@ -12952,7 +12951,7 @@
   },
   {
     "id": "6dfd19d6-7007-42fc-ade4-3361011f6ae9",
-    "quote": "fix these too in this PR",
+    "quote": "they are to be fixed in the same work\nforge_skip_stage accepted any stage with any reason",
     "relationType": "derives",
     "sourceId": "e176a386-bc23-4fc2-80f3-5735bac134ce",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -13021,7 +13020,7 @@
   },
   {
     "id": "6e5fe519-df46-4e0d-9c69-030cd891b523",
-    "quote": "after a page refresh everything is gone\nIn the browser, per model",
+    "quote": "a page reload lost the run's state\nkept in the browser, per model",
     "relationType": "derives",
     "sourceId": "e4147ecb-2e4e-4056-8c2d-5ce1d309c4a1",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -13163,7 +13162,7 @@
   },
   {
     "id": "6f6299e9-7e00-4289-9e3e-53fca870f15f",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "070f6fa7-ac60-442d-97cd-d384e79ff734",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -13183,7 +13182,7 @@
   },
   {
     "id": "6fad1192-e0fa-449b-8b4b-00144baca0ce",
-    "quote": "Simple questions that say algorithmically what to import?",
+    "quote": "simple questions that say algorithmically what to import",
     "relationType": "derives",
     "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -14289,7 +14288,7 @@
   },
   {
     "id": "77d82cc5-dae9-4fa6-8c0e-239b8e2784cf",
-    "quote": "after Forge the model should be clean\nof course I mean the model and not the implementation\nit should go by the check.json in the project\nI meant that you fix them\nsettled every open concern of the strict gate\nthe AI settles only the concerns the description calls for\nI would like Forge to ask the user and try to address these concerns\nskipping takes every open concern with the AI's answers from the description, and the pack's defaults where it says nothing\nForge writes a short accepted ADR marked with the concern saying it does not apply here and why\nchecked to start are the concerns of the security and operability packs and those the description calls for",
+    "quote": "After Forge the model should be clean\nthe model and not the implementation is meant\nIt should go by the check.json in the project\nForge fixes the findings rather than only pointing them out\nsettled every open concern of the strict gate\nthe AI settles only the concerns the description calls for\nForge asks the user about the others and tries to address them\nskipping takes every open concern with the AI's answers from the description, and the pack's defaults where it says nothing\nForge writes a short accepted ADR marked with the concern saying it does not apply here and why\nchecked to start are the concerns of the security and operability packs and those the description calls for",
     "relationType": "derives",
     "sourceId": "3f8b55ee-c1e2-4aa2-ab79-07437856c594",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -14480,14 +14479,14 @@
   },
   {
     "id": "79545cdd-0e15-4364-bed3-5bc2dcacd746",
-    "quote": "Yes, that is how I mean it",
+    "quote": "The questions in the packs are split into levels",
     "relationType": "derives",
     "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "79578a93-8e00-40ad-b8c3-156448c86ee3",
-    "quote": "check.json to Settings",
+    "quote": "The check.json settings move to the Settings menu, as Inspector settings",
     "relationType": "derives",
     "sourceId": "c7064e56-4e11-4734-bdab-5c1eb5a80ee6",
     "targetId": "dcad8a18-0089-4c1d-9b99-c6898da261fd"
@@ -15088,7 +15087,7 @@
   },
   {
     "id": "7dfb8b38-8556-4331-97e7-7d48ef355a9d",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "b7207b42-77e0-4dbc-a737-6a40d3e643af",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -15183,7 +15182,7 @@
   },
   {
     "id": "7ee832f2-93cb-46fc-812b-9e066959d116",
-    "quote": "the author cannot move slides\nSlides are reordered by dragging a card by its ⠿ handle (a line shows where it will land); from the keyboard ⌥/Alt+↑/↓ moves the selected slide; the ⋯ menu also has Move up / Move down. A new slide from Add slide goes after the selected one, not at the end.\nPrzeciąganie + klawisze (Recommended)",
+    "quote": "the author cannot move slides\nSlides are reordered by dragging a card by its ⠿ handle (a line shows where it will land); from the keyboard ⌥/Alt+↑/↓ moves the selected slide; the ⋯ menu also has Move up / Move down. A new slide from Add slide goes after the selected one, not at the end.",
     "relationType": "derives",
     "sourceId": "24ee8e23-687c-4355-a58f-debeb76fb07d",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -15527,7 +15526,7 @@
   },
   {
     "id": "8233a0d8-eca5-459e-8239-43797862a0bf",
-    "quote": "ok prezentacje - moga byc tworzone w trybie designera ... w trybie viewera tylko odtwrarzane i przegladane",
+    "quote": "Presentations are created in Designer; in Viewer they are only played and browsed",
     "relationType": "derives",
     "sourceId": "49ebdea3-797d-4a0e-a36c-b40dd6f6f8e4",
     "targetId": "836ccef2-64a4-4d27-82f1-ba64413242d7"
@@ -16067,7 +16066,7 @@
   },
   {
     "id": "872ec47c-17d9-4ac1-9cfb-0789677f5b92",
-    "quote": "przy okazji popraw seqwuences ... chce aby wszystko pojawialo sie tak samo ... tzn properties sewquences ... w tym momencie pojawia sie panel po prawej stronie",
+    "quote": "Sequences should behave the same way: their properties should appear like everything else, while now a panel opens on the right",
     "relationType": "derives",
     "sourceId": "443633b2-4f61-4bde-82ae-e8138e0eea31",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -16365,7 +16364,6 @@
   },
   {
     "id": "894ef4ca-cd6e-4470-a719-fb605bbd36d4",
-    "quote": "Yes, in this PR",
     "relationType": "derives",
     "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -16799,7 +16797,7 @@
   },
   {
     "id": "8ce7192b-f36e-44ad-aeb8-3c18cbec056f",
-    "quote": "a separate card dedicated to the verification path\nin a separate tab of the Inspector, with the possibility of search\nI tick only those that did not pass, I look at the view and everything is green\nmark exactly what did not pass\non the canvas all paths filtered by those that do not pass\nthe possibility of search and of moving around this canvas",
+    "quote": "a separate card dedicated to the verification path\nin a separate tab of the Inspector, with the possibility of search\nthe view must not show everything green\nmark exactly what did not pass\non the canvas all paths filtered by those that do not pass\nthe possibility of search and of moving around this canvas",
     "relationType": "derives",
     "sourceId": "2655a61a-012f-4eaf-97ba-12a6880e1d73",
     "targetId": "b77fe22f-9dc0-4e07-b355-65cb4647a412"
@@ -17247,7 +17245,7 @@
   },
   {
     "id": "90dd2b4b-f9cf-4cc7-aed0-274f916f29af",
-    "quote": "Dla widoków bez wyboru (Recommended)",
+    "quote": "applies to every view that has made no choice of its own",
     "relationType": "derives",
     "sourceId": "4b6b6f16-7b16-4e56-bcb9-edca1f583f3b",
     "targetId": "84182994-491c-4799-ba74-0f2ced3c0f9f"
@@ -17548,7 +17546,7 @@
   },
   {
     "id": "9396fce7-c889-44d5-8bad-46c458c50d00",
-    "quote": "I want to show the findings in studio\nOwn rail place 'Crucible'",
+    "quote": "should be visible in Studio\nown rail place 'Crucible'",
     "relationType": "derives",
     "sourceId": "526d3343-1e09-4ecf-bb18-a5a1fcdf1097",
     "targetId": "0b8c64d6-5aa1-4e45-b3a3-b00b4bd390fb"
@@ -18531,7 +18529,7 @@
   },
   {
     "id": "9c734500-b390-4151-8721-2597192eb160",
-    "quote": "I want the previous results to stay in force meanwhile",
+    "quote": "the earlier results stay in force until the next full run",
     "relationType": "derives",
     "sourceId": "fabcad46-835a-452b-ac61-5c52f8f1ff89",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -18742,7 +18740,7 @@
   },
   {
     "id": "9e46649a-675c-4562-af79-d169c3215e81",
-    "quote": "the open concerns in Review are proposed but unchecked: they come in only on a deliberate click.",
+    "quote": "checked to start are the concerns of the security and operability packs and those the description calls for\nFor a concern left unchecked (this system does not need it), Forge writes a short accepted ADR",
     "relationType": "derives",
     "sourceId": "fd4bbc67-0b08-414b-b976-68b7728a1d12",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -19543,7 +19541,7 @@
   },
   {
     "id": "a5016538-920f-4e64-9866-44f3309b565c",
-    "quote": "the numbers don't add up\nunder the bar the card lists what makes up 'to fix', rule by rule, summing to the pill\nwork a bit on the formatting there, it is unreadable\non Overview it is fine but in the Model tab the same\nshould this be in the model section or implementation?\nadd it to the same one",
+    "quote": "the numbers don't add up\nunder the bar the card lists what makes up 'to fix', rule by rule, summing to the pill\nThe breakdown must be readable, in the Model tab as on the Overview\nthose rules and their metrics belong to the implementation dimensions",
     "relationType": "derives",
     "sourceId": "8a276a1a-bb87-49ae-9325-34bddce6a6a7",
     "targetId": "647d92bf-5dfa-4d28-8979-fd74ea45aece"
@@ -21040,7 +21038,7 @@
   },
   {
     "id": "b15368e1-065f-437f-b777-5549fffbe908",
-    "quote": "there are too many icons\nJedno menu ⋯ (Recommended)\nchce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok\npresent from here - ikona ma za duzy rozmiar",
+    "quote": "there are too many icons\nand one ⋯ button\nThe menu must appear the same way as on other elements of this kind, such as a view\nThe Present from here icon is too large",
     "relationType": "derives",
     "sourceId": "b56aaaeb-cbe4-428c-92ba-0a348fa1d078",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -21439,7 +21437,7 @@
   },
   {
     "id": "b447eab6-e6c9-4d71-8de3-2d3bfa3ea50b",
-    "quote": "does the AI get feedback on whether the fix worked? now instead of going down the number of errors grows",
+    "quote": "The AI got no feedback on whether a fix worked\nthe number of errors grew instead of falling",
     "relationType": "derives",
     "sourceId": "58235c22-f168-4e02-b8ed-b6afc932807f",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -21530,14 +21528,13 @@
   },
   {
     "id": "b5109f76-8421-4795-b92e-bc469d608a9e",
-    "quote": "After every stage",
     "relationType": "derives",
     "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "b5179bd9-d418-4430-b69c-8789685a4923",
-    "quote": "jakie sa modele, jakie akcje i jakie reguly\nplik z katalogu crucible",
+    "quote": "its models (worlds), its actions and its rules\nStudio reads the spec from the crucible folder",
     "relationType": "derives",
     "sourceId": "03e63946-a729-4b3f-a7bc-31d666cfeaca",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -22192,7 +22189,7 @@
   },
   {
     "id": "bba569f4-d46d-4846-b7f1-4a3787a00ff4",
-    "quote": "yes, do the fix",
+    "quote": "one snapshot of the model per run, bounded as over MCP",
     "relationType": "derives",
     "sourceId": "f0a74048-900c-4745-8afb-3e38d8c66843",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -22237,7 +22234,7 @@
   },
   {
     "id": "bbebf04a-f57c-4498-9abc-23edbf827b61",
-    "quote": "one grey line under the name: the view, and with a milestone „· v1 – Core & Accounts” with a small flag. The cards are lower, so more fit on the screen.\nSzary podpis (Recommended)",
+    "quote": "one grey line under the name: the view, and with a milestone „· v1 – Core & Accounts” with a small flag. The cards are lower, so more fit on the screen.",
     "relationType": "derives",
     "sourceId": "4fad78e7-46f0-431f-9477-4b6d09e95f55",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -22386,7 +22383,7 @@
   },
   {
     "id": "bd372b32-4747-4c13-908b-0554923464c3",
-    "quote": "In this PR\nthe live tests record at once (--record), and e2e replays the recordings of a whole Studio Forge run\na recording is made again with one command when the prompts change\nwhat about the option of recording and replaying later?",
+    "quote": "the live tests record at once (--record), and e2e replays the recordings of a whole Studio Forge run\na recording is made again with one command when the prompts change",
     "relationType": "derives",
     "sourceId": "d3999cc6-fe92-4fb9-b69e-894a92a4e8e6",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -22591,7 +22588,7 @@
   },
   {
     "id": "bec3d031-ec04-4c1b-a920-19c13ee7a5e4",
-    "quote": "when it is reached the user can regenerate or continue\nIt keeps generating this stage",
+    "quote": "when it is reached the user can regenerate or continue\nContinue keeps generating this stage",
     "relationType": "derives",
     "sourceId": "14e04b23-2a7f-40dd-9997-e2e061bd7e13",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -22963,7 +22960,7 @@
   },
   {
     "id": "c2634183-25a0-4e75-9dc5-7a7e0ecda1a4",
-    "quote": "make sure the flow is deterministic, minimise the impact of AI wherever possible",
+    "quote": "The flow must be deterministic\nthe impact of AI minimised wherever possible",
     "relationType": "derives",
     "sourceId": "265035f2-915d-42c8-9d5c-ce9e32c1f57e",
     "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
@@ -23052,7 +23049,7 @@
   },
   {
     "id": "c2e1a85d-c524-46ae-ad30-43fd96542490",
-    "quote": "use bold... so that it reads more easily",
+    "quote": "Messages and rule descriptions use bold, so that they read easily",
     "relationType": "derives",
     "sourceId": "5dc67b1f-d0d9-471e-979b-baa96d307584",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -23077,7 +23074,7 @@
   },
   {
     "id": "c328088e-7032-4ef4-bbb7-4ebdf253b02c",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "e1c73021-a0a5-495c-8c4d-80691042b474",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -23286,7 +23283,7 @@
   },
   {
     "id": "c50f6f36-6934-4a95-8731-8b302fa74b3d",
-    "quote": "Tak, reguła → scenariusz/wymaganie",
+    "quote": "the rules and actions point at the requirements and scenarios of the model they check",
     "relationType": "derives",
     "sourceId": "1f9494e1-c104-43f8-9179-57a9336163db",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -23610,7 +23607,7 @@
   },
   {
     "id": "c764f987-b276-43d2-ad4a-b619734fd968",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "6aa55417-d171-4dd2-8ad0-72746461dbd3",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -24481,7 +24478,7 @@
   },
   {
     "id": "ce0ece4a-3141-4d9f-ae63-49581a84487e",
-    "quote": "chce to bylo zapisane w crucible jako dsl\njson, studio to zinetrprestuje i wyswietli poprawnie",
+    "quote": "a spec of its own, a DSL in JSON\nStudio interprets and displays correctly",
     "relationType": "derives",
     "sourceId": "d03ed987-b0aa-4e33-9e2d-033478827f61",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -24754,7 +24751,7 @@
   },
   {
     "id": "d04d1c60-3be0-419c-ac12-88b61190cfac",
-    "quote": "Count what has to be settled: 1.\nthe same test … is that OK?",
+    "quote": "count what has to be settled: 1.\nOne cause behind several findings (the same test named by a scenario and by a fitness function",
     "relationType": "derives",
     "sourceId": "306c10e3-119c-48c4-bd37-716c5966851d",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -24885,7 +24882,7 @@
   },
   {
     "id": "d10be94d-8a8a-4ec7-9a58-b99856132900",
-    "quote": "now Forge takes a lot of room in the middle\nto the right, as a column on the right\nbut I don't want it to cover!!!",
+    "quote": "the panel took the middle of the screen\nas a column on the right that makes everything else narrower\nIt must not cover anything",
     "relationType": "derives",
     "sourceId": "d0d84e94-2d97-488c-a46b-32f2425e3622",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -25022,7 +25019,7 @@
   },
   {
     "id": "d274d0bb-fc9b-4250-b318-0686c7c24af7",
-    "quote": "make sure the flow is deterministic, minimise the impact of AI wherever possible",
+    "quote": "The flow must be deterministic\nthe impact of AI minimised wherever possible",
     "relationType": "derives",
     "sourceId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a",
     "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
@@ -25838,7 +25835,7 @@
   },
   {
     "id": "d837d0c5-02da-48cc-aa2f-06ef4bc9d146",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "36389e1f-80ff-43f8-9cc8-d53625194b9e",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -25995,7 +25992,7 @@
   },
   {
     "id": "d9b99c54-1a1b-446e-ba22-6649cd8cd77b",
-    "quote": "Only those concerning the model",
+    "quote": "Forge asks them only for the categories whose packs concern the model at all",
     "relationType": "derives",
     "sourceId": "19d13394-d3e4-4b75-9149-2a3c786325dc",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -26434,7 +26431,7 @@
   },
   {
     "id": "dd8115e3-e599-4543-af04-b465de602df3",
-    "quote": "typecscript jest poprostu tego implementacja",
+    "quote": "the TypeScript is only its implementation",
     "relationType": "derives",
     "sourceId": "de79f31d-f5ff-4fb0-91e8-08603790d00f",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -26453,7 +26450,7 @@
   },
   {
     "id": "ddce2e9f-93ea-4e29-be21-df9940a353df",
-    "quote": "moze jakis poziomie kreski podzialu?\nPrezentacje pod sekcjami\nchce aby menu od gory wyglada tak:",
+    "quote": "The left rail is divided with horizontal lines, Presentations under the sections\nFrom the top it reads: Views, Milestones, Sequences, a line, then Presentations",
     "relationType": "derives",
     "sourceId": "5af5eb12-a22c-45fa-bc72-2e71819d269f",
     "targetId": "836ccef2-64a4-4d27-82f1-ba64413242d7"
@@ -26650,7 +26647,7 @@
   },
   {
     "id": "df31e59c-4fa8-4ce8-8fe4-7f58a76725fa",
-    "quote": "it seems to me that now only the metamodel's error is given",
+    "quote": "not only the metamodel's errors",
     "relationType": "derives",
     "sourceId": "9974cafc-2bf1-4734-a036-49ee9ace3642",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -26834,7 +26831,7 @@
   },
   {
     "id": "e0df9438-a01f-4042-9d38-03d5fd992d79",
-    "quote": "make all the changes needed to release crucible as a full tool of the radical.tools family\nwhat is missing to add it to the radical tools toolset and advertise it",
+    "quote": "all the changes needed to release Crucible as a full tool of the radical.tools family\ndocumented and advertised",
     "relationType": "derives",
     "sourceId": "22f8c84a-28f2-4e6b-a4c4-6805121553b8",
     "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
@@ -26923,7 +26920,7 @@
   },
   {
     "id": "e1ee42cf-9ecb-45b3-b02f-ebff44f71980",
-    "quote": "the system does not work and you ask about the PR",
+    "quote": "It read the State machines stage's brief\nA stage's brief over MCP has to fit what the agent's client reads at once",
     "relationType": "derives",
     "sourceId": "814e91f7-ac9c-45b6-adb5-e18c65be0895",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -27116,7 +27113,7 @@
   },
   {
     "id": "e3535db4-13bb-4039-a9b4-218a2ba9de0d",
-    "quote": "change the structure of the questions in the packs",
+    "quote": "The questions in the packs are split into levels",
     "relationType": "derives",
     "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -27644,7 +27641,7 @@
   },
   {
     "id": "e7d2fd5d-0703-495c-bf17-5f3039a16f68",
-    "quote": "everything in the same PR",
+    "quote": "Studio follows MCP in the model's language",
     "relationType": "derives",
     "sourceId": "4304124f-4eab-4a72-a28b-98262ec0ae52",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
@@ -28193,7 +28190,7 @@
   },
   {
     "id": "ed5f0b06-90b7-4fe7-9112-011c2647c8fa",
-    "quote": "Maybe there should also be an earlier non-deterministic one",
+    "quote": "an AI pass looks through the model and the Hub's index and proposes packs whose triggers have not fired yet",
     "relationType": "derives",
     "sourceId": "54fbd45f-199b-41c2-8670-cfd0d756eb97",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -28613,7 +28610,7 @@
   },
   {
     "id": "f16c2007-fe3e-49ac-8187-83299223b8d6",
-    "quote": "Where does this colour come from?",
+    "quote": "showed on a yellow background, with no equals sign in it",
     "relationType": "derives",
     "sourceId": "7086721e-91a9-422d-b4c1-08c64d515958",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -28720,7 +28717,7 @@
   },
   {
     "id": "f2593dc1-4c3e-42e4-9e5d-5d927c9a08d6",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "cc21bb2f-6029-4841-9b26-04d34e48c3ac",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -29063,7 +29060,7 @@
   },
   {
     "id": "f4f72a4e-0d8a-4a83-a99e-dfb8f0863abc",
-    "quote": "Maybe one level up, at the level of categories",
+    "quote": "one level up, at the level of categories",
     "relationType": "derives",
     "sourceId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -29444,7 +29441,7 @@
   },
   {
     "id": "f7e3ab37-9c2e-4c52-834e-a0b70f874cc6",
-    "quote": "Nowe wymagania i scenariusze",
+    "quote": "gets new requirements and scenarios of its own\neach rule of the exploration brief",
     "relationType": "derives",
     "sourceId": "7d2f01a4-39f3-4d43-9517-75b3683a3dbd",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
@@ -30140,7 +30137,7 @@
   },
   {
     "id": "fd87e97a-8207-461d-968a-1678099ab2b7",
-    "quote": "but that layer is already inside",
+    "quote": "The elements depend only on the answers to the pack's questions, which already choose them\nthe separate condition on the elements goes",
     "relationType": "derives",
     "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
@@ -30370,7 +30367,7 @@
   },
   {
     "id": "ffd17618-00ef-4f08-82f6-cc55418dd992",
-    "quote": "What I really want is a version of the Inspector that works outside Studio and takes the data from GitHub.\nStop. Studio is not to show the same as the page. Simply, the Inspector is to work.\nYes, read the artifacts.",
+    "quote": "a version of the Inspector that takes the data from GitHub\nStudio is not to show what a separate pipeline dashboard would show\nsimply, the Inspector is to work\nread from the files the run keeps (its artifacts)",
     "relationType": "derives",
     "sourceId": "e5518d03-7fee-43ec-b1e9-1f949997b0ff",
     "targetId": "6cc4ea43-f129-4a88-939e-527c8b067d3d"
