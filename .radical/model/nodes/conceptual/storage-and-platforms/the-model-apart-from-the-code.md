@@ -6,6 +6,11 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-02"
 ---
 
-"Is the current separation of the model from the implementation OK?" Four things of the repository were still in the model folder: a fitness function's measure with an adapter's command line (paths, options), check.json's test file globs and CI artifact names, reviews.json with the reviews of manual fitness functions, and code paths in element descriptions that nothing checks. "Yes, continue the separation, points 1-4"; asked: the Inspector's Settings edit the moved settings in .radical/radical.json.
+The model must stay separate from the implementation: the model folder holds the architecture, and the repository's own settings and records live outside it. Four things of the repository are still in the model folder and must move out:
 
-Translated from Polish.
+1. a fitness function's measure with an adapter's command line (paths, options);
+2. check.json's test file globs and CI artifact names;
+3. reviews.json with the reviews of manual fitness functions;
+4. code paths in element descriptions that nothing checks.
+
+After the move, the Inspector's Settings edit the moved settings in .radical/radical.json.

@@ -6,8 +6,9 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-15"
 ---
 
-"I'm thinking about moving the Inspector... because it is probably not a perspective... the Inspector can likewise be read-only or let you do things, what do you think?"
-Asked: the Inspector as a panel under the view, like VS Code's Problems, read-only or with its fixes as the perspective it is open in says (Viewer and Presenter read-only, Designer with the fixes); and the check.json settings moved to the Settings menu, or kept as a tab of the panel?
+The Inspector is probably not a perspective, and it should move elsewhere in Studio. The Inspector can likewise be read-only or let you do things, depending on where it is used.
+
+Q: Should the Inspector become a panel under the view, like VS Code's Problems, read-only or with its fixes depending on the perspective it is open in (Viewer and Presenter read-only, Designer with the fixes)? And should the check.json settings move to the Settings menu, or stay a tab of the panel?
 Answer: "ok, check.json to Settings; make the Inspector a panel... like in VS Code; show me the version to accept before the PR"
 On the version shown (the Inspector's button with its counts at the right of the toolbar): "ok... remove the Inspector button from the top bar... put it on the bottom bar... and when I click it, let it slide out"
 On the next version: "a few remarks... the bar at the bottom should be a bit taller... after a click it opens full screen... i.e. up to the top panel... folding works as in the other panels, left and right"

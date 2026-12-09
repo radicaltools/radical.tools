@@ -6,4 +6,4 @@ kind: "other"
 source: "The author, 2026-10-28"
 ---
 
-On the first start I want a wizard in which I set everything up: the special key, the light or dark scheme, and so on. (The author's words, translated from Polish.)
+On the first start I want a wizard in which I set everything up: the special key, the light or dark scheme, and so on, so that Studio suits me before I start working.

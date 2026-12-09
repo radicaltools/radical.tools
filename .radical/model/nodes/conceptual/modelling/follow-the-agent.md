@@ -6,5 +6,6 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-20"
 ---
 
-"What can you propose so that, with Studio open, I can better follow what the AI adds?" Of the proposals (what the agent does now, follow the agent, a list of what changed), the user already has the first and the last: "What I am missing is the option to follow the agent." The switch belongs in Radical Forge (the agent's run view). When the user moves the camera or switches the view themselves, following pauses until the agent's next turn.
-Translated from Polish.
+With Studio open, I want to follow better what the AI adds to the model. Studio already shows what the agent does now and a list of what changed. What I am missing is the option to follow the agent: Studio shows what the agent works on as it works.
+
+The switch belongs in Radical Forge (the agent's run view). When the user moves the camera or switches the view themselves, following pauses until the agent's next turn.

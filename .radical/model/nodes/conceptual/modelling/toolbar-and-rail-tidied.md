@@ -6,22 +6,9 @@ kind: "stakeholder-note"
 source: "the author, 2026-11-16"
 ---
 
-i teraz back forward daj po prawej stronie searcha ... a undo i redo po lewej
+The author wants Studio's toolbar and left rail tidied:
 
-ikona folder w lewym gornym rogu jest ok ... ale zamien ja na logo radicala ...
-
-nie pasuje mi dopasuj do wersje ciemnej i jasne
-
-lepiej ale jeszcse nie idealnie ... troche za mala i jej nie widac
-
-teraz odrobine za duza
-
-w menu po lewj ... zrob odstep pomiedzy views a reszta pozycji
-
-daj tam krese
-
-sekwencje daj do sekcji z view
-
-zwieksz odrobine wszystkie ikoni w lewym menu
-
-wyglada dobrze ... przetstuj i stworz pr
+- In the toolbar, Back and Forward go to the right of Search, and Undo and Redo to its left.
+- The folder icon in the top left corner is replaced with the Radical logo, matched to the dark and the light theme, and sized so that it is clearly visible without being too large.
+- In the left menu, a gap with a divider line separates Views from the rest of the items, and Sequences move into the section with Views.
+- All icons in the left menu are slightly larger.

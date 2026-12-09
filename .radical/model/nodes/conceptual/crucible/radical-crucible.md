@@ -6,6 +6,8 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-21 and 2026-10-22"
 ---
 
-"Interesting, a potential candidate for the Radical family... Radical Tests? Describe what could be in such a framework: fuzzing and exploratory testing first of all, and then writing (deterministic) e2e tests." Named after Radical Forge: "Use Crucible."
-Then (2026-10-22), after the concept: "First focus on how it is done in radical.tools, and close it in the Radical Crucible frame." Settled: all three parts in turn, a pull request each (fuzz, then harden, then explore); the radical CLI prepares and checks, the agent session starts the agents; findings are files in .radical/crucible/findings/.
-Translated from Polish.
+radical.tools needs a testing framework as a new member of the Radical family, Radical Crucible (named after Radical Forge): fuzzing and exploratory testing first of all, and then writing (deterministic) e2e tests. It is built first for how testing is done in radical.tools itself, then closed in the Radical Crucible frame.
+
+- All three parts come in turn, a pull request each (fuzz, then harden, then explore).
+- The radical CLI prepares and checks, the agent session starts the agents.
+- Findings are files in .radical/crucible/findings/.

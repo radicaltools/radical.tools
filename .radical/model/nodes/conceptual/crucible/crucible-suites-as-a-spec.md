@@ -6,7 +6,14 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-12-05"
 ---
 
-Q: (after a summary of packages/ui/tests/invariants.test.ts: its three models, 32 actions, 11 rules and known violations)
+A person working with Radical Crucible needs to see in Studio, in the Crucible place, what a fuzz suite is made of: its models (worlds), its actions and its rules. Today they exist only inside TypeScript test files such as packages/ui/tests/invariants.test.ts (three models, 32 actions, 11 rules and known violations), so they cannot be read without reading the code.
+
+The suite is written down in .radical/crucible/ as a spec of its own, a DSL in JSON (.radical/crucible/suites/<name>.json), and the TypeScript is only its implementation:
+- the engine reads the worlds, seeds and weights from the spec and fails when the spec and the implementation differ;
+- Studio reads the spec from the crucible folder and shows it;
+- the rules and actions point at the requirements and scenarios of the model they check, and a rule without one gets a new requirement and scenario of its own.
+
+Q: (The request, made after a summary of packages/ui/tests/invariants.test.ts: its three models, 32 actions, 11 rules and known violations.)
 A: "czy da sie jakos zwizualizowac w studio w zakladce crusible ... jakie sa modele, jakie akcje i jakie reguly ?"
 
 Q: Where should the Crucible place in Studio take a fuzz file's worlds, actions and rules from: a report radical fuzz writes, a declaration in the fuzz file, or both?

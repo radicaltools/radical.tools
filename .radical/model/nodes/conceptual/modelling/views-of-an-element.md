@@ -6,5 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-22"
 ---
 
-"In the menu on the right that shows an element's attributes I would like a section with the list of views this element is on."
-Translated from Polish.
+In the menu on the right that shows an element's attributes I would like a section with the list of views this element is on, so I can see where the element appears without searching the views.

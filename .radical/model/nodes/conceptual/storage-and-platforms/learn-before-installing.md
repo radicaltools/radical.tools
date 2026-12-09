@@ -8,4 +8,9 @@ source: "Reconstructed from the code, 2026-10-14"
 
 I want to find out what radical.tools does and how to use it before I install anything: a home page that leads me to Studio, the Hub, the MCP setup and the manual, a manual I can send someone a link to one section of, and the same navigation and my light or dark theme on every page of the site and the Hub. Reconstructed from: apps/web/index.html, apps/web/manual.html, apps/web/theme.js, apps/web/style.css, apps/hub/src/SiteNav.tsx
 
-2026-11-28, the product owner (in Polish, translated): "I want to make an extra page on radical.tools that shows, graphically, the videos already on the radical.tools YouTube channel ... I mean a kind of map ... where to start. What should it be called? introduction? quick start? I don't know." Asked what to call it: Learn. Asked what form the map takes: first a metro line, then "more of a tree, top to bottom"; asked how to lay out the seven use cases: three columns; then "show a group in the tree as a rectangle with a background and its elements inside it".
+The product owner also needs an extra page on radical.tools that shows, graphically, the videos already on the radical.tools YouTube channel: a kind of map of where to start (2026-11-28).
+
+- The page is called Learn.
+- The map is a tree, top to bottom, rather than a metro line.
+- The seven use cases are laid out in three columns.
+- A group in the tree is shown as a rectangle with a background and its elements inside it.

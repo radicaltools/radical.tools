@@ -6,18 +6,24 @@ kind: "stakeholder-note"
 source: "the author, 2026-11-16"
 ---
 
-zanim wypchniesz ... pregladnij modul prezentacyjny ... np. nie moge przesunac slajdow ... zbyt duzo ikon jest itp
+Before the presentation work is pushed, the presentations module needs a usability review: the author cannot move slides, and there are too many icons.
 
-Q: Jak mają wyglądać akcje na karcie slajdu? Dziś aktywna karta ma 4 ikony: Capture, łańcuch (kamień milowy), oko (widok) i czerwony kosz. Options: Jedno menu ⋯ (Recommended) — Karta: uchwyt do przeciągania, numer, nazwa i szary podpis „widok · kamień milowy”. Jeden przycisk ⋯ (po najechaniu i na aktywnej karcie) i to samo menu pod prawym klikiem: Rename, Update from canvas, Link view…, Link milestone…, Duplicate, Present from here, Delete. / Capture + menu ⋯ / Ikony, ale ciszej.
+- **Slide card actions.** The active slide card shows four icons: Capture, a chain (milestone), an eye (view) and a red bin. Instead the card has a drag handle, its number, its name and a grey caption "view · milestone", and one ⋯ button (on hover and on the active card), with the same menu on right-click: Rename, Update from canvas, Link view…, Link milestone…, Duplicate, Present from here, Delete. The menu must appear the same way as on other elements of this kind, such as a view. The Present from here icon is too large.
+- **Slide order.** Slides are reordered by dragging a card by its ⠿ handle (a line shows where it will land); from the keyboard ⌥/Alt+↑/↓ moves the selected slide; the ⋯ menu also has Move up / Move down. A new slide from Add slide goes after the selected one, not at the end.
+- **Presentation row.** The row has a list with a truncated name and three icons: ✎, + and a bin. Instead the list of presentations takes the full width, with one ⋯ beside it: New presentation, Rename, Duplicate, Delete. Present and Add slide stay below, as they are.
+- **Slide card caption.** Instead of a green view label (which repeats the name) and a blue milestone label, the card shows one grey line under the name: the view, and with a milestone „· v1 – Core & Accounts” with a small flag. The cards are lower, so more fit on the screen.
+- **Sequences.** Sequences should behave the same way: their properties should appear like everything else, while now a panel opens on the right.
+
+Q: What actions should a slide card have (one ⋯ menu, Capture plus a ⋯ menu, or quieter icons)?
 A: Jedno menu ⋯ (Recommended)
 
-Q: Jak zmieniać kolejność slajdów? Options: Przeciąganie + klawisze (Recommended) — Przeciągasz kartę za uchwyt ⠿ (linia pokazuje, gdzie wyląduje); z klawiatury ⌥/Alt+↑/↓ przesuwa zaznaczony slajd; w menu ⋯ także Move up / Move down. Nowy slajd z Add slide trafia za zaznaczony, nie na koniec. / Tylko przeciąganie / Tylko Move up/down.
+Q: How should slides be reordered (dragging plus keys, dragging only, or only Move up / Move down)?
 A: Przeciąganie + klawisze (Recommended)
 
-Q: Wiersz prezentacji ma dziś listę (z uciętą nazwą) i trzy ikony: ✎, + i kosz. Jak go uprościć? Options: Lista + menu ⋯ (Recommended) — Lista prezentacji na całą szerokość; obok jedno ⋯: New presentation, Rename, Duplicate, Delete. Pod spodem Present i Add slide jak dziś. / Lista z „New…” + ⋯ / Zostaw jak jest.
+Q: How should the presentation row be simplified (a list plus a ⋯ menu, a list with New… plus a ⋯ menu, or left as it is)?
 A: Lista + menu ⋯ (Recommended)
 
-Q: Co ma pokazywać karta slajdu poza numerem i nazwą? Dziś: zielona etykieta widoku (powtarza nazwę) i niebieska kamienia milowego. Options: Szary podpis (Recommended) — Jedna szara linia pod nazwą: widok, a przy kamieniu milowym „· v1 – Core & Accounts” z małą flagą. Niższe karty, więcej mieści się na ekranie. / Miniatura / Etykiety jak dziś.
+Q: What should a slide card show besides its number and name (a grey caption, a thumbnail, or labels as now)?
 A: Szary podpis (Recommended)
 
 chce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok

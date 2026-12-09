@@ -6,10 +6,14 @@ kind: "stakeholder-note"
 source: "the author, 2026-11-16"
 ---
 
-o jeszxcze jedna zmiana w tym samym pr ...
-modul prezentacji wyswietla sie teraz na dole ... czhce aby byla on czescia panelu lewego tak jak inne rzeczy ... ikona powinna byc nad insepktorem
+The presentations module appears at the bottom of the screen. The author wants it to be part of the left panel like the other places, with its own icon on the rail, in the same pull request as the presentations review.
 
-Q: Prezentacje jako miejsce lewego panelu z ikoną nad Inspektorem. Czy perspektywa Presenter ma przy tym zniknąć (jak przy Inspektorze), czy zostać? Options: Bez perspektywy (Recommended) — Jak Inspektor: ikona Presentations na pasku nad Inspektorem, w Designerze i Viewerze. Lewy panel pokazuje wybór prezentacji, Present, Add slide i slajdy jako karty jedna pod drugą; kanwa pokazuje wybrany slajd. Przełącznik perspektyw ma tylko Designer i Viewer; stare linki do Presentera otwierają Viewer z prezentacjami. / Presenter zostaje.
+- Presentations become a place of the left panel, like the Inspector, in Designer and in Viewer: the panel shows the choice of presentation, Present, Add slide and the slides as cards one under another, and the canvas shows the selected slide. The perspective switch has only Designer and Viewer; old links to the Presenter open Viewer with the presentations.
+- Presentations are created in Designer; in Viewer they are only played and browsed.
+- Switching from Viewer to Designer while in presentations keeps the layout in presentations instead of opening the canvas.
+- The left rail is divided with horizontal lines. From the top it reads: Views, Milestones, Sequences, a line, then Presentations. The Presentations icon matches the style of the other icons.
+
+Q: With Presentations as a place of the left panel and an icon above the Inspector, should the Presenter perspective go (as it did for the Inspector) or stay?
 A: Bez perspektywy (Recommended)
 
 ok prezentacje - moga byc tworzone w trybie designera ... w trybie viewera tylko odtwrarzane i przegladane
@@ -19,7 +23,7 @@ jestem w trybie prezentacji ... przechodze z viewer na designer ... otwiera sie 
 ok chce uporzadkowac teraz menu to po lewej stronie ...
 moze jakis poziomie kreski podzialu?
 
-Q: Jak podzielić lewy pasek kreskami poziomymi? (Dziś: folder | Views, Milestones, Sequences | pusta przestrzeń | Presentations, Inspector, Settings — bez kresek.) Options: Kreska nad Settings (Recommended) / Kreska po każdej grupie / Prezentacje pod sekcjami — Presentations przenoszą się pod Sequences za kreską (to też rzecz modelu); na dole tylko Inspector, kreska, Settings. Zmienia wcześniejsze „ikona nad Inspektorem”.
+Q: How should the left rail be divided with horizontal lines (a line above Settings, a line after each group, or Presentations moved under the sections)?
 A: Prezentacje pod sekcjami
 
 przycisk presentation przesun na dol nad insepktora .... ale zostaw tam wiekszy marginbes

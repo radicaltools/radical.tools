@@ -6,6 +6,6 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-10-16"
 ---
 
-"My view: a new requirement is a change in the model, and the agent implements the change, that is the delta between the current and the new model. What can I do to help agents find what has changed?"
-After the proposal (a get_changes tool over MCP and radical diff on the command line, comparing the model folder with its version in git): "Looks good. Remember that get_changes is about the model, not about views and positions."
-Translated from Polish.
+A new requirement is a change in the model, and the agent implements the change, that is the delta between the current and the new model. The product owner needs a way to help agents find what has changed.
+
+The way: a get_changes tool over MCP and radical diff on the command line, comparing the model folder with its version in git. get_changes is about the model, not about views and positions.

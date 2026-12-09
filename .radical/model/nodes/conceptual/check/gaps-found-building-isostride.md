@@ -6,18 +6,12 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-24"
 ---
 
-While building IsoStride, a new application, I used the radical tools and noticed a few things:
-- the Hub lacks a pack about good UX practices... a common problem is, for example, the same link in 5 places on a page... a separate concern in the Hub would help... refer to some standard
-- I had to create the CI/CD myself; the first version was entirely local, and that is fine, but is there a pack in the Hub that speaks about good CI/CD practices, with sensors and so on that make you measure them?
-- by default check.json is not very restrictive... it should be more so, especially in new solutions written with the help of the radical tools
+Building IsoStride, a new application, with the radical tools showed gaps that Radical should close:
 
-I also mean good CI/CD practices such as versioning, showing the version in the application, etc.
-
-As for UX: the look in mobile mode and verifying web vitals in sensors.
-
-One more thing... in IsoStride I had to normalise the metrics to the machine that measured them... there was a script that ran, and from it I got the recalculation... I want this built into Radical.
-
-Translated from Polish. The answers are the options the product owner picked, with the option's text.
+- **UX practices in the Hub.** The Hub lacks a pack about good UX practices. A common problem is, for example, the same link in 5 places on a page; a separate concern in the Hub would help, and it should refer to some standard. It should also cover the look in mobile mode and verifying web vitals in sensors.
+- **CI/CD practices in the Hub.** I had to create the CI/CD myself; a first, entirely local version is fine, but is there a pack in the Hub that speaks about good CI/CD practices, with sensors and so on that make you measure them? Good CI/CD practices include versioning, showing the version in the application, and the like.
+- **A stricter check.json.** By default check.json is not very restrictive. It should be more so, especially in new solutions written with the help of the radical tools.
+- **Metrics normalised to the machine.** In IsoStride I had to normalise the metrics to the machine that measured them: a script timed a fixed piece of work, and the limits were recalculated from it. I want this built into Radical.
 
 Q: Where in the Hub should the UX packs go? Today the groups follow the standard (Secure by Design, API Guidelines, SDLC Standard...), and none covers UX or accessibility.
 A: (superseded) A new group, 2 packs: "UX & Accessibility" (ISO 9241-110 + WCAG 2.2): a Usability pack (consistent navigation, duplicate links, link texts, forms and errors, empty states) and an Accessibility pack (WCAG 2.2 AA, axe-core, EAA).
@@ -54,7 +48,7 @@ Q: The remaining questions of Usability, Accessibility and Mobile: match them al
 A: Yes, everything as it is. (no requirement)
 
 The checks found 74 serious and critical axe violations (WCAG 2.2 AA) on Studio, the Hub and the site, the Hub's pack cards opened only with a mouse, 216 small targets in Studio and 113 in the Hub, and the site scrolling sideways at 320 px; they were tracked with a due date.
-Q: (asked after the findings) Fix them?
+Q: Should the findings be fixed?
 A: ok fix the axe and WCAG issues (no requirement)
 Q: Besides axe there are two WCAG criteria of the layout: target size (2.5.8, at least 24×24 px: Studio 216 small, the Hub 113) and reflow at 320 px (the site scrolls sideways by 37 to 56 px because of the footer links). Fix them too?
 A: Everything, Studio too: all targets to 24 px and reflow everywhere; Studio gets a little less dense. (no requirement)

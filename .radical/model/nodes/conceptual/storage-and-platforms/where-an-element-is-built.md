@@ -6,6 +6,8 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-02"
 ---
 
-"Will the mapping be only for sensors? Or maybe better to put it higher, under .radical? What about crucible?" The mapping of the model's elements to the repository's code was a script of this repository's sensors (elements.mjs). Asked one by one: one file of the repository, .radical/radical.json (the name chosen earlier for a central model's repositories); the first step gives the paths to the sensors and checks the file, with Studio, the MCP server, Crucible and the tests a change touches to follow. One pull request with moving the sensors into .radical/sensors/.
+The mapping of the model's elements to the repository's code is today a script of this repository's sensors (elements.mjs). It should not be for the sensors only: it belongs higher, under .radical, where Crucible and the other tools reach it too.
 
-Translated from Polish.
+- The mapping is one file of the repository, .radical/radical.json (the name already chosen for a central model's repositories).
+- It comes in steps: the first step gives the paths to the sensors and checks the file, with Studio, the MCP server, Crucible and the tests a change touches to follow.
+- The same pull request moves the sensors into .radical/sensors/.

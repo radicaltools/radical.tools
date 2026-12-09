@@ -5,4 +5,4 @@ label: "AI answer in Quick Search as Markdown"
 kind: "stakeholder-note"
 ---
 
-"AI mode in the search - the result should be displayed as markdown" Then: "and it should scroll when needed"
+In Quick Search's AI mode, the result should be displayed as markdown, and it should scroll when needed.

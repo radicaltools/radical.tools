@@ -272,7 +272,7 @@
   },
   {
     "id": "02433098-f7d1-4bf1-9076-b37acf72113a",
-    "quote": "I want to simplify the metamodel. Rename the current default to Radical metamodel; the second one to keep is C4",
+    "quote": "The choice of metamodel must be simpler\nThe current default is renamed Radical, and the second one to keep is C4",
     "relationType": "derives",
     "sourceId": "b6bbd06e-4323-4131-9a3c-2018253fb841",
     "targetId": "fd1aa93a-acc5-4e2a-9701-c78a74ba9fbc"
@@ -661,7 +661,7 @@
   },
   {
     "id": "05cb9942-e3c0-4803-8d5a-2efddeea2308",
-    "quote": "Yes, one model in a separate repository.",
+    "quote": "one model in a separate repository",
     "relationType": "derives",
     "sourceId": "ef4bb0bf-918b-4043-852f-453f99a0e4fc",
     "targetId": "bdb7219d-d55e-42db-a00f-ea777de89780"
@@ -3052,7 +3052,7 @@
   },
   {
     "id": "1a1268b4-f8e4-4f31-acb4-2d65ef98a392",
-    "quote": "Clean the Hub of the other things: I want only concerns\nAdd … typical concerns",
+    "quote": "The Hub is cleaned of everything but concerns\ntypical concerns are added",
     "relationType": "derives",
     "sourceId": "c533f4b8-2cd3-45cb-aff1-a0659d7a406f",
     "targetId": "d7f6d795-976a-40f0-b237-a12ac985c37c"
@@ -4248,7 +4248,7 @@
   },
   {
     "id": "25518399-aa98-4cf4-b21d-a19db36a86ab",
-    "quote": "the same navigation and my light or dark theme on every page of the site and the Hub\nAsked what to call it: Learn",
+    "quote": "the same navigation and my light or dark theme on every page of the site and the Hub\nThe page is called Learn",
     "relationType": "derives",
     "sourceId": "c3e95346-db9e-4a56-a656-079ff1be764a",
     "targetId": "5a11c385-b16b-47c2-b6e2-0ec281e86dbe"
@@ -4465,7 +4465,7 @@
   },
   {
     "id": "26e383c5-3839-4d9e-9b23-670d4195c50c",
-    "quote": "Collapse button expands all sub branches.\nas it written in tooltip (\"Close every branch...\")\nit is already collapsed, but the collapse button still shows",
+    "quote": "Collapse button expands all sub branches.\nas it written in tooltip (\"Close every branch...\")\nwhen the tree is already collapsed, the collapse button still shows",
     "relationType": "derives",
     "sourceId": "b31b7010-9549-4e4e-ba5d-dd09f0b9d373",
     "targetId": "8dcd1f46-d215-4151-a245-f9f780c27980"
@@ -5537,7 +5537,7 @@
   },
   {
     "id": "3043f255-4eeb-4a41-818e-846dfd409ff8",
-    "quote": "Look at how you render the nodes too: the texts should be cut as well\nhalf of the name was hidden under the technology, and the description stopped in the middle of a line",
+    "quote": "the texts should be cut as well\nhalf of the name was hidden under the technology, and the description stopped in the middle of a line",
     "relationType": "derives",
     "sourceId": "fe81ae0b-0991-47fd-8edc-6354a5f9621f",
     "targetId": "d31950d7-6d20-4a81-920f-4fe8eaa29b73"
@@ -5621,7 +5621,7 @@
   },
   {
     "id": "311d266c-c77a-468f-bf3f-1882f881f30b",
-    "quote": "Lista prezentacji na całą szerokość; obok jedno ⋯: New presentation, Rename, Duplicate, Delete. Pod spodem Present i Add slide jak dziś.\nLista + menu ⋯ (Recommended)\nchce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok",
+    "quote": "the list of presentations takes the full width, with one ⋯ beside it: New presentation, Rename, Duplicate, Delete. Present and Add slide stay below\nLista + menu ⋯ (Recommended)\nchce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok",
     "relationType": "derives",
     "sourceId": "12062180-d1f2-467e-b43c-0b85f36468b2",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -6196,7 +6196,7 @@
   },
   {
     "id": "3584413e-13ae-4fce-a76a-7f162de53702",
-    "quote": "czhce aby byla on czescia panelu lewego tak jak inne rzeczy\nBez perspektywy (Recommended)\nprzechodze z viewer na designer ... otwiera sie kanwas, layout nie zostaje w trybie prezentacji\ndopasuj ikone ... w tym momencie nie jest idealnie w takim samym stylu jak inne",
+    "quote": "wants it to be part of the left panel like the other places\nBez perspektywy (Recommended)\nprzechodze z viewer na designer ... otwiera sie kanwas, layout nie zostaje w trybie prezentacji\ndopasuj ikone ... w tym momencie nie jest idealnie w takim samym stylu jak inne",
     "relationType": "derives",
     "sourceId": "c8e2e282-69ff-47a3-8eae-edadc1616e02",
     "targetId": "836ccef2-64a4-4d27-82f1-ba64413242d7"
@@ -6241,7 +6241,7 @@
   },
   {
     "id": "35b80fdc-7ea1-4076-8085-cf2b7852a6cf",
-    "quote": "a Review stage at the end\nYes, with the Review stage\nas a list to keep or reject",
+    "quote": "a Review stage at the end\nas a list to keep or reject",
     "relationType": "derives",
     "sourceId": "48bc69bd-88bc-43f9-a948-b774b267eda9",
     "targetId": "27094ec5-0ca1-4f27-93bc-d56e523b8cc0"
@@ -6317,7 +6317,7 @@
   },
   {
     "id": "36551c95-b2e0-4497-8f19-aa0ce9d60f95",
-    "quote": "Remember that it has to be available from MCP.",
+    "quote": "it has to be available from MCP",
     "relationType": "derives",
     "sourceId": "ef81bb0a-5cf7-4a59-a2a6-5386cfb9d070",
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
@@ -9552,7 +9552,7 @@
   },
   {
     "id": "50aa3a8d-1956-447d-a666-c4ab1d2933c0",
-    "quote": "So Studio would still see everything as one folder, put together from many?\nStudio and the MCP server open the model folder itself instead of a composed copy",
+    "quote": "Studio still sees everything as one folder, put together from many\nStudio and the MCP server open the model folder itself instead of a composed copy",
     "relationType": "derives",
     "sourceId": "61a77806-33f2-4564-b46e-143a9ff5977a",
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
@@ -11431,7 +11431,7 @@
   },
   {
     "id": "60af946d-f53b-4327-aafd-afa5923d2f6f",
-    "quote": "Can you add a stage in which you click through the application … run locally?\nthe Assay server drives the browser and the agent says what to click\nlocal addresses only\nthe first version is web only",
+    "quote": "A stage that clicks through the application run locally\nthe Assay server drives the browser and the agent says what to click\nlocal addresses only\nthe first version is web only",
     "relationType": "derives",
     "sourceId": "68e6db69-61b2-4a9f-8780-e07dd4a715df",
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
@@ -11600,7 +11600,7 @@
   },
   {
     "id": "6201f24e-4ed6-40e2-8bcc-eedca5a9d30f",
-    "quote": "Nowy slajd z Add slide trafia za zaznaczony, nie na koniec.\nPrzeciąganie + klawisze (Recommended)",
+    "quote": "A new slide from Add slide goes after the selected one, not at the end.\nPrzeciąganie + klawisze (Recommended)",
     "relationType": "derives",
     "sourceId": "280d506b-cf21-48a3-8652-9e5dab6b752f",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -12706,7 +12706,7 @@
   },
   {
     "id": "6ba31c82-8a98-45d4-af8e-f2acfedbcb58",
-    "quote": "whether Studio shows that an open model is a federation\na button beside the model's name, after Changes on branch, with the number of other models or a warning, opening the list of them with their versions",
+    "quote": "Studio must show that an open model is a federation\na button beside the model's name, after Changes on branch, with the number of other models or a warning, opening the list of them with their versions",
     "relationType": "derives",
     "sourceId": "3ec12aff-bea7-48b1-aeae-fddc6fa94440",
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
@@ -12873,7 +12873,7 @@
   },
   {
     "id": "6ce3b866-c0be-4dcf-bb15-521a1b62a2ce",
-    "quote": "I want to remodel the Architecture Hub\ngroups by the standard and the role that keeps it (Secure by Design, API Guidelines, Architecture, Coding Standards, SDLC Standard, Tech Radar, Compliance, and Operability & Reliability",
+    "quote": "remodel the Architecture Hub\ngroups by the standard and the role that keeps it (Secure by Design, API Guidelines, Architecture, Coding Standards, SDLC Standard, Tech Radar, Compliance, and Operability & Reliability",
     "relationType": "derives",
     "sourceId": "f3190c2b-5608-40ce-8aa2-b65c4107fac1",
     "targetId": "931c0c74-8206-449c-92db-a0968501f994"
@@ -12920,7 +12920,7 @@
   },
   {
     "id": "6d96617a-c6b0-42a9-b64c-c3c2ab7ea0b2",
-    "quote": "I want what the user has to fix to appear first\nthe scores at the start, the fixes after them",
+    "quote": "put first what the user has to fix\nthe scores at the start, the fixes after them",
     "relationType": "derives",
     "sourceId": "0c8746d9-8f7a-4b76-81a2-a7f8bf22bc0a",
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
@@ -13233,7 +13233,7 @@
   },
   {
     "id": "7015c3a1-c35a-44fd-8609-5910353a30a9",
-    "quote": "I would like a folder .radicaltools or .radical, and in it the architecture and everything needed",
+    "quote": "one folder, .radicaltools or .radical, and in it the architecture and everything needed",
     "relationType": "derives",
     "sourceId": "3b4afea1-06bd-4220-8040-e469714bf9a0",
     "targetId": "88fd21dd-e52d-44e3-a9f1-e6532151edba"
@@ -13483,7 +13483,7 @@
   },
   {
     "id": "7242ac9c-290b-4803-84c1-36de22bda1df",
-    "quote": "Remember that it has to be available from MCP.\nrepositories only from local directories",
+    "quote": "it has to be available from MCP\nrepositories only from local directories",
     "relationType": "derives",
     "sourceId": "648c3c4c-96a7-42dc-99af-9941090d6183",
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
@@ -13634,7 +13634,7 @@
   },
   {
     "id": "735dabd1-38c4-49e3-9755-3e2c6ba25149",
-    "quote": "I would like to bring Warnier diagrams into the model\nMainly for process logic, but also for any hierarchy\na Warnier view kind",
+    "quote": "needs to bring Warnier diagrams into the model\nmainly for process logic, but also for any hierarchy\na Warnier view kind",
     "relationType": "derives",
     "sourceId": "52e76363-475f-4670-88df-ea1768423af2",
     "targetId": "0b8590ab-daf6-4b95-972e-67d03a743b74"
@@ -15081,7 +15081,7 @@
   },
   {
     "id": "7df97e84-848b-43cd-8137-a90c6faff639",
-    "quote": "the product owner asked for it in radical setup\nthe list of them with their versions",
+    "quote": "radical setup must set up a federation\nthe list of them with their versions",
     "relationType": "derives",
     "sourceId": "1f73bca6-cd15-4325-9396-a7e0bf6188db",
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
@@ -15183,7 +15183,7 @@
   },
   {
     "id": "7ee832f2-93cb-46fc-812b-9e066959d116",
-    "quote": "nie moge przesunac slajdow\nPrzeciągasz kartę za uchwyt ⠿ (linia pokazuje, gdzie wyląduje); z klawiatury ⌥/Alt+↑/↓ przesuwa zaznaczony slajd; w menu ⋯ także Move up / Move down. Nowy slajd z Add slide trafia za zaznaczony, nie na koniec.\nPrzeciąganie + klawisze (Recommended)",
+    "quote": "the author cannot move slides\nSlides are reordered by dragging a card by its ⠿ handle (a line shows where it will land); from the keyboard ⌥/Alt+↑/↓ moves the selected slide; the ⋯ menu also has Move up / Move down. A new slide from Add slide goes after the selected one, not at the end.\nPrzeciąganie + klawisze (Recommended)",
     "relationType": "derives",
     "sourceId": "24ee8e23-687c-4355-a58f-debeb76fb07d",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -15390,7 +15390,7 @@
   },
   {
     "id": "810ea47d-221f-4e26-8ee4-bfa7343ac127",
-    "quote": "in it the architecture and everything needed, crucible too\ncrucible.json could go into the crucible folder?\ntools read the new layout and the old one",
+    "quote": "in it the architecture and everything needed, crucible too\ncrucible.json goes into the crucible folder\ntools read the new layout and the old one",
     "relationType": "derives",
     "sourceId": "d25ab683-7f13-4123-8f21-a1da6ac081e4",
     "targetId": "88fd21dd-e52d-44e3-a9f1-e6532151edba"
@@ -15501,7 +15501,7 @@
   },
   {
     "id": "82005c4e-cd29-4b76-a18b-c22b7ba31f19",
-    "quote": "the product owner chose \"radical-tools\"",
+    "quote": "named \"radical-tools\"",
     "relationType": "derives",
     "sourceId": "db6e3c8d-599f-47ba-b58c-15d6006354c6",
     "targetId": "17da5498-eae4-4aa9-9581-7da712e36124"
@@ -15610,7 +15610,7 @@
   },
   {
     "id": "82ed9ad2-30cf-48b6-9408-a0f646f9832e",
-    "quote": "we click a node and press Explore from here... a temporary view appears\nthe temporary view stays at the top of the view list\nI want it to work in Viewer too\nit explores the model shown, a milestone's when one is shown",
+    "quote": "choose Explore from here, and a temporary view appears\nThe temporary view stays at the top of the view list\nIt works in Viewer too\nit explores the model shown, a milestone's when one is shown",
     "relationType": "derives",
     "sourceId": "65a85fe1-4737-4e69-9ecd-ce9a900caed8",
     "targetId": "12e61bef-e093-4b42-9611-6a1b28196120"
@@ -15755,7 +15755,7 @@
   },
   {
     "id": "84773b40-c26b-495a-9e2a-d2ffa51da463",
-    "quote": "ikona folder w lewym gornym rogu jest ok ... ale zamien ja na logo radicala\nnie pasuje mi dopasuj do wersje ciemnej i jasne\nw menu po lewj ... zrob odstep pomiedzy views a reszta pozycji\ndaj tam krese\nsekwencje daj do sekcji z view\nzwieksz odrobine wszystkie ikoni w lewym menu",
+    "quote": "The folder icon in the top left corner is replaced with the Radical logo\nmatched to the dark and the light theme\na gap with a divider line separates Views from the rest of the items\nSequences move into the section with Views\nAll icons in the left menu are slightly larger",
     "relationType": "derives",
     "sourceId": "5af5eb12-a22c-45fa-bc72-2e71819d269f",
     "targetId": "3d0449cc-f95e-4e4d-a012-7055e92c668c"
@@ -16296,7 +16296,7 @@
   },
   {
     "id": "88e76ad0-47a8-4d60-9e51-65222374df01",
-    "quote": "Packages... can they be subrepos, like dependencies?\na ref latest: the repository's newest version tag (else its default branch), resolved at each fetch",
+    "quote": "Model packages can live in other repositories and be used like dependencies\na ref latest: the repository's newest version tag (else its default branch), resolved at each fetch",
     "relationType": "derives",
     "sourceId": "dbd8b82b-93bc-4320-98b8-31c3ddbb0a0b",
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
@@ -16416,7 +16416,7 @@
   },
   {
     "id": "89d7731e-3d43-41f7-9c9a-2d86d5641ca3",
-    "quote": "i teraz back forward daj po prawej stronie searcha ... a undo i redo po lewej",
+    "quote": "Back and Forward go to the right of Search, and Undo and Redo to its left",
     "relationType": "derives",
     "sourceId": "963cba85-ed07-4171-ab9c-e8038d2fd528",
     "targetId": "3d0449cc-f95e-4e4d-a012-7055e92c668c"
@@ -17178,7 +17178,7 @@
   },
   {
     "id": "90619e01-b5f5-4629-9408-ea8d4551cf52",
-    "quote": "I want the concept imported whole earlier",
+    "quote": "The concept is imported whole earlier",
     "relationType": "derives",
     "sourceId": "172925c1-4267-40ba-adf5-d6c0eae24a87",
     "targetId": "d7f6d795-976a-40f0-b237-a12ac985c37c"
@@ -18804,7 +18804,7 @@
   },
   {
     "id": "9eabd6d5-adf4-45f1-9cf3-6681e3c6179d",
-    "quote": "Kliknięcie Keep smart na widoku zapisuje w modelu wyraźne on/off, które ma pierwszeństwo przed domyślnym.",
+    "quote": "clicking Keep smart on a view saves an explicit on/off in the model, which takes precedence over the default",
     "relationType": "derives",
     "sourceId": "59751b19-a3ae-4125-8ace-28e709da6373",
     "targetId": "84182994-491c-4799-ba74-0f2ced3c0f9f"
@@ -19872,7 +19872,7 @@
   },
   {
     "id": "a7e90cb6-5962-47e1-b4b3-1ccf636281f7",
-    "quote": "gdy otwierany jest nowy widok, jest zoom i pozniej szybka zmiana kamera ... gdy juz jest w widoku to koeljne slajdy przechodza plynnie\nkamera przesuwala sie najpierw i pozniej dopiero dojezdzala\nprzy zmiane slajdow na tym samym widoku\nnie startuje dokladnie z pozycji (kamery) poprzedniego slajdu",
+    "quote": "When a slide opens a new view, the canvas zooms and then the camera changes quickly\nslides that follow within the same view already move smoothly\nas if the camera first moves and only then flies in\nOn slide changes within the same view\nit does not start exactly from the camera position of the previous slide",
     "relationType": "derives",
     "sourceId": "67ff0f59-c354-4ba2-ba8d-d0cd3982b700",
     "targetId": "be3ea289-8e78-4426-bb35-97da4dd8862a"
@@ -20194,7 +20194,7 @@
   },
   {
     "id": "aa474421-baaa-4701-81d3-8af6555365c5",
-    "quote": "the model's state out of git in the model folder's .state/\nStudio in a browser sees only the folder it opens",
+    "quote": "The model's state stays out of git in the model folder's .state/\nStudio in a browser sees only the folder it opens",
     "relationType": "derives",
     "sourceId": "37611a1b-233c-4094-882a-0a52d65ef667",
     "targetId": "88fd21dd-e52d-44e3-a9f1-e6532151edba"
@@ -20489,7 +20489,7 @@
   },
   {
     "id": "ad025860-d50f-4fd5-b0a9-14474650d2e7",
-    "quote": "Add some more viewpoints: analyse the metamodel and propose\nproposed groups of viewpoints (C4, Domain, Requirements and decisions, UX and states) were taken, shown by group",
+    "quote": "the metamodel offers more viewpoints, from an analysis of the metamodel\ngroups (C4, Domain, Requirements and decisions, UX and states), shown by group",
     "relationType": "derives",
     "sourceId": "a13661f2-cd94-4f81-89a1-6f2e7b1cfd19",
     "targetId": "f86bd942-6665-443a-a6b0-895af8ed3111"
@@ -20594,7 +20594,7 @@
   },
   {
     "id": "adc44978-64e4-40c8-a3d8-4b46bdfc827d",
-    "quote": "the other models' views read-only, each model's in a folder of its name\nthe folders of the federated models be marked too, and read-only: no view of the model's own may be added to them",
+    "quote": "the other models' views read-only, each model's in a folder of its name\nThe folders of the federated models are marked too, and read-only: no view of the model's own may be added to them",
     "relationType": "derives",
     "sourceId": "a08a857e-3478-45eb-ad23-408b52a37169",
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
@@ -21040,7 +21040,7 @@
   },
   {
     "id": "b15368e1-065f-437f-b777-5549fffbe908",
-    "quote": "zbyt duzo ikon jest\nJedno menu ⋯ (Recommended)\nchce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok\npresent from here - ikona ma za duzy rozmiar",
+    "quote": "there are too many icons\nJedno menu ⋯ (Recommended)\nchce aby to menu pokazywalo sie tak samo jak inne tego typu elementy .. np. widok\npresent from here - ikona ma za duzy rozmiar",
     "relationType": "derives",
     "sourceId": "b56aaaeb-cbe4-428c-92ba-0a348fa1d078",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -21743,7 +21743,7 @@
   },
   {
     "id": "b6dc443c-ae9e-47ae-bf16-ea74adc34789",
-    "quote": "make sure every stage refines the whole model\ncreating the processes may find gaps in the whole model\nadd the gaps within the brief right away",
+    "quote": "every stage must refine the whole model\ncreating the processes may find gaps in the whole model\nadd the gaps within the brief right away",
     "relationType": "derives",
     "sourceId": "5ee45d2e-340c-46b1-b898-4d05f9968fda",
     "targetId": "27094ec5-0ca1-4f27-93bc-d56e523b8cc0"
@@ -22056,7 +22056,7 @@
   },
   {
     "id": "ba67a602-1e0c-4824-85a9-0414de6dc326",
-    "quote": "when Forge starts and the folder is empty, can you make a baseline so the changes show in Studio\nthe case where you have a folder and no git inside",
+    "quote": "When Forge starts and the folder is empty, it must make a baseline so the changes show in Studio\na folder with no git inside",
     "relationType": "derives",
     "sourceId": "33421548-8635-4917-8793-ba89753d6de0",
     "targetId": "27094ec5-0ca1-4f27-93bc-d56e523b8cc0"
@@ -22224,7 +22224,7 @@
   },
   {
     "id": "bbdcb1eb-ee99-45d7-a784-93c060c67a60",
-    "quote": "instead I want a default view: a table with all elements\nWhen a new view is created, change the default view type to table.\nAll elements kept as the first view but shown as a table",
+    "quote": "the default view is a table with all elements\nWhen a new view is created, its default view type is table\nAll elements stays the first view but is shown as a table",
     "relationType": "derives",
     "sourceId": "c92e6c44-7fb6-4d32-820e-0b974f895405",
     "targetId": "6c58d95a-6415-4882-a71f-647b64fff7c7"
@@ -22237,7 +22237,7 @@
   },
   {
     "id": "bbebf04a-f57c-4498-9abc-23edbf827b61",
-    "quote": "Jedna szara linia pod nazwą: widok, a przy kamieniu milowym „· v1 – Core & Accounts” z małą flagą. Niższe karty, więcej mieści się na ekranie.\nSzary podpis (Recommended)",
+    "quote": "one grey line under the name: the view, and with a milestone „· v1 – Core & Accounts” with a small flag. The cards are lower, so more fit on the screen.\nSzary podpis (Recommended)",
     "relationType": "derives",
     "sourceId": "4fad78e7-46f0-431f-9477-4b6d09e95f55",
     "targetId": "f9154c36-a8c7-4440-9d59-9f8807f1939a"
@@ -22348,7 +22348,7 @@
   },
   {
     "id": "bce383d5-85d5-4d4e-8b2c-481d74c6eeed",
-    "quote": "a new requirement is a change in the model, and the agent implements the change, that is the delta between the current and the new model\nWhat can I do to help agents find what has changed?\na get_changes tool over MCP and radical diff on the command line, comparing the model folder with its version in git\nget_changes is about the model, not about views and positions",
+    "quote": "a new requirement is a change in the model, and the agent implements the change, that is the delta between the current and the new model\na way to help agents find what has changed\na get_changes tool over MCP and radical diff on the command line, comparing the model folder with its version in git\nget_changes is about the model, not about views and positions",
     "relationType": "derives",
     "sourceId": "6cc372f7-bf72-4ca2-b90b-457f1b2f0e0e",
     "targetId": "739482ab-124d-46d1-9124-821f153eeeb0"
@@ -22534,7 +22534,7 @@
   },
   {
     "id": "be683716-e80b-45c1-8a5a-d9ea23b41b41",
-    "quote": "When I save the view, I'd like it not to turn into a structure, but to stay of type explore\nSave as view keeps it as an ordinary view with a name and a folder",
+    "quote": "must not turn into a structure view but stay of type explore\nSave as view keeps it as an ordinary view with a name and a folder",
     "relationType": "derives",
     "sourceId": "28b5fd94-c9ee-4441-a5f4-2a2576cb9a0f",
     "targetId": "12e61bef-e093-4b42-9611-6a1b28196120"
@@ -22652,7 +22652,7 @@
   },
   {
     "id": "bfcb6da9-48e0-4416-8b19-96ee38c5d333",
-    "quote": "How will Forge import concepts\nthrough Forge, Forge should already fill them in if it can answer them, but the user has to accept them",
+    "quote": "How Forge imports concepts\nthrough Forge, Forge should already fill them in if it can answer them, but the user has to accept them",
     "relationType": "derives",
     "sourceId": "e60c3ae2-4597-4345-97cd-f9be77f7d03c",
     "targetId": "d7f6d795-976a-40f0-b237-a12ac985c37c"
@@ -24717,7 +24717,7 @@
   },
   {
     "id": "cfbf8838-573e-4db2-9e08-10467e2afb8d",
-    "quote": "Put the menu with the elements on the canvas on the left side\nin Designer it is to be visible all the time\nI want one column\nthe palette as a vertical bar down the canvas's left side",
+    "quote": "The menu with the elements on the canvas moves to the left side\nin Designer it is visible all the time\nin one column\nas a vertical bar down the canvas's left side",
     "relationType": "derives",
     "sourceId": "fd5442de-d28a-43ca-b0cf-cdbefc46981e",
     "targetId": "6c58d95a-6415-4882-a71f-647b64fff7c7"
@@ -25382,7 +25382,7 @@
   },
   {
     "id": "d4ae8cf9-5565-4f22-b05b-557391f2c829",
-    "quote": "now the plugin for Anthropic",
+    "quote": "a plugin for Anthropic",
     "relationType": "derives",
     "sourceId": "764b4211-c332-46e0-93fc-677abde1cc3f",
     "targetId": "17da5498-eae4-4aa9-9581-7da712e36124"
@@ -26113,7 +26113,7 @@
   },
   {
     "id": "dae29ab7-3498-49bf-a4ad-acf3cafce3fc",
-    "quote": "Make sure you report the state in Forge in Studio: the stages are there, but the refinement should be shown too",
+    "quote": "Forge in Studio must report the state: the stages are there, but the refinement should be shown too",
     "relationType": "derives",
     "sourceId": "5c2f7df2-9042-4d25-ae20-0bee0371ef0c",
     "targetId": "27094ec5-0ca1-4f27-93bc-d56e523b8cc0"
@@ -27618,7 +27618,7 @@
   },
   {
     "id": "e7c2fda0-1611-4b59-b223-b88937b4852b",
-    "quote": "now the plugin for Anthropic",
+    "quote": "a plugin for Anthropic",
     "relationType": "derives",
     "sourceId": "0bdc65d6-dbcc-4ec1-8ccf-bf4fcd780f25",
     "targetId": "17da5498-eae4-4aa9-9581-7da712e36124"
@@ -27802,7 +27802,7 @@
   },
   {
     "id": "e9950e26-03f8-4246-9042-83866904d825",
-    "quote": "I also want check:architecture to point out that things are not linked",
+    "quote": "check:architecture points out that things are not linked",
     "relationType": "derives",
     "sourceId": "dd13d127-3eec-4dad-9503-cfc37aea8d91",
     "targetId": "d7f6d795-976a-40f0-b237-a12ac985c37c"
@@ -29625,7 +29625,7 @@
   },
   {
     "id": "f9340a41-2bde-4547-b979-070c9b5a2d80",
-    "quote": "searching views\nsearching presentations\nsearching nodes in views\non the proposal (sections",
+    "quote": "searching views\nsearching presentations\nsearching nodes in views\nAll of these parts are expected: sections",
     "relationType": "derives",
     "sourceId": "01c04569-f74b-4672-9d12-0ac8f781df46",
     "targetId": "0e22a42c-9810-419c-9936-98816ee7a7d0"
@@ -30383,7 +30383,7 @@
   },
   {
     "id": "fffeb6d2-0495-498d-99ac-fe11028f7d9b",
-    "quote": "Now add processes to Forge\na Processes stage after the state machines and before the mockups, filed into a Warnier view, performed-by added by the C4 stage",
+    "quote": "Radical Forge needs to produce processes too\na Processes stage after the state machines and before the mockups, filed into a Warnier view, performed-by added by the C4 stage",
     "relationType": "derives",
     "sourceId": "0df91f39-96fa-45b0-8a41-4f1a859e4212",
     "targetId": "429b2444-3759-4ca5-8aeb-684e246dbb16"

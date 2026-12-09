@@ -6,5 +6,4 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-11-10"
 ---
 
-I noticed that Studio does not show Assay's stages. Show them as for Forge: a button that pulses while an agent runs Assay and opens a read-only window with the stages. The server should tell the stage from what the agent calls, not from the agent saying it.
-Translated from Polish.
+Studio does not show the stages of a Radical Assay run that an agent makes. Studio should show them as for Forge: a button that pulses while an agent runs Assay and opens a read-only window with the stages. The server should tell the stage from what the agent calls, not from the agent saying it.

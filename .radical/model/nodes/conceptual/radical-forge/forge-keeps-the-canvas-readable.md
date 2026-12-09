@@ -6,7 +6,7 @@ kind: "stakeholder-note"
 source: "Product owner, Forge feedback 2026-10-08"
 ---
 
-Remarks on Radical Forge (2026-10-08, translated from Polish):
+Radical Forge must keep the canvas readable while it adds the model stage by stage:
 - Add new nodes horizontally, not vertically: the layout stretches very quickly now.
 - After each stage, ask whether the user wants to run Smart Layout.
 - Ask whether to align them: row, column or grid.

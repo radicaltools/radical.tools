@@ -6,6 +6,12 @@ kind: "stakeholder-note"
 source: "Product owner, 2026-12-04"
 ---
 
+Radical Crucible needs to become a full tool of the radical.tools family, next to Radical Forge and Radical Assay: released, available through MCP, documented and advertised, and usable in any other project by a new user who has only the published packages.
+
+- The flow must be deterministic, with the impact of AI kept as small as possible: where a step can be done by the CLI, the CLI does it and the agent only corrects the result.
+- A trial on radical.demo, as such a new user, showed what blocks this today: the package does not install next to Vitest 3, a hardened finding's test can silently not exist while the gate still reports it as passing without the fix, radical.tools' own fuzz file reads its findings from a folder that is gone, explore prepare fails with a stack trace when a project without a build copies itself whole, and the README does not explain worlds, prepare, the context or the replay of findings.
+- A project set up with `crucible_init` must be ready for exploring: `crucible_init --explore` finds the build and dev/preview scripts and writes a skeleton of the "explore" and "runners" settings, which the agent then corrects.
+
 Q: What does the test framework in Radical look like? (answered: Vitest and Playwright, tests bound to the model, radical check, and beside them Crucible and the benchmark)
 A: "ah .. ok .. I mean crucible ... what is missing to add it to the radical tools toolset and advertise it? ... we have forge and assay ..."
 
