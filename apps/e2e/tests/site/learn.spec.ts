@@ -66,7 +66,7 @@ test.describe('Learn page', () => {
     await page.locator('.n-bb .stop-card').click()
     const dialog = page.locator('dialog.video-dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/gO1O4xwAvp8\?/)
+    await expect(dialog.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/p2GMsmzKMkM\?/)
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(dialog.locator('iframe')).toHaveCount(0)
