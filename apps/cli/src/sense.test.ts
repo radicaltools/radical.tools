@@ -167,7 +167,8 @@ describe('radical sense run', () => {
       process.exit(c.element.id === 'refund-api' ? 1 : 0)`
     const cwd = await repository({ openapi: { command: [process.execPath, '-e', script, '--'] } })
     const result = await run(cwd, 'sense', 'run', '--trigger', 'pull-request', '--folder', 'model', '--out', 'metrics')
-    expect(result.err).toBe('')
+    // The script exits with 1 for one of them: measured, and said.
+    expect(result.err).toMatch(/^APIs described in OpenAPI for .+ exited with 1; what it printed is not shown.*\n$/)
     expect(result.code).toBe(0)
     expect(result.out).toContain('APIs described in OpenAPI: measured "openapi --strict" for Payments API into')
 
@@ -239,7 +240,8 @@ describe('radical sense run', () => {
     const cwd = await repository({ figures: { adapter: 'json', args: ['figures.json', '--metric', 'openapi.operations=ops'] } }, 'figures')
     await writeFile(join(cwd, 'figures.json'), JSON.stringify({ ops: 12 }))
     const result = await run(cwd, 'sense', 'run', '--trigger', 'pull-request', '--folder', 'model', '--out', 'metrics')
-    expect(result.err).toBe('')
+    // Its condition is on the exit code a command sensor measures, and this one is an adapter.
+    expect(result.err).toBe('APIs described in OpenAPI: nothing this run measured matches openapi.exit_code == 0; its sensors measured openapi.operations. Unless another job measures it, the condition is never judged.\n')
     expect(result.code).toBe(0)
     const measured = JSON.parse(await readFile(join(cwd, 'metrics', 'apis-described-in-openapi-refunds-api.json'), 'utf8'))
     expect(measured).toMatchObject({ source: 'json', measurements: [{ metric: 'openapi.operations', value: 12, labels: { element: 'refund-api' } }] })

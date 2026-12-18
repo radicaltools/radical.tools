@@ -29,6 +29,10 @@ export interface SensorInput {
   /** What was measured before, where radical sense writes this run: the
    *  model folder's store, or the --out file when it exists. */
   previous?: Measurement[]
+  /** The file --log names for what a command prints; never shown without. */
+  log?: string
+  /** Says something to the person (on stderr), beside what is measured. */
+  say?: (text: string) => void
 }
 
 export interface SensorAdapter {

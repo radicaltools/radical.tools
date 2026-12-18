@@ -388,6 +388,18 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-18): sensors that reach servers
+
+From a user's feedback on sensors of their own (ADR *What a sensor prints is not shown*). Done: `--dry-run`, output held
+back, conditions nothing measured named, reviews apart from measurements. Still open:
+
+- **A policy for a sensor.** `sensors.json` could say that a sensor has remote effects, needs a confirmation, runs once
+  and not for each element, or has a time limit; a remote one would then be refused on a trigger nobody watches unless
+  allowed. Today a dry run and the review of `sensors.json` stand in for it.
+- **A wrong metric name shows only in a run.** `sensors.json` does not say what a sensor measures, so `radical check` can
+  say only that nothing measured the condition. A `metrics` list on a sensor would let it say so without a run.
+- **Continual fitness functions have nothing that runs them.** The user remodelled theirs as triggered, nightly.
+
 ### Dogfooding (2026-12-05): Crucible suite specs
 
 The invariants suite moved onto `.radical/crucible/suites/invariants.json`, and its 11 rules got a requirement and a

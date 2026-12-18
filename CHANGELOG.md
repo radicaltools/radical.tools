@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `radical sense run --dry-run` shows what a trigger would run and runs nothing: each command whole, the file that names it, how many times and for which elements, with the context each gets.
+- `radical sense run` names each condition nothing in the run measured, with the metrics its sensors did measure, so that a wrong metric name shows at the first run. When nothing is triggered on the event it names the events that have something to run, and counts the continual and temporal fitness functions it does not run.
+
+### Changed
+- **What a sensor prints is not shown.** `radical sense`, and `radical sense run`, no longer pass on what the command they run prints, which can hold secrets and ended up in CI logs and in an agent's transcript. They show the measurements, and say when the command exited with an error. `--log <file>` (`--log <dir>` for `sense run`) keeps the output. **A CI job that read why a sensor failed in its log now needs `--log`.**
+- **A review judges only its own condition.** `radical sense review` no longer makes `radical check` report every other condition as not measured: without measurements of a sensor they stay one finding, `checks-not-run`, and the check shows no ✓.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added

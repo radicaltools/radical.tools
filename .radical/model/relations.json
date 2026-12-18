@@ -189,10 +189,22 @@
     "targetId": "39c01a1f-9b9d-4e26-bf1c-d67e0680bec9"
   },
   {
+    "id": "01847610-8153-4dd7-b266-36a8f140ea31",
+    "relationType": "traces-to",
+    "sourceId": "55c98cfc-44c4-4abe-a7e5-047d40d69274",
+    "targetId": "ce1c1bf5-2c91-499b-959a-f076b770544d"
+  },
+  {
     "id": "01a34e87-c615-4394-b75e-ce7d14f87463",
     "relationType": "satisfies",
     "sourceId": "024d390d-832f-4258-8ca2-89530b50877e",
     "targetId": "dc66a61d-5b0c-4f68-b605-5b51cca595eb"
+  },
+  {
+    "id": "01a5882b-0ec2-4011-af99-d5c06bdffe51",
+    "relationType": "satisfies",
+    "sourceId": "85905679-2235-47b3-8321-b7ef18209b9b",
+    "targetId": "55c98cfc-44c4-4abe-a7e5-047d40d69274"
   },
   {
     "id": "01a985ef-3e85-4c99-83aa-0f4aac91f874",
@@ -1376,6 +1388,12 @@
     "relationType": "derives",
     "sourceId": "1006dc6d-6613-498f-b1dd-22b3f477f053",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
+  },
+  {
+    "id": "0bcdeada-2ae1-49cd-9de6-3289c3ac3d8a",
+    "relationType": "verifies",
+    "sourceId": "f6e77dd3-2514-4959-9299-678c8ebe4693",
+    "targetId": "55c98cfc-44c4-4abe-a7e5-047d40d69274"
   },
   {
     "id": "0bcefadf-5033-47f9-aefe-6beb0328ea4c",
@@ -7260,6 +7278,12 @@
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
+    "id": "3def1917-2926-42c1-99ee-bf3e407fc924",
+    "relationType": "implements",
+    "sourceId": "2550fd28-8973-4b8d-9f9e-1716df4a92cc",
+    "targetId": "ce1c1bf5-2c91-499b-959a-f076b770544d"
+  },
+  {
     "id": "3df0b77a-1eff-407f-b774-f98b1deb4230",
     "relationType": "satisfies",
     "sourceId": "cb6a98d3-c5bf-4dab-a8c3-ef9072d77086",
@@ -7695,6 +7719,12 @@
     "targetId": "55cd24b4-b12b-4508-994b-de05fd43ce69"
   },
   {
+    "id": "40e89215-5868-4848-80c2-de1b781dadb1",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "55c98cfc-44c4-4abe-a7e5-047d40d69274"
+  },
+  {
     "id": "40f5819d-54e0-4214-a6d0-c32a7be9b4be",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -8080,6 +8110,13 @@
     "targetId": "e5518d03-7fee-43ec-b1e9-1f949997b0ff"
   },
   {
+    "id": "43ebfa85-08ad-4b9e-938d-63c6202ad79c",
+    "quote": "Recording one review must not make the check judge every other condition",
+    "relationType": "derives",
+    "sourceId": "2d5367ef-7d34-4d6d-ad71-4cb4f4cdc533",
+    "targetId": "9cbbd5e9-c7e0-41b6-b4f8-40aebee38f2c"
+  },
+  {
     "id": "43f7d27c-520c-4c6f-b4a2-28e3ed52760c",
     "relationType": "constrains",
     "sourceId": "d2ce82e2-7370-40e1-8df9-b3bab6b5a84a",
@@ -8280,6 +8317,12 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "1b370d2e-537a-42c3-96bc-30ecbbaebb1e"
+  },
+  {
+    "id": "45ffda67-178e-49fc-aa23-c292ec13d28d",
+    "relationType": "constrains",
+    "sourceId": "2550fd28-8973-4b8d-9f9e-1716df4a92cc",
+    "targetId": "85905679-2235-47b3-8321-b7ef18209b9b"
   },
   {
     "id": "460560cc-8de7-4380-849a-081cdc8e078f",
@@ -9020,6 +9063,12 @@
     "targetId": "0d5c705a-f262-43c3-a585-e61e0a925ef8"
   },
   {
+    "id": "4c01ab18-c8eb-4bb9-9750-b19e9e2790eb",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "8e7bc498-ed7c-4473-8374-345f41b8523c"
+  },
+  {
     "id": "4c02dbe1-076e-42da-a857-7d5451509233",
     "relationType": "verifies",
     "sourceId": "ec0403f0-5adb-4964-b787-8c6a1737f602",
@@ -9446,6 +9495,12 @@
     "targetId": "88fd21dd-e52d-44e3-a9f1-e6532151edba"
   },
   {
+    "id": "4ef02b0d-01b4-4098-bf3e-ce16a494face",
+    "relationType": "traces-to",
+    "sourceId": "bbea3fff-5ec9-46ee-a87e-e59bcd649eb4",
+    "targetId": "ce1c1bf5-2c91-499b-959a-f076b770544d"
+  },
+  {
     "id": "4ef7c150-bbd5-4ecb-bddf-0db930fe9ff2",
     "relationType": "satisfies",
     "sourceId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05",
@@ -9512,6 +9567,12 @@
     "relationType": "satisfies",
     "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
     "targetId": "13ab9449-714d-41f2-b853-664476d0f6d7"
+  },
+  {
+    "id": "4fd9fbe7-07f5-48e6-a927-307d0f4ffdeb",
+    "relationType": "verifies",
+    "sourceId": "085c0ecf-f2f1-46e4-b6dc-6fe6ae9b2b0c",
+    "targetId": "2d5367ef-7d34-4d6d-ad71-4cb4f4cdc533"
   },
   {
     "id": "4fdd6ec7-6e0a-44ce-8aca-17f1ecf6fb98",
@@ -10105,6 +10166,13 @@
     "relationType": "derives",
     "sourceId": "280d506b-cf21-48a3-8652-9e5dab6b752f",
     "targetId": "0547a0d4-ee5c-4a35-a763-c3be86838039"
+  },
+  {
+    "id": "550e9ed9-a816-4824-bdcb-4979f00c87f2",
+    "quote": "It has to be said that `radical sense run` runs only triggered fitness functions, not continual or temporal ones",
+    "relationType": "derives",
+    "sourceId": "13f7fe41-27a6-4c77-84a1-f2bfbfc19500",
+    "targetId": "9cbbd5e9-c7e0-41b6-b4f8-40aebee38f2c"
   },
   {
     "id": "55247e3d-42b9-4bb9-8b96-0af78af68a00",
@@ -10834,6 +10902,12 @@
     "relationType": "verifies",
     "sourceId": "fa5e83f4-9307-4d89-8738-604f98742f41",
     "targetId": "7d867529-1506-4cb2-bde8-dc7d44b71724"
+  },
+  {
+    "id": "5bcb30c6-fae8-4cd3-bd60-3708cadb5770",
+    "relationType": "traces-to",
+    "sourceId": "8e7bc498-ed7c-4473-8374-345f41b8523c",
+    "targetId": "ce1c1bf5-2c91-499b-959a-f076b770544d"
   },
   {
     "id": "5bcb9a40-2da8-45d9-a245-3b146cb6c7df",
@@ -11758,6 +11832,12 @@
     "targetId": "67c60d95-774c-4f55-978a-9ad63e9f256a"
   },
   {
+    "id": "6287709f-5c7c-4278-a1d8-69e84f843384",
+    "relationType": "traces-to",
+    "sourceId": "13f7fe41-27a6-4c77-84a1-f2bfbfc19500",
+    "targetId": "7bbeaca4-2a83-4111-81c3-e17d864d7db6"
+  },
+  {
     "id": "628edb1c-f15e-463d-ac33-a9382ae7fff9",
     "label": "loads the renderer of",
     "relationType": "interacts",
@@ -11894,6 +11974,13 @@
     "relationType": "implements",
     "sourceId": "89100b5b-964b-42b7-ac74-f20a84cee6cc",
     "targetId": "c3822333-db92-4a88-b679-1f731008f8d8"
+  },
+  {
+    "id": "63bf83ac-559b-44c0-a31e-cc3d5ef622fa",
+    "quote": "the raw output goes to a file when it is asked for",
+    "relationType": "derives",
+    "sourceId": "8e7bc498-ed7c-4473-8374-345f41b8523c",
+    "targetId": "9cbbd5e9-c7e0-41b6-b4f8-40aebee38f2c"
   },
   {
     "id": "63c17d0a-52a2-4cee-a2a0-dadd8ae609da",
@@ -13011,6 +13098,12 @@
     "targetId": "5b977950-da54-41fa-b2ff-f2d3836996a5"
   },
   {
+    "id": "6d914bc7-ca87-4a7e-8b92-a21360d68392",
+    "relationType": "satisfies",
+    "sourceId": "85905679-2235-47b3-8321-b7ef18209b9b",
+    "targetId": "bbea3fff-5ec9-46ee-a87e-e59bcd649eb4"
+  },
+  {
     "id": "6d96617a-c6b0-42a9-b64c-c3c2ab7ea0b2",
     "quote": "put first what the user has to fix\nthe scores at the start, the fixes after them",
     "relationType": "derives",
@@ -13623,6 +13716,12 @@
     "relationType": "verifies",
     "sourceId": "1d597a0b-6963-41de-ab0e-4c7767a496e9",
     "targetId": "e5244b38-b51b-4360-be87-a9c68a205885"
+  },
+  {
+    "id": "7269b0d5-46c6-4b6d-bb20-fbadc421a2bd",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "2d5367ef-7d34-4d6d-ad71-4cb4f4cdc533"
   },
   {
     "id": "72784404-1d5a-4f53-b618-d94ea4b35560",
@@ -15143,6 +15242,12 @@
     "targetId": "eff2f9a4-1743-4db0-937d-2d94e6d7f68a"
   },
   {
+    "id": "7d6e60df-9f94-4796-9290-247d178b97fa",
+    "relationType": "verifies",
+    "sourceId": "638ce91e-bb61-4b3b-8961-d7e9e4356386",
+    "targetId": "8e7bc498-ed7c-4473-8374-345f41b8523c"
+  },
+  {
     "id": "7d878030-cfca-4bf3-8486-337bf9c244ad",
     "relationType": "verifies",
     "sourceId": "e0b4156b-e187-48dc-9e46-c9abcfeb8857",
@@ -15643,6 +15748,13 @@
     "relationType": "verifies",
     "sourceId": "fb604326-efc5-47b7-ba19-f076bede9b68",
     "targetId": "e4c1bbcb-b278-48b8-9a1f-68a1b7085e10"
+  },
+  {
+    "id": "8226bb5b-a353-4722-9c88-2e80b0940049",
+    "quote": "A condition that names a metric its sensor does not measure has to be reported when the sensor runs",
+    "relationType": "derives",
+    "sourceId": "cd87ae26-d10e-40b2-b2d4-8c3b9709d801",
+    "targetId": "9cbbd5e9-c7e0-41b6-b4f8-40aebee38f2c"
   },
   {
     "id": "8231e3ff-4142-44d6-9171-de098600d5da",
@@ -19414,6 +19526,12 @@
     "targetId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef"
   },
   {
+    "id": "a2a7f43f-eee6-4edb-a524-a9bbf1d6fc22",
+    "relationType": "satisfies",
+    "sourceId": "85905679-2235-47b3-8321-b7ef18209b9b",
+    "targetId": "8e7bc498-ed7c-4473-8374-345f41b8523c"
+  },
+  {
     "id": "a2adeac6-d02f-48ee-85ff-bab0d20d215e",
     "relationType": "satisfies",
     "sourceId": "15700a5d-75a0-4f03-be4f-78f596580088",
@@ -20077,6 +20195,12 @@
     "targetId": "27effcd1-fdf7-4173-8d66-0c1ab7a8dbb9"
   },
   {
+    "id": "a852b8ea-af12-4e97-a793-6fb50e78298d",
+    "relationType": "verifies",
+    "sourceId": "7c67c33f-641d-4cf2-b4fe-a25b90227eb6",
+    "targetId": "cd87ae26-d10e-40b2-b2d4-8c3b9709d801"
+  },
+  {
     "id": "a872e422-e80d-4e3d-991a-b8b2079e1fde",
     "relationType": "verifies",
     "sourceId": "f620e186-7ac5-4f14-90c7-889afff46677",
@@ -20453,6 +20577,12 @@
     "relationType": "verifies",
     "sourceId": "6e044ae9-1a72-4031-a1b6-f8537cafc305",
     "targetId": "c9e097db-0354-4000-be0b-36b845e7f2bf"
+  },
+  {
+    "id": "aafbd27e-ca02-4426-b6cd-d1eae38536ea",
+    "relationType": "constrains",
+    "sourceId": "ce1c1bf5-2c91-499b-959a-f076b770544d",
+    "targetId": "85905679-2235-47b3-8321-b7ef18209b9b"
   },
   {
     "id": "ab111055-5662-4cce-90a1-f41dfdd7dffa",
@@ -21906,6 +22036,13 @@
     "targetId": "ad5d04e0-9a1c-4a72-9c08-595c4fb6bb9b"
   },
   {
+    "id": "b6818cd0-eb3d-46e3-b32e-7d7f8e58f9b9",
+    "quote": "It has to be visible beforehand what `radical sense run` will run: each command, where it is written, how many times and for which elements, without running anything",
+    "relationType": "derives",
+    "sourceId": "bbea3fff-5ec9-46ee-a87e-e59bcd649eb4",
+    "targetId": "9cbbd5e9-c7e0-41b6-b4f8-40aebee38f2c"
+  },
+  {
     "id": "b6849b05-b702-4ba7-b9c0-5d34f02603a0",
     "quote": "the sensors need adapters\nThe adapters are built into the CLI",
     "relationType": "derives",
@@ -22437,6 +22574,12 @@
     "relationType": "verifies",
     "sourceId": "29754f04-3b56-492e-97e9-8c96284d1319",
     "targetId": "c8357ca6-8e59-4145-8107-c5e51abf8802"
+  },
+  {
+    "id": "bc0aa471-f430-4e12-83d7-77c51c4e1997",
+    "relationType": "traces-to",
+    "sourceId": "2d5367ef-7d34-4d6d-ad71-4cb4f4cdc533",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
   },
   {
     "id": "bc1c9161-e1b3-4c14-be57-c27022881571",
@@ -23183,6 +23326,12 @@
     "targetId": "b59c9923-232c-4759-a461-241946413179"
   },
   {
+    "id": "c29ce99b-dbc1-465f-b4cd-15977c38d0e4",
+    "relationType": "verifies",
+    "sourceId": "4f280e54-f07d-4d50-890b-b2b37b7b4a24",
+    "targetId": "13f7fe41-27a6-4c77-84a1-f2bfbfc19500"
+  },
+  {
     "id": "c29f04ee-6efc-498e-a5c8-e0156816b08f",
     "quote": "I need the neighbours to make room and the containers to keep hugging their children",
     "relationType": "derives",
@@ -23436,6 +23585,12 @@
     "relationType": "derives",
     "sourceId": "4f1aef15-3d1c-4ea2-80ec-1baa46724531",
     "targetId": "88f5b3dd-f581-4b4e-9e2f-62e010824552"
+  },
+  {
+    "id": "c4807327-511e-4d6e-b582-1b19daaf528d",
+    "relationType": "satisfies",
+    "sourceId": "85905679-2235-47b3-8321-b7ef18209b9b",
+    "targetId": "13f7fe41-27a6-4c77-84a1-f2bfbfc19500"
   },
   {
     "id": "c486fa66-8bf5-480e-970d-eb7142014a4c",
@@ -25723,6 +25878,12 @@
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
+    "id": "d60d68b1-91b4-445a-97cb-8e69fce0a581",
+    "relationType": "verifies",
+    "sourceId": "c8babfab-4f7f-438b-aaa6-aae6a78af039",
+    "targetId": "bbea3fff-5ec9-46ee-a87e-e59bcd649eb4"
+  },
+  {
     "id": "d62f42a6-64e2-4dc2-affc-3fd49e85e175",
     "relationType": "verifies",
     "sourceId": "1e72df5a-bf92-4c57-a78c-b519bc849f0d",
@@ -27214,6 +27375,12 @@
     "targetId": "a2734db2-06ac-481e-ad00-9b5338a4420d"
   },
   {
+    "id": "e27464e5-047c-47b4-a1c5-2e2e67c3be8f",
+    "relationType": "satisfies",
+    "sourceId": "85905679-2235-47b3-8321-b7ef18209b9b",
+    "targetId": "cd87ae26-d10e-40b2-b2d4-8c3b9709d801"
+  },
+  {
     "id": "e287351f-9ce8-4781-82ad-ec8ab6caadf8",
     "relationType": "constrains",
     "sourceId": "fa30059d-5ec9-4a8c-9821-b5e3db19c812",
@@ -27676,6 +27843,12 @@
     "relationType": "satisfies",
     "sourceId": "3e50e9e6-6eb4-4176-ae96-39ec7f10e575",
     "targetId": "9115a86e-67af-4755-9109-82ba14e43a78"
+  },
+  {
+    "id": "e6b3426f-3fad-4bbc-9df7-8e28ab8475aa",
+    "relationType": "constrains",
+    "sourceId": "ce1c1bf5-2c91-499b-959a-f076b770544d",
+    "targetId": "85565274-ba9a-4907-bd77-8df441930b28"
   },
   {
     "id": "e6b56ce8-3008-4265-9a81-e8eaeaf1ed8f",
@@ -28268,6 +28441,13 @@
     "relationType": "verifies",
     "sourceId": "7bb233fb-7033-4952-ad4c-cbbabe8f58ce",
     "targetId": "14e04b23-2a7f-40dd-9997-e2e061bd7e13"
+  },
+  {
+    "id": "ec5ecd57-573b-4e4e-91dd-728569e1c8f8",
+    "quote": "What a sensor's command prints can hold secrets, and it lands in the terminal, the CI log and an agent's transcript\nOnly the measurements are shown by default",
+    "relationType": "derives",
+    "sourceId": "55c98cfc-44c4-4abe-a7e5-047d40d69274",
+    "targetId": "9cbbd5e9-c7e0-41b6-b4f8-40aebee38f2c"
   },
   {
     "id": "ec5f13dc-957b-4833-9a26-3e9cd6a63b1a",

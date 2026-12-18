@@ -4,14 +4,14 @@
 // this ratio (ADR Limits scaled to the machine). The reference is kept in
 // the repository's .radical/radical.json ("machine"), in git.
 
-import { spawn } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { MACHINE_SPEED_METRIC, MACHINE_WORK_METRIC, commandWords } from '@radical/common/check'
 import { REPOSITORY_FILE, parseRepositoryFile, serializeRepositoryFile, type RepositoryFile } from '@radical/common/repositoryMapping'
 import { findRepositoryFile, repositoryRoot } from '@radical/node-files/repositoryLayout'
-import type { SensorAdapter, SensorValue } from './types'
+import { runSensorCommand } from './process'
+import type { SensorAdapter, SensorInput, SensorValue } from './types'
 
 /** The reference a repository keeps in .radical/radical.json. */
 export interface MachineReference {
@@ -69,15 +69,15 @@ function timeBuiltIn(runs: number): number {
 }
 
 /** A command's median time: one run to warm up, then `runs`. */
-async function timeCommand(command: string, runs: number, cwd: string): Promise<number> {
+async function timeCommand(command: string, runs: number, input: Pick<SensorInput, 'cwd' | 'log' | 'say'>): Promise<number> {
   const [cmd, ...args] = commandWords(command)
   if (!cmd) throw new Error('--work names no command')
-  const once = () => new Promise<number>((done, fail) => {
+  const once = async (): Promise<number> => {
     const t0 = performance.now()
-    const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'], shell: process.platform === 'win32' })
-    child.on('error', (error) => fail(new Error(`cannot run ${cmd}: ${error.message}`)))
-    child.on('close', (status) => status === 0 ? done(performance.now() - t0) : fail(new Error(`${command} exited with ${status}`)))
-  })
+    const status = await runSensorCommand(cmd, args, input)
+    if (status !== 0) throw new Error(`${command} exited with ${status}`)
+    return performance.now() - t0
+  }
   await once()
   const times: number[] = []
   for (let i = 0; i < runs; i++) times.push(await once())
@@ -126,7 +126,7 @@ export const machineAdapter: SensorAdapter = {
     work: { type: 'string' },
     runs: { type: 'string' },
   },
-  async measure({ args, options, cwd, previous }) {
+  async measure({ args, options, cwd, previous, log, say }) {
     if (args.length) throw new Error(`takes no arguments: ${args.join(' ')}`)
     const command = typeof options.work === 'string' && options.work.trim() ? options.work.trim() : undefined
     const work = command ?? 'builtin'
@@ -138,7 +138,7 @@ export const machineAdapter: SensorAdapter = {
       if (!reference) throw new Error(`no reference time in ${REPOSITORY_FILE}: run radical sense machine --reference on the machine the limits were set on, and commit ${REPOSITORY_FILE}`)
       if (reference.work !== work) throw new Error(`the reference in ${REPOSITORY_FILE} was taken with ${reference.work === 'builtin' ? 'the built-in work' : `--work "${reference.work}"`}, not ${command ? `--work "${command}"` : 'the built-in work'}: time the same work, or take the reference again`)
     }
-    let ms = command ? await timeCommand(command, runs, cwd) : timeBuiltIn(runs)
+    let ms = command ? await timeCommand(command, runs, { cwd, log, say }) : timeBuiltIn(runs)
     if (options.again) {
       // The slower of this run and the latest one before the tests.
       const before = (previous ?? [])

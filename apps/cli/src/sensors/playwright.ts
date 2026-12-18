@@ -4,11 +4,11 @@
 // conditions use (apps/e2e/tests/studio/scale.spec.ts). The spec knows what
 // it measures; nothing maps its output.
 
-import { spawn } from 'node:child_process'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { commandWords, parseMetricsFile } from '@radical/common/check'
+import { runSensorCommand } from './process'
 import type { SensorAdapter, SensorValue } from './types'
 
 const RUNNER = 'npx playwright test'
@@ -34,14 +34,15 @@ export const playwrightAdapter: SensorAdapter = {
   --env NAME=value   an environment variable for the spec; repeat for more
   --runner <cmd>     the command that runs Playwright (default: ${RUNNER})
   The spec writes its measurements as radical-metrics/1 files into the
-  directory RADICAL_METRICS_DIR names; a run that wrote none measured nothing.`,
+  directory RADICAL_METRICS_DIR names; a run that wrote none measured nothing.
+  What the runner prints is not shown; --log <file> keeps it.`,
   options: {
     cwd: { type: 'string' },
     project: { type: 'string' },
     env: { type: 'string', multiple: true },
     runner: { type: 'string' },
   },
-  async measure({ args, options, cwd }) {
+  async measure({ args, options, cwd, log, say }) {
     if (!args.length) throw new Error('no spec to run')
     const dir = resolve(cwd, typeof options.cwd === 'string' ? options.cwd : '.')
     const env = envPairs(options.env)
@@ -49,17 +50,8 @@ export const playwrightAdapter: SensorAdapter = {
     const out = await mkdtemp(join(tmpdir(), 'radical-playwright-'))
     try {
       const project = typeof options.project === 'string' && options.project ? [`--project=${options.project}`] : []
-      const code = await new Promise<number>((done, fail) => {
-        const child = spawn(command, [...runnerArgs, ...args, ...project], {
-          cwd: dir,
-          env: { ...process.env, ...env, RADICAL_METRICS_DIR: out },
-          stdio: ['ignore', 'pipe', 'inherit'],
-          shell: process.platform === 'win32',
-        })
-        // stdout belongs to radical sense.
-        child.stdout?.pipe(process.stderr)
-        child.on('error', (error) => fail(new Error(`cannot run ${command}: ${error.message}`)))
-        child.on('close', (status, signal) => done(status ?? (signal ? 128 : 1)))
+      const code = await runSensorCommand(command, [...runnerArgs, ...args, ...project], {
+        cwd: dir, env: { ...process.env, ...env, RADICAL_METRICS_DIR: out }, log, say,
       })
       const files = (await readdir(out)).filter((f) => f.endsWith('.json')).sort()
       const values: SensorValue[] = []

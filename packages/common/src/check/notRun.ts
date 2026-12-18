@@ -9,7 +9,8 @@
 // condition were reported, and the goals that wait for the results.
 
 import type { CheckConfig, RuleSetting } from './index'
-import { TESTED_TYPES, computeEvidence, conditionsOf, testIdsOf, type Evidence } from './evidence'
+import { TESTED_TYPES, computeEvidence, testIdsOf, waitingConditions, type Evidence } from './evidence'
+import { REVIEW_METRIC } from './metrics'
 import { CHECK_METRICS } from './goals'
 import { originOf } from '../model'
 import { runsOn, type CheckModel, type CheckSeverity, type RuleFinding } from './rules'
@@ -29,6 +30,11 @@ export const NOT_RUN_RULE = {
  *  checks of: the elements that wait, and how many tests or conditions. */
 export interface Waiting { kind: EvidenceKind; nodeIds: string[]; checks: number }
 
+/** The metric conditions of a node the check waits for: those no review
+ *  decides, while no sensor's measurements were read. */
+const waitingMetrics = (model: CheckModel, n: CheckModel['nodes'][string]): ReturnType<typeof waitingConditions> =>
+  originOf(n) || !runsOn(n, model.trigger) ? [] : waitingConditions(n, model)
+
 export function waitingChecks(model: CheckModel): Waiting[] {
   const out: Waiting[] = []
   const tested = Object.values(model.nodes).filter((n) => (TESTED_TYPES as readonly string[]).includes(n.type))
@@ -37,7 +43,7 @@ export function waitingChecks(model: CheckModel): Waiting[] {
     if (waiting.length) out.push({ kind, nodeIds: waiting.map((w) => w.id), checks: waiting.reduce((n, w) => n + w.checks, 0) })
   }
   if (!model.tests) collect('tests', (n) => testIdsOf(n).length)
-  if (!model.measurements) collect('measurements', (n) => originOf(n) || !runsOn(n, model.trigger) ? 0 : conditionsOf(n).filter((c) => c.kind === 'metric').length)
+  collect('measurements', (n) => waitingMetrics(model, n).length)
   return out
 }
 
@@ -76,6 +82,12 @@ function named(model: CheckModel, ids: string[]): string {
     .filter(([n]) => n > 0).map(([n, word]) => plural(n, word)).join(' and ')
 }
 
+/** The commands that give what the elements `ids` wait for. */
+function howMeasured(model: CheckModel, ids: string[]): string {
+  const reviews = ids.flatMap((id) => waitingMetrics(model, model.nodes[id])).map((c) => c.metric === REVIEW_METRIC)
+  return [reviews.includes(false) ? 'radical sense run, then --metrics <files>' : '', reviews.includes(true) ? 'radical sense review for what a person reviews' : ''].filter(Boolean).join('; ')
+}
+
 const severityOf = (setting: RuleSetting | undefined): CheckSeverity | 'off' | undefined => typeof setting === 'object' ? setting.severity : setting
 
 /** The findings of NOT_RUN_RULE: one for each kind that waits, and one when
@@ -96,7 +108,7 @@ export function notRunFindings(model: CheckModel, own: CheckModel, waiting: Wait
     const one = nodeIds.length === 1
     const what = kind === 'tests'
       ? `${named(model, nodeIds)} ${one ? 'names' : 'name'} tests, and no test results were read (--report <reports>, or --from-ci)`
-      : `${named(model, nodeIds)} ${one ? 'states' : 'state'} measured values, and no measurements were read (radical sense run, then --metrics <files>)`
+      : `${named(model, nodeIds)} ${one ? 'states' : 'state'} measured values, and no measurements were read (${howMeasured(model, nodeIds)})`
     return {
       code: kind,
       severity: held.length || (severityOf(setting) === 'error' && checks > max) ? 'error' : 'warning',

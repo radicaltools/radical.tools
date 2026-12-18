@@ -11,7 +11,7 @@ import type { C4Node, C4Relation } from '../c4'
 import { originOf } from '../model'
 import { builtIn } from '../repositoryMapping'
 import { composeEarsSentence, requirementStatePhrase, validateModel, type Metamodel } from '../metamodel'
-import { BOUND_TESTS, relationsOf, conditionResults, conditionsOf, elementConditions, linkedNodes, measuredElements, testIdsOf, testOutcomes, TESTED_TYPES, type ConditionOutcome, type ConditionResult, type TestOutcome } from './evidence'
+import { BOUND_TESTS, relationsOf, conditionResults, conditionsOf, elementConditions, linkedNodes, measuredElements, sensorsRead, testIdsOf, testOutcomes, TESTED_TYPES, type ConditionOutcome, type ConditionResult, type TestOutcome } from './evidence'
 import { formatAge, parseCombine, parseConditions, parseMaxAge, type Measurement } from './metrics'
 import { SENSOR_NAMES, isSensorName, parseMeasure } from './sensors'
 import { findTests, globMatch, type TestCase } from './reports'
@@ -267,6 +267,8 @@ export const runsOn = (node: C4Node, trigger: string | undefined): boolean => {
 function metricRule(outcome: ConditionOutcome, message: (node: C4Node, condition: string, detail: string, why?: string) => string): (model: CheckModel) => RuleFinding[] {
   return (model) => {
     if (!model.measurements) return []
+    // With reviews alone, what nothing measured waits (checks-not-run).
+    if (outcome === 'not-run' && !sensorsRead(model)) return []
     return Object.values(model.nodes)
       .filter((n) => (TESTED_TYPES as readonly string[]).includes(n.type))
       .filter((n) => outcome !== 'not-run' || runsOn(n, model.trigger))
@@ -1055,7 +1057,7 @@ export const CHECK_RULES: CheckRule[] = [
   },
   {
     id: 'metric-not-measured',
-    description: 'With measurements: **a measurement matches every metric condition a scenario or fitness function states**.',
+    description: 'With measurements of a sensor: **a measurement matches every metric condition a scenario or fitness function states**.',
     severity: 'warning',
     dimension: 'fitness',
     readsMeasurements: true,

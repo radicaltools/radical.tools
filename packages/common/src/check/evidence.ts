@@ -11,7 +11,7 @@ import type { C4Node, C4Relation } from '../c4'
 import { originOf } from '../model'
 import type { CheckModel } from './rules'
 import { findTests, outcomeOf, rebindTests, type TestId, type TestStatus } from './reports'
-import { evaluateMetric, parseCombine, parseCondition, parseConditions, parseMaxAge, type Combine, type Condition, type Measurement } from './metrics'
+import { REVIEW_METRIC, evaluateMetric, latestMeasurement, parseCombine, parseCondition, parseConditions, parseMaxAge, type Combine, type Condition, type Measurement } from './metrics'
 
 /** A test id's outcome; `not-found` when its file ran but no test has its
  *  title, `not-run` when no report has its file. */
@@ -128,6 +128,20 @@ export function conditionResults(node: C4Node, model: CheckModel, element?: C4No
     return { condition: c.raw, outcome: e.outcome, ...(e.measurement ? { measurement: e.measurement } : {}), ...(e.detail ? { detail: e.detail } : {}) }
   })
 }
+
+/** Whether a sensor's measurements were read (an empty list too: files
+ *  that hold none were read). Recorded reviews are read as
+ *  measurements too, but say nothing of the conditions sensors measure
+ *  (ADR Not checked is not passed). */
+export const sensorsRead = (model: Pick<CheckModel, 'measurements'>): boolean =>
+  !!model.measurements && (!model.measurements.length || model.measurements.some((m) => m.metric !== REVIEW_METRIC))
+
+/** The metric conditions of `node` that wait for a measurement: none once a
+ *  sensor's were read (one still without a value is a finding of its own),
+ *  else every one no review decides. */
+export const waitingConditions = (node: C4Node, model: CheckModel): Array<Extract<Condition, { kind: 'metric' }>> =>
+  sensorsRead(model) ? [] : conditionsOf(node).filter((c): c is Extract<Condition, { kind: 'metric' }> =>
+    c.kind === 'metric' && !latestMeasurement(c, model.measurements ?? []))
 
 /** The outcomes of the tests this repository binds to another model's node. */
 const boundResults = (node: C4Node, model: CheckModel): ConditionResult[] =>

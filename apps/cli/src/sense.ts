@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { ELEMENT_LABEL, MEASUREMENTS_FILE, addReview, appliedElements, isSensorName, mergeMeasurements, metricsFileProblems, parseMeasure, parseBaselineStore, parseMeasurementStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile } from '@radical/common/check'
+import { ELEMENT_LABEL, MEASUREMENTS_FILE, addReview, appliedElements, latestMeasurement, mergeMeasurements, metricsFileProblems, parseBaselineStore, parseMeasurementStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile, type Measurement } from '@radical/common/check'
 import type { C4Node, DiagramData } from '@radical/common/c4'
 import { MD_MANIFEST_FILE, deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
 import { originModel, originOf } from '@radical/common/model'
@@ -14,10 +14,11 @@ import { REVIEWS_FILE as REPOSITORY_REVIEWS, elementPaths, mappingRoot, readRepo
 import { repositoryPart } from '@radical/common/repositoryMapping'
 import { modelFolderArg } from './modelFolder'
 import { composeFolder, federationOthers } from './federation'
+import { formatDryRun, isDue, leftOut, metricConditions, planRun, type PlannedLine, type Step } from './senseRunPlan'
 import { SENSOR_ADAPTERS, sensorAdapter } from './sensors/registry'
 
 export const SENSE_USAGE = `Usage: radical sense <adapter> [input] [options]
-       radical sense run --trigger <event> --out <dir> [--folder <dir>] [--context <k=v>]
+       radical sense run --trigger <event> --out <dir> [--log <dir>] [--dry-run] [--folder <dir>] [--context <k=v>]
        radical sense review <name> --passed|--failed --by <who> [--note <text>] [--folder <dir>]
 
 Measures with one sensor adapter and keeps what it measured beside the model,
@@ -27,6 +28,8 @@ sensor only measures: the conditions in the model's metrics judge the values.
   --folder <dir>      the model folder (default: the working directory)
   --out <file>        write a radical-metrics/1 file there instead (an artifact
                       for the job that runs radical check --metrics)
+  --log <file>        keep what the command a sensor runs printed, in this file.
+                      It is never shown: it may hold secrets
   --label <k=v>       a label on every measurement, which conditions match
                       (\`api.latency.p95{env=staging} <= 300 ms\`); repeat for more
   --context <k=v>     where it was measured (a commit, a run), shown, not matched
@@ -35,7 +38,9 @@ sensor only measures: the conditions in the model's metrics judge the values.
 run measures what the model says: every line of the measure of each
 automated fitness function triggered on <event> (pull-request, nightly,
 weekly, release, deploy), with its adapter, into one radical-metrics/1 file
-a line in <dir>. It names each line it could not measure. A line may name a
+a line in <dir>. It names each line it could not measure, and each condition
+of those fitness functions nothing in the run measured. Continual and
+temporal fitness functions are not run: they have no event. A line may name a
 sensor of the repository's ${SENSORS_FILE} instead of an adapter: its
 command runs from the repository's root once for each of the model's
 elements the fitness function's ADR constrains (also an ADR of a model it
@@ -43,6 +48,13 @@ depends on, deps.json), with --context <json> (the fitness function, the
 ADR, the element with its paths from .radical/radical.json, metricsOut: a
 file it may write radical-metrics/1 measurements to), measured as
 <sensor>.exit_code and <sensor>.duration labelled element=<id>.
+
+  --dry-run           show what would run and run nothing: each command whole,
+                      the file that names it, the elements it runs for
+  --log <dir>         keep what each command printed, a file a run in <dir>
+
+A sensor runs with your rights, on your machine or the CI job's. Read a
+change to ${SENSORS_FILE} as you read one to a workflow.
 
 review records a person's review of a manual fitness function in the
 repository's .radical/reviews.json, kept in git; its \`review(<name>)
@@ -57,6 +69,7 @@ Exit status: 0 measured (whatever the values), 2 nothing measured (run: a\nline 
 const COMMON = {
   folder: { type: 'string' },
   out: { type: 'string' },
+  log: { type: 'string' },
   label: { type: 'string', multiple: true },
   context: { type: 'string', multiple: true },
   list: { type: 'boolean', default: false },
@@ -92,8 +105,6 @@ export interface SensorContext {
   metricsOut: string
 }
 
-const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fitness-function'
-
 /** The fitness functions' elements and the context their sensors get. */
 function sensorModel(data: Pick<DiagramData, 'nodes' | 'relations'>, name: string, mapped: MappedElement[]) {
   const nodes = Object.fromEntries(data.nodes.map((n) => [n.id, n]))
@@ -123,18 +134,75 @@ function sensorModel(data: Pick<DiagramData, 'nodes' | 'relations'>, name: strin
   }
 }
 
+/** Runs one step of a plan and reads what it measured; null when it could
+ *  not be measured, the reason said. */
+async function runStep({ node, line, cwd }: PlannedLine, step: Step, io: Io, now: () => Date): Promise<Measurement[] | null> {
+  const what = step.element ? ` for ${step.element.label}` : ''
+  if (step.metricsOut) {
+    await mkdir(dirname(step.metricsOut), { recursive: true })
+    await rm(step.metricsOut, { force: true })
+  }
+  const errors: string[] = []
+  const [adapter, ...args] = step.args
+  const code = await senseCommand(
+    [adapter, ...(step.log ? ['--log', step.log] : []), ...args],
+    { ...io, cwd, err: (text) => { errors.push(text); io.err(text) } }, now, (text) => io.err(`${node.label}${what}: ${text}`),
+  )
+  if (code !== 0) {
+    io.err(`${node.label}: cannot measure "${line.raw}"${what}: ${errors[0]?.split('\n')[0] ?? `exit status ${code}`}`)
+    return null
+  }
+  io.out(`${node.label}: measured "${line.raw}"${what} into ${step.file}`)
+  const measured = parseMetricsFile(await readFile(step.file, 'utf8'), step.file)
+  try {
+    return [...measured, ...await ownMeasurements(line.sensor, step, now)]
+  } catch (error) {
+    await rm(step.metricsOut!, { force: true })
+    io.err(`${node.label}: sensor ${line.sensor} wrote no radical-metrics/1 to metricsOut: ${(error as Error).message}`)
+    return null
+  }
+}
+
+/** What a sensor measured itself, in metricsOut, labelled with the element
+ *  as its exit code is; none when it wrote nothing. */
+async function ownMeasurements(sensor: string, { metricsOut, element }: Step, now: () => Date): Promise<Measurement[]> {
+  const written = metricsOut ? await readFile(metricsOut, 'utf8').catch(() => null) : null
+  if (written === null) return []
+  const text = serializeMetricsFile({
+    source: sensor, at: now().toISOString(),
+    measurements: parseMetricsFile(written, sensor).map(({ source: _s, at: _a, context: _c, ...m }) => ({ ...m, labels: { ...m.labels, ...(element ? { [ELEMENT_LABEL]: element.id } : {}) } })),
+  })
+  await writeFile(metricsOut!, text)
+  return parseMetricsFile(text, sensor)
+}
+
+/** Names each condition no measurement of the run matches: a wrong name, or
+ *  one another job measures. Only a run knows what a sensor measures. A
+ *  fitness function with a line not measured has said why already. */
+function sayUnmatched(measuredBy: Map<C4Node, Measurement[] | null>, whole: Measurement[], io: Io): void {
+  for (const [node, found] of measuredBy) {
+    if (!found) continue
+    const names = [...new Set(found.map((m) => m.metric))].sort()
+    for (const c of metricConditions(node).filter((c) => !latestMeasurement(c, whole))) {
+      const instead = names.includes(c.metric) ? `${c.metric} was measured with other labels` : `its sensors measured ${names.join(', ')}`
+      io.err(`${node.label}: nothing this run measured matches ${c.raw}; ${instead}. Unless another job measures it, the condition is never judged.`)
+    }
+  }
+}
+
 /** `radical sense run`: the measure lines of the fitness functions triggered
  *  on the event, each run with its adapter into a file of the directory. */
 async function runCommand(args: string[], io: Io, now: () => Date): Promise<number> {
   let parsed
   try {
-    parsed = parseArgs({ args, options: { trigger: { type: 'string' }, out: { type: 'string' }, folder: { type: 'string' }, context: { type: 'string', multiple: true } } })
+    parsed = parseArgs({ args, options: { trigger: { type: 'string' }, out: { type: 'string' }, log: { type: 'string' }, 'dry-run': { type: 'boolean', default: false }, folder: { type: 'string' }, context: { type: 'string', multiple: true } } })
   } catch (error) {
     io.err(`${(error as Error).message}\n\n${SENSE_USAGE}`)
     return 2
   }
-  const { trigger, out, folder: given, context } = parsed.values
-  if (!trigger || !out) { io.err(SENSE_USAGE); return 2 }
+  const { values } = parsed
+  const { trigger, out, log, folder: given, context } = values
+  if (!trigger || (!out && !values['dry-run'])) { io.err(SENSE_USAGE); return 2 }
   const named = await modelFolderArg(given, io.cwd)
   const folder = resolve(io.cwd, named)
   let nodes
@@ -158,74 +226,35 @@ async function runCommand(args: string[], io: Io, now: () => Date): Promise<numb
     io.err(`Cannot read the model folder ${named}: ${(error as Error).message}`)
     return 2
   }
-  const fields = (n: unknown): Record<string, unknown> => n as Record<string, unknown>
-  const due = nodes.filter((n) => n.type === 'fitness-fn' && fields(n).cadence === 'triggered' && fields(n).trigger === trigger && fields(n).invocation === 'automated')
-  const extra = (context ?? []).flatMap((c) => ['--context', c])
-  let failed = 0
-  let ran = 0
-  const measure = async (node: C4Node, line: { raw: string }, file: string, args: string[], what = '', cwd = io.cwd): Promise<boolean> => {
-    const errors: string[] = []
-    const code = await senseCommand(args, { ...io, cwd, err: (text) => { errors.push(text); io.err(text) } }, now)
-    if (code === 0) io.out(`${node.label}: measured "${line.raw}"${what} into ${file}`)
-    else io.err(`${node.label}: cannot measure "${line.raw}"${what}: ${errors[0]?.split('\n')[0] ?? `exit status ${code}`}`)
-    return code === 0
+  const planned = planRun(nodes.filter((n) => isDue(n, trigger)), {
+    cwd: io.cwd, out: out === undefined ? '<out>' : resolve(io.cwd, out), ...(log === undefined ? {} : { log: resolve(io.cwd, log) }),
+    extra: (context ?? []).flatMap((c) => ['--context', c]), applied: model.applied, context: model.context, sensors,
+  })
+  const rest = leftOut(nodes, trigger)
+  if (!planned.length) {
+    io.out(`No automated fitness function triggered on ${trigger} has a measure.${rest ? ` ${rest}` : ''}`)
+    return 0
   }
-  for (const node of due) {
-    const lines = parseMeasure(fields(node).measure)
-    // Another model's fitness function measures only the elements of this
-    // model its ADR constrains; its built-in sensors are its own model's.
-    const elements = model.applied(node)
-    if (originOf(node) && !elements.length) continue
-    for (const [i, line] of lines.entries()) {
-      const base = `${slug(node.label)}${lines.length > 1 ? `-${i + 1}` : ''}`
-      const sensor = sensors?.sensors[line.sensor]
-      if (sensor) {
-        for (const element of elements.length ? elements : [null]) {
-          ran++
-          const file = join(resolve(io.cwd, out), `${base}${element ? `-${slug(element.label)}` : ''}.json`)
-          const metricsOut = file.replace(/\.json$/, '.sensor.json')
-          await mkdir(dirname(metricsOut), { recursive: true })
-          await rm(metricsOut, { force: true })
-          const sensorContext = model.context(node, element, metricsOut)
-          const labels = element ? ['--label', `${ELEMENT_LABEL}=${element.id}`] : []
-          // A command gets the context; an adapter, its arguments.
-          const args = 'adapter' in sensor
-            ? [sensor.adapter, '--out', file, ...labels, ...extra, ...sensor.args, ...line.args]
-            : ['command', '--name', line.sensor, '--out', file, ...labels, ...extra, '--', ...sensor.command, ...line.args, '--context', JSON.stringify(sensorContext)]
-          const ok = await measure(node, line, file, args, element ? ` for ${element.label}` : '', sensors!.root)
-          if (!ok) { failed++; continue }
-          // What the sensor measured itself, labelled with the element as
-          // its exit code is.
-          const written = await readFile(metricsOut, 'utf8').catch(() => null)
-          if (written === null) continue
-          try {
-            const measured = parseMetricsFile(written, line.sensor)
-            await writeFile(metricsOut, serializeMetricsFile({
-              source: line.sensor, at: now().toISOString(),
-              measurements: measured.map(({ source: _s, at: _a, context: _c, ...m }) => ({ ...m, labels: { ...m.labels, ...(element ? { [ELEMENT_LABEL]: element.id } : {}) } })),
-            }))
-          } catch (error) {
-            failed++
-            await rm(metricsOut, { force: true })
-            io.err(`${node.label}: sensor ${line.sensor} wrote no radical-metrics/1 to metricsOut: ${(error as Error).message}`)
-          }
-        }
-        continue
-      }
-      ran++
-      const file = join(resolve(io.cwd, out), `${base}.json`)
-      if (!isSensorName(line.sensor)) {
-        failed++
-        io.err(`${node.label}: cannot measure "${line.raw}": no sensor ${line.sensor}, neither an adapter (radical sense --list) nor in ${sensors ? sensors.file : `the repository's ${SENSORS_FILE}`}.`)
-        continue
-      }
-      // The run's own options before the line's words, which may end in
-      // a command after --.
-      if (!await measure(node, line, file, [line.sensor, '--out', file, ...extra, ...line.args])) failed++
+  if (values['dry-run']) {
+    io.out(formatDryRun(trigger, planned, rest))
+    return planned.some((l) => l.problem) ? 2 : 0
+  }
+  /** What each fitness function's sensors measured; null once one could not. */
+  const measuredBy = new Map<C4Node, Measurement[] | null>()
+  const whole: Measurement[] = []
+  for (const line of planned) {
+    if (line.problem) io.err(`${line.node.label}: cannot measure "${line.line.raw}": ${line.problem}`)
+    const before = measuredBy.get(line.node)
+    let found = line.problem || before === null ? null : before ?? []
+    for (const step of line.steps) {
+      const measured = await runStep(line, step, io, now)
+      whole.push(...measured ?? [])
+      found = found && measured && [...found, ...measured]
     }
+    measuredBy.set(line.node, found)
   }
-  if (!ran) io.out(`No automated fitness function triggered on ${trigger} has a measure.`)
-  return failed ? 2 : 0
+  sayUnmatched(measuredBy, whole, io)
+  return [...measuredBy.values()].includes(null) ? 2 : 0
 }
 
 /** `radical sense review`: a person's review, added to .radical/reviews.json. */
@@ -265,8 +294,9 @@ async function reviewCommand(args: string[], io: Io, now: () => Date): Promise<n
   return 0
 }
 
-/** Runs `radical sense` with `args` (after the command name); returns the exit status. */
-export async function senseCommand(args: string[], io: Io, now: () => Date = () => new Date()): Promise<number> {
+/** Runs `radical sense` with `args` (after the command name); returns the exit status.
+ *  `say`: how what an adapter says beside its values is shown. */
+export async function senseCommand(args: string[], io: Io, now: () => Date = () => new Date(), say: (text: string) => void = io.err): Promise<number> {
   if (args[0] === 'run') return runCommand(args.slice(1), io, now)
   if (args[0] === 'review') return reviewCommand(args.slice(1), io, now)
   const name = args[0] && !args[0].startsWith('-') ? args[0] : undefined
@@ -311,9 +341,12 @@ export async function senseCommand(args: string[], io: Io, now: () => Date = () 
     ? await readFile(resolve(io.cwd, values.out), 'utf8').then((text) => parseMetricsFile(text, values.out as string), () => [])
     : await modelFolderArg(typeof values.folder === 'string' ? values.folder : undefined, io.cwd)
       .then((named) => readEditorStateFile(resolve(io.cwd, named), MEASUREMENTS_FILE)).then((text) => parseMeasurementStore(text ?? ''), () => [])
+  // This run's output alone: one file holds one run.
+  const log = typeof values.log === 'string' ? resolve(io.cwd, values.log) : undefined
+  if (log) await rm(log, { force: true })
   let measured
   try {
-    measured = await adapter.measure({ args: [...positionals, ...after], options, cwd: io.cwd, previous })
+    measured = await adapter.measure({ args: [...positionals, ...after], options, cwd: io.cwd, previous, log, say })
   } catch (error) {
     io.err(`radical sense ${adapter.name}: ${(error as Error).message}\n\n${adapter.usage}`)
     return 2

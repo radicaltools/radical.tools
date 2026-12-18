@@ -599,7 +599,8 @@ be: an older one is stale, and never passes.
 `.state/measurements.json`, and with `--metrics <file|dir>` the
 radical-metrics/1 files another job wrote, which it adds there. A condition
 that does not hold is an error (`metric-failed`); a stale one
-(`metric-stale`) or one nothing measured (`metric-not-measured`) a warning;
+(`metric-stale`) or one nothing measured (`metric-not-measured`) a warning
+(while nothing but reviews was read, those wait in `checks-not-run` instead);
 a line that reads as no condition, or a unit that does not convert, an error
 (`metric-invalid`).
 
@@ -626,6 +627,24 @@ radical sense json coverage-summary.json --metric 'coverage.lines=total.lines.pc
   --metrics` in another job.
 - `--label k=v` labels every measurement (conditions match labels);
   `--context k=v` says where it was measured (a commit, a run).
+- `--log <file>` keeps what the command a sensor runs printed. Without it the
+  output is dropped, never shown: it can hold secrets, and a terminal is also
+  a CI log and an agent's transcript.
+
+`radical sense run --trigger <event> --out <dir>` measures what the model
+says: the measure lines of every automated fitness function triggered on the
+event. Continual and temporal ones have no event and are not run.
+
+```sh
+radical sense run --trigger deploy --dry-run
+radical sense run --trigger deploy --out reports/metrics --log sensor-logs
+```
+
+A sensor of `.radical/sensors/sensors.json` runs with your rights, once for
+each element its fitness function's ADR constrains. `--dry-run` shows each
+command, the file that names it and those elements, and runs nothing; read a
+change to `sensors.json` as you read one to a workflow. After a run, each
+condition nothing measured is named, with the metrics its sensors gave.
 
 An adapter for another tool is one module in `src/sensors/` with the
 `SensorAdapter` interface, one line in `src/sensors/registry.ts` and a fixture

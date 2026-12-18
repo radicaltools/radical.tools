@@ -4823,6 +4823,30 @@
     ] },
     { "element": "84bac76a-65fb-44d7-a5db-4085a02ccb32", "name": "Checks not run tests", "tests": [
       "packages/common/tests/checkNotRun.test.ts"
+    ] },
+    { "element": "2550fd28-8973-4b8d-9f9e-1716df4a92cc", "name": "Sensor output tests", "tests": [
+      "apps/cli/src/senseOutput.test.ts"
+    ] },
+    { "element": "c8babfab-4f7f-438b-aaa6-aae6a78af039", "name": "A dry run of a sensor on three elements", "tests": [
+      "apps/cli/src/senseOutput.test.ts › radical sense run --dry-run › shows each command, the file that names it and the elements it runs for, and runs nothing",
+      "apps/cli/src/senseOutput.test.ts › radical sense run --dry-run › shows the very command a run starts"
+    ] },
+    { "element": "f6e77dd3-2514-4959-9299-678c8ebe4693", "name": "A secret a sensor prints", "tests": [
+      "apps/cli/src/senseOutput.test.ts › what a sensor prints › is not shown, and an exit with an error is said",
+      "apps/cli/src/senseOutput.test.ts › what a sensor prints › is held back by every adapter that runs a command, also by hand"
+    ] },
+    { "element": "638ce91e-bb61-4b3b-8961-d7e9e4356386", "name": "A sensor log asked for", "tests": [
+      "apps/cli/src/senseOutput.test.ts › what a sensor prints › goes to a file a run in the directory --log names, the latest run only"
+    ] },
+    { "element": "7c67c33f-641d-4cf2-b4fe-a25b90227eb6", "name": "A condition naming a metric no sensor gives", "tests": [
+      "apps/cli/src/senseOutput.test.ts › what a run says it did not measure › names a condition whose metric its sensor does not measure, and leaves the exit status"
+    ] },
+    { "element": "085c0ecf-f2f1-46e4-b6dc-6fe6ae9b2b0c", "name": "One review beside conditions nothing measured", "tests": [
+      "packages/common/tests/checkNotRun.test.ts › checks not run › with recorded reviews › one review leaves every other condition waiting in one finding",
+      "packages/common/tests/checkNotRun.test.ts › checks not run › with recorded reviews › a failed review fails, and takes no baseline down"
+    ] },
+    { "element": "4f280e54-f07d-4d50-890b-b2b37b7b4a24", "name": "A run on an event nothing is triggered on", "tests": [
+      "apps/cli/src/senseOutput.test.ts › what a run says it did not measure › names the other events, and the continual and temporal ones sense run leaves out"
     ] }
   ]
 }

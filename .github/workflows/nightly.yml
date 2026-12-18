@@ -73,6 +73,7 @@ jobs:
         run: >-
           node apps/cli/dist/index.js sense run --trigger nightly
           --out reports/metrics
+          --log reports/sensor-logs
           --context commit=${{ github.sha }}
 
       - name: How fast this machine is, after

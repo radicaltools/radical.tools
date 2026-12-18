@@ -119,6 +119,55 @@ describe('checks not run', () => {
     expect(formatCheckGithub(check(strictCheckConfig()), { folder: 'model' })).toContain('::error title=radical check%3A checks-not-run/tests::Not checked: 2 scenarios')
   })
 
+  describe('with recorded reviews', () => {
+    const review = (name: string, value: 0 | 1): Measurement => ({ metric: 'review', value, labels: { name }, source: 'review', at: '2026-12-18T10:00:00Z' })
+    /** The model with a manual fitness function beside five sensors measure. */
+    const reviewed = (): DiagramData => {
+      const data = model()
+      const ff = data.nodes.find((n) => n.id === 'ff')!
+      for (let i = 1; i <= 4; i++) data.nodes.push({ ...ff, id: `ff${i}`, label: `Load ${i}`, metrics: `load${i}.ms <= 300 ms` } as C4Node)
+      data.nodes.push({ ...ff, id: 'person', label: 'Security review', trigger: 'release', invocation: 'manual', metrics: 'review(Security review) passed' } as C4Node)
+      data.nodes.push({ ...ff, id: 'other', label: 'Legal review', trigger: 'release', invocation: 'manual', metrics: 'review(Legal review) passed' } as C4Node)
+      return data
+    }
+    const metricFindings = (result: ReturnType<typeof check>) => result.findings.filter((f) => f.rule.startsWith('metric-')).map((f) => [f.rule, f.nodeId, f.severity])
+
+    it('one review leaves every other condition waiting in one finding', () => {
+      const none = check(strictCheckConfig(), { tests: TESTS }, reviewed())
+      expect(notRun(none)[0].waiting).toEqual(['ff', 'ff1', 'ff2', 'ff3', 'ff4', 'person', 'other'])
+      const one = check(strictCheckConfig(), { tests: TESTS, measurements: [review('Security review', 1)] }, reviewed())
+      expect(notRun(one).map((f) => [f.code, f.severity, f.waiting])).toEqual([['measurements', 'error', ['ff', 'ff1', 'ff2', 'ff3', 'ff4', 'other']]])
+      expect(notRun(one)[0].message).toContain('(radical sense run, then --metrics <files>; radical sense review for what a person reviews)')
+      expect(metricFindings(one)).toEqual([])
+      expect(one.evidence!.nodes.person.status).toBe('passed')
+      expect(one.rules.find((r) => r.id === 'metric-not-measured')?.notRun).toBe('no-measurements')
+      expect(one.errors).toBe(none.errors)
+      // On the defaults: no tick, as without the review.
+      expect(formatCheckText(check({}, { tests: TESTS, measurements: [review('Security review', 1)] }, reviewed()), { folder: 'model' }).split('\n').at(-1)).toMatch(/^⚠ 0 errors, \d+ warnings; not checked: 6 /)
+    })
+
+    it('a failed review fails, and takes no baseline down', () => {
+      const failed = check({ rules: { 'metric-failed': { severity: 'error', max: 3 } } }, { tests: TESTS, measurements: [review('Security review', 0)] }, reviewed())
+      expect(metricFindings(failed)).toEqual([['metric-failed', 'person', 'warning']])
+      expect(metricFindings(check({}, { measurements: [review('Security review', 0)] }, reviewed()))).toEqual([['metric-failed', 'person', 'error']])
+      const config: CheckConfig = { rules: { 'metric-failed': { severity: 'error', max: 3 }, 'metric-stale': { max: 2 }, 'metric-not-measured': { max: 9 } } }
+      expect(ratchetConfig(config, check(config, { measurements: [review('Security review', 0)] }, reviewed())).lowered).toEqual([])
+    })
+
+    it('says what nothing measured once a sensor\'s measurements are read', () => {
+      const result = check({}, { tests: TESTS, measurements: [...measured(200), review('Security review', 1)] }, reviewed())
+      expect(notRun(result)).toEqual([])
+      expect(metricFindings(result).map(([rule, id]) => `${rule} ${id}`)).toEqual(['ff1', 'ff2', 'ff3', 'ff4', 'other'].map((id) => `metric-not-measured ${id}`))
+    })
+
+    it('waits for nothing when reviews decide every condition', () => {
+      const data = model()
+      Object.assign(data.nodes.find((n) => n.id === 'ff')!, { invocation: 'manual', metrics: 'review(Checkout) passed' })
+      const result = check(strictCheckConfig(), { tests: TESTS, measurements: [review('Checkout', 1)] }, data)
+      expect(result.findings).toEqual([])
+    })
+  })
+
   it('takes no baseline from what was not checked', () => {
     const config = existingCodeCheckConfig()
     expect(adoptBaselines(config, check(config)).config.rules!['checks-not-run']).toBe('error')

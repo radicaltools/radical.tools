@@ -15,7 +15,7 @@ import { MD_FOLDER_JSON_FILES, MD_MANIFEST_FILE, deserializeFromMdFolder, isVali
 import { documentMetamodel, milestoneViews, originOf } from '../model'
 import { repositoryPart } from '../repositoryMapping'
 import { CHECK_RULES, type CheckModel, type CheckSeverity, type RepositoryMapping, type RuleFinding } from './rules'
-import { BOUND_TESTS, computeEvidence, withBoundTests, type Evidence } from './evidence'
+import { BOUND_TESTS, computeEvidence, sensorsRead, withBoundTests, type Evidence } from './evidence'
 import { ADOPT_MESSAGE, ADOPT_RULE, existingCodeCheckConfig as existingCodeProfile, strictCheckConfig as strictProfile } from './profiles'
 import { CHECK_METRICS, GOAL_RULE, isMetricId, measureGoals, type CheckDimension, type CheckMetricResult, type GoalSetting } from './goals'
 import { NOT_RUN_RULE, bestEvidence, notRunFindings, waitingChecks } from './notRun'
@@ -31,7 +31,7 @@ export { MESSAGE_LINES, canonicalTestId, failureMessage, parseTestReport, parseT
 export { TRACE_TYPES, formatTrace, rankOf, traceGap, traceOf, traceTypeLabel, type Trace, type TraceInput, type TraceNode, type TraceResult } from './trace'
 export { CHECK_CONFIG_FILE, CI_ARTIFACTS_HINT, CI_FETCH_FILE, MEASUREMENTS_FILE, TEST_RESULTS_FILE, ciFetchProblem, parseCiFetch, serializeCiFetch, type CiFetch, type CiFetchOutcome, parseCheckConfig, parseTestResults, serializeTestResults, testsRanAt, withEarlierResults, type CiRun, type CiSource, type KeptCases, type TestResults } from './files'
 export { BOUND_TESTS, ELEMENT_LABEL, TESTED_TYPES, appliedElements, computeEvidence, conditionResults, conditionsOf, measuredElements, withBoundTests, type Evidence, type EvidenceEntry, type CheckedStatus, type VerifiedStatus, type TestOutcome, type ConditionOutcome, type ConditionResult } from './evidence'
-export { MACHINE_SPEED_METRIC, MACHINE_WORK_METRIC, METRICS_FORMAT, REVIEW_METRIC, convertUnit, machineSpeedAt, scaledLimit, evaluateMetric, fitnessResult, formatAge, mergeMeasurements, metricsFileProblems, parseCombine, parseCondition, parseConditions, parseMaxAge, parseMeasurementStore, parseBaselineStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile, type Combine, type Condition, type Measurement, type MeasurementStore, type MetricsFile } from './metrics'
+export { MACHINE_SPEED_METRIC, MACHINE_WORK_METRIC, METRICS_FORMAT, REVIEW_METRIC, convertUnit, machineSpeedAt, scaledLimit, evaluateMetric, fitnessResult, formatAge, latestMeasurement, mergeMeasurements, metricsFileProblems, parseCombine, parseCondition, parseConditions, parseMaxAge, parseMeasurementStore, parseBaselineStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile, type Combine, type Condition, type Measurement, type MeasurementStore, type MetricsFile } from './metrics'
 export { NOT_RUN_RULE, notCheckedCount, type EvidenceKind } from './notRun'
 export { REVIEWS_FILE, REVIEWS_FORMAT, addReview, parseReviewsFile, reviewMeasurements, type Review, type ReviewsFile } from './reviews'
 export { SENSOR_NAMES, commandWords, isSensorName, parseMeasure, type MeasureLine } from './sensors'
@@ -105,6 +105,9 @@ export interface CheckRuleResult {
    *  given ('no-measurements'), or only the model is checked
    *  ('model-only'). Its count says nothing. */
   notRun?: 'no-report' | 'no-model' | 'no-folder' | 'no-measurements' | 'model-only'
+  /** It read recorded reviews and no sensor's measurements: its count is
+   *  no whole one, so --ratchet takes no baseline from it. */
+  partial?: true
 }
 
 export interface CheckResult {
@@ -282,6 +285,8 @@ interface ModelCheck {
   evidence?: Evidence
   /** The rules that did not run, and why. */
   notRun: Map<string, NonNullable<CheckRuleResult['notRun']>>
+  /** The rules that read reviews and no sensor's measurements. */
+  partial?: ReadonlySet<string>
   /** The goals that were not measured, and why. */
   goalsNotRun: Array<{ id: string; notRun: NonNullable<CheckRuleResult['notRun']> }>
 }
@@ -371,15 +376,18 @@ function checkData(data: DiagramData, options: CheckOptions, config: CheckConfig
   const goals = measureGoals({ model: ownModel, found, ...(evidence ? { evidence } : {}), ...(evidence && best ? { best } : {}) }, config.goals ?? {})
   goals.findings.forEach((finding) => found.push({ rule: GOAL_RULE.id, ...finding }))
   if (config.adopt) found.push({ rule: ADOPT_RULE.id, message: ADOPT_MESSAGE, path: CHECK_CONFIG_FILE })
+  const sensed = sensorsRead(model)
   return {
     found,
+    partial: new Set(sensed ? [] : CHECK_RULES.filter((r) => r.readsMeasurements).map((r) => r.id)),
     nodeCount: Object.keys(ownModel.nodes).length,
     relationCount: Object.keys(ownModel.relations).length,
     metrics: goals.metrics,
     ...(evidence ? { evidence } : {}),
     notRun: new Map([
       ...(options.tests ? [] : CHECK_RULES.filter((r) => r.readsReports).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-report'] as const)),
-      ...(options.measurements ? [] : CHECK_RULES.filter((r) => r.readsMeasurements).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-measurements'] as const)),
+      // With reviews alone: what they fail is found, the rest did not run.
+      ...(sensed ? [] : CHECK_RULES.filter((r) => r.readsMeasurements && !found.some((f) => f.rule === r.id)).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-measurements'] as const)),
       ...(options.modelOnly ? [[NOT_RUN_RULE.id, 'model-only'] as const] : []),
     ]),
     goalsNotRun: goals.notRun.map((id) => ({ id, notRun: options.modelOnly ? 'model-only' : options.tests ? 'no-measurements' : 'no-report' })),
@@ -441,7 +449,7 @@ const keyOf = (f: { rule: string; code?: string }, rules: Record<string, RuleSet
 const settingOf = (setting: RuleSetting | undefined): Exclude<RuleSetting, string> =>
   setting === undefined ? {} : typeof setting === 'string' ? { severity: setting } : setting
 
-function settle(found: Array<RuleFinding & { rule: string }>, config: CheckConfig, { nodeCount, relationCount, metrics, notRun, goalsNotRun }: ModelCheck): CheckResult {
+function settle(found: Array<RuleFinding & { rule: string }>, config: CheckConfig, { nodeCount, relationCount, metrics, notRun, partial, goalsNotRun }: ModelCheck): CheckResult {
   const rules = config.rules ?? {}
   const groups = new Map<string, Array<RuleFinding & { rule: string }>>()
   for (const f of found) {
@@ -481,6 +489,7 @@ function settle(found: Array<RuleFinding & { rule: string }>, config: CheckConfi
       severity: set ?? ruleSeverity,
       ...(max !== undefined ? { max } : {}),
       failed: settled.some((f) => f.severity === 'error'),
+      ...(partial?.has(key.split('/')[0]) ? { partial: true as const } : {}),
     })
   }
   const errors = findings.filter((f) => f.severity === 'error').length
@@ -508,7 +517,7 @@ export function ratchetConfig(config: CheckConfig, result: CheckResult): { confi
   const lowered: Array<{ id: string; from: number; to: number }> = []
   for (const r of result.rules) {
     const setting = rules[r.id]
-    if (r.notRun || r.id.startsWith(NOT_RUN_RULE.id) || typeof setting !== 'object' || setting.max === undefined || r.count >= setting.max) continue
+    if (r.notRun || r.partial || r.id.startsWith(NOT_RUN_RULE.id) || typeof setting !== 'object' || setting.max === undefined || r.count >= setting.max) continue
     rules[r.id] = { ...setting, max: r.count }
     lowered.push({ id: r.id, from: setting.max, to: r.count })
   }
