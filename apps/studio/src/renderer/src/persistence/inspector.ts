@@ -25,6 +25,7 @@ import { samePlacesAside, sameViewsPlacesAside } from '@radical/common/model'
 import { documents, useDocumentsStore } from '../store/documentStore'
 import { loadingDocumentId, onDocumentLoaded } from './autosave'
 import { useBranchStore } from './branchChanges'
+import { notChecked, type NotChecked } from '../components/inspector/notChecked'
 
 const POLL_MS = 3000
 /** After the last change of the model, so a drag does not check every frame. */
@@ -46,6 +47,9 @@ interface InspectorState {
   configError: string | null
   /** The check of the model as it is now. */
   check: CheckResult | null
+  /** The scenarios and fitness functions whose checks nothing ran: with
+   *  any, the Inspector is not green. */
+  waiting: NotChecked | null
   /** check.json as read, so Settings can tell a change of its own from the
    *  file; empty when there is none. */
   configText: string
@@ -63,7 +67,7 @@ interface InspectorState {
   readFor: string | null
 }
 
-export const useInspectorStore = create<InspectorState>(() => ({ results: null, measurements: null, baseline: [], ciFetch: null, config: {}, configError: null, check: null, configText: '', settingsDrafts: {}, settingsBases: {}, editedAt: null, readFor: null }))
+export const useInspectorStore = create<InspectorState>(() => ({ results: null, measurements: null, baseline: [], ciFetch: null, config: {}, configError: null, check: null, waiting: null, configText: '', settingsDrafts: {}, settingsBases: {}, editedAt: null, readFor: null }))
 
 /** The Settings as the Inspector shows them: check.json, with the test files
  *  and CI artifacts the repository's .radical/radical.json names over its
@@ -306,8 +310,9 @@ function recheck(): void {
   const repository = repositoryOf()
   // The branch's base, for need-answer-changed: a person's words are only added to.
   const baseNodes = useBranchStore.getState().base?.nodes
-  const check = checkModel(useDiagramStore.getState().saveDiagram(), config, { ...(results ? { tests: results.cases, testsReadAt: testsRanAt(results) } : {}), ...(measurements ? { measurements } : {}), ...(baseline.length ? { baseline } : {}), concerns, ...(repository ? { repository } : {}), ...(baseNodes ? { baseNodes } : {}) })
-  useInspectorStore.setState({ check })
+  const diagram = useDiagramStore.getState().saveDiagram()
+  const check = checkModel(diagram, config, { ...(results ? { tests: results.cases, testsReadAt: testsRanAt(results) } : {}), ...(measurements ? { measurements } : {}), ...(baseline.length ? { baseline } : {}), concerns, ...(repository ? { repository } : {}), ...(baseNodes ? { baseNodes } : {}) })
+  useInspectorStore.setState({ check, waiting: notChecked(check, Object.fromEntries(diagram.nodes.map((n) => [n.id, n]))) })
   // Each one's tests with their outcomes, for the element's card.
   const testOutcomes = check.evidence
     ? Object.fromEntries(Object.entries(check.evidence.nodes).filter(([, e]) => e.tests?.length).map(([id, e]) => [id, e.tests!.map((t) => ({ id: t.id, outcome: t.outcome }))]))
@@ -334,7 +339,7 @@ if (typeof window !== 'undefined') {
       lastRepository = null
       useDiagramStore.setState({ repository: null, testOutcomes: null })
       useCardVerification.setState({ evidence: null, findings: {} })
-      useInspectorStore.setState({ results: null, measurements: null, baseline: [], ciFetch: null, config: {}, configError: null, check: null, configText: '', editedAt: null, readFor: null })
+      useInspectorStore.setState({ results: null, measurements: null, baseline: [], ciFetch: null, config: {}, configError: null, check: null, waiting: null, configText: '', editedAt: null, readFor: null })
     }
     if (!id) return
     const files = await documents.readCheckFiles(id).catch(() => null)

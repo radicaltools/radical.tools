@@ -60,6 +60,8 @@ export interface RuleFinding {
    *  say, the parts of an answer no requirement quotes): a change that only
    *  takes some of them away brings in no finding. */
   about?: string[]
+  /** The scenarios and fitness functions nothing checked, for checks-not-run. */
+  waiting?: string[]
   /** When the test results it reads were read (ISO time), when they were
    *  kept from an earlier run: the finding is a warning, whatever the rule's
    *  setting, as the tests may have changed since. */
@@ -122,8 +124,9 @@ export interface RepositoryMapping {
    *  this repository is then judged on its part of it. */
   model?: { repo: string; ref?: string }
   implements: Array<{ element: string; name?: string; paths: string[]; missing: string[] }>
-  /** The tests it binds to scenarios and fitness functions. */
-  verifies?: Array<{ element: string; name?: string; tests: string[]; from?: string }>
+  /** The tests it binds to scenarios and fitness functions; `missing`:
+   *  those whose file the repository does not have (the CLI). */
+  verifies?: Array<{ element: string; name?: string; tests: string[]; from?: string; missing?: string[] }>
   /** What is wrong with the suite specs of .radical/crucible/suites. */
   suiteProblems?: string[]
   /** The test files test-unbound reads, and CI's artifacts. */
@@ -254,7 +257,7 @@ function testRule(outcome: TestOutcome, message: (node: C4Node, id: string, mode
 /** Whether `node` is measured on the check's trigger: a fitness function
  *  triggered on another event, continual or temporal is not; one with no
  *  cadence yet, and every scenario, is. */
-const runsOn = (node: C4Node, trigger: string | undefined): boolean => {
+export const runsOn = (node: C4Node, trigger: string | undefined): boolean => {
   if (!trigger || node.type !== 'fitness-fn') return true
   const cadence = prop(node, 'cadence')
   if (!cadence) return true
@@ -984,6 +987,20 @@ export const CHECK_RULES: CheckRule[] = [
     severity: 'error',
     dimension: 'completeness',
     run: invalidChecks,
+  },
+  {
+    id: 'test-file-missing',
+    description: 'With the repository (the CLI): **the file of every test bound to a scenario or fitness function is in the repository**, before any test runs.',
+    severity: 'error',
+    dimension: 'tests',
+    run: (model) => (model.repository?.verifies ?? []).flatMap((entry) => {
+      const node = model.nodes[entry.element]
+      if (!node) return []
+      return (entry.missing ?? []).map((test) => ({
+        ...(originOf(node) ? {} : { nodeId: node.id }), test,
+        message: `${testedName(node)}: the repository does not have the file of test ${test}, which ${entry.from ?? model.repository!.file} binds to it.`,
+      }))
+    }),
   },
   {
     id: 'test-failed',

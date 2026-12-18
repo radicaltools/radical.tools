@@ -10,6 +10,7 @@
 
 import type { CheckConfig, CheckResult, RuleSetting } from './index'
 import type { CheckSeverity } from './rules'
+import { NOT_RUN_RULE } from './notRun'
 
 /** The rule that reports a check.json still waiting for its first baselines. */
 export const ADOPT_RULE = {
@@ -64,7 +65,8 @@ export function adoptBaselines(config: CheckConfig, result: CheckResult): Adopte
   const baselines: AdoptedBaselines['baselines'] = []
   const notRun: string[] = []
   for (const r of result.rules) {
-    if (r.id === ADOPT_RULE.id || r.id.startsWith('goal-unmet')) continue
+    // What was not checked is no debt to take on.
+    if (r.id === ADOPT_RULE.id || r.id.startsWith('goal-unmet') || r.id.startsWith(NOT_RUN_RULE.id)) continue
     if (r.notRun) { notRun.push(r.id); continue }
     if (r.severity === 'off' || r.count === 0) continue
     const severity = severityOf(rules[r.id]) ?? r.severity

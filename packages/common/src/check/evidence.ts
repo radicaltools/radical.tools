@@ -233,8 +233,12 @@ export function linkedNodes(model: CheckModel, id: string, relationType: string,
  *  fitness functions, requirements and ADRs. Another model's elements (a
  *  federation) count only as a fitness function judged here on the model's
  *  own elements (a standard its ADR makes theirs), and as a scenario or
- *  fitness function this repository binds tests to, judged on those. */
-export function computeEvidence(model: CheckModel): Evidence {
+ *  fitness function this repository binds tests to, judged on those.
+ *  `assume`: the kinds of checks to count as passed where nothing ran them
+ *  (what the results not read yet could still say: notRun.ts). */
+export function computeEvidence(model: CheckModel, assume: ReadonlySet<'tests' | 'measurements'> = new Set()): Evidence {
+  const read = (results: ConditionResult[]): ConditionResult[] => !assume.size ? results
+    : results.map((r) => r.outcome === 'not-run' && assume.has(r.test ? 'tests' : 'measurements') ? { ...r, outcome: 'passed' as const } : r)
   const nodes: Record<string, EvidenceEntry> = {}
   for (const node of Object.values(model.nodes)) {
     if (!(TESTED_TYPES as readonly string[]).includes(node.type)) continue
@@ -244,13 +248,13 @@ export function computeEvidence(model: CheckModel): Evidence {
       return { id: element.id, label: element.label, status: checkedStatus(conditions, combineOf(node)), conditions }
     })
     // Another model's: only the tests this repository binds to it.
-    const bound = origin ? boundResults(node, model) : []
+    const bound = origin ? read(boundResults(node, model)) : []
     if (origin && !elements.length && !bound.length) continue
     // Measured for each element, its metrics are judged per element and its
     // tests (its own model's, never another's) once; it holds when all do.
     const conditions = origin ? bound
-      : elements.length ? conditionResults(node, model).filter((r) => r.test)
-        : conditionResults(node, model)
+      : elements.length ? read(conditionResults(node, model)).filter((r) => r.test)
+        : read(conditionResults(node, model))
     const own = elements.length && conditions.length ? [checkedStatus(conditions)] : []
     nodes[node.id] = {
       type: node.type,

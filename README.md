@@ -130,7 +130,9 @@ npm run build:hub
 
 # Check this repository's own architecture model, as CI does
 npm run test:reports
-npm run check:architecture
+npm run e2e
+npm run sense:pull-request
+npm run check:architecture -- --metrics reports/metrics
 ```
 
 ### Releasing (maintainers)

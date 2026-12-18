@@ -354,6 +354,23 @@ no model has is the error `rel-end-missing`, and what is found about their own
 elements is left to their check. It names the dependencies and commits
 (`federation` in the JSON). `--alone` checks the folder without them.
 
+A model that names tests or measured values and was given no results to read
+is not passed: `checks-not-run` says how many scenarios and fitness functions
+were not checked, once for the tests and once for the measurements, and the
+last line has `⚠` or `✖`, never `✓`. It is an error when `check.json` makes
+`test-not-run` (for tests) or `metric-not-measured` (for measurements) an
+error, or sets a goal that waits for the results; else a warning. Without
+`--report` or `--from-ci` the check reads the test results an earlier check
+kept beside the model, and says when they were read. `--model-only` checks
+the model alone, for a repository with no tests or a hook before a commit:
+
+```sh
+radical check path/to/model --model-only
+```
+
+A bound test whose file the repository does not have is the error
+`test-file-missing`, with or without results.
+
 Exit status: 0 no errors (warnings allowed), 1 errors, 2 the check could not
 run. `--format json` prints the result as JSON, `--format github` as GitHub
 Actions annotations.
@@ -377,7 +394,8 @@ With `max`, up to that many findings pass as warnings and one more fails the
 check, so an existing model can adopt a rule before every gap is closed.
 `--ratchet` lowers each `max` to the count found now and writes the config
 back; it never raises one. A rule that did not run keeps its `max`: the
-`test-*` rules without `--report` (the output marks them `–` and "not run"),
+`test-*` rules without `--report` (the output marks them `–` and "not run";
+`--ratchet` and `--adopt` do not read the results kept beside the model),
 every rule but the folder's when the folder is no model. In a repository
 that judges only its part of a model kept in a repository of its own
 (`"model": { "repo": … }` in `.radical/radical.json`), the model's
@@ -474,8 +492,9 @@ directory of them (its .json and .xml files), and may be repeated.
 
 In this repository `npm run test:reports` runs every workspace's tests and
 leaves a report per workspace in `reports/`, the e2e suite adds
-`reports/e2e.json`, and `npm run check:architecture` checks the local
-`.radical/model/` model against them. CI keeps `reports/` as the
+`reports/e2e.json`, `npm run sense:pull-request` leaves the measurements in
+`reports/metrics`, and `npm run check:architecture -- --metrics reports/metrics`
+checks the local `.radical/model/` model against them. CI keeps `reports/` as the
 `test-reports` artifact (and `reports/e2e.json` in `e2e-report`). A named
 test that failed or is gone from the report of its file (renamed, deleted)
 is an error; one that was skipped, or whose file no report has, a warning.

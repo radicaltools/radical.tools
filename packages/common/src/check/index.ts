@@ -18,6 +18,7 @@ import { CHECK_RULES, type CheckModel, type CheckSeverity, type RepositoryMappin
 import { BOUND_TESTS, computeEvidence, withBoundTests, type Evidence } from './evidence'
 import { ADOPT_MESSAGE, ADOPT_RULE, existingCodeCheckConfig as existingCodeProfile, strictCheckConfig as strictProfile } from './profiles'
 import { CHECK_METRICS, GOAL_RULE, isMetricId, measureGoals, type CheckDimension, type CheckMetricResult, type GoalSetting } from './goals'
+import { NOT_RUN_RULE, bestEvidence, notRunFindings, waitingChecks } from './notRun'
 import type { TestCase } from './reports'
 import { CHECK_CONFIG_FILE } from './files'
 import type { Measurement } from './metrics'
@@ -31,6 +32,7 @@ export { TRACE_TYPES, formatTrace, rankOf, traceGap, traceOf, traceTypeLabel, ty
 export { CHECK_CONFIG_FILE, CI_ARTIFACTS_HINT, CI_FETCH_FILE, MEASUREMENTS_FILE, TEST_RESULTS_FILE, ciFetchProblem, parseCiFetch, serializeCiFetch, type CiFetch, type CiFetchOutcome, parseCheckConfig, parseTestResults, serializeTestResults, testsRanAt, withEarlierResults, type CiRun, type CiSource, type KeptCases, type TestResults } from './files'
 export { BOUND_TESTS, ELEMENT_LABEL, TESTED_TYPES, appliedElements, computeEvidence, conditionResults, conditionsOf, measuredElements, withBoundTests, type Evidence, type EvidenceEntry, type CheckedStatus, type VerifiedStatus, type TestOutcome, type ConditionOutcome, type ConditionResult } from './evidence'
 export { MACHINE_SPEED_METRIC, MACHINE_WORK_METRIC, METRICS_FORMAT, REVIEW_METRIC, convertUnit, machineSpeedAt, scaledLimit, evaluateMetric, fitnessResult, formatAge, mergeMeasurements, metricsFileProblems, parseCombine, parseCondition, parseConditions, parseMaxAge, parseMeasurementStore, parseBaselineStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile, type Combine, type Condition, type Measurement, type MeasurementStore, type MetricsFile } from './metrics'
+export { NOT_RUN_RULE, notCheckedCount, type EvidenceKind } from './notRun'
 export { REVIEWS_FILE, REVIEWS_FORMAT, addReview, parseReviewsFile, reviewMeasurements, type Review, type ReviewsFile } from './reviews'
 export { SENSOR_NAMES, commandWords, isSensorName, parseMeasure, type MeasureLine } from './sensors'
 export { CHECK_DIMENSIONS, CHECK_METRICS, GOAL_RULE, type CheckDimension, type CheckPerspective, type CheckMetric, type CheckMetricResult, type GoalSetting } from './goals'
@@ -54,7 +56,7 @@ const STALE_REFERENCE = 'stale-reference'
 
 /** The rules that read the model (checkData), whether it is in a folder or
  *  in memory. */
-const MODEL_RULE_IDS = new Set([STALE_REFERENCE, ...CHECK_RULES.map((r) => r.id), GOAL_RULE.id, ADOPT_RULE.id])
+const MODEL_RULE_IDS = new Set([STALE_REFERENCE, ...CHECK_RULES.map((r) => r.id), NOT_RUN_RULE.id, GOAL_RULE.id, ADOPT_RULE.id])
 
 export interface CheckFinding extends RuleFinding {
   rule: string
@@ -100,8 +102,9 @@ export interface CheckRuleResult {
    *  ('no-report'), the folder could not be read as a model ('no-model'), or
    *  it reads a folder's files and the model was checked in memory
    *  (checkModel, 'no-folder'), or it reads measurements and none were
-   *  given ('no-measurements'). Its count says nothing. */
-  notRun?: 'no-report' | 'no-model' | 'no-folder' | 'no-measurements'
+   *  given ('no-measurements'), or only the model is checked
+   *  ('model-only'). Its count says nothing. */
+  notRun?: 'no-report' | 'no-model' | 'no-folder' | 'no-measurements' | 'model-only'
 }
 
 export interface CheckResult {
@@ -117,9 +120,10 @@ export interface CheckResult {
   unknownGoals: string[]
   /** Each metric the model has something to count for, with its goal. */
   metrics: CheckMetricResult[]
-  /** The goals that were not measured, and why: they read test reports and
-   *  none was given, or the folder could not be read as a model. */
-  goalsNotRun: Array<{ id: string; min: number; notRun: 'no-report' | 'no-model' }>
+  /** The goals that were not measured, and why: they read test reports or
+   *  measurements that were not given, the folder could not be read as a
+   *  model, or only the model is checked. */
+  goalsNotRun: Array<{ id: string; min: number; notRun: NonNullable<CheckRuleResult['notRun']> }>
   nodeCount: number
   relationCount: number
   /** With test reports or measurements: what they say about each scenario,
@@ -128,6 +132,9 @@ export interface CheckResult {
 }
 
 export interface CheckOptions {
+  /** Only the model is checked: what reads test results or measurements is
+   *  left out, and that it was is no finding. */
+  modelOnly?: boolean
   /** Test cases from the reports (parseTestReport). Without them the rules
    *  that read test outcomes find nothing and there is no evidence. */
   tests?: TestCase[]
@@ -173,7 +180,7 @@ export interface CheckOptions {
 const byId = <T extends { id: string }>(items: T[]): Record<string, T> =>
   Object.fromEntries(items.map((item) => [item.id, item]))
 
-const ALL_RULES = [...FOLDER_RULES, ...CHECK_RULES, GOAL_RULE, ADOPT_RULE]
+const ALL_RULES = [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE, ADOPT_RULE]
 
 /** Rule and metric ids a check.json may still hold from before `metrics`
  *  replaced `tests` and `threshold`: the id each counts as now, or null for
@@ -276,7 +283,7 @@ interface ModelCheck {
   /** The rules that did not run, and why. */
   notRun: Map<string, NonNullable<CheckRuleResult['notRun']>>
   /** The goals that were not measured, and why. */
-  goalsNotRun: Array<{ id: string; notRun: 'no-report' | 'no-model' }>
+  goalsNotRun: Array<{ id: string; notRun: NonNullable<CheckRuleResult['notRun']> }>
 }
 
 /** Checks the model. Elements and relations of other models (with an
@@ -357,7 +364,11 @@ function checkData(data: DiagramData, options: CheckOptions, config: CheckConfig
   // On the whole model: another model's fitness function counts where its
   // decision constrains this model's elements.
   const evidence = options.tests || options.measurements ? computeEvidence(model) : undefined
-  const goals = measureGoals({ model: ownModel, found, ...(evidence ? { evidence } : {}) }, config.goals ?? {})
+  // What the model names as a check and no results were given for.
+  const waiting = options.modelOnly ? [] : waitingChecks(model)
+  const best = bestEvidence(model, waiting)
+  if (!options.modelOnly) notRunFindings(model, ownModel, waiting, best, config).forEach((finding) => found.push({ rule: NOT_RUN_RULE.id, ...finding }))
+  const goals = measureGoals({ model: ownModel, found, ...(evidence ? { evidence } : {}), ...(evidence && best ? { best } : {}) }, config.goals ?? {})
   goals.findings.forEach((finding) => found.push({ rule: GOAL_RULE.id, ...finding }))
   if (config.adopt) found.push({ rule: ADOPT_RULE.id, message: ADOPT_MESSAGE, path: CHECK_CONFIG_FILE })
   return {
@@ -367,10 +378,11 @@ function checkData(data: DiagramData, options: CheckOptions, config: CheckConfig
     metrics: goals.metrics,
     ...(evidence ? { evidence } : {}),
     notRun: new Map([
-      ...(options.tests ? [] : CHECK_RULES.filter((r) => r.readsReports).map((r) => [r.id, 'no-report'] as const)),
-      ...(options.measurements ? [] : CHECK_RULES.filter((r) => r.readsMeasurements).map((r) => [r.id, 'no-measurements'] as const)),
+      ...(options.tests ? [] : CHECK_RULES.filter((r) => r.readsReports).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-report'] as const)),
+      ...(options.measurements ? [] : CHECK_RULES.filter((r) => r.readsMeasurements).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-measurements'] as const)),
+      ...(options.modelOnly ? [[NOT_RUN_RULE.id, 'model-only'] as const] : []),
     ]),
-    goalsNotRun: goals.notRun.map((id) => ({ id, notRun: 'no-report' })),
+    goalsNotRun: goals.notRun.map((id) => ({ id, notRun: options.modelOnly ? 'model-only' : options.tests ? 'no-measurements' : 'no-report' })),
   }
 }
 
@@ -496,7 +508,7 @@ export function ratchetConfig(config: CheckConfig, result: CheckResult): { confi
   const lowered: Array<{ id: string; from: number; to: number }> = []
   for (const r of result.rules) {
     const setting = rules[r.id]
-    if (r.notRun || typeof setting !== 'object' || setting.max === undefined || r.count >= setting.max) continue
+    if (r.notRun || r.id.startsWith(NOT_RUN_RULE.id) || typeof setting !== 'object' || setting.max === undefined || r.count >= setting.max) continue
     rules[r.id] = { ...setting, max: r.count }
     lowered.push({ id: r.id, from: setting.max, to: r.count })
   }

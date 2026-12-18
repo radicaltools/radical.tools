@@ -72,7 +72,7 @@ packages/
 ## Daily workflow (for maintainers)
 
 The `main` branch is protected — direct pushes are rejected. All changes go through a PR.
-CI (`Type-check & Test`, `E2E` and `Architecture model`) must pass before merging. The last runs `radical check` on `.radical/model/` with the test reports: a change that alters behaviour updates the model (requirements, scenarios and the tests they name). Run `npm run test:reports` and `npm run check:architecture` locally first. A change to the UI also updates the manual (`apps/web/manual.html`) and its screenshots (`npm run docs:screenshots`).
+CI (`Type-check & Test`, `E2E` and `Architecture model`) must pass before merging. The last runs `radical check` on `.radical/model/` with the test reports and the measurements: a change that alters behaviour updates the model (requirements, scenarios and the tests they name). Run `npm run test:reports`, `npm run e2e`, `npm run sense:pull-request` and `npm run check:architecture -- --metrics reports/metrics` locally first. A change to the UI also updates the manual (`apps/web/manual.html`) and its screenshots (`npm run docs:screenshots`).
 
 Recommended git aliases (set up once globally):
 

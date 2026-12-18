@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ADOPT_RULE, CHECK_RULES, FOLDER_RULES, GOAL_RULE, messageParts, plainRuleText, canonicalTestId, checkModel, formatCheckGithub, formatCheckText, parseCheckConfig, parseTestIds, parseTestReport, parseTestResults, ratchetConfig, runCheck, serializeTestResults, withEarlierResults, type TestCase, type TestResults } from '../src/check'
+import { NOT_RUN_RULE, ADOPT_RULE, CHECK_RULES, FOLDER_RULES, GOAL_RULE, messageParts, plainRuleText, canonicalTestId, checkModel, formatCheckGithub, formatCheckText, parseCheckConfig, parseTestIds, parseTestReport, parseTestResults, ratchetConfig, runCheck, serializeTestResults, withEarlierResults, type TestCase, type TestResults } from '../src/check'
 import { findTests, globMatch, rebindTests } from '../src/check/reports'
 import { serializeToMdFolderWithPaths } from '../src/formats/mdFolder'
 import { builtInGovernanceMetamodel } from '../src/metamodel'
@@ -241,7 +241,7 @@ const messages = (result: ReturnType<typeof checkWith>, rule: string) =>
 
 describe('the words of a rule and of a finding', () => {
   it('marks in bold what each rule asks, and prints it without the marks', () => {
-    for (const rule of [...FOLDER_RULES, ...CHECK_RULES, GOAL_RULE, ADOPT_RULE]) {
+    for (const rule of [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE, ADOPT_RULE]) {
       expect(rule.description, rule.id).toMatch(/\*\*[^*]+\*\*/)
       // Whole marks only, and none left in what a terminal prints.
       expect((rule.description.match(/\*\*/g) ?? []).length % 2, rule.id).toBe(0)

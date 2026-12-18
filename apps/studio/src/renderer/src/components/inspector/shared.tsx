@@ -7,7 +7,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  ADOPT_RULE, CHECK_DIMENSIONS, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, formatAge, testFindingNote, testIdentity,
+  ADOPT_RULE, CHECK_DIMENSIONS, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, NOT_RUN_RULE, formatAge, testFindingNote, testIdentity,
   type CheckDimension, type CheckFinding, type CheckMetricResult, type CheckPerspective, type CheckResult, type EvidenceEntry,
 } from '@radical/common/check'
 import type { C4Node } from '@radical/common/c4'
@@ -20,8 +20,8 @@ import { ONE_STEP_FIXES, startFix, useFixOffer } from './fixes'
 import { useRuleFocus } from './ruleFocus'
 import { byCause, isAbout, toFix, type FixItem } from './toFix'
 
-export const RULE_INFO = new Map<string, string>([...FOLDER_RULES, ...CHECK_RULES, GOAL_RULE, ADOPT_RULE].map((r) => [r.id, r.description]))
-const RULE_DIMENSION = new Map<string, CheckDimension>([...FOLDER_RULES, ...CHECK_RULES, ADOPT_RULE].map((r) => [r.id, r.dimension]))
+export const RULE_INFO = new Map<string, string>([...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE, ADOPT_RULE].map((r) => [r.id, r.description]))
+const RULE_DIMENSION = new Map<string, CheckDimension>([...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, ADOPT_RULE].map((r) => [r.id, r.dimension]))
 const METRIC_DIMENSION = new Map<string, CheckDimension>(CHECK_METRICS.map((m) => [m.id, m.dimension]))
 export const DIMENSIONS = new Map(CHECK_DIMENSIONS.map((d) => [d.id, d]))
 export const dimensionsOf = (perspective: CheckPerspective): typeof CHECK_DIMENSIONS => CHECK_DIMENSIONS.filter((d) => d.perspective === perspective)
@@ -193,7 +193,8 @@ export const MetricBar = ({ m }: { m: CheckMetricResult }): React.ReactElement =
 export function GoalPill({ metrics, errors = 0, gated = false }: { metrics: CheckMetricResult[]; errors?: number; gated?: boolean }): React.ReactElement {
   const goals = metrics.filter((m) => m.min !== undefined)
   if (errors) return <span className="insp-pill bad">✗ {errors} to fix</span>
-  if (goals.some((m) => !m.met)) return <span className="insp-pill bad">✗ below goal</span>
+  if (goals.some((m) => !m.met && !m.waits)) return <span className="insp-pill bad">✗ below goal</span>
+  if (goals.some((m) => m.waits)) return <span className="insp-pill warn" title="Below its goal, which the checks that have not run could still meet">◷ waits</span>
   if (goals.length) return <span className="insp-pill ok">✓ goal met</span>
   if (gated) return <span className="insp-pill ok" title="Its rules fail the check on an error, and find none">✓ passes</span>
   return <span className="insp-pill none">no goal</span>
@@ -201,7 +202,8 @@ export function GoalPill({ metrics, errors = 0, gated = false }: { metrics: Chec
 
 /** A tab's badge: how many of its goals are met. */
 export function TabBadge({ metrics }: { metrics: CheckMetricResult[] }): React.ReactElement | null {
-  const goals = metrics.filter((m) => m.min !== undefined)
+  // A goal that waits for checks not run yet is neither met nor missed.
+  const goals = metrics.filter((m) => m.min !== undefined && !m.waits)
   if (!goals.length) return null
   const met = goals.filter((m) => m.met).length
   return <span className={`insp-pill ${met === goals.length ? 'ok' : 'bad'}`}>{met} / {goals.length} goals</span>

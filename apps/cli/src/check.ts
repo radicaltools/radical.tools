@@ -1,9 +1,10 @@
+import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, realpath, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { CHECK_CONFIG_FILE, CHECK_METRICS, CI_FETCH_FILE, serializeCiFetch, type CiFetch, CHECK_RULES, FOLDER_RULES, GOAL_RULE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE, formatCheckGithub, formatCheckText, formatTrace, mergeMeasurements, parseCheckConfig, parseBaselineStore, parseMeasurementStore, parseMetricsFile, parseReviewsFile, parseTestReport, parseTestResults, plainRuleText, adoptBaselines, existingCodeCheckConfig, ratchetConfig, reviewMeasurements, runCheck, serializeCheckConfig, serializeMeasurementStore, serializeTestResults, splitTestId, testsRanAt, traceOf, withBoundTests, withEarlierResults, type CheckConfig, type CiSource, type KeptCases, type Measurement, type RepositoryMapping, type TestCase } from '@radical/common/check'
+import { CHECK_CONFIG_FILE, CHECK_METRICS, CI_FETCH_FILE, serializeCiFetch, type CiFetch, CHECK_RULES, FOLDER_RULES, GOAL_RULE, NOT_RUN_RULE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE, formatCheckGithub, formatAge, formatCheckText, formatTrace, mergeMeasurements, parseCheckConfig, parseBaselineStore, parseMeasurementStore, parseMetricsFile, parseReviewsFile, parseTestReport, parseTestResults, plainRuleText, adoptBaselines, existingCodeCheckConfig, ratchetConfig, reviewMeasurements, runCheck, serializeCheckConfig, serializeMeasurementStore, serializeTestResults, splitTestId, testsRanAt, traceOf, withBoundTests, withEarlierResults, type CheckConfig, type CiSource, type KeptCases, type Measurement, type RepositoryMapping, type TestCase } from '@radical/common/check'
 import { MdFolderSession } from '@radical/common/formats/mdFolderSync'
 import { DEPS_FILE } from '@radical/common/federation'
 import { STATE_DIR, SELECTION_GITIGNORE_CONTENT } from '@radical/common/formats/canvasSelection'
@@ -34,7 +35,8 @@ its own ("model": { "repo": … }), it judges that repository's part of the mode
                       XML), or a directory of them (.json and .xml files); repeat
                       for more. The tests that scenarios and fitness functions
                       name are looked up in them. The test cases read are kept
-                      in the model folder's .state/test-results.json for Studio
+                      in the model folder's .state/test-results.json for Studio,
+                      and for a later check without --report or --from-ci
   --from-ci           read the test reports of CI instead: those of the latest
                       completed runs of the nearest commit in HEAD's history
                       that CI ran (a commit merged from a pull request stands
@@ -81,6 +83,13 @@ its own ("model": { "repo": … }), it judges that repository's part of the mode
                       nothing measured it
   --evidence <file>   with --report or measurements: write what they say about
                       each scenario, fitness function, requirement and ADR as JSON
+  --model-only        check the model alone: no test results, measurements or
+                      goals that read them, and no checks-not-run. Without it,
+                      a model that names tests or measured values, and was
+                      given none to read, is reported as not checked: an error
+                      when check.json makes test-not-run or
+                      metric-not-measured one, or sets a goal that waits for
+                      the results, a warning otherwise
   --ratchet           lower each baseline (max) in the config to the count found
                       now, so a rule that got better cannot get worse again
                       (the test rules only with --report: without it they
@@ -166,6 +175,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
         metrics: { type: 'string', multiple: true },
         baseline: { type: 'string', multiple: true },
         trigger: { type: 'string' },
+        'model-only': { type: 'boolean', default: false },
         evidence: { type: 'string' },
         trace: { type: 'string' },
         ratchet: { type: 'boolean', default: false },
@@ -183,7 +193,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   const { values, positionals } = parsed
   if (values.help) { io.out(CHECK_USAGE); return 0 }
   if (values['list-rules']) {
-    for (const rule of [...FOLDER_RULES, ...CHECK_RULES, GOAL_RULE]) io.out(`${rule.id.padEnd(30)} ${((rule as { off?: true }).off ? 'off' : rule.severity).padEnd(8)} ${plainRuleText(rule.description)}`)
+    for (const rule of [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE]) io.out(`${rule.id.padEnd(30)} ${((rule as { off?: true }).off ? 'off' : rule.severity).padEnd(8)} ${plainRuleText(rule.description)}`)
     io.out('\nMetrics for goals (in percent):')
     for (const metric of CHECK_METRICS) io.out(`${metric.id.padEnd(30)} ${(metric.tests ? 'evidence' : '').padEnd(8)} ${metric.description}`)
     return 0
@@ -191,6 +201,11 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   const fromCi = values['from-ci']
   // Nothing kept beside the model: what Studio shows stays as it was.
   const keepBeside = !values['no-keep']
+  const modelOnly = values['model-only']
+  if (modelOnly && (fromCi || values.report?.length || values.metrics?.length || values.baseline?.length || values.evidence || values.trace !== undefined)) {
+    io.err('radical check --model-only: checks the model without test results and measurements, so it takes no --report, --from-ci, --metrics, --baseline, --evidence or --trace.')
+    return 2
+  }
   if (positionals.length > 1 || !['text', 'json', 'github'].includes(values.format) || (fromCi && values.report?.length)
     || (values.evidence && !values.report?.length && !fromCi && !values.metrics?.length)
     || (values.trace !== undefined && (!values.trace.trim() || values.format === 'github' || values.ratchet || values.adopt))) {
@@ -258,7 +273,9 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
       // The tests the rules of Crucible's suite specs bind, beside its own.
       ...await (async () => {
         const suites = await readSuiteSpecs(mapping.root)
-        return { verifies: [...mapping.verifies, ...suites.verifies], ...(suites.problems.length ? { suiteProblems: suites.problems } : {}) }
+        const verifies = [...mapping.verifies, ...suites.verifies]
+        const gone = await missingTestFiles(mapping.root, verifies.flatMap((v) => v.tests))
+        return { verifies: verifies.map((v) => ({ ...v, missing: v.tests.filter((t) => gone.has(t)) })), ...(suites.problems.length ? { suiteProblems: suites.problems } : {}) }
       })(),
       ...(mapping.tests ? { tests: mapping.tests } : {}),
       ...(mapping.ci ? { ci: mapping.ci } : {}),
@@ -382,15 +399,22 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
     }
   }
 
-  // A path asked for without reports: the results the last check kept.
+  // Without reports: the results the last check kept, as the Inspector
+  // reads them and as the measurements kept are read. Not for baselines,
+  // which are lowered only by the results of this run.
   let fromKept = false
-  if (values.trace && !tests) {
+  if (!tests && !modelOnly && !values.ratchet && !values.adopt) {
     const keptResults = parseTestResults(await readEditorStateFile(root, TEST_RESULTS_FILE) ?? '')
-    if (keptResults) { tests = keptResults.cases; testsReadAt = testsRanAt(keptResults); fromKept = true }
+    if (keptResults) {
+      tests = keptResults.cases
+      testsReadAt = testsRanAt(keptResults)
+      fromKept = true
+      if (!values.quiet && values.trace === undefined) io.err(`Checked with the test results kept beside the model, ${keptResults.ci ? 'of CI, run' : 'read'} ${testsReadAt.slice(0, 10)}, ${formatAge(Date.now() - Date.parse(testsReadAt))} ago; --report <reports> reads new ones.`)
+    }
   }
 
   // What radical sense kept, with the files --metrics names added.
-  const kept = await readEditorStateFile(root, MEASUREMENTS_FILE)
+  const kept = modelOnly ? null : await readEditorStateFile(root, MEASUREMENTS_FILE)
   const stored = kept === null ? null : parseMeasurementStore(kept)
   let measurements: Measurement[] | undefined = stored ?? undefined
   const read: Measurement[] = [...ciMeasurements]
@@ -412,7 +436,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   // The reviews of manual fitness functions: the repository's
   // .radical/reviews.json, and the model folder's while it is not moved.
   for (const [where, path] of [[REPOSITORY_REVIEWS, join(await mappingRoot(root), REPOSITORY_REVIEWS)], [REVIEWS_FILE, join(root, REVIEWS_FILE)]]) {
-    const reviewsText = await readFile(path, 'utf8').catch(() => null)
+    const reviewsText = modelOnly ? null : await readFile(path, 'utf8').catch(() => null)
     if (reviewsText === null) continue
     try {
       measurements = [...(measurements ?? []), ...reviewMeasurements(parseReviewsFile(reviewsText))]
@@ -460,7 +484,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   const testSources = repository?.verifies?.length ? await boundTestSources(mappedFrom, repository.verifies) : undefined
   // The model at the base (where the branch left the default branch), for need-answer-changed.
   const baseNodes = await baseModelNodes(root)
-  const checkOptions = { sensors, repository, missingPaths, ...(testSources ? { testSources } : {}), ...(baseNodes ? { baseNodes } : {}), ...(tests ? { tests } : {}), ...(testsReadAt ? { testsReadAt } : {}), ...(measurements ? { measurements } : {}), ...(baseline ? { baseline } : {}), ...(values.trigger ? { trigger: values.trigger } : {}), concerns: concernPacks(), ...(others ? { others } : {}) }
+  const checkOptions = { modelOnly, sensors, repository, missingPaths, ...(testSources ? { testSources } : {}), ...(baseNodes ? { baseNodes } : {}), ...(tests ? { tests } : {}), ...(testsReadAt ? { testsReadAt } : {}), ...(measurements ? { measurements } : {}), ...(baseline ? { baseline } : {}), ...(values.trigger ? { trigger: values.trigger } : {}), concerns: concernPacks(), ...(others ? { others } : {}) }
   let result = runCheck(files, config, checkOptions)
   if (values.adopt) {
     let adopted
@@ -497,7 +521,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
     if (!values.quiet) io.out(values.format === 'json' ? JSON.stringify(trace, null, 2) : formatTrace(trace, byId))
     return 0
   }
-  const options = { folder, verbose: values.verbose }
+  const options = { folder, verbose: values.verbose, modelOnly }
   if (repository?.model && values.format !== 'json' && !values.quiet) io.out(`Judged this repository's part of the model of ${repository.model.repo}.`)
   if (federation && values.format !== 'json' && !values.quiet) {
     io.out(`Checked with ${describeDeps(federation.fetched) || 'no other model'} (${DEPS_FILE}).`)
@@ -559,6 +583,46 @@ export async function writeBeside(path: string, content: string): Promise<void> 
 function concernPacks() {
   const bundled = join(dirname(fileURLToPath(import.meta.url)), 'hub-catalogue')
   return concernPacksOf(readCatalogue(existsSync(bundled) ? bundled : CATALOGUE_DIR))
+}
+
+/** The tests of `ids` whose file no path of the repository is or ends with
+ *  (a test may be bound by the end of its path, as the reports of a
+ *  workspace name it). An id that names no file, such as the class of a
+ *  JUnit report, is left out. */
+async function missingTestFiles(root: string, ids: string[]): Promise<Set<string>> {
+  const gone = new Set<string>()
+  const suspects = [...new Set(ids)].map((id) => ({ id, file: splitTestId(id).file.replace(/\\/g, '/').replace(/^\.\//, '') }))
+    .filter(({ file }) => (file.includes('/') || TEST_FILE.test(file)) && !existsSync(resolve(root, file)))
+  if (!suspects.length) return gone
+  const known = await repositoryFiles(root)
+  // git lists a tracked file until its removal is staged: the file itself says whether it is there.
+  for (const { id, file } of suspects) {
+    if (!known.some((path) => (path.endsWith(`/${file}`) || path.includes(`/${file.replace(/\/$/, '')}/`)) && existsSync(join(root, path)))) gone.add(id)
+  }
+  return gone
+}
+
+/** A name that ends as a source file does, not as a class (shop.PayTest). */
+const TEST_FILE = /\.(?:[cm]?[jt]sx?|py|java|kts?|cs|fs|vb|go|rb|rs|php|sql|feature|swift|scala|dart|exs?|sh|bats|vue|svelte)$/i
+
+/** The repository's files, each with a leading slash: as git has them,
+ *  tracked or new, and outside git those in its folders but node_modules
+ *  and the hidden ones. */
+async function repositoryFiles(root: string): Promise<string[]> {
+  const listed = await new Promise<string[] | null>((done) => {
+    execFile('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, windowsHide: true, maxBuffer: 1 << 28 },
+      (error, out) => done(error ? null : out.split('\0').filter(Boolean).map((path) => `/${path}`)))
+  })
+  if (listed) return listed
+  const found: string[] = []
+  const walk = async (folder: string): Promise<void> => {
+    for (const entry of await readdir(join(root, folder), { withFileTypes: true }).catch(() => [])) {
+      const path = `${folder}/${entry.name}`
+      if (entry.isDirectory()) { if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) await walk(path) } else found.push(path)
+    }
+  }
+  await walk('')
+  return found
 }
 
 /** By bound test id, the file of the test (fixtures sit beside the test, not

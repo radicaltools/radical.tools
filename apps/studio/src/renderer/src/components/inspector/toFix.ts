@@ -5,10 +5,12 @@
 // to pass: one finding over a baseline makes every finding of its rule an
 // error, and one of them is to be settled. Debt is what the check finds
 // that does not fail it: the rules within their baselines, the rules that
-// warn, and what was read from test results older than the model.
+// warn, and what was read from test results older than the model. What
+// only waits for a run is in neither (notChecked.ts).
 
 import { GOAL_RULE, canonicalTestId, type CheckFinding, type CheckMetricResult, type CheckResult } from '@radical/common/check'
 import { attentionGroups, ruleName, type AttentionGroup } from './attention'
+import { isNotChecked } from './notChecked'
 
 type Checked = Pick<CheckResult, 'findings' | 'rules' | 'metrics'>
 
@@ -78,7 +80,7 @@ export function neededFor(m: Pick<CheckMetricResult, 'count' | 'total' | 'min'>)
  *  branch, whose findings come first. */
 export function toFix(check: Checked, branchIds?: ReadonlySet<string> | null): FixItem[] {
   const items: FixItem[] = []
-  for (const g of attentionGroups(check)) {
+  for (const g of attentionGroups({ ...check, findings: check.findings.filter((f) => !isNotChecked(f)) })) {
     if (g.severity !== 'error') continue
     if (g.rule === GOAL_RULE.id) {
       for (const f of g.findings) {
@@ -108,6 +110,10 @@ export function toFix(check: Checked, branchIds?: ReadonlySet<string> | null): F
 /** How many findings are to be settled for the check to pass. */
 export const settleCount = (items: FixItem[]): number => items.reduce((n, item) => n + item.toSettle, 0)
 
+/** How many findings do not fail the check: the Debt tab's. */
+export const debtCount = (check: Pick<CheckResult, 'findings'>): number =>
+  check.findings.filter((f) => f.severity === 'warning' && !isNotChecked(f)).length
+
 export interface Debt {
   /** Rules within their baselines. */
   baselines: AttentionGroup[]
@@ -127,7 +133,7 @@ export function debt(check: Checked, only?: ReadonlySet<string>): Debt {
   const rule = new Map(check.rules.map((r) => [r.id, r]))
   const buckets: Record<'baselines' | 'warnings' | 'old', CheckFinding[]> = { baselines: [], warnings: [], old: [] }
   for (const f of check.findings) {
-    if (f.severity !== 'warning') continue
+    if (f.severity !== 'warning' || isNotChecked(f)) continue
     const r = rule.get(f.key)
     const within = r?.max !== undefined && r.count <= r.max
     buckets[f.asOf ? 'old' : within ? 'baselines' : 'warnings'].push(f)

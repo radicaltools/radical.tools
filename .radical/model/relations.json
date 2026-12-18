@@ -1315,6 +1315,12 @@
     "targetId": "559faf51-415a-4d8e-b9ab-76e1f1bfe350"
   },
   {
+    "id": "0b8651d5-31b8-4cd3-aac6-b0b7a0181fc8",
+    "relationType": "constrains",
+    "sourceId": "84bac76a-65fb-44d7-a5db-4085a02ccb32",
+    "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
+  },
+  {
     "id": "0b88cecd-9527-4846-bce4-f7a0826d6fa5",
     "relationType": "verifies",
     "sourceId": "7f4fd006-61ba-4d5d-9b3c-68c110a43b20",
@@ -3246,6 +3252,12 @@
     "targetId": "9d82c358-fb01-4cc3-a632-72500811e9f0"
   },
   {
+    "id": "1bccfedd-5abf-4a41-85ab-0d59c425c493",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "7d2853dd-7d2c-406d-bcb5-bcc06401ff3e"
+  },
+  {
     "id": "1bd7db0e-4f5a-44a9-ab8b-1629dc1c35da",
     "relationType": "verifies",
     "sourceId": "381d78fb-87b0-4428-8034-2e2323500c59",
@@ -3447,6 +3459,19 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "13268d7a-04d2-4293-817b-54193099f408"
+  },
+  {
+    "id": "1dcd50dd-6204-4475-b791-d2ac111e2a27",
+    "relationType": "traces-to",
+    "sourceId": "90603286-f10e-4995-8d52-a18330665741",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
+  },
+  {
+    "id": "1de571dc-c5e8-44b5-95ea-a9dfcd9e5e48",
+    "quote": "a check of the model alone has an option that says so",
+    "relationType": "derives",
+    "sourceId": "7d2853dd-7d2c-406d-bcb5-bcc06401ff3e",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
   },
   {
     "id": "1de929d9-3096-4453-811b-bc43223fbaf6",
@@ -6390,6 +6415,12 @@
     "targetId": "0e31dc38-e8f6-45ac-9298-568b026cd595"
   },
   {
+    "id": "374b549a-8841-4bf6-b995-ed493f6074d0",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "65e466e7-2619-40b3-bf8b-f8f7a0eec687"
+  },
+  {
     "id": "3753dc83-564f-46dc-bca7-fb7d86f0cbb9",
     "relationType": "constrains",
     "sourceId": "80ad0d61-7922-49d8-919a-0cbdd58f0092",
@@ -7533,6 +7564,12 @@
     "targetId": "03e63946-a729-4b3f-a7bc-31d666cfeaca"
   },
   {
+    "id": "4022ae0f-c876-4d80-b775-1b17b2dc0e06",
+    "relationType": "verifies",
+    "sourceId": "8aa0a3e5-ad12-45de-8338-66f424e0c273",
+    "targetId": "37f449c2-eaac-4f4e-a5dd-dba2c9b5efcb"
+  },
+  {
     "id": "4042cdea-30ef-4769-83bf-d3dcffbab86e",
     "label": "serialises Markdown folders and imports Structurizr with",
     "relationType": "interacts",
@@ -7644,6 +7681,12 @@
     "relationType": "constrains",
     "sourceId": "9249703c-d4f7-43ee-9e9d-e19f2d879e27",
     "targetId": "f53161fa-b2a9-48ef-8a2b-2ac0646dc881"
+  },
+  {
+    "id": "40d8a99f-0c6e-4d64-a12c-1feb34cb8f9e",
+    "relationType": "traces-to",
+    "sourceId": "37f449c2-eaac-4f4e-a5dd-dba2c9b5efcb",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
   },
   {
     "id": "40d9b87d-4253-49d0-99e2-629b75a4e13f",
@@ -9316,6 +9359,12 @@
     "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
   },
   {
+    "id": "4e5c811e-c1ff-4009-8496-732f62c66d7d",
+    "relationType": "implements",
+    "sourceId": "84bac76a-65fb-44d7-a5db-4085a02ccb32",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
+  },
+  {
     "id": "4e82fef2-96f4-4ff1-8a7e-a6eb49214145",
     "quote": "Every change to this element reaches users through its pipeline, and the pipeline decides what a green check means. It has to be written down where changes are reviewed, run where nobody can skip it, deploy what was tested and nothing else, reach the cloud without keys that can leak, and answer quickly and reliably enough that people wait for it instead of working around it. The snippets assume a GitHub repository (our-org/shop) of a Node project: ci.yml runs on pull requests and ends in the gate job ci; deliver.yml runs on pushes to main, builds the image ghcr.io/our-org/shop/order-api in its job build and deploys it through the reusable workflow deploy.yml to the GitHub environments staging and production; the AWS roles ci-deploy-staging and ci-deploy-production are what the deploy jobs sign in as; and the checks of the pipeline itself are package.json scripts under scripts/.",
     "relationType": "derives",
@@ -10613,6 +10662,12 @@
     "targetId": "2f2472aa-3e93-41d6-a522-e17ebd4d5f47"
   },
   {
+    "id": "5a3a6863-7f0a-4d86-ad52-19dc46a4347b",
+    "relationType": "traces-to",
+    "sourceId": "7d2853dd-7d2c-406d-bcb5-bcc06401ff3e",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
+  },
+  {
     "id": "5a52a58b-23a4-4517-9940-7eefb7fd93d4",
     "relationType": "satisfies",
     "sourceId": "60fb9531-8072-4f6d-804d-4a00a373a6ba",
@@ -10659,6 +10714,12 @@
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
     "targetId": "c8ad56ab-c22d-4f13-8dff-c6fbbbda20bc"
+  },
+  {
+    "id": "5ac4ded0-b771-4691-8faf-c0b83a9a88c4",
+    "relationType": "verifies",
+    "sourceId": "607fdaab-faad-4709-9db1-abf217b74447",
+    "targetId": "90603286-f10e-4995-8d52-a18330665741"
   },
   {
     "id": "5acc0768-f098-4ffb-8a08-17ee3a2da15e",
@@ -11722,6 +11783,13 @@
     "targetId": "3e840f74-df4d-4117-8394-3b41823fd768"
   },
   {
+    "id": "62c9578e-8f16-4b89-a358-cb933208c520",
+    "quote": "the checks that wait for tests counted apart from those that wait for measurements",
+    "relationType": "derives",
+    "sourceId": "37f449c2-eaac-4f4e-a5dd-dba2c9b5efcb",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
+  },
+  {
     "id": "62d958dd-e0b5-4e13-b22c-f647219d10e3",
     "quote": "hide elements or noisy relations from one view without touching the model or the other views",
     "relationType": "derives",
@@ -11777,6 +11845,12 @@
     "relationType": "constrains",
     "sourceId": "0630be73-ab59-4a6e-a5c8-e993f5b34a60",
     "targetId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f"
+  },
+  {
+    "id": "6362d970-7745-41bf-a389-da8e15f3d217",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "7d2853dd-7d2c-406d-bcb5-bcc06401ff3e"
   },
   {
     "id": "6366e00e-d1bc-4701-b836-836ac98f62c2",
@@ -12667,6 +12741,12 @@
     "targetId": "0c8746d9-8f7a-4b76-81a2-a7f8bf22bc0a"
   },
   {
+    "id": "6b3b0221-921b-4446-a3b8-3765a01a5a6c",
+    "relationType": "constrains",
+    "sourceId": "90b77abc-b145-4e7c-8d38-cb65887a7192",
+    "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
+  },
+  {
     "id": "6b4bcf98-992f-43b9-8e59-c2edd8e97584",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -12800,6 +12880,13 @@
     "relationType": "verifies",
     "sourceId": "bb775446-0932-4b5e-8593-52282c221fab",
     "targetId": "e9772f85-ac74-4f12-9ba1-b6e1ef717ae7"
+  },
+  {
+    "id": "6c20cda1-35ed-4ffd-bbfd-951d47efac3f",
+    "quote": "green has to mean that what the model asks to be checked was checked",
+    "relationType": "derives",
+    "sourceId": "cc8f95cd-f163-4711-aba0-91af314ef5db",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
   },
   {
     "id": "6c47c60d-a847-44bb-baa3-450b286848c8",
@@ -13626,6 +13713,13 @@
     "targetId": "eff2f9a4-1743-4db0-937d-2d94e6d7f68a"
   },
   {
+    "id": "73499005-d35a-4603-8782-6652e49f92ee",
+    "quote": "A third state beside passed and failed: the model is in order, and so many checks have not run\nOne line for it with the command that runs them, not a wall of errors",
+    "relationType": "derives",
+    "sourceId": "b753c649-dc76-49d4-8da1-c55ea0b5b5c3",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
+  },
+  {
     "id": "734f64ae-fae6-4143-8ad3-54e6b0e6726c",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -13661,6 +13755,13 @@
     "relationType": "constrains",
     "sourceId": "4afeef62-f0ca-40f8-9d49-16d74a3ac1b4",
     "targetId": "49fa95f2-b9ea-4884-9372-581264580278"
+  },
+  {
+    "id": "7376fc16-bfbf-4df9-9d71-a8656c9fca83",
+    "quote": "green has to mean that what the model asks to be checked was checked\nWhere check.json asks for the results, a check without them fails",
+    "relationType": "derives",
+    "sourceId": "90603286-f10e-4995-8d52-a18330665741",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
   },
   {
     "id": "737b9904-e4e1-4724-9b31-c310c68bd988",
@@ -13774,6 +13875,12 @@
     "relationType": "satisfies",
     "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
     "targetId": "89fa4a8f-2c19-4f02-b39b-cd6b3bf96833"
+  },
+  {
+    "id": "746fba8a-2ae2-4ed9-b4de-6918e9c1f6c7",
+    "relationType": "traces-to",
+    "sourceId": "b753c649-dc76-49d4-8da1-c55ea0b5b5c3",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
   },
   {
     "id": "748de323-b708-43ec-a3e2-c77693091a8f",
@@ -14420,6 +14527,13 @@
     "relationType": "satisfies",
     "sourceId": "babd3370-e4f8-4f30-88a7-6ffac90fc228",
     "targetId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a"
+  },
+  {
+    "id": "7907bd86-6067-4f1f-b5ee-0d3e5cfd3098",
+    "quote": "A test bound to a scenario whose file the repository does not have is an error at once, before any test runs",
+    "relationType": "derives",
+    "sourceId": "65e466e7-2619-40b3-bf8b-f8f7a0eec687",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
   },
   {
     "id": "791867ad-f346-44c5-b91e-9ed1f73d315c",
@@ -15388,6 +15502,12 @@
     "targetId": "1300e9b1-3b19-4700-9c95-5d25808ee887"
   },
   {
+    "id": "80ea3ebe-573b-4a60-bdab-93988bcbe7eb",
+    "relationType": "traces-to",
+    "sourceId": "f44ece6c-f211-4867-8074-813097df0f5e",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
+  },
+  {
     "id": "810d1280-db47-40c0-a9a1-596c7b18afeb",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -16263,6 +16383,12 @@
     "targetId": "a9394a73-6e11-43a8-a8af-1fa1e42ba31f"
   },
   {
+    "id": "889df951-3d0b-427a-890b-41c638ab5c78",
+    "relationType": "verifies",
+    "sourceId": "8707b27a-6155-46c6-b62c-eb87d7492832",
+    "targetId": "65e466e7-2619-40b3-bf8b-f8f7a0eec687"
+  },
+  {
     "id": "889f4e05-428b-4508-8e16-beb605f6ec46",
     "relationType": "satisfies",
     "sourceId": "11089086-6caa-4bd8-b5a4-2f6b58e0b96c",
@@ -16858,6 +16984,12 @@
     "relationType": "verifies",
     "sourceId": "a37c201c-ebb6-4e35-b150-ec6acac01186",
     "targetId": "2649ea79-d87c-4212-bd36-e9bb7a8082e8"
+  },
+  {
+    "id": "8d751671-f71a-4c25-97cc-bc7bf8e3b5f8",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "65e466e7-2619-40b3-bf8b-f8f7a0eec687"
   },
   {
     "id": "8d7cd03f-dbd9-48ed-ab77-9a8f7c23b258",
@@ -17734,6 +17866,12 @@
     "targetId": "963cba85-ed07-4171-ab9c-e8038d2fd528"
   },
   {
+    "id": "94ef3493-04e7-4629-a72f-150b007cd796",
+    "relationType": "traces-to",
+    "sourceId": "65e466e7-2619-40b3-bf8b-f8f7a0eec687",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
+  },
+  {
     "id": "94f4ba55-c85f-4cb6-b84d-92d980ea75b5",
     "relationType": "verifies",
     "sourceId": "6da94bdb-e378-48e4-a45e-3ebb1e5df427",
@@ -17906,6 +18044,12 @@
     "relationType": "constrains",
     "sourceId": "91e34d0a-b71e-4b8d-b4cb-55e63e0d5eae",
     "targetId": "9617df9e-ab47-46c4-920c-4347b186eb0d"
+  },
+  {
+    "id": "968e2cea-7ae9-4387-9881-de0342864043",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "f44ece6c-f211-4867-8074-813097df0f5e"
   },
   {
     "id": "9692cfb7-e61b-4b19-a48a-e4c157d3c31b",
@@ -18170,6 +18314,13 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "04352eed-602f-4f1b-819e-54e6a6d86b8d"
+  },
+  {
+    "id": "992cc3c7-932f-4a1f-af84-092a500abdb3",
+    "quote": "radical check shows no tick for a check that left something out",
+    "relationType": "derives",
+    "sourceId": "f44ece6c-f211-4867-8074-813097df0f5e",
+    "targetId": "a27c2179-e93e-45ab-942b-4f442014a21c"
   },
   {
     "id": "99305bdd-6994-4c65-bb21-de6b3368dc02",
@@ -19273,6 +19424,12 @@
     "relationType": "traces-to",
     "sourceId": "b7250ae8-f0ec-4f8f-bc21-f2502f710dba",
     "targetId": "8a2fb157-4bb6-4043-9748-42152f8cb625"
+  },
+  {
+    "id": "a2c5207d-6126-4e31-9da4-e5da7f24e319",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "cc8f95cd-f163-4711-aba0-91af314ef5db"
   },
   {
     "id": "a2c778d4-41b1-4dcf-aad9-0537e9267407",
@@ -20938,6 +21095,12 @@
     "targetId": "f0c39b24-2ad5-4ba7-be35-3994ecad9adb"
   },
   {
+    "id": "b036d1d5-43bb-4003-8abd-a71f2cc533a5",
+    "relationType": "verifies",
+    "sourceId": "543e1628-fce9-4fae-8e95-acb60a2b5126",
+    "targetId": "cc8f95cd-f163-4711-aba0-91af314ef5db"
+  },
+  {
     "id": "b03e2d9d-50e4-404b-b5d8-f185f28e16e5",
     "relationType": "traces-to",
     "sourceId": "0eed4dcc-7547-430d-abb5-3ddf2e18c5ab",
@@ -20979,6 +21142,12 @@
     "relationType": "verifies",
     "sourceId": "2b57eecd-f114-4aee-b385-e5aae10b6075",
     "targetId": "10e5d2fc-c37a-48f9-afb5-fad88a5392b9"
+  },
+  {
+    "id": "b078590e-68b3-42e8-a63e-fdb39b701226",
+    "relationType": "verifies",
+    "sourceId": "9dcb138e-433d-4d1f-8463-b9710f741c37",
+    "targetId": "f44ece6c-f211-4867-8074-813097df0f5e"
   },
   {
     "id": "b08e80c9-c4f3-473c-ab49-3b1ba8a150b1",
@@ -21467,6 +21636,12 @@
     "targetId": "b6bbd06e-4323-4131-9a3c-2018253fb841"
   },
   {
+    "id": "b46f0d8c-72f7-48ab-a9e8-ead99bc52639",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "90603286-f10e-4995-8d52-a18330665741"
+  },
+  {
     "id": "b486b7ac-5f93-41ac-a717-7bad865b60bf",
     "relationType": "derives",
     "sourceId": "be3ea289-8e78-4426-bb35-97da4dd8862a",
@@ -21563,6 +21738,12 @@
     "relationType": "verifies",
     "sourceId": "f6b82d22-6341-4eb0-8f3a-a95faa19852f",
     "targetId": "5ee45d2e-340c-46b1-b898-4d05f9968fda"
+  },
+  {
+    "id": "b530486b-3d99-4ca2-a3e1-381473c0cd83",
+    "relationType": "constrains",
+    "sourceId": "90b77abc-b145-4e7c-8d38-cb65887a7192",
+    "targetId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1"
   },
   {
     "id": "b5326fb7-d8d8-4a0c-8ee3-f55e14976455",
@@ -26338,6 +26519,12 @@
     "targetId": "fd5442de-d28a-43ca-b0cf-cdbefc46981e"
   },
   {
+    "id": "dcaa12a7-c656-476d-a28b-006102025bd1",
+    "relationType": "verifies",
+    "sourceId": "5684953e-8beb-4013-9866-b1134bbab963",
+    "targetId": "7d2853dd-7d2c-406d-bcb5-bcc06401ff3e"
+  },
+  {
     "id": "dcab0d82-d878-4fc5-ab0c-70b14505fc36",
     "relationType": "satisfies",
     "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
@@ -26348,6 +26535,12 @@
     "relationType": "derives",
     "sourceId": "3d0449cc-f95e-4e4d-a012-7055e92c668c",
     "targetId": "55d82cac-b5c1-4c67-b057-5324f620d60e"
+  },
+  {
+    "id": "dcbc5525-85e0-4e44-9da3-c7c922b6ff9f",
+    "relationType": "verifies",
+    "sourceId": "2e8a454a-aef0-4932-a304-30d5fcc04ed7",
+    "targetId": "b753c649-dc76-49d4-8da1-c55ea0b5b5c3"
   },
   {
     "id": "dcbdab7a-db7c-420e-b452-843b0e01b457",
@@ -27131,6 +27324,12 @@
     "targetId": "68a574e8-280f-4917-a170-9ed3b78c436e"
   },
   {
+    "id": "e371f7d6-72d3-4170-920d-463751122e7e",
+    "relationType": "satisfies",
+    "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
+    "targetId": "b753c649-dc76-49d4-8da1-c55ea0b5b5c3"
+  },
+  {
     "id": "e3807817-36ad-44b9-949f-5d9c76f0b9a2",
     "relationType": "verifies",
     "sourceId": "c5cf7827-5129-4aed-82f9-3f10ba772f66",
@@ -27749,6 +27948,12 @@
     "targetId": "1cebc19f-7e5c-4d60-8220-057e294acd7e"
   },
   {
+    "id": "e8b107e4-0fff-4bd2-ac01-8a7ef33fa6b0",
+    "relationType": "traces-to",
+    "sourceId": "cc8f95cd-f163-4711-aba0-91af314ef5db",
+    "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
+  },
+  {
     "id": "e8c8ca6c-e9d4-4601-be3e-7ac2cf0c4eb8",
     "relationType": "verifies",
     "sourceId": "32a13804-26ba-45d8-af34-0066aee4f10b",
@@ -28127,6 +28332,12 @@
     "targetId": "b7216ca7-f9f9-4c54-a308-20e61f79be4e"
   },
   {
+    "id": "ecaa676f-7776-4eef-b8c6-2336b05ec049",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "37f449c2-eaac-4f4e-a5dd-dba2c9b5efcb"
+  },
+  {
     "id": "ecb6becf-ae0a-4629-8f7a-5745e03c674c",
     "relationType": "verifies",
     "sourceId": "7e9d975c-6540-41f5-8adb-8981bc68cf7b",
@@ -28143,6 +28354,12 @@
     "relationType": "verifies",
     "sourceId": "4ae055f8-51cd-4baa-ada6-535303ae060b",
     "targetId": "0b9c2915-363e-42dd-bb9f-59a64357412c"
+  },
+  {
+    "id": "ecd9de12-b120-4775-b654-dfe6c9c1e2ce",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "90603286-f10e-4995-8d52-a18330665741"
   },
   {
     "id": "ecfead15-220d-4df6-9edb-ae2f3fc5117b",
@@ -28538,6 +28755,12 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "ffd1830d-a205-4721-9260-d093fd377878"
+  },
+  {
+    "id": "f0b52183-c771-4ef6-8871-22267c2c1d36",
+    "relationType": "constrains",
+    "sourceId": "90b77abc-b145-4e7c-8d38-cb65887a7192",
+    "targetId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4"
   },
   {
     "id": "f0beb8c3-50fc-448f-8dd8-564734675823",

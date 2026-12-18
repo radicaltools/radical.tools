@@ -299,3 +299,40 @@ test('a score card says what its findings to fix are, rule by rule, summing to i
   await expect(page.locator('.insp-tile[data-dimension="completeness"] [data-why="breakdown"] td')).toHaveText(['Metric invalid', '1'])
   await page.locator('.insp-tiles').screenshot({ path: test.info().outputPath('tiles.png') })
 })
+
+test('nothing is green until the checks the model names have run', async ({ page, studio }) => {
+  const folder = new ModelFolder(page)
+  const gate = { rules: { 'test-not-run': 'error' }, goals: { 'requirements-verified': { min: 100 } } }
+  await openFolder(page, studio, folder, {
+    ...serializeToMdFolder(MODEL, 'Shop'),
+    'check.json': JSON.stringify(gate, null, 2) + '\n',
+    '.state/base.json': serializeModelBase({ commit: '534f32f0a1b2c3d4e5f60718293a4b5c6d7e8f90', described: 'merge base with origin/main', branch: 'feat/pay', nodes: MODEL.nodes, relations: MODEL.relations }),
+  })
+
+  // Nothing is wrong in the model, and nothing was checked: neither red nor green.
+  const verdict = page.locator('.insp-verdict')
+  await expect(verdict).toHaveText('◷ 1 not checked')
+  await expect(verdict).toHaveClass(/\bwait\b/)
+  await expect(inspectorButton(page)).toHaveAccessibleName('Inspector, 1 not checked')
+  await expect(inspectorButton(page)).toHaveClass(/(^| )w( |$)/)
+  await expect(tab(page, /^Overview/)).toContainText('1 not checked')
+  const toFix = page.getByRole('region', { name: 'To fix' })
+  const line = toFix.getByTestId('insp-not-checked')
+  await expect(line).toContainText('Nothing to fix so far, but not everything was checked.')
+  await expect(line).toContainText('check.json asks for these results: without them the check fails in CI.')
+  await expect(line.locator('[data-kind="tests"]')).toContainText('1 scenario waits for test results.')
+  await expect(line.locator('[data-kind="tests"] code').first()).toContainText('--report reports')
+  await expect(toFix).not.toContainText('The check passes: nothing')
+  // It is no debt either: the Debt tab has only the warnings on the model.
+  await tab(page, /^Debt/).click()
+  await expect(page.locator('#insp-panel details.insp-group').first()).toBeVisible()
+  await expect(page.locator('#insp-panel [data-rule="checks-not-run"]')).toHaveCount(0)
+  await expect(page.locator('#insp-panel')).not.toContainText('Not checked')
+  await tab(page, /^Overview/).click()
+
+  // The tests ran and passed: now it is green.
+  await folder.write('.state/test-results.json', results('passed'))
+  await expect(verdict).toHaveText('✓ Nothing to fix', { timeout: 10_000 })
+  await expect(line).toHaveCount(0)
+  await expect(inspectorButton(page)).toHaveAccessibleName('Inspector, 0 to fix')
+})

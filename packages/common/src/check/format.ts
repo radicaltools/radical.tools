@@ -1,12 +1,20 @@
 // ─── radical check: output ───────────────────────────────────────────────────
 
 import type { CheckFinding, CheckResult } from './index'
+import { NOT_RUN_RULE, notCheckedCount } from './notRun'
 
 export interface FormatOptions {
   /** The model folder as the user named it; finding paths are joined to it. */
   folder: string
   /** Every warning, not the first few of each rule. */
   verbose?: boolean
+  /** Only the model was checked (--model-only). */
+  modelOnly?: boolean
+}
+
+/** Why a rule or goal did not run. */
+const WHY: Record<NonNullable<CheckResult['rules'][number]['notRun']>, string> = {
+  'no-report': 'no test report', 'no-measurements': 'no measurements', 'no-folder': 'no model folder', 'no-model': 'the folder is no model', 'model-only': 'only the model is checked',
 }
 
 /** Warnings shown per rule unless verbose. */
@@ -25,7 +33,7 @@ export function formatCheckText(result: CheckResult, options: FormatOptions): st
   for (const rule of result.rules) {
     if (rule.notRun) {
       // Not ✓: it found nothing because it did not look.
-      if (rule.max !== undefined && rule.severity !== 'off') lines.push(`– ${rule.id}  not run: ${rule.notRun === 'no-report' ? 'no test report' : rule.notRun === 'no-measurements' ? 'no measurements' : rule.notRun === 'no-folder' ? 'no model folder' : 'the folder is no model'} (max ${rule.max})`)
+      if (rule.max !== undefined && rule.severity !== 'off') lines.push(`– ${rule.id}  not run: ${WHY[rule.notRun]} (max ${rule.max})`)
       continue
     }
     if (rule.severity === 'off' || rule.count === 0) {
@@ -44,17 +52,21 @@ export function formatCheckText(result: CheckResult, options: FormatOptions): st
     }
     if (shown.length < list.length) lines.push(`    … ${list.length - shown.length} more (--verbose shows them)`)
   }
-  const goals = result.metrics.filter((m) => m.min !== undefined)
+  // One the results not read could still meet is among those not run.
+  const goals = result.metrics.filter((m) => m.min !== undefined && !m.waits)
   if (goals.length || result.goalsNotRun.length) {
     lines.push('', 'Goals:')
     for (const m of goals) lines.push(`  ${m.met ? '✓' : '✖'} ${m.id}  ${m.percent}% (${m.count} of ${m.total}, min ${m.min}%)`)
     // Not ✓: it was not measured.
-    for (const g of result.goalsNotRun) lines.push(`  – ${g.id}  not run: ${g.notRun === 'no-report' ? 'no test report' : 'the folder is no model'} (min ${g.min}%)`)
+    for (const g of result.goalsNotRun) lines.push(`  – ${g.id}  not run: ${WHY[g.notRun]} (min ${g.min}%)`)
   }
   if (result.evidence) lines.push('', ...evidenceSummary(result))
   if (result.unknownRules.length) lines.push('', `⚠ The config names rules that do not exist: ${result.unknownRules.join(', ')}`)
   if (result.unknownGoals.length) lines.push('', `⚠ The config sets goals for metrics that do not exist: ${result.unknownGoals.join(', ')}`)
-  lines.push('', `${result.ok ? '✓' : '✖'} ${plural(result.errors, 'error')}, ${plural(result.warnings, 'warning')}`)
+  // No tick for a check that left something out (ADR Not checked is not passed).
+  const unchecked = notCheckedCount(result.findings)
+  const left = unchecked ? `; not checked: ${unchecked} of the scenarios and fitness functions` : options.modelOnly ? '; only the model was checked' : ''
+  lines.push('', `${!result.ok ? '✖' : unchecked ? '⚠' : '✓'} ${plural(result.errors, 'error')}, ${plural(result.warnings, 'warning')}${left}`)
   return lines.join('\n')
 }
 
@@ -66,7 +78,7 @@ export function formatCheckGithub(result: CheckResult, options: FormatOptions): 
   const lines: string[] = []
   let warnings = 0
   for (const f of result.findings) {
-    if (f.severity === 'warning' && ++warnings > 10) continue
+    if (f.severity === 'warning' && f.rule !== NOT_RUN_RULE.id && ++warnings > 10) continue
     const path = f.testFile ?? (f.path ? join(options.folder, f.path) : undefined)
     const file = path ? `file=${prop(path)},` : ''
     lines.push(`::${f.severity} ${file}title=${prop(`radical check: ${f.rule}${f.code ? `/${f.code}` : ''}`)}::${escape(f.message)}`)

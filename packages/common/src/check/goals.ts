@@ -43,6 +43,9 @@ interface MeasureContext {
   model: CheckModel
   found: Array<RuleFinding & { rule: string }>
   evidence?: Evidence
+  /** The evidence with every check that waits for results passed, when some
+   *  do: a goal it meets is not missed yet. */
+  best?: Evidence
 }
 
 export interface CheckMetric {
@@ -54,6 +57,8 @@ export interface CheckMetric {
   rule?: string
   /** Measured only with test reports or measurements. */
   tests?: boolean
+  /** It counts tests: measurements alone do not measure it. */
+  readsTests?: boolean
   /** How many of how many meet it; null when the model has nothing to count. */
   measure(ctx: MeasureContext): { count: number; total: number } | null
 }
@@ -71,6 +76,8 @@ export interface CheckMetricResult {
   min?: number
   /** False only when a goal is set and the share is below it. */
   met: boolean
+  /** Below its goal, which the results not read yet could still meet. */
+  waits?: true
 }
 
 /** The nodes in `population` that no finding of `rule` points at. */
@@ -151,7 +158,7 @@ export const CHECK_METRICS: CheckMetric[] = [
     measure: (ctx) => withStatus(nodesOf(ctx.model, 'fitness-fn'), ['passed'], ctx),
   },
   {
-    id: 'named-tests-passing', label: 'Named tests passing', dimension: 'tests', tests: true,
+    id: 'named-tests-passing', label: 'Named tests passing', dimension: 'tests', tests: true, readsTests: true,
     description: 'The tests scenarios and fitness functions name that passed.',
     measure: (ctx) => {
       if (!ctx.evidence) return null
@@ -160,7 +167,7 @@ export const CHECK_METRICS: CheckMetric[] = [
     },
   },
   {
-    id: 'tests-bound', label: 'Tests the model names', dimension: 'tests', tests: true, rule: 'test-unbound',
+    id: 'tests-bound', label: 'Tests the model names', dimension: 'tests', tests: true, readsTests: true, rule: 'test-unbound',
     description: 'The tests in the files test-unbound includes that a scenario or fitness function names.',
     measure: (ctx) => {
       const files = [...testBinding(ctx.model)?.values() ?? []]
@@ -175,13 +182,13 @@ export const isMetricId = (id: string): boolean => METRIC_IDS.has(id)
 
 /** Each metric the model has something to count for, with its goal, and a
  *  goal-unmet finding for each goal it misses. `notRun`: the metrics with a
- *  goal that only test reports measure, when there are none. */
+ *  goal that only results not read yet measure, or could still meet. */
 export function measureGoals(ctx: MeasureContext, goals: Record<string, GoalSetting>): { metrics: CheckMetricResult[]; findings: RuleFinding[]; notRun: string[] } {
   const metrics: CheckMetricResult[] = []
   const findings: RuleFinding[] = []
   const notRun: string[] = []
   for (const metric of CHECK_METRICS) {
-    if (metric.tests && !ctx.evidence) {
+    if (metric.tests && (!ctx.evidence || (metric.readsTests && !ctx.model.tests))) {
       if (goals[metric.id] !== undefined) notRun.push(metric.id)
       continue
     }
@@ -189,11 +196,14 @@ export function measureGoals(ctx: MeasureContext, goals: Record<string, GoalSett
     if (!value) continue
     const min = goals[metric.id]?.min
     const met = min === undefined || value.count * 100 >= min * value.total
+    const best = !met && metric.tests && ctx.best ? metric.measure({ ...ctx, evidence: ctx.best }) : null
+    const waits = !!best && best.count * 100 >= min! * best.total
+    if (waits) notRun.push(metric.id)
     metrics.push({
       id: metric.id, label: metric.label, dimension: metric.dimension, ...(metric.rule ? { rule: metric.rule } : {}),
-      ...value, percent: Math.floor((value.count * 100) / value.total), ...(min !== undefined ? { min } : {}), met,
+      ...value, percent: Math.floor((value.count * 100) / value.total), ...(min !== undefined ? { min } : {}), met, ...(waits ? { waits: true as const } : {}),
     })
-    if (!met) {
+    if (!met && !waits) {
       // Read from test results kept from an earlier run, it says how the
       // tests stood then.
       const asOf = metric.tests ? ctx.model.testsReadAt : undefined

@@ -9,7 +9,7 @@
 
 import React, { useMemo, useState } from 'react'
 import {
-  CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, compareCheckConfig, defaultSeverity, ratchetConfig,
+  CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, NOT_RUN_RULE, compareCheckConfig, defaultSeverity, ratchetConfig,
   type CheckConfig, type CheckConfigChange, type CheckMetric, type CheckResult, type CheckSeverity,
 } from '@radical/common/check'
 import { saveCheckConfig, serializeCheckConfig, setSettingsDraft, settingsOf, useInspectorStore, useSettingsDraft } from '../../persistence/inspector'
@@ -158,7 +158,7 @@ export function SettingsTab({ check, editable, readOnlyReason }: { check: CheckR
   }
 
   // Rules by dimension; the ones with nothing to say stay folded.
-  const ruleKeys = [...FOLDER_RULES, ...CHECK_RULES].map((r) => r.id)
+  const ruleKeys = [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE].map((r) => r.id)
   const codeKeys = Object.keys(shown.rules ?? {}).filter((k) => k.includes('/'))
   const groups = [...DIMENSIONS.values()].map((d) => ({
     id: d.id as string,

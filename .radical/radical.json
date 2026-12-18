@@ -4794,6 +4794,35 @@
     { "element": "c54d5203-afd3-4866-a0b4-123a94415a60", "name": "Welcome screen loads no model", "tests": [
       "apps/e2e/tests/studio/boot.spec.ts › returning visit › the Welcome screen loads no model under it, and the one picked under Recent loads",
       "apps/studio/tests/welcomeGate.test.ts"
+    ] },
+    { "element": "607fdaab-faad-4709-9db1-abf217b74447", "name": "A check with nothing read does not pass", "tests": [
+      "packages/common/tests/checkNotRun.test.ts › checks not run › a strict model with nothing read fails on one finding for tests and one for measurements",
+      "packages/common/tests/checkNotRun.test.ts › checks not run › a gate written before the rule fails as its own rules and goals say",
+      "packages/common/tests/checkNotRun.test.ts › checks not run › warns on the defaults, within the baseline of the rule, and as check.json says of the rule itself"
+    ] },
+    { "element": "9dcb138e-433d-4d1f-8463-b9710f741c37", "name": "No tick for a check left out", "tests": [
+      "packages/common/tests/checkNotRun.test.ts › checks not run › shows no tick while something was not checked, and annotates it on GitHub"
+    ] },
+    { "element": "5684953e-8beb-4013-9866-b1134bbab963", "name": "Only the model checked", "tests": [
+      "apps/cli/src/cli.test.ts › radical check › fails a strict model no test results were read for, and passes it with --model-only, saying so",
+      "packages/common/tests/checkNotRun.test.ts › checks not run › checks the model alone when asked to"
+    ] },
+    { "element": "8aa0a3e5-ad12-45de-8338-66f424e0c273", "name": "Measurements alone fail no test goal", "tests": [
+      "packages/common/tests/checkNotRun.test.ts › checks not run › a goal fails on what was read, and waits for what was not"
+    ] },
+    { "element": "8707b27a-6155-46c6-b62c-eb87d7492832", "name": "A bound test whose file is gone", "tests": [
+      "apps/cli/src/cli.test.ts › radical check › reports a bound test whose file the repository does not have, before any test runs",
+      "apps/cli/src/cli.test.ts › radical check › reports a bound test as soon as its file is deleted, and finds the others in a folder without git"
+    ] },
+    { "element": "543e1628-fce9-4fae-8e95-acb60a2b5126", "name": "Plain check after a check with reports", "tests": [
+      "apps/cli/src/cli.test.ts › radical check › checks with the test results kept beside the model when no report is given"
+    ] },
+    { "element": "2e8a454a-aef0-4932-a304-30d5fcc04ed7", "name": "Inspector amber until the tests run", "tests": [
+      "apps/e2e/tests/studio/inspector-tofix.spec.ts › nothing is green until the checks the model names have run",
+      "apps/studio/tests/inspectorNotChecked.test.ts › what was not checked › counts every check that waits when nothing was read, neither to fix nor debt"
+    ] },
+    { "element": "84bac76a-65fb-44d7-a5db-4085a02ccb32", "name": "Checks not run tests", "tests": [
+      "packages/common/tests/checkNotRun.test.ts"
     ] }
   ]
 }

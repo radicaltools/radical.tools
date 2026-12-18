@@ -21,6 +21,8 @@ const NAMES: Record<string, string> = {
   'test-unbound': 'Test the model does not name',
   'test-not-run': 'Test did not run',
   'test-not-found': 'Test not found',
+  'test-file-missing': 'Test file not in the repository',
+  'checks-not-run': 'Not checked',
   'folder-not-a-node': 'Node file without id or type',
   'folder-json': 'JSON file that does not parse',
   'folder-manifest': 'Folder without its manifest',

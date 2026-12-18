@@ -54,7 +54,8 @@ Merge the group branches into one branch, resolve conflicts (keep one
 mechanism where two groups solved the same thing), then run what CI runs:
 `npm run check:workspaces && npm run typecheck && npm run test:reports`,
 the full `npm run e2e` (merge-only failures happen), then
-`npm run check:architecture`.
+`npm run sense:pull-request` and
+`npm run check:architecture -- --metrics reports/metrics`.
 
 ## 4. Model and findings
 

@@ -58,7 +58,7 @@ export function boundImportProblems(doc: HubRadicalDoc): string[] {
   const byId = <T extends { id: string }>(xs: T[]) => Object.fromEntries(xs.map((x) => [x.id, x]))
   const targets = concernTargets(meta, byId(before.nodes), byId(before.relations))
   if (!targets.length) return ['its trigger finds nothing in the shop model (person → web app → API → database, queue, partner system)']
-  const findings = (data: DiagramData) => checkModel(data, {}, { concerns: [meta] }).findings
+  const findings = (data: DiagramData) => checkModel(data, {}, { concerns: [meta], modelOnly: true }).findings
   if (!findings(before).some((f) => f.rule === 'concern-unaddressed' && f.code === meta.id)) return ['the shop model does not report its concern before the import']
   const baseline = new Set(findings(before).map((f) => `${f.rule} ${f.nodeId}`))
   const problems: string[] = []

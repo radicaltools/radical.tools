@@ -44,7 +44,11 @@ async function repository(metrics?: string): Promise<{ cwd: string; merged: stri
     await mkdir(dirname(join(cwd, 'model', path)), { recursive: true })
     await writeFile(join(cwd, 'model', path), content)
   }
-  // The repository binds the scenario's tests.
+  // The repository binds the scenario's tests, and has their files.
+  for (const file of ['src/pay.test.ts', 'e2e/pay.spec.ts']) {
+    await mkdir(dirname(join(cwd, file)), { recursive: true })
+    await writeFile(join(cwd, file), '')
+  }
   await mkdir(join(cwd, '.radical'), { recursive: true })
   await writeFile(join(cwd, '.radical', 'radical.json'), JSON.stringify({ implements: [], verifies: [{ element: 'sc', name: 'Paying', tests: ['src/pay.test.ts › pays', 'e2e/pay.spec.ts › pays in the browser'] }] }))
   await git(cwd, 'add', '.')

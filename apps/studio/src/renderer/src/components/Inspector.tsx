@@ -15,7 +15,8 @@
 // what the tests say of it). Each finding is in one place: what fails the
 // check in To fix, the rest in Debt. What it counts, on the rail, in its
 // head and in its verdict, is what has to be settled for the check to pass
-// (toFix.ts), not every error radical check reports.
+// (toFix.ts), not every error radical check reports; with nothing to fix,
+// how many checks nothing ran (notChecked.ts), and green only with none.
 // A bar over it says how old the test results, measurements and reviews
 // are, and gives the verdict.
 // Each element a tab names is a link: it shows the element in the
@@ -42,7 +43,7 @@ import { ModelTab } from './inspector/ModelTab'
 import { ImplementationTab } from './inspector/ImplementationTab'
 import { DebtTab } from './inspector/DebtTab'
 import { clearRuleFocus, showRule } from './inspector/ruleFocus'
-import { settleCount, toFix } from './inspector/toFix'
+import { debtCount, settleCount, toFix } from './inspector/toFix'
 import { MeasurementsTab, measurementsBadge } from './inspector/MeasurementsTab'
 import { FreshnessChips } from './inspector/Freshness'
 import { modelChangedAt, waitingForMeasurement } from './inspector/attention'
@@ -85,6 +86,7 @@ export function InspectorMain(): React.ReactElement {
   const results = useInspectorStore((s) => s.results)
   const measurements = useInspectorStore((s) => s.measurements)
   const ciFetch = useInspectorStore((s) => s.ciFetch)
+  const waiting = useInspectorStore((s) => s.waiting)
   const configError = useInspectorStore((s) => s.configError)
   const editedAt = useInspectorStore((s) => s.editedAt)
   // The live model, as the check and the changes read it, also while a
@@ -152,7 +154,7 @@ export function InspectorMain(): React.ReactElement {
         <header className="insp-topbar">
           <FreshnessChips results={results} measurements={measurements} ciFetch={ciFetch} folder={folder} changedAt={changedAt}
             waiting={measurements ? [] : waitingForMeasurement(check.evidence?.nodes, nodes)} />
-          <Verdict check={check} toSettle={toSettle} onClick={onVerdict} />
+          <Verdict check={check} toSettle={toSettle} waiting={waiting?.count ?? 0} onClick={onVerdict} />
         </header>
       )}
       <div className="insp-body">
@@ -164,7 +166,7 @@ export function InspectorMain(): React.ReactElement {
         <div className="insp-main" hidden={tab === 'paths'}>
           <div id="insp-panel" role="tabpanel" aria-labelledby={`insp-tab-${tab}`} className="insp-tabpanel">
             {configError && <p className="insp-notice warn">{configError}. The default rule settings apply.</p>}
-            {tab === 'overview' && <OverviewTab check={check} ctx={ctx} branchIds={branchIds} debt={check.warnings}
+            {tab === 'overview' && <OverviewTab check={check} ctx={ctx} branchIds={branchIds} waiting={waiting} folder={folder} debt={debtCount(check)}
               onTab={setTab} onDebt={() => setTab('debt')} focus={attention} />}
             {tab === 'model' && <ModelTab check={check} ctx={ctx} relations={relations} onSettings={openCheckSettings} onRule={onRule} />}
             {tab === 'implementation' && <ImplementationTab check={check} ctx={ctx} relations={relations} onSettings={openCheckSettings} />}
@@ -216,8 +218,11 @@ function SideNav({ tab, onTab, check, branch, work }: {
   const impl = metricsOf('implementation')
   // What has to be settled for the check to pass, not every error it reports.
   const toSettle = useMemo(() => check ? settleCount(toFix(check)) : 0, [check])
+  const waiting = useInspectorStore((s) => s.waiting?.count ?? 0)
+  const debts = useMemo(() => check ? debtCount(check) : 0, [check])
   const tabs: Array<[Tab, React.ReactNode]> = [
-    ['overview', !check ? null : toSettle ? <span key="b" className="insp-pill bad" title={settleTitle(toSettle, check.errors)}>✗ {toSettle} to fix</span>
+    ['overview', !check ? null : toSettle ? <span key="b" className="insp-pill bad" title={settleTitle(toSettle, check.errors, waiting)}>✗ {toSettle} to fix</span>
+      : waiting ? <span key="b" className="insp-pill warn" title={settleTitle(0, check.errors, waiting)}>◷ {waiting} not checked</span>
       : <span key="b" className="insp-pill ok">✓ nothing to fix</span>],
     ['model', model ? <TabBadge key="b" metrics={model} /> : null],
     ['implementation', !check ? null : check.evidence && impl ? <TabBadge key="b" metrics={impl} /> : <span key="b" className="insp-pill none">no results</span>],
@@ -227,7 +232,7 @@ function SideNav({ tab, onTab, check, branch, work }: {
       {measured.stale > 0 && <span className="insp-pill warn" title="Measurements too old for their condition">◷ {measured.stale}</span>}
     </React.Fragment> : <span key="b" className="insp-pill none">none</span>],
     ['paths', null],
-    ['debt', !check ? null : check.warnings ? <span key="b" className="insp-pill none" title="Findings that do not fail the check">{check.warnings}</span> : <span key="b" className="insp-pill none">none</span>],
+    ['debt', !check ? null : debts ? <span key="b" className="insp-pill none" title="Findings that do not fail the check">{debts}</span> : <span key="b" className="insp-pill none">none</span>],
     // Changes on branch is here only: without a base, how to save one.
     ['branch', hasBranch ? <React.Fragment key="b">
       <span className="insp-pill none" title="Elements and relations changed since the base">{changeTotal(branch.changes!.counts)}</span>
@@ -246,10 +251,10 @@ function SideNav({ tab, onTab, check, branch, work }: {
     e.currentTarget.querySelector<HTMLElement>(`#insp-tab-${next}`)?.focus()
   }
   return (
-    <div className="insp-side lp-section" style={{ ['--sec-color' as string]: toSettle ? 'var(--danger)' : 'var(--success)' }}>
+    <div className="insp-side lp-section" style={{ ['--sec-color' as string]: toSettle ? 'var(--danger)' : waiting ? 'var(--warning)' : 'var(--success)' }}>
       <div className="lp-section-head">
         <span className="lp-section-title">Inspector</span>
-        {check && <span className="lp-section-count" title={settleTitle(toSettle, check.errors)}>{toSettle}</span>}
+        {check && <span className="lp-section-count" title={settleTitle(toSettle, check.errors, waiting)}>{toSettle || waiting}</span>}
       </div>
       <div className="lp-section-body">
         <div className="lp-section-body-pad">
@@ -276,9 +281,10 @@ function SideNav({ tab, onTab, check, branch, work }: {
 
 /** What a count of findings to settle stands for, with the count of
  *  errors radical check reports when that differs (a rule over its baseline
- *  counts every finding it has as an error). */
-export function settleTitle(toSettle: number, errors: number): string {
-  if (!toSettle) return 'Nothing to fix: the check passes'
+ *  counts every finding it has as an error), and how many scenarios and
+ *  fitness functions nothing checked (`waiting`). */
+export function settleTitle(toSettle: number, errors: number, waiting = 0): string {
+  if (!toSettle) return waiting ? `Nothing to fix so far; not checked yet: ${waiting} of the scenarios and fitness functions` : 'Nothing to fix: the check passes'
   const settle = `${toSettle} to fix for the check to pass`
   return errors === toSettle ? settle : `${settle}; radical check counts ${errors} errors, every finding of a rule over its baseline among them`
 }
@@ -286,10 +292,10 @@ export function settleTitle(toSettle: number, errors: number): string {
 /** The check's verdict, which leads to what is to fix. It names no
  *  warnings: they are the Debt tab's. The tab's name is in the left panel's
  *  list, so the report has no head of its own. */
-function Verdict({ check, toSettle, onClick }: { check: NonNullable<ReturnType<typeof useInspectorStore.getState>['check']>; toSettle: number; onClick: () => void }): React.ReactElement {
+function Verdict({ check, toSettle, waiting, onClick }: { check: NonNullable<ReturnType<typeof useInspectorStore.getState>['check']>; toSettle: number; waiting: number; onClick: () => void }): React.ReactElement {
   return (
-    <button type="button" className={`insp-verdict ${toSettle ? 'bad' : 'ok'}`} title={`${settleTitle(toSettle, check.errors)}. Show what is to fix`} onClick={onClick}>
-      {toSettle ? `✖ ${toSettle} to fix` : '✓ Nothing to fix'}
+    <button type="button" className={`insp-verdict ${toSettle ? 'bad' : waiting ? 'wait' : 'ok'}`} title={`${settleTitle(toSettle, check.errors, waiting)}. Show what is to ${toSettle || !waiting ? 'fix' : 'run'}`} onClick={onClick}>
+      {toSettle ? `✖ ${toSettle} to fix` : waiting ? `◷ ${waiting} not checked` : '✓ Nothing to fix'}
     </button>
   )
 }

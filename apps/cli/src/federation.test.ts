@@ -188,6 +188,8 @@ describe('radical federation', () => {
       assertionResults: [{ ancestorTitles: [], title, status, failureMessages: status === 'failed' ? ['expected 201, got 500'] : [] }],
     }] }))
 
+    await mkdir(join(payments, 'tests'), { recursive: true })
+    await writeFile(join(payments, 'tests', 'orders.contract.test.ts'), '')
     await report('failed')
     const failed = await run(home, ['check', '--report', join(payments, 'report.json'), '--format', 'json'])
     expect(failed.code).toBe(1)

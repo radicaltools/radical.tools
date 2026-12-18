@@ -44,8 +44,10 @@ Inspector's Changes tab show the branch's model changes.
   model. A change that alters behaviour updates the texts that
   describe it. On `main` the model describes the current implementation.
 - Before pushing, run what CI runs: `npm run test:reports` (plus `npm run e2e`
-  for the e2e tests; both write to `reports/`), then
-  `npm run check:architecture`. It must report no errors: a failing or missing
+  for the e2e tests; both write to `reports/`) and `npm run sense:pull-request`
+  (writes to `reports/metrics`), then
+  `npm run check:architecture -- --metrics reports/metrics`. It must report no
+  errors: results that were not read, a failing or missing
   test bound to a scenario or fitness function, a gap above its baseline, or a metric below its goal,
   is one. Never raise a baseline or lower a goal in `check.json` to get past
   it; `--ratchet` lowers baselines.

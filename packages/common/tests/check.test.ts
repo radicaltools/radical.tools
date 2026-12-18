@@ -40,12 +40,13 @@ const verifiesOf = (data: DiagramData, bound: string[]) => [
   { element: 'sc', tests: ['tests/pay.test.ts › pays'] },
   { element: 'ff', tests: ['tests/cards.test.ts › only cards'] },
 ].filter((v) => bound.includes(v.element) && data.nodes.some((n) => n.id === v.element))
-/** The check options with the complete model's tests bound. */
-const BOUND = { repository: { file: '.radical/radical.json', implements: [], verifies: [
+/** The check options with the complete model's tests bound, the model
+ *  checked alone: what was not checked is checkNotRun.test.ts's. */
+const BOUND = { modelOnly: true, repository: { file: '.radical/radical.json', implements: [], verifies: [
   { element: 'sc', tests: ['tests/pay.test.ts › pays'] }, { element: 'ff', tests: ['tests/cards.test.ts › only cards'] },
 ] } }
 const check = (data: DiagramData, config?: CheckConfig, bound = ['sc', 'ff']) =>
-  runCheck(filesOf(data), config, { repository: { file: '.radical/radical.json', implements: [], verifies: verifiesOf(data, bound) } })
+  runCheck(filesOf(data), config, { modelOnly: true, repository: { file: '.radical/radical.json', implements: [], verifies: verifiesOf(data, bound) } })
 const rulesFound = (data: DiagramData) => [...new Set(check(data).findings.map((f) => f.rule))]
 
 describe('radical check', () => {
@@ -191,7 +192,7 @@ describe('radical check: the folder', () => {
       'nodes/README.md': '# Notes\n',
       'nodes/typo.md': '---\nid: "x"\nlabel: "No type"\n---\n',
       'nodes/copy.md': files[reqPath],
-    }, undefined, { repository: { file: '.radical/radical.json', implements: [], verifies: verifiesOf(complete(), ['sc', 'ff']) } })
+    }, undefined, { modelOnly: true, repository: { file: '.radical/radical.json', implements: [], verifies: verifiesOf(complete(), ['sc', 'ff']) } })
     expect(result.findings.map((f) => [f.rule, f.path])).toEqual([
       ['folder-not-a-node', 'nodes/typo.md'],
       ['folder-duplicate-id', expect.stringMatching(/^nodes\//)],

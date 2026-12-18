@@ -1374,11 +1374,11 @@ its own model and repository.
   `NIGHTLY_TOKEN`; it also lost the night's history, as the hand-on came
   after the pull request, and now comes before it. Every project that adopts
   the nightly loop needs the same token: `radical setup` could say so.
-- `radical check --metrics` without `--report` counts the goals that read
+- ~~`radical check --metrics` without `--report` counts the goals that read
   evidence (requirements verified, ADRs verified) as 0 %: with only the
   night's measurements they fail with goal-unmet, though no test report was
-  given. They should be "not run" as without either. The nightly workflow
-  logs the check for reading and takes its findings from
+  given.~~ Fixed 2026-12-18: they wait for the results and are not run. The
+  nightly workflow logs the check for reading and takes its findings from
   `tools/nightly-findings.ts`, which evaluates the night's conditions only.
 - Turning broken conditions into findings is a repository script; a
   `radical check --findings <dir>` (or `radical sense --findings`) would give

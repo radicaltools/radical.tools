@@ -7,7 +7,12 @@ import { dirname, join } from 'node:path'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import { serializeToMdFolder } from '@radical/common/formats/mdFolder'
 import type { C4Node, DiagramData } from '@radical/common/c4'
+import { serializeCheckConfig, strictCheckConfig } from '@radical/common/check'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { main } from './cli'
+
+const exec = promisify(execFile)
 
 const dirs: string[] = []
 afterEach(async () => { await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))) })
@@ -457,8 +462,92 @@ describe('radical check', () => {
     const cwd = await workspace()
     await writeFile(join(cwd, 'model/check.json'), JSON.stringify({ goals: { 'requirements-verified': { min: 80 }, 'requirements-satisfied': { min: 50 } } }))
     const { code, out } = await run(cwd, 'check', 'model')
-    expect(code).toBe(0)
+    // The model names no check at all, so nothing could ever meet the goal.
+    expect(code).toBe(1)
+    expect(out).toContain('Nothing in the model names a check, so a goal of check.json cannot be met: requirements-verified.')
     expect(out).toContain('Goals:\n  ✓ requirements-satisfied  100% (1 of 1, min 50%)\n  – requirements-verified  not run: no test report (min 80%)')
+  })
+
+  /** A strict model in order, its scenario bound to a test. */
+  async function strict(): Promise<string> {
+    const cwd = await workspace({
+      nodes: [
+        node('sys', 'system', 'Shop', { external: true }),
+        node('need', 'need', 'Brief', { description: 'Shoppers pay by card.' }),
+        node('req', 'requirement', 'Pay', { action: 'take the payment' }),
+        node('sc', 'scenario', 'Paying', { given: 'a cart', when: 'paying', then: 'paid' }),
+      ],
+      relations: [
+        { id: 'r1', relationType: 'derives', sourceId: 'req', targetId: 'need', quote: 'pay by card' } as DiagramData['relations'][number],
+        { id: 'r2', relationType: 'satisfies', sourceId: 'sys', targetId: 'req' },
+        { id: 'r3', relationType: 'verifies', sourceId: 'sc', targetId: 'req' },
+      ],
+    })
+    await mkdir(join(cwd, '.radical'), { recursive: true })
+    await mkdir(join(cwd, 'src'), { recursive: true })
+    await writeFile(join(cwd, 'src/pay.test.ts'), "it('pays', () => {})\n")
+    await bind(cwd, 'src/pay.test.ts › pays')
+    await writeFile(join(cwd, 'model/check.json'), serializeCheckConfig(strictCheckConfig()))
+    await writeFile(join(cwd, 'green.json'), JSON.stringify({ testResults: [{ name: `${cwd}/src/pay.test.ts`, assertionResults: [{ ancestorTitles: [], title: 'pays', status: 'passed' }] }] }))
+    return cwd
+  }
+  const bind = (cwd: string, ...tests: string[]) => writeFile(join(cwd, '.radical', 'radical.json'), JSON.stringify({ verifies: [{ element: 'sc', tests }] }))
+
+  it('fails a strict model no test results were read for, and passes it with --model-only, saying so', async () => {
+    const cwd = await strict()
+    const bare = await run(cwd, 'check', 'model')
+    expect(bare.code).toBe(1)
+    expect(bare.out).toContain('Not checked: 1 scenario names tests, and no test results were read')
+    expect(bare.out.trim().split('\n').at(-1)).toBe('✖ 1 error, 0 warnings; not checked: 1 of the scenarios and fitness functions')
+
+    const alone = await run(cwd, 'check', 'model', '--model-only')
+    expect(alone.code).toBe(0)
+    expect(alone.out.trim().split('\n').at(-1)).toBe('✓ 0 errors, 0 warnings; only the model was checked')
+    const both = await run(cwd, 'check', 'model', '--model-only', '--report', 'green.json')
+    expect(both.code).toBe(2)
+    expect(both.err).toContain('--model-only')
+  })
+
+  it('checks with the test results kept beside the model when no report is given', async () => {
+    const cwd = await strict()
+    expect((await run(cwd, 'check', 'model', '--report', 'green.json')).code).toBe(0)
+    const later = await run(cwd, 'check', 'model')
+    expect(later.code).toBe(0)
+    expect(later.err).toMatch(/Checked with the test results kept beside the model, read \d{4}-\d{2}-\d{2}/)
+    expect(later.out.trim().split('\n').at(-1)).toBe('✓ 0 errors, 0 warnings')
+    // The model alone stays the model alone, whatever is kept.
+    expect((await run(cwd, 'check', 'model', '--model-only')).err).toBe('')
+  })
+
+  it('reports a bound test whose file the repository does not have, before any test runs', async () => {
+    const cwd = await strict()
+    await writeFile(join(cwd, 'model/check.json'), '{}')
+    await exec('git', ['init', '-q'], { cwd })
+    await mkdir(join(cwd, 'apps/shop/src'), { recursive: true })
+    await writeFile(join(cwd, 'apps/shop/src/cart.test.ts'), '')
+    // One that is there, one by the end of its path, a JUnit class, and one that is gone.
+    await bind(cwd, 'src/pay.test.ts › pays', 'src/cart.test.ts › adds', 'shop.PayTest › pays', 'src/gone.test.ts › pays')
+    const { code, out } = await run(cwd, 'check', 'model', '--format', 'json')
+    expect(code).toBe(1)
+    const found = JSON.parse(out).findings.filter((f: { rule: string }) => f.rule === 'test-file-missing')
+    expect(found).toEqual([expect.objectContaining({ severity: 'error', nodeId: 'sc', test: 'src/gone.test.ts › pays' })])
+  })
+
+  it('reports a bound test as soon as its file is deleted, and finds the others in a folder without git', async () => {
+    const cwd = await strict()
+    await writeFile(join(cwd, 'model/check.json'), '{}')
+    await mkdir(join(cwd, 'apps/shop/src'), { recursive: true })
+    await writeFile(join(cwd, 'apps/shop/src/cart.test.ts'), '')
+    await bind(cwd, 'src/pay.test.ts › pays', 'src/cart.test.ts › adds')
+    const missing = async () => (JSON.parse((await run(cwd, 'check', 'model', '--format', 'json')).out).findings as Array<{ rule: string; test?: string }>)
+      .filter((f) => f.rule === 'test-file-missing').map((f) => f.test)
+    expect(await missing()).toEqual([])
+    // git still lists a tracked file whose removal nobody staged.
+    await exec('git', ['init', '-q'], { cwd })
+    await exec('git', ['add', '-A'], { cwd })
+    expect(await missing()).toEqual([])
+    await rm(join(cwd, 'apps/shop/src/cart.test.ts'))
+    expect(await missing()).toEqual(['src/cart.test.ts › adds'])
   })
 
   it('lists the rules', async () => {

@@ -6,7 +6,10 @@
 // this branch first, and folds the others: any of them settles it too. A
 // goal not met says how many more elements reach it and leads to those that
 // miss it. With nothing to fix it says so in one line. Warnings are not
-// listed here: they are the Debt tab's.
+// listed here: they are the Debt tab's. What the model names as a check
+// and nothing ran is one line for the tests and one for the measurements,
+// with the command that runs them: nothing is wrong there, and nothing is
+// known to be right.
 
 import React, { useEffect, useRef, useState } from 'react'
 import type { CheckResult } from '@radical/common/check'
@@ -14,6 +17,9 @@ import { RuleText } from '@radical/ui/components/FindingText'
 import { showRule } from './ruleFocus'
 import { DIMENSIONS, FindingList, RULE_INFO, useRuleAsked, type Ctx } from './shared'
 import { settleCount, type FixItem } from './toFix'
+import { Command } from '../BranchChanges'
+import { ciTestsCommand, measureCommands, reviewCommand, testsCommand, triggerOf } from './attention'
+import { isNotChecked, type NotChecked } from './notChecked'
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -88,8 +94,55 @@ function Rule({ item, ctx, branchIds }: { item: FixItem; ctx: Ctx; branchIds: Re
   )
 }
 
-export function ToFix({ items, check, ctx, branchIds, debt, onTab, onDebt, focus }: {
+/** "7 scenarios and 2 fitness functions". */
+function counted(ids: string[], ctx: Ctx): string {
+  const of = (type: string): number => ids.filter((id) => ctx.nodes[id]?.type === type).length
+  return [plural(of('scenario'), 'scenario'), plural(of('fitness-fn'), 'fitness function')].filter((t) => !t.startsWith('0 ')).join(' and ') || plural(ids.length, 'check')
+}
+
+/** What nothing ran, by what it waits for, with the commands that run it. */
+function NotCheckedLines({ waiting, check, ctx, folder, clear }: {
+  waiting: NotChecked; check: CheckResult; ctx: Ctx; folder: string
+  /** Nothing is to fix beside it. */
+  clear: boolean
+}): React.ReactElement {
+  const prop = (id: string, key: string): unknown => (ctx.nodes[id] as unknown as Record<string, unknown> | undefined)?.[key]
+  const manual = waiting.measurements.filter((id) => prop(id, 'invocation') === 'manual')
+  const sensed = waiting.measurements.filter((id) => !manual.includes(id))
+  const triggers = [...new Set(sensed.map((id) => ctx.nodes[id] ? triggerOf(ctx.nodes[id]) : 'pull-request'))]
+  const fails = check.findings.some((f) => isNotChecked(f) && f.severity === 'error')
+  const one = (ids: string[]): boolean => ids.length === 1
+  return (
+    <div className="insp-panel insp-notchecked" role="status" data-testid="insp-not-checked">
+      <p>
+        <span className="insp-sev warning" aria-hidden="true">◷</span>{' '}
+        <b>{clear ? 'Nothing to fix so far, but not everything was checked.' : 'Not everything was checked.'}</b>{' '}
+        {fails ? <><code>check.json</code> asks for these results: without them the check fails in CI.</> : 'The check passes in CI without these results, with a warning.'}
+      </p>
+      {waiting.tests.length > 0 && (
+        <div data-kind="tests">
+          <p><b>{counted(waiting.tests, ctx)}</b> {one(waiting.tests) ? 'waits' : 'wait'} for test results. Run the tests and read their reports, or fetch those of CI:</p>
+          <Command text={testsCommand(folder)} />
+          <Command text={ciTestsCommand(folder)} />
+        </div>
+      )}
+      {waiting.measurements.length > 0 && (
+        <div data-kind="measurements">
+          <p><b>{counted(waiting.measurements, ctx)}</b> {one(waiting.measurements) ? 'waits' : 'wait'} for a measurement{sensed.length ? '. Measure, and read what was measured:' : ': a person reviews it and records the result:'}</p>
+          {sensed.length > 0 && measureCommands(folder, triggers.length === 1 && /^[a-z-]+$/.test(triggers[0]) && triggers[0] !== 'continual' && triggers[0] !== 'temporal' ? triggers[0] : undefined).map((c) => <Command key={c} text={c} />)}
+          {manual.length > 0 && <Command text={reviewCommand(folder)} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ToFix({ items, waiting, folder, check, ctx, branchIds, debt, onTab, onDebt, focus }: {
   items: FixItem[]
+  /** What the model names as a check and nothing ran. */
+  waiting: NotChecked | null
+  /** The model folder, as the commands name it. */
+  folder: string
   check: CheckResult
   ctx: Ctx
   /** The elements changed on the branch; null without a base. */
@@ -111,7 +164,7 @@ export function ToFix({ items, check, ctx, branchIds, debt, onTab, onDebt, focus
   return (
     <section ref={section} className="insp-tofix" aria-label="To fix">
       <h2 tabIndex={-1}>To fix{count > 0 && <span className="insp-pill bad">{count}</span>}</h2>
-      {items.length === 0 ? (
+      {items.length === 0 && waiting?.count ? <NotCheckedLines waiting={waiting} check={check} ctx={ctx} folder={folder} clear /> : items.length === 0 ? (
         <div className="insp-panel insp-clear" role="status">
           <span className="insp-sev ok" aria-hidden="true">✓</span>
           <span><b>Nothing to fix.</b> The check passes: nothing it finds fails it in CI.</span>
@@ -124,6 +177,7 @@ export function ToFix({ items, check, ctx, branchIds, debt, onTab, onDebt, focus
               ? <Goal key={item.key} item={item} check={check} onTab={onTab} />
               : <Rule key={item.key} item={item} ctx={ctx} branchIds={branchIds} />)}
           </div>
+          {!!waiting?.count && <NotCheckedLines waiting={waiting} check={check} ctx={ctx} folder={folder} clear={false} />}
         </>
       )}
       {debt > 0 && (

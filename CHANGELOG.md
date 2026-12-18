@@ -10,7 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **A Crucible suite has a spec.** `.radical/crucible/suites/<name>.json` says what a fuzz suite runs on (its worlds, with the seeds and runs of CI), what can be done (its actions, with their weights) and what must hold after every step (its rules, each with the scenario it verifies); the fuzz file implements it with `fuzzSpec(spec, implementation)`. A case `the implementation follows the spec` fails, naming them, when the two name different actions or rules. `radical check` counts a rule's test cases as the verification of its scenario and reports a rule naming no element and a spec that cannot be read. `radical crucible init` writes an example spec with its implementation, `crucible status` and `crucible_start` list the suites, and Studio's Crucible place has a *Suites* tab with each spec's worlds, actions and rules, a rule's scenario a link to it.
 
+- `radical check --model-only` checks the model without test results, measurements and the goals that read them, and says that it did.
+- `radical check` reports a test bound to a scenario or fitness function whose file the repository does not have (`test-file-missing`, an error) before any test runs.
+
 ### Changed
+- **Not checked is not green.** A model that names tests or measured values, checked without any results to read, no longer passes in silence: `radical check` reports `checks-not-run`, one finding for the tests and one for the measurements, and shows no ✓. It is an error when `check.json` makes `test-not-run` (or `metric-not-measured`) an error or sets a goal that waits for the results, and a warning otherwise. **A pipeline with a strict `check.json` that runs `radical check` without `--report` or `--metrics` now fails**: give it the results, or say `--model-only`. In Studio the Inspector's verdict and its button on the rail are amber and count what was not checked, and the Overview gives the commands that check it.
+- `radical check` without `--report` or `--from-ci` reads the test results kept beside the model, as the Inspector does, and says when they were read.
+- A goal fails only on what was read: with measurements and no test results, *Requirements verified* is not run, where it was 0% and failed.
 - `radical crucible init --explore` lists a repository without a build script, and the start script's port, under *To check* rather than *Not found*: a product that needs no build is set up right as it is.
 
 ### Fixed

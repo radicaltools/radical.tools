@@ -12,6 +12,7 @@ import { unverifiedBreakdown } from './attention'
 import { Bar, FixBreakdown, GoalPill, MetricBar, metricOf, modelScores, type Ctx } from './shared'
 import { ToFix } from './ToFixSection'
 import { toFix } from './toFix'
+import type { NotChecked } from './notChecked'
 
 function ScoreCard({ label, m, pill, sub, onOpen, data }: {
   label: string; m: CheckMetricResult | undefined; pill: React.ReactNode; sub: React.ReactNode; onOpen: () => void
@@ -27,10 +28,14 @@ function ScoreCard({ label, m, pill, sub, onOpen, data }: {
   )
 }
 
-export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus }: {
+export function OverviewTab({ check, ctx, branchIds, waiting, folder, debt, onTab, onDebt, focus }: {
   check: CheckResult; ctx: Ctx
   /** The elements changed on the branch; null without a base. */
   branchIds: ReadonlySet<string> | null
+  /** What the model names as a check and nothing ran. */
+  waiting: NotChecked | null
+  /** The model folder, as the commands name it. */
+  folder: string
   /** How many findings do not fail the check (the Debt tab's). */
   debt: number
   onTab: (tab: 'model' | 'implementation') => void
@@ -45,6 +50,8 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
   } as Record<string, ReturnType<typeof unverifiedBreakdown>>), [check, ctx.nodes])
 
   const ev = !!check.evidence
+  // Measurements alone say nothing of the tests.
+  const unread = (id: string): boolean => !ev || (id === 'named-tests-passing' && !!waiting?.tests.length && !metricOf(check, id))
   const impl: Array<[string, string, string, string]> = [
     ['requirements-verified', 'Requirements verified', 'by scenarios whose tests passed', 'behaviour'],
     ['adrs-verified', 'Decisions verified', 'by fitness functions whose checks passed', 'fitness'],
@@ -81,9 +88,9 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
                 const fix = implFix.get(dimension)
                 return (
                   <ScoreCard key={id} label={label} m={m} data={{ 'data-metric': id, 'data-dimension': dimension }} onOpen={() => onTab('implementation')}
-                    pill={fix?.errors ? <GoalPill metrics={[]} errors={fix.errors} /> : !ev ? <span className="insp-pill none">needs test results</span> : m ? <GoalPill metrics={[m]} /> : <span className="insp-pill none">nothing to count</span>}
+                    pill={fix?.errors ? <GoalPill metrics={[]} errors={fix.errors} /> : unread(id) ? <span className="insp-pill none">needs test results</span> : m ? <GoalPill metrics={[m]} /> : <span className="insp-pill none">nothing to count</span>}
                     sub={fix?.errors ? <FixBreakdown byRule={fix.byRule} metrics={fix.metrics} />
-                      : !ev ? 'Read test results or measurements to see it.' : !m ? 'Nothing to count in this model.'
+                      : unread(id) ? 'Read test results or measurements to see it.' : !m ? 'Nothing to count in this model.'
                       : why[id]?.length ? <span className="insp-why">{m.count} of {m.total} · {why[id].map((p) => <span key={p.key} data-why={p.key}>{p.text}</span>)}</span>
                         : <>{m.count} of {m.total} {what}.</>} />
                 )
@@ -93,7 +100,7 @@ export function OverviewTab({ check, ctx, branchIds, debt, onTab, onDebt, focus 
         </div>
       </section>
 
-      <ToFix items={items} check={check} ctx={ctx} branchIds={branchIds} debt={debt} onTab={onTab} onDebt={onDebt} focus={focus} />
+      <ToFix items={items} waiting={waiting} folder={folder} check={check} ctx={ctx} branchIds={branchIds} debt={debt} onTab={onTab} onDebt={onDebt} focus={focus} />
     </>
   )
 }

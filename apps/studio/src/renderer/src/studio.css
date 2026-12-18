@@ -4030,6 +4030,7 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .rail-inspector { --sec-color: var(--accent); }
 .rail-inspector.e { --sec-color: var(--danger); }
 .rail-inspector.ok { --sec-color: var(--success); }
+.rail-inspector.w { --sec-color: var(--warning); }
 .rail-inspector .lp-section-icon svg { width: 20px; height: 20px; }
 .rail-inspector .lp-rail-count { color: var(--sec-color); }
 .rail-inspector:disabled { opacity: 0.4; cursor: default; }
@@ -4065,6 +4066,7 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .insp-verdict:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .insp-verdict:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .insp-verdict.ok { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.insp-verdict.wait { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
 .insp-verdict.bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
 .insp-notice { margin: 0; padding: 10px 12px; border: 1px dashed var(--border-color-strong); border-radius: var(--radius-md); color: var(--text-secondary); font-size: 12.5px; }
 .insp-notice.warn { border-style: solid; border-color: var(--warning); }
@@ -4249,6 +4251,12 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .insp h2 > .insp-pill { margin-left: 8px; vertical-align: 1px; }
 .insp-clear { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; border-left: 3px solid var(--success); color: var(--text-secondary); }
 .insp-clear b { color: var(--text-primary); }
+/* What the model names as a check and nothing ran: neither to fix nor fine. */
+.insp-notchecked { display: grid; gap: 10px; padding: 12px 14px; border-left: 3px solid var(--warning); color: var(--text-secondary); }
+.insp-notchecked > div { display: grid; gap: 6px; }
+.insp-notchecked p { margin: 0; }
+.insp-notchecked b { color: var(--text-primary); }
+.insp-groups + .insp-notchecked { margin-top: 10px; }
 .insp-tofix .insp-groups { border-left: 3px solid var(--danger); }
 .insp-debt-line { margin: 8px 0 0; }
 /* A rule over its baseline: how many of its findings are to be settled,

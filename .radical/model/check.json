@@ -42,6 +42,7 @@
     "description-path-missing": "error",
     "measure-with-arguments": "error",
     "metric-invalid": "error",
+    "test-file-missing": "error",
     "test-failed": "error",
     "test-not-found": "error",
     "test-skipped": "error",
@@ -52,7 +53,8 @@
       "severity": "error",
       "max": 1
     },
-    "test-unbound": "error"
+    "test-unbound": "error",
+    "checks-not-run": "error"
   },
   "goals": {
     "elements-valid": {

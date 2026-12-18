@@ -7,4 +7,4 @@ order: 4
 repeat: "1"
 ---
 
-npm run test:reports and npm run e2e (both write to reports/), then npm run check:architecture: no errors, no baseline raised, no goal lowered.
+npm run test:reports and npm run e2e (both write to reports/) and npm run sense:pull-request (writes to reports/metrics), then npm run check:architecture -- --metrics reports/metrics: no errors, no baseline raised, no goal lowered.

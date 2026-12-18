@@ -17,7 +17,7 @@ import { setLeftCollapsed, toggleLeftPanel } from '../leftPanelFold'
 import { closePresentations, openPresentations, switchPerspective, usePresentationsFrom, usePresentationsOpen } from '../presentationsPlace'
 import { FORGE_WRITING_NOTICE, forgeRunning, useLocalForgeStore } from '../ai/forgeRun'
 import { INSPECTOR_KEYS, settleTitle } from './Inspector'
-import { settleCount, toFix } from './inspector/toFix'
+import { debtCount, settleCount, toFix } from './inspector/toFix'
 import { openCheckSettings } from './inspector/checkSettingsOpen'
 import { dropPendingMode, placeGone, useShownMode } from '../route'
 import { useRegisterCommands } from '../commands'
@@ -367,7 +367,8 @@ const RailIconInspector = () => (
  *  the view; pressed again, it folds the left panel and opens it again, as
  *  a section's tab does. A section's tab, or ⌘J, goes back to the view. As
  *  the panel's verdict: red with the count of what is to fix (what has to
- *  be settled for the check to pass), green with none (the count of errors
+ *  be settled for the check to pass), amber with the count of the scenarios
+ *  and fitness functions nothing checked, green with none (the count of errors
  *  radical check reports, and of what is in Debt, in its tooltip). Greyed out
  *  while there is nothing to inspect; not in the metamodel editor, which
  *  shows no panel. */
@@ -383,12 +384,13 @@ function InspectorRailButton(): React.ReactElement | null {
   const metamodel = useDiagramStore((s) => s.appMode === 'metamodel')
   // What has to be settled for the check to pass, as the Inspector counts it.
   const toSettle = useMemo(() => check ? settleCount(toFix(check)) : 0, [check])
+  const waiting = useInspectorStore((s) => s.waiting?.count ?? 0)
   if (metamodel) return null
   const title = !enabled
     ? 'Inspector — no check report or measurements beside this model yet. Run radical check <model folder> --report <test reports>, or radical sense, to make one; Studio picks it up by itself.'
-    : `Inspector — what radical check says about the model${check ? `: ${settleTitle(toSettle, check.errors)}; ${check.warnings} in Debt` : ''} (${INSPECTOR_KEYS})`
-  const count = !enabled || !check ? null : toSettle
-  const tone = !enabled || !check ? 'none' : toSettle ? 'e' : 'ok'
+    : `Inspector — what radical check says about the model${check ? `: ${settleTitle(toSettle, check.errors, waiting)}; ${debtCount(check)} in Debt` : ''} (${INSPECTOR_KEYS})`
+  const count = !enabled || !check ? null : toSettle || waiting
+  const tone = !enabled || !check ? 'none' : toSettle ? 'e' : waiting ? 'w' : 'ok'
   const short = (n: number): string => n > 999 ? `${Math.floor(n / 100) / 10}k` : String(n)
   return (
     <button type="button" className={`lp-rail-tab rail-inspector ${tone}${open ? ' active' : ''}`} disabled={!enabled}
@@ -397,7 +399,7 @@ function InspectorRailButton(): React.ReactElement | null {
         // lit, it folds the left panel and opens it again, the report staying.
         if (!open) { closePresentations(); closeCrucible(); toggleInspector(true); setLeftCollapsed(false) } else toggleLeftPanel()
       }}
-      title={title} aria-label={count === null ? 'Inspector' : `Inspector, ${short(count)} to fix`} aria-pressed={open}
+      title={title} aria-label={count === null ? 'Inspector' : `Inspector, ${short(count)} ${!toSettle && waiting ? 'not checked' : 'to fix'}`} aria-pressed={open}
       // The Inspector's place is drawn only while it is open.
       aria-controls={open ? 'insp-dock' : undefined}>
       <span className="lp-section-icon"><RailIconInspector /></span>
