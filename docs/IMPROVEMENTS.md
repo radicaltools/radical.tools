@@ -404,9 +404,9 @@ written first through the worktree's own MCP server, then the `sarif` sensor and
 - **One fitness function, one trigger.** Known vulnerabilities are judged on a pull request (severe ones in production)
   and at night (all the rest), so one decision has two fitness functions with the same measure, and its ADR is never
   verified on a pull request.
-- **CI does not run the oldest Node the packages promise.** They say Node 20.11, CI has 24: the update of `unpdf` to 3
-  (which needs 22) broke reading PDFs in Assay on Node 20, and only a local run on 20 showed it. `unpdf` stays at 1.6,
-  the last one for Node 20.
+- **The unit tests run on Node 24 only.** The packages promise Node 20.11, and CI tests the MCP package on 20, but not
+  reading a PDF: the update of `unpdf` to 3 (which needs 22) broke it in Assay on Node 20, and only a local run of the
+  unit tests on 20 showed it. `unpdf` stays at 1.6.
 - **`radical sense` prints no labels.** A sensor with scopes and severities prints the same metric name ten times over;
   the values can be told apart only in the file.
 - **Not covered, found on the way:** Electron is 16 major versions behind (accepted until 2027-01-17), unused exports,
