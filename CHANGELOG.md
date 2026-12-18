@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 ### Added
 - **A Crucible suite has a spec.** `.radical/crucible/suites/<name>.json` says what a fuzz suite runs on (its worlds, with the seeds and runs of CI), what can be done (its actions, with their weights) and what must hold after every step (its rules, each with the scenario it verifies); the fuzz file implements it with `fuzzSpec(spec, implementation)`. A case `the implementation follows the spec` fails, naming them, when the two name different actions or rules. `radical check` counts a rule's test cases as the verification of its scenario and reports a rule naming no element and a spec that cannot be read. `radical crucible init` writes an example spec with its implementation, `crucible status` and `crucible_start` list the suites, and Studio's Crucible place has a *Suites* tab with each spec's worlds, actions and rules, a rule's scenario a link to it.
-
 - `radical check --model-only` checks the model without test results, measurements and the goals that read them, and says that it did.
 - `radical check` reports a test bound to a scenario or fitness function whose file the repository does not have (`test-file-missing`, an error) before any test runs.
 
@@ -586,7 +587,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/radicaltools/radical.tools/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/radicaltools/radical.tools/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/radicaltools/radical.tools/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/radicaltools/radical.tools/compare/v0.6.1...v0.6.2
