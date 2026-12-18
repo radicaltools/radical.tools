@@ -18,6 +18,7 @@
 import { runSmartLayoutWorkerPhase, type SmartLayoutResult, type RawCandidate, type SmartLayoutProgress, type SmartLayoutOptions } from '@radical/layout/smartLayout'
 import type { C4Node, C4Relation } from '@radical/common/c4'
 
+// codeql[js/missing-origin-check] A dedicated worker: only the page that made it can post to it.
 self.onmessage = async (e: MessageEvent) => {
   const { nodes, relations, raw, options } = e.data as {
     nodes: Record<string, C4Node>

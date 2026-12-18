@@ -6,10 +6,11 @@
 // one F-0001.md per finding. Studio's Crucible place reads them whole and
 // writes one back, only over the text it read.
 
-import { lstat, readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { CRUCIBLE_SETTINGS, FINDING_FILE, findingsFolderOf } from '@radical/crucible/format'
 import { CRUCIBLE_SUITES, parseSuiteSpec, specBindings, type SuiteSpec } from '@radical/crucible/spec'
+import { NotARegularFile, readRegularFile, writeRegularFile } from './regularFile'
 import { findRepositoryFile } from './repositoryLayout'
 
 /** The findings folder of the repository the model folder `root` is in:
@@ -37,10 +38,7 @@ export async function readFindingFiles(root: string): Promise<{ folder: string; 
   const names = await readdir(folder.dir).catch(() => [] as string[])
   const files: Record<string, string> = {}
   for (const name of names.filter((n) => FINDING_FILE.test(n)).sort()) {
-    const file = join(folder.dir, name)
-    // A symlink could show a file from anywhere.
-    if (await lstat(file).then((s) => !s.isFile(), () => true)) continue
-    const text = await readFile(file, 'utf-8').catch(() => null)
+    const text = await readRegularFile(join(folder.dir, name)).catch(() => null)
     if (text !== null) files[name.slice(0, -3)] = text
   }
   return { folder: folder.path, files, suites }
@@ -54,10 +52,12 @@ export async function writeFindingFile(root: string, id: string, content: string
   const folder = await findingsFolder(root)
   if (!folder) throw new Error('The repository keeps no Crucible settings.')
   const file = join(folder.dir, `${id}.md`)
-  if (await lstat(file).then((s) => s.isSymbolicLink(), () => false)) throw new Error(`symlink: ${folder.path}/${id}.md`)
-  const current = await readFile(file, 'utf-8').catch(() => null)
+  const current = await readRegularFile(file).catch((error: unknown) => {
+    if (error instanceof NotARegularFile) throw new Error(`symlink: ${folder.path}/${id}.md`)
+    return null
+  })
   if (current !== expected) return { written: false, current }
-  await writeFile(file, content, 'utf-8')
+  await writeRegularFile(file, content)
   return { written: true }
 }
 
@@ -69,9 +69,7 @@ export async function readSuiteSpecFiles(repositoryRoot: string): Promise<Array<
   const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.json')).sort()
   const files: Array<{ path: string; text: string }> = []
   for (const name of names) {
-    const file = join(dir, name)
-    if (await lstat(file).then((s) => !s.isFile(), () => true)) continue
-    const text = await readFile(file, 'utf-8').catch(() => null)
+    const text = await readRegularFile(join(dir, name)).catch(() => null)
     if (text !== null) files.push({ path: `${CRUCIBLE_SUITES}/${name}`, text })
   }
   return files

@@ -285,19 +285,17 @@ export function totalLayoutCost(
 // ── Absolute position builder ─────────────────────────────────────────────────
 
 function buildAbsPos(c4Nodes: Record<string, C4Node>): Record<string, Rect> {
-  const memo: Record<string, { x: number; y: number }> = {}
+  const memo = new Map<string, { x: number; y: number }>()
 
   function absOf(id: string): { x: number; y: number } {
-    if (memo[id]) return memo[id]
+    const known = memo.get(id)
+    if (known) return known
     const n = c4Nodes[id]
     if (!n) return { x: 0, y: 0 }
-    if (!n.parentId) {
-      memo[id] = { x: n.x, y: n.y }
-    } else {
-      const p = absOf(n.parentId)
-      memo[id] = { x: p.x + n.x, y: p.y + n.y }
-    }
-    return memo[id]
+    const p = n.parentId ? absOf(n.parentId) : { x: 0, y: 0 }
+    const at = { x: p.x + n.x, y: p.y + n.y }
+    memo.set(id, at)
+    return at
   }
 
   const result: Record<string, Rect> = {}
@@ -496,8 +494,6 @@ export function minimizeCrossings(
             improved = true
             const dxA = ra.x - sx        // how much ia moved
             const dyA = ra.y - sy
-            const dxB = sx - ra.x        // ib moved the opposite amount (since rb got sx,sy and ra got rb's old pos)
-            const dyB = sy - ra.y
             // But wait: rb now has (sx, sy) and ra has the old rb position.
             // ia moved by (rb.old.x - sx, rb.old.y - sy) = (ra.x - sx, ra.y - sy) ✓
             // ib moved by (sx - rb.old.x, sy - rb.old.y) = (sx - ra.x, sy - ra.y) = -dxA, -dyA

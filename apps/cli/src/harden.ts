@@ -365,7 +365,6 @@ const NOT_RUN = -2
  *  as Vitest, Playwright and Jest count them). A run that found no test, or
  *  skipped every one, says neither, whatever its exit status. */
 export function testRan(output: string): boolean {
-  // eslint-disable-next-line no-control-regex
   return /\b[1-9]\d* (passed|failed)\b/.test(output.replace(/\x1b\[[0-9;]*m/g, ''))
 }
 

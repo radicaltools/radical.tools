@@ -10,6 +10,7 @@
     "./gitDeps": "./src/gitDeps.ts",
     "./repositoryLayout": "./src/repositoryLayout.ts",
     "./selectionFile": "./src/selectionFile.ts",
+    "./regularFile": "./src/regularFile.ts",
     "./crucibleFiles": "./src/crucibleFiles.ts",
     "./buildInfo": {
       "types": "./buildInfo.d.cts",

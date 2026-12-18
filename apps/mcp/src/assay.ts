@@ -24,11 +24,11 @@
 // what it wrote stays in the model and the files.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join, relative } from 'node:path'
 import {
-  FACTS_FILE, FACT_LISTS, FOLDER_FACTS_DIR, SOURCES_DIR, UNPACKED_DIR, checkPlan, prepareSyntax, cleanPath, decodeText, factsFileOf, describeFacts, describeSources, extractRepository, factIndex, ignored, inside,
+  FACTS_FILE, FACT_LISTS, FOLDER_FACTS_DIR, UNPACKED_DIR, checkPlan, prepareSyntax, cleanPath, decodeText, readUpTo, factsFileOf, describeFacts, describeSources, extractRepository, factIndex, ignored, inside,
   GIT, isRepository, linkRepositories, parsePlan, SKIPPED, within, repositoriesIn, serializeFacts, sourceOrigin, takeSources,
   accessReaderOf, emptyFacts, formWireframe, pageOf, pathTest, pathTestFile, pathTestId, stateName, stepLabel, tableName, testSkeleton, testUnitFor,
   type Citation, type FactIndex, type Link, type PathFact, type Skeleton, type PlanDecision, type PlanNeed, type Plan, type PlanRequirement, type PlanStep, type RepositoryFacts, type RoutineFact, type ScreenFact, type StateFact, type TableFact, type TestFact, type Unit,
@@ -39,6 +39,14 @@ import { runTool, type ToolDef, type ToolResult, type ToolRunContext } from '@ra
 import type { ModelFacade } from '@radical/common/ai/modelFacade'
 import { REPOSITORY_FILE, parseRepositoryFile, serializeRepositoryFile, type RepositoryFile } from '@radical/common/repositoryMapping'
 import { ASSAY_STAGES, type AssayRunStageInfo, type AssayRunStatus, type AssayStageId } from '@radical/common/formats/assayRunStatus'
+
+/** Writes a file that is not there yet; false, and the file as it is, when there is one. */
+async function writeNew(path: string, content: string): Promise<boolean> {
+  try { await writeFile(path, content, { flag: 'wx' }); return true } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
+    throw error
+  }
+}
 
 /** Stored routines with each package's members folded into the package's row: a member by its id, name in the
  *  package, kind and line (with its file where the package's is another), and the tables and routines it uses. */
@@ -1051,8 +1059,9 @@ export class Assay {
     const path = typeof asked === 'string' ? inside(repo.dir, asked) : null
     if (path && statSync(path).isDirectory()) return this.listFolder(repo.repository, path, String(asked), from)
     if (!path || !statSync(path).isFile()) return refused(`assay_read: ${repo.repository} has no file ${String(file)}`)
-    if (statSync(path).size > Assay.READ_BYTES) return refused(`assay_read: ${repo.repository}/${file} is bigger than ${Assay.READ_BYTES / 1e6} MB`)
-    const lines = decodeText(readFileSync(path)).split(/\r?\n/)
+    const bytes = readUpTo(path, Assay.READ_BYTES)
+    if (!bytes) return refused(`assay_read: ${repo.repository}/${file} is bigger than ${Assay.READ_BYTES / 1e6} MB`)
+    const lines = decodeText(bytes).split(/\r?\n/)
     const first = Math.max(1, Number.isInteger(from) ? from as number : 1)
     if (Number.isInteger(to) && (to as number) < first) return refused(`assay_read: to (${String(to)}) comes before from (${first})`)
     const last = Math.min(lines.length, first + Assay.READ_LINES - 1, Number.isInteger(to) ? to as number : Infinity)
@@ -1117,9 +1126,8 @@ export class Assay {
     const hits: string[] = []
     let total = 0
     const scan = (full: string): void => {
-      if (statSync(full).size > 2_000_000) return
-      const bytes = readFileSync(full)
-      if (bytes.subarray(0, 8000).includes(0)) return
+      const bytes = readUpTo(full, 2_000_000)
+      if (!bytes || bytes.subarray(0, 8000).includes(0)) return
       const rel = posix(relative(repo.dir, full))
       decodeText(bytes).split(/\r?\n/).forEach((line, i) => {
         if (!re.test(line)) return
@@ -1737,7 +1745,7 @@ export class Assay {
       await writeFile(file, pathTest(path, screens, new Date().toISOString().slice(0, 10)))
       // A config beside the tests, so they run as they are: npx playwright test -c e2e/assay.
       const config = join(dir, 'e2e', 'assay', 'playwright.config.ts')
-      if (!existsSync(config)) await writeFile(config, PLAYWRIGHT_CONFIG)
+      await writeNew(config, PLAYWRIGHT_CONFIG)
       notes.push(`${path.repository}/${pathTestFile(path)} (run: npx playwright test -c e2e/assay, with @playwright/test installed, E2E_BASE_URL${path.steps.some((x) => x.secret) ? ' and E2E_PASSWORD' : ''})`)
       run.testsWritten.push(`${path.repository}/${pathTestFile(path)}`)
       const list = entry(path.repository).verifies
@@ -1749,10 +1757,9 @@ export class Assay {
       if (!dir || !isRepository(dir)) { notes.push(`${sk.repository} is no git repository: the pending test ${sk.file} is not written`); continue }
       const file = join(dir, sk.file)
       if (!within(dir, file)) { notes.push(`${sk.file} would land outside ${sk.repository}: not written`); continue }
-      if (existsSync(file)) notes.push(`${sk.repository}/${sk.file} is there already: kept as it is`)
+      await mkdir(dirname(file), { recursive: true })
+      if (!await writeNew(file, sk.content)) notes.push(`${sk.repository}/${sk.file} is there already: kept as it is`)
       else {
-        await mkdir(dirname(file), { recursive: true })
-        await writeFile(file, sk.content)
         notes.push(`${sk.repository}/${sk.file} (pending tests: write their bodies)`)
         run.skeletons.push(`${sk.repository}/${sk.file}`)
       }

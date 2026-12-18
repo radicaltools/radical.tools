@@ -14,7 +14,7 @@
 
 import { extname } from 'node:path'
 import type { MessageFact, Unit } from './facts'
-import { GENERATED, RepoFiles, TEST_FILE, lineAt, owner } from './files'
+import { GENERATED, RepoFiles, TEST_FILE, escapeRe, lineAt, owner } from './files'
 import { springSettings } from './spring'
 import { childrenOf, literal, parse, type Node } from './syntax'
 
@@ -91,7 +91,7 @@ function channel(arg: string | undefined, text: string, names: Names, depth = 0)
   if (known) return known
   if (depth > 2) return undefined
   // A constant, a variable or a parameter's default of the file: NAME = "x", topic: str = settings.KAFKA_TOPIC.
-  const local = new RegExp(`\\b${name.replace(/\./g, '\\.')}\\s*(?::\\s*[\\w\\[\\]]+)?\\s*:?=\\s*([^,)\\n]+)`).exec(text)?.[1]
+  const local = new RegExp(`\\b${escapeRe(name)}\\s*(?::\\s*[\\w\\[\\]]+)?\\s*:?=\\s*([^,)\\n]+)`).exec(text)?.[1]
   return local && local.trim() !== name ? channel(local, text, names, depth + 1) : undefined
 }
 

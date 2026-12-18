@@ -172,6 +172,7 @@ if (typeof window !== 'undefined') {
     // A folder opened as its cache had it is saved once its files are
     // listed; when they differ it is loaded afresh instead, and what was
     // edited meanwhile is saved after, merged into them.
+    // codeql[js/user-controlled-bypass] Which kind of storage a document has, no permission: the person's own files either way.
     if (!leaving && documents.listDocuments().find((d) => d.id === activeId)?.source === 'md') {
       const { stale } = await documents.verifyOpened(activeId).catch(() => ({ stale: false }))
       if (stale || _suspended || presenting() || documents.getActiveId() !== activeId) return
@@ -543,6 +544,7 @@ if (typeof window !== 'undefined') {
         // loaded afresh from them, the view kept; an edit made meanwhile is
         // merged into them as into an outside change (ADR Model cache
         // beside the model). Saves wait for this (flushPersist).
+        // codeql[js/user-controlled-bypass] Which kind of storage a document has, no permission: the person's own files either way.
         if (source === 'md' && !opts?.keepUi) {
           void documents.verifyOpened(id).then(({ stale }) => {
             if (!stale || seq !== _loadSeq || documents.getActiveId() !== id) return

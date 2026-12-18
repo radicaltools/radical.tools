@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, open, readFile, rename, rm } from 'node:fs/promises'
+import { lstat, open, rename, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { applyDiscussionAction, DISCUSSIONS_FILE, DISCUSSIONS_LOCK_FILE, DISCUSSIONS_WEB_LOCK_FILE, DiscussionConflict, submissionState, parseDiscussions, type DiscussionAction, type Discussions } from '@radical/common/discussions'
+import { NotARegularFile, readRegularFile } from './regularFile'
 
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
@@ -30,17 +31,19 @@ export class DiskDiscussions {
     const deadline = Date.now() + this.lockWaitMs
     for (;;) {
       try {
-        if (!(await lstat(this.file)).isFile()) throw new Error('discussions.json must be a regular file, not a symbolic link.')
-        const text = await readFile(this.file, 'utf8')
+        const text = await readRegularFile(this.file)
+        if (text === null) {
+          if (this.seen) throw new Error('discussions.json disappeared. Restore the file before posting; existing discussions will not be replaced.')
+          return null
+        }
         // FSA exposes an empty entry until the first successful close. A
         // reader must not mistake a failed first post for a deleted store.
         if (waitForFirstCommit && text === '' && Date.now() < deadline && await this.browserWriting()) { await pause(20); continue }
         this.seen = true
         return text
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') { this.seen = true; throw error }
-        if (this.seen) throw new Error('discussions.json disappeared. Restore the file before posting; existing discussions will not be replaced.')
-        return null
+        this.seen = true
+        throw error instanceof NotARegularFile ? new Error('discussions.json must be a regular file, not a symbolic link.') : error
       }
     }
   }

@@ -55,8 +55,8 @@ export async function moveToRadical(root: string, parts: string[]): Promise<stri
   }
   // Crucible's plan names the old places.
   const plan = join(root, CRUCIBLE_FILE)
-  if (existsSync(plan)) {
-    const text = await readFile(plan, 'utf8')
+  const text = await readFile(plan, 'utf8').catch(() => null)
+  if (text !== null) {
     const next = text
       .replace(new RegExp(`"${OLD_CRUCIBLE_FINDINGS}"`, 'g'), `"${CRUCIBLE_FINDINGS}"`)
       .replace(new RegExp(`"${OLD_CRUCIBLE_ROUNDS.replace('.', '\\.')}"`, 'g'), `"${CRUCIBLE_ROUNDS}"`)

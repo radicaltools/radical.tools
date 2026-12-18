@@ -2,7 +2,6 @@
 // (test(<file> › <title>) passed) into the repository's .radical/radical.json
 // (ADR Tests are bound outside the model): the metric conditions stay.
 
-import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { C4Node, DiagramData } from '@radical/common/c4'
@@ -46,7 +45,8 @@ export async function moveTestsOut(folder: string, root: string): Promise<string
   const moving = new Set(naming(data).map((n) => n.id))
   if (!moving.size) return []
   const file = join(root, REPOSITORY_FILE)
-  const repository = existsSync(file) ? parseRepositoryFile(await readFile(file, 'utf8'), file) : { implements: [], verifies: [] }
+  const kept = await readFile(file, 'utf8').catch((e: NodeJS.ErrnoException) => { if (e.code !== 'ENOENT') throw e; return null })
+  const repository = kept !== null ? parseRepositoryFile(kept, file) : { implements: [], verifies: [] }
   let tests = 0
   const nodes = data.nodes.map((n) => {
     if (!moving.has(n.id)) return n

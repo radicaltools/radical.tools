@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { baseName, baseSince, type ModelBase } from '@radical/common/formats/modelBase'
+import { baseName, type ModelBase } from '@radical/common/formats/modelBase'
 
 const SAVE_BASE = 'radical diff <model folder> --save-base'
 const INSTALL_HOOKS = 'radical hooks install <model folder>'

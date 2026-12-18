@@ -16,7 +16,7 @@ function slugify(label: string): string {
   return label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'feature'
+    .replace(/^-|-$/g, '') || 'feature'
 }
 
 /** Indents every non-empty line of `text` by `spaces` spaces, leaving blank

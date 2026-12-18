@@ -65,11 +65,6 @@ function placeNear(l: Layout, id: string, cx: number, cy: number): boolean {
   return false
 }
 
-function ancestorsOf(l: Layout, id: string): string[] {
-  const out: string[] = []
-  for (let p = l.parentOf(id); p; p = l.parentOf(p)) out.push(p)
-  return out
-}
 
 /** The satellites of `id`: siblings with one line, to `id`, standing right
  *  beside it (a database at its container, an ADR at its system). They go
@@ -105,7 +100,7 @@ function slideInto(l: Layout, id: string, axis: 'x' | 'y', delta: number, lines:
   const parent = l.parentOf(id)
   const gap = l.gapOf(parent)
   const along = axis === 'x' ? 'y' : 'x'
-  const by = (d: number) => { for (const g of group) along === 'x' ? l.moveBy(g, d, 0) : l.moveBy(g, 0, d) }
+  const by = (d: number) => { for (const g of group) l.moveBy(g, along === 'x' ? d : 0, along === 'x' ? 0 : d) }
   const span = (): [number, number] => {
     const bs = group.map((g) => l.box(g)!)
     return along === 'x' ? [Math.min(...bs.map((b) => b.x)), Math.max(...bs.map((b) => b.x + b.w))] : [Math.min(...bs.map((b) => b.y)), Math.max(...bs.map((b) => b.y + b.h))]

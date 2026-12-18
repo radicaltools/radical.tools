@@ -6,7 +6,7 @@
 // summaries index; ./vite serves and bundles it for the Hub and for Studio,
 // which ships it for offline Hub import.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { summarize, type HubConceptSummary, type HubRadicalDoc } from '@radical/common/hubFormat'
@@ -26,10 +26,10 @@ export interface CatalogueEntry {
 export function readCatalogue(dir: string = CATALOGUE_DIR): CatalogueEntry[] {
   const out: CatalogueEntry[] = []
   const walk = (d: string): void => {
-    for (const name of readdirSync(d).sort()) {
-      const p = join(d, name)
-      if (statSync(p).isDirectory()) walk(p)
-      else if (name.endsWith('.radical')) {
+    for (const entry of readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const p = join(d, entry.name)
+      if (entry.isDirectory()) walk(p)
+      else if (entry.name.endsWith('.radical')) {
         out.push({ file: relative(dir, p).split('\\').join('/'), doc: JSON.parse(readFileSync(p, 'utf8')) })
       }
     }

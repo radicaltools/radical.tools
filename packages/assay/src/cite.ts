@@ -6,10 +6,11 @@
 // the quotation is there, ignoring spacing, and takes it as evidence of an
 // inferred claim only. An element built from no unit names its folders.
 
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, sep } from 'node:path'
 import type { RepositoryFacts } from './facts'
-import { decodeText } from './files'
+import { trimEndOf } from '@radical/common/text'
+import { decodeText, readUpTo } from './files'
 import { within } from './sources'
 
 /** Lines of the repository's file the agent quotes. */
@@ -62,8 +63,9 @@ export function citationProblem(citation: unknown, repositories: RepositoryFacts
   if (to! - from! >= MAX_LINES) return `cites ${c.repository}/${c.file}:${from}-${to}: quote at most ${MAX_LINES} lines at once`
   if (typeof c.text !== 'string' || !squash(c.text)) return `cites ${c.repository}/${c.file}:${from}-${to} without the text it quotes`
   if (squash(c.text).replace(/\s/g, '').length < MIN_QUOTE) return `cites ${c.repository}/${c.file}:${from}-${to} with "${squash(c.text)}": quote at least ${MIN_QUOTE} characters of it`
-  if (statSync(file).size > MAX_BYTES) return `cites ${c.repository}/${c.file}, which is bigger than ${MAX_BYTES / 1e6} MB: quote a smaller file`
-  const all = decodeText(readFileSync(file)).split(/\r?\n/)
+  const bytes = readUpTo(file, MAX_BYTES)
+  if (!bytes) return `cites ${c.repository}/${c.file}, which is bigger than ${MAX_BYTES / 1e6} MB: quote a smaller file`
+  const all = decodeText(bytes).split(/\r?\n/)
   if (to! > all.length) return `cites ${c.repository}/${c.file}:${from}-${to}, but the file has ${all.length} lines`
   // Found where it starts and ends a word: "ort = 1" is no quotation of "export const port = 1".
   const lines = squash(all.slice(from! - 1, to!).join('\n'))
@@ -89,4 +91,4 @@ export function pathProblem(path: unknown, repositories: RepositoryFacts[]): str
 }
 
 /** The path as .radical/radical.json keeps it: from the root, with "/". */
-export const cleanPath = (path: string): string => path.split(sep).join('/').replace(/^\.\//, '').replace(/\/+$/, '') || '.'
+export const cleanPath = (path: string): string => trimEndOf(path.split(sep).join('/').replace(/^\.\//, ''), /\//) || '.'

@@ -232,6 +232,7 @@ function boxesOf(nodes: Record<string, C4Node>, positions: PositionMap): Record<
   const out: Record<string, Box> = {}
   for (const [id, n] of Object.entries(nodes)) {
     const p = positions[id]
+    // codeql[js/remote-property-injection] The ids are the model's own keys, written to a new map of this function.
     out[id] = { x: p?.x ?? n.x, y: p?.y ?? n.y, width: p?.width ?? n.width, height: p?.height ?? n.height }
   }
   return out
@@ -340,6 +341,7 @@ export function enforceAlignments(
   const touched = new Set<string>()
   const shift = (id: string, axis: 'x' | 'y', d: number): void => {
     if (Math.abs(d) < 0.01) return
+    // codeql[js/remote-property-injection] Moves a box of this pass's own map; axis is 'x' or 'y'.
     boxes[id][axis] += d
     touched.add(id)
   }

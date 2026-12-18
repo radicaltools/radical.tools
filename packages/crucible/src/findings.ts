@@ -106,7 +106,12 @@ export const CRUCIBLE_SETTINGS = ['.radical/crucible/crucible.json', 'crucible.j
 export function findingsFolderOf(settingsText: string | null, old = false): string {
   let named: unknown
   try { named = settingsText === null ? undefined : (JSON.parse(settingsText) as { findings?: unknown }).findings } catch { named = undefined }
-  return typeof named === 'string' && named.trim() ? named.trim().replace(/\/+$/, '') : old ? 'crucible/findings' : '.radical/crucible/findings'
+  if (typeof named === 'string' && named.trim()) {
+    let folder = named.trim()
+    while (folder.endsWith('/')) folder = folder.slice(0, -1)
+    return folder
+  }
+  return old ? 'crucible/findings' : '.radical/crucible/findings'
 }
 
 /** A finding's file name: its id and .md. */

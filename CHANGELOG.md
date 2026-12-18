@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Static analysis as a fitness function.** `radical sense sarif` reads the SARIF files of CodeQL, ESLint, Semgrep and other analysers and counts their findings per tool: open, about security (by severity), and suppressed, with those suppressed in the code without a reason apart. A condition such as `sarif.security{tool=CodeQL} == 0` then holds the limit in the model. A failed analysis measures nothing.
+- `radical sense run` takes `--only <sensor>` and `--except <sensor>`, so that two CI jobs can share the sensors of one trigger.
+
+### Security
+- A repository address that starts with a dash, in a model's `deps.json`, is never handed to git, which could read it as an option.
+- The MCP server, the CLI and Studio Desktop do not follow a symbolic link that takes the place of a Crucible or discussion file, or of the selection file, between the check and the read or write.
+- A wireframe's markup is cleaned until nothing active is left: what stood around a removed element could form a new one.
+- An id such as `__proto__` in a model, or from an agent, finds no element instead of changing every object of the program.
+- Long crafted text (a query, a metric line, a document, a source file read by Radical Assay) no longer holds the program for seconds.
+- Radical Assay refuses an address that is no valid IPv6 address, instead of taking it for a public one.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added

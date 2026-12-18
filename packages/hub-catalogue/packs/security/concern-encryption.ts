@@ -2,7 +2,6 @@ import type { PackSpec } from '../../src/packSpec'
 
 const FORCES = 'Data reaches this element from people or other systems, or is kept in it. The forces: traffic is read or changed wherever it crosses a network someone else controls, and "inside our network" stops being true with the first misconfigured peering, mirror port or compromised host; old protocol versions and cipher suites stay enabled for years after they are broken; disks, snapshots and backups leave the system in ways nobody tracks; whoever holds the keys can read the data, so who controls them (the provider, us, or only the application) decides who can be compelled or tricked into reading it; certificates and keys that expire or are never rotated cause outages or stay useful to an attacker for years. Snippets assume Terraform under infra/ (plans read with terraform show -json), Kubernetes and Istio manifests rendered under manifests/, the public endpoints listed one host per line in endpoints.txt, internal ones as host:port in internal-endpoints.txt, certificates issued by hand in cert-inventory.txt, and the application under src/ with its tests under tests/. The cloud snippets (Config rules, key policy, key rotation and age, private network) are for AWS; each tool line names the Azure and Google equivalent.'
 const TRANSIT = ['adr-mtls', 'adr-internal-tls', 'adr-private']
-const REST = ['adr-provider-keys', 'adr-cmk', 'adr-field']
 const OWN_KEYS = { AT_REST: ['cmk', 'field'] }
 
 const pack: PackSpec = {

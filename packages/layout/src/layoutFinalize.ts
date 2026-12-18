@@ -90,14 +90,11 @@ export function separateBoxes(
 /** Separate overlapping siblings at every level (with room for the labels in
  *  `gaps`), fit parents, separate roots. */
 export function finalizeLayout(nodes: Record<string, C4Node>, positions: PositionMap, gaps?: LabelGaps): PositionMap {
-  return finalize(nodes, positions, true, gaps)
-}
-
-function finalize(nodes: Record<string, C4Node>, positions: PositionMap, separate: boolean, gaps?: LabelGaps): PositionMap {
   const gapsOf = (ids: string[]) => gaps && gaps.size > 0
     ? (i: number, j: number) => gaps.get(pairKey(ids[i], ids[j]))
     : undefined
   const out: PositionMap = {}
+  // codeql[js/remote-property-injection] The ids are the model's own keys, written to a new map of this function.
   for (const id of Object.keys(nodes)) out[id] = boxOf(nodes, positions, id)
 
   const byParent = childrenByParent(nodes)
@@ -106,7 +103,7 @@ function finalize(nodes: Record<string, C4Node>, positions: PositionMap, separat
   for (const pid of parentIds) {
     const childIds = byParent.get(pid)!
     const boxes = childIds.map((id) => out[id] as Box)
-    if (separate) separateBoxes(boxes, CHILD_GAP, undefined, gapsOf(childIds))
+    separateBoxes(boxes, CHILD_GAP, undefined, gapsOf(childIds))
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
     for (const b of boxes) {
@@ -127,9 +124,7 @@ function finalize(nodes: Record<string, C4Node>, positions: PositionMap, separat
     p.height = Math.max(maxY - minY + pad.top + pad.bottom, min.height)
   }
 
-  if (separate) {
-    const rootIds = Object.values(nodes).filter((n) => !n.parentId || !nodes[n.parentId]).map((n) => n.id)
-    separateBoxes(rootIds.map((id) => out[id] as Box), ROOT_GAP, undefined, gapsOf(rootIds))
-  }
+  const rootIds = Object.values(nodes).filter((n) => !n.parentId || !nodes[n.parentId]).map((n) => n.id)
+  separateBoxes(rootIds.map((id) => out[id] as Box), ROOT_GAP, undefined, gapsOf(rootIds))
   return out
 }

@@ -613,12 +613,18 @@ exits 0 whatever it measured, 2 when it could not measure.
 radical sense command --name workspaces -- node tools/check-workspaces.mjs
 radical sense json k6-summary.json --metric 'api.latency.p95=/metrics/http_req_duration/p(95)@ms' --label env=staging
 radical sense json coverage-summary.json --metric 'coverage.lines=total.lines.pct@%' --out reports/metrics/coverage.json
+radical sense sarif reports/sarif
 ```
 
 - `command [--name <metric>] -- <command…>`: the command's exit code
   (`<metric>.exit_code`) and duration in seconds (`<metric>.duration`).
 - `json <file> --metric <metric>=<path>[@<unit>]`: a number from a JSON file,
   by dotted keys with `[index]` or a JSON pointer starting with `/`.
+- `sarif <file>|<dir>…`: the findings of static analysers (CodeQL, ESLint
+  through a formatter, Semgrep, …) counted per tool: `sarif.findings{tool=…}`
+  (open), `sarif.security`, `sarif.quality`, `sarif.suppressed` and
+  `sarif.suppressed.unjustified` (in the code, without a reason). A failed
+  analysis measures nothing.
 - `--folder <dir>`: the model folder (default: the working directory); the
   values go into its `.state/measurements.json`, the latest of each metric
   and labels.

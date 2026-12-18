@@ -32,6 +32,7 @@ const engine = new LiveColaEngine({
   onSettled: () => reply({ type: 'settled', gen }),
 })
 
+// codeql[js/missing-origin-check] A dedicated worker: only the page that made it can post to it.
 self.onmessage = (e: MessageEvent<LiveColaMessage>) => {
   const m = e.data
   if ('model' in m) { model = m.model; gen = m.gen }

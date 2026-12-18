@@ -59,10 +59,14 @@ export function readAspire(files: RepoFiles, repo: string, units: Unit[]): { ser
       if (s) byVar.set(m[1], s)
     }
     // What each resource references: .WithReference(x), .WithEnvironment("…", x), on its own statement or a later one.
-    for (const m of text.matchAll(/(?:var\s+(\w+)\s*=\s*)?(\w+)\s*\.\s*(?:Add\w+(?:<[^>]+>)?\(\s*"([^"]+)"[^;]*?|[^;]*?)((?:\.\s*With(?:Reference|Environment)\([^;]*?)+);/g)) {
-      const owner = m[3] ? services.find((s) => s.name === m[3]) : byVar.get(m[2])
+    for (const statement of text.split(';').slice(0, -1)) {
+      const on = /\b(\w+)\s*\.\s*/.exec(statement)
+      if (!on) continue
+      const calls = statement.slice(on.index + on[0].length)
+      const made = /^Add\w+(?:<[^>]+>)?\(\s*"([^"]+)"/.exec(calls)
+      const owner = made ? services.find((s) => s.name === made[1]) : byVar.get(on[1])
       if (!owner) continue
-      for (const r of m[4].matchAll(/\.\s*WithReference\(\s*(\w+)\s*\)|\.\s*WithEnvironment\(\s*"[^"]*"\s*,\s*(\w+)\s*\)/g)) {
+      for (const r of calls.matchAll(/\.\s*WithReference\(\s*(\w+)\s*\)|\.\s*WithEnvironment\(\s*"[^"]*"\s*,\s*(\w+)\s*\)/g)) {
         const target = byVar.get(r[1] ?? r[2])
         if (target && target !== owner && !owner.dependsOn.includes(target.name)) owner.dependsOn.push(target.name)
       }

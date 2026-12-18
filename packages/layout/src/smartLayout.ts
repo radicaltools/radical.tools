@@ -145,17 +145,16 @@ export interface CompositeScore {
 function buildAbsCenters(
   nodes: Record<string, C4Node>,
 ): Record<string, { x: number; y: number; w: number; h: number; cx: number; cy: number }> {
-  const memo: Record<string, { x: number; y: number }> = {}
+  const memo = new Map<string, { x: number; y: number }>()
   const absXY = (id: string): { x: number; y: number } => {
-    if (memo[id]) return memo[id]
+    const known = memo.get(id)
+    if (known) return known
     const n = nodes[id]
     if (!n) return { x: 0, y: 0 }
-    if (!n.parentId) memo[id] = { x: n.x, y: n.y }
-    else {
-      const p = absXY(n.parentId)
-      memo[id] = { x: p.x + n.x, y: p.y + n.y }
-    }
-    return memo[id]
+    const p = n.parentId ? absXY(n.parentId) : { x: 0, y: 0 }
+    const at = { x: p.x + n.x, y: p.y + n.y }
+    memo.set(id, at)
+    return at
   }
   const out: Record<string, { x: number; y: number; w: number; h: number; cx: number; cy: number }> = {}
   for (const n of Object.values(nodes)) {
@@ -971,17 +970,16 @@ export function computePlanarityScore(
   nodes: Record<string, C4Node>,
   relations: Record<string, C4Relation>,
 ): PlanarityScore {
-  const memo: Record<string, { x: number; y: number }> = {}
+  const memo = new Map<string, { x: number; y: number }>()
   const absXY = (id: string): { x: number; y: number } => {
-    if (memo[id]) return memo[id]
+    const known = memo.get(id)
+    if (known) return known
     const n = nodes[id]
     if (!n) return { x: 0, y: 0 }
-    if (!n.parentId) memo[id] = { x: n.x, y: n.y }
-    else {
-      const p = absXY(n.parentId)
-      memo[id] = { x: p.x + n.x, y: p.y + n.y }
-    }
-    return memo[id]
+    const p = n.parentId ? absXY(n.parentId) : { x: 0, y: 0 }
+    const at = { x: p.x + n.x, y: p.y + n.y }
+    memo.set(id, at)
+    return at
   }
   const abs: Record<string, { cx: number; cy: number }> = {}
   for (const n of Object.values(nodes)) {
@@ -1204,7 +1202,6 @@ function polishRoots(
  * messages are delivered and, on the in-thread fallback, the UI can paint.
  */
 function yieldToUI(): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const _sched = (globalThis as any).scheduler
   if (_sched != null && typeof _sched.yield === 'function') {
     return _sched.yield() as Promise<void>
@@ -1239,6 +1236,7 @@ export function projectPositions(nodes: Record<string, C4Node>, positions: Posit
   const out: Record<string, C4Node> = {}
   for (const [id, n] of Object.entries(nodes)) {
     const p = positions[id]
+    // codeql[js/remote-property-injection] The ids are the model's own keys, written to a new map of this function.
     out[id] = p
       ? { ...n, x: p.x, y: p.y, width: p.width ?? n.width, height: p.height ?? n.height }
       : { ...n }
@@ -1291,7 +1289,7 @@ function scoreCandidate(
     const score = computeCompositeScore(projected, relations, style)
     return { name: candidate.name, positions, metrics, score }
   } catch (err) {
-    console.warn(`[smartLayout] candidate ${candidate.name} failed:`, err)
+    console.warn('[smartLayout] candidate failed:', candidate.name, err)
     return null
   }
 }

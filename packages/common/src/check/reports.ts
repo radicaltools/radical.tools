@@ -5,6 +5,8 @@
 // id names. A test id is `<file> › <title>`: the file as a path suffix, the
 // title as the end of the case's describe blocks plus its own title.
 
+import { replaceBetween } from '../text'
+
 export type TestStatus = 'passed' | 'failed' | 'skipped'
 
 export interface TestCase {
@@ -26,7 +28,6 @@ export interface TestCase {
 export const MESSAGE_LINES = 12
 const MESSAGE_CHARS = 2000
 
-// eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g
 
 /** A failure message as a test case keeps it: without colour codes or
@@ -53,9 +54,9 @@ const details = (message: unknown, durationMs: unknown, line: unknown): Pick<Tes
 }
 
 /** Between a test id's file and titles, as Playwright prints them. */
-const SEPARATOR = /\s+›\s+/
+const SEPARATOR = /\s›\s+/
 /** The same as Vitest prints it, read in an id without a ›. */
-const ASCII_SEPARATOR = /\s+>\s+/
+const ASCII_SEPARATOR = /\s>\s+/
 /** Between the describe blocks in a JUnit test name: Vitest writes >. */
 const JUNIT_SEPARATOR = /\s+[›>]\s+/
 
@@ -131,7 +132,7 @@ const unescapeXml = (s: string): string =>
     e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : XML_ENTITIES[e] ?? m)
 
 const attributes = (tag: string): Record<string, string> =>
-  Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)].map((m) => [m[1], unescapeXml(m[3] ?? m[4])]))
+  Object.fromEntries([...tag.matchAll(/(?<![\w:-])([\w:-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)].map((m) => [m[1], unescapeXml(m[3] ?? m[4])]))
 
 function parseJUnit(xml: string): TestCase[] {
   const cases: TestCase[] = []
@@ -144,7 +145,7 @@ function parseJUnit(xml: string): TestCase[] {
     const failure = /<(failure|error)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/.exec(body)
     // The element's text (escaped, or in CDATA), else its message attribute.
     const raw = failure?.[4] ?? ''
-    const text = /<!\[CDATA\[/.test(raw) ? raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1') : unescapeXml(raw)
+    const text = /<!\[CDATA\[/.test(raw) ? replaceBetween(raw, '<![CDATA[', ']]>', (inside) => inside) : unescapeXml(raw)
     const message = failure ? (text.trim() ? text : attributes(failure[2]).message) : undefined
     const seconds = attrs.time !== undefined ? Number(attrs.time) : undefined
     const line = attrs.line !== undefined ? Number(attrs.line) : undefined

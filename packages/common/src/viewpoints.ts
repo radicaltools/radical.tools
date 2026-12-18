@@ -129,7 +129,7 @@ export function chainOfViewpoint(type: ViewpointDef): ViewPipeline {
 
 /** An id for a new type named `label`, unlike the ids `types` have. */
 export function newViewpointId(label: string, types: ViewpointDef[]): string {
-  const base = label.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'view-type'
+  const base = label.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'view-type'
   const taken = new Set(types.map((t) => t.id))
   let id = base
   for (let i = 2; taken.has(id); i++) id = `${base}-${i}`

@@ -108,7 +108,7 @@ describe('Tidy', () => {
       // Step by step the cost never rises: replay the moves and sum the gains.
       const replay = new Layout(visible.nodes)
       const lines = linesOf(replay, visible.relations)
-      let cost = totalCost(replay, lines).total
+      const cost = totalCost(replay, lines).total
       for (const s of result.tidy.steps) {
         for (const [id, p] of Object.entries(s.moved)) {
           const b = replay.box(id)

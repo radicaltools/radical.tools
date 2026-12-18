@@ -52,13 +52,6 @@ function drawnPlaces(): Record<string, { x: number; y: number }> {
 /** The elements the exploration lists. */
 const listed = (): string[] => [...(viewShownNodes(s().exploration ?? undefined, s().c4Nodes, s().c4Relations) ?? [])].sort()
 
-/** Whether `a` and `b` lie on each other as the canvas draws them. */
-const overlap = (a: string, b: string): boolean => {
-  const size = (id: string) => s().rfNodes.find((n) => n.id === id)!.data
-  const pa = abs(a)
-  const pb = abs(b)
-  return pa.x < pb.x + size(b).width && pb.x < pa.x + size(a).width && pa.y < pb.y + size(b).height && pb.y < pa.y + size(a).height
-}
 
 /** Drawn: on the canvas and visible (a frame held only to place what is
  *  in it is not). */

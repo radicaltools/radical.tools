@@ -34,6 +34,7 @@
 
 import type { C4Node, C4Relation } from './c4'
 import type { Metamodel } from './metamodel/types'
+import { trimOf } from './text'
 import { escapeMarkdown, isMarkdownField, markdownToPlain } from './markdown'
 import { REVIEW_METRIC, fitnessResult, parseConditions } from './check/metrics'
 import { composeEarsSentence, earsSummaryParts, firstParagraph, firstPhrase, refIds, requirementStatePhrase, resolveEarsSubject } from './metamodel'
@@ -222,7 +223,7 @@ function render(template: string, ctx: Ctx, at = 0, inGroup = false): { text: st
  *  sentence of its description when that comes out empty. */
 export function nodeSummary(node: C4Node, nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, metamodel?: Metamodel): string {
   const ctx: Ctx = { node, nodes, relations, metamodel }
-  const tidy = (s: string) => s.replace(/\s+/g, ' ').replace(/^[\s·:—–,;→-]+|[\s·:—–,;→-]+$/g, '').trim()
+  const tidy = (s: string) => trimOf(s.replace(/\s+/g, ' '), /[\s·:—–,;→-]/)
   return tidy(render(summaryTemplate(node.type, metamodel), ctx).text) || tidy(render(FALLBACK, ctx).text)
 }
 

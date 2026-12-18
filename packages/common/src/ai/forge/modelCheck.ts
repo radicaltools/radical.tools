@@ -21,7 +21,7 @@ import { CHECK_DIMENSIONS, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, 
 import type { DiagramData } from '../../c4'
 import type { ToolDef } from '../tools'
 import type { ConcernPack } from '../../concerns'
-import { concernQuestionLines, NOT_NEEDED_LABEL, quotesDescription } from './concerns'
+import { concernQuestionLines, NOT_NEEDED_LABEL } from './concerns'
 import { packInScope } from './hubCheck'
 import type { ScopeAnswers } from '../../concernScope'
 

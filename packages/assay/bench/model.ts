@@ -3,7 +3,7 @@
 // Run: npx tsx packages/assay/bench/model.ts <central repository> <bench entry>…
 // (the entries by name, of the tuned set or the held-out one).
 
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deserializeFromMdFolder, type FolderFiles } from '@radical/common/formats/mdFolder'
@@ -22,9 +22,9 @@ const microsecend = JSON.parse(readFileSync(fileURLToPath(new URL('./microsecend
 function folderFiles(dir: string): FolderFiles {
   const files: FolderFiles = {}
   const walk = (at: string): void => {
-    for (const name of readdirSync(at)) {
-      const full = join(at, name)
-      if (statSync(full).isDirectory()) { if (name !== '.state') walk(full) } else files[relative(dir, full).split('\\').join('/')] = readFileSync(full, 'utf8')
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      const full = join(at, entry.name)
+      if (entry.isDirectory()) { if (entry.name !== '.state') walk(full) } else files[relative(dir, full).split('\\').join('/')] = readFileSync(full, 'utf8')
     }
   }
   walk(dir)

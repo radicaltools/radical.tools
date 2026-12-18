@@ -388,6 +388,21 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-18): static analysis as fitness functions
+
+CodeQL and ESLint on every pull request: a need, five requirements with scenarios, an ADR and three fitness functions
+written first through the worktree's own MCP server, then the `sarif` sensor and the CI job.
+
+- **The decision settles one concern, and half of another.** The scan and what happens to its findings belong to both
+  Code quality gate and Secure coding; an ADR names one `concern`, so Secure coding stays open with nothing that says
+  its scan is settled. Open: an ADR that settles some questions of a second pack.
+- **The limit on old lint findings is a number in the model.** `sarif.suppressed.external{tool=ESLint} <= 969` does not
+  follow the record as it shrinks: someone has to lower it. `check.json` has `--ratchet` for this; a metric condition
+  has nothing like it.
+- **Hub packs do not use the sensor yet.** The packs Code quality gate, Secure coding and Technical debt could bring
+  `sarif.*` conditions ready to measure, as the CI/CD pack does with `github-actions`.
+- **Not covered, found on the way:** vulnerable dependencies (`npm audit`), unused exports, duplicated code.
+
 ### Dogfooding (2026-12-05): Crucible suite specs
 
 The invariants suite moved onto `.radical/crucible/suites/invariants.json`, and its 11 rules got a requirement and a

@@ -43,7 +43,6 @@ describe('Connection via store actions', () => {
 
   it('full connect flow: startConnection → addRelation → cancelConnection', () => {
     const store = useDiagramStore.getState()
-    const nodeIds = Object.keys(store.c4Nodes)
     const [src, tgt] = connectablePair(store, 1)
 
     // Simulate first click (modifier held)

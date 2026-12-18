@@ -131,6 +131,9 @@ npm run build:hub
 # Check this repository's own architecture model, as CI does
 npm run test:reports
 npm run e2e
+npm run lint               # ESLint; old findings are recorded in eslint-suppressions.json
+npm run codeql             # CodeQL; the first run downloads it (about 660 MB)
+npm run sense:static-analysis
 npm run sense:pull-request
 npm run check:architecture -- --metrics reports/metrics
 ```

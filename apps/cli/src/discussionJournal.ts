@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { open, readFile, rename, rm, lstat } from 'node:fs/promises'
+import { open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { validateDiscussions, type DiscussionAction } from '@radical/common/discussions'
+import { NotARegularFile, readRegularFile } from '@radical/node-files/regularFile'
 
 export const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 export interface Connection { site: string; landingId: string; viewId: string; marker: string }
@@ -12,10 +13,8 @@ export interface SyncEntry {
 }
 export interface SyncJournal { version: 1; connection: Connection; entries: SyncEntry[]; excluded: string[]; lastResult?: { at: string; imported: number; sent: number; review: number } }
 const FILE = 'discussions-confluence-sync.json', RECEIPT = 'discussions-confluence-connection.json'
-const missing = (e: unknown) => (e as NodeJS.ErrnoException).code === 'ENOENT'
-async function text(path: string): Promise<string | null> {
-  try { if (!(await lstat(path)).isFile()) throw new Error('Sync state must be a regular file.'); return await readFile(path, 'utf8') } catch (e) { if (missing(e)) return null; throw e }
-}
+const text = (path: string): Promise<string | null> =>
+  readRegularFile(path).catch((e: unknown) => { throw e instanceof NotARegularFile ? new Error('Sync state must be a regular file.') : e })
 export function validateJournal(value: unknown): asserts value is SyncJournal {
   const j = value as SyncJournal
   if (!j || j.version !== 1 || !j.connection || typeof j.connection.site !== 'string' || !/^https:\/\/[^/]+\/wiki$/.test(j.connection.site) || !/^\d+$/.test(j.connection.landingId) || !j.connection.viewId || !j.connection.marker || !Array.isArray(j.entries) || !Array.isArray(j.excluded) || j.excluded.some((s) => typeof s !== 'string')) throw new Error('Unsupported or corrupt sync journal. Restore it with discussions.json; do not regenerate it.')

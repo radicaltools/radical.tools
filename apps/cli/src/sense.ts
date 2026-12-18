@@ -17,7 +17,8 @@ import { composeFolder, federationOthers } from './federation'
 import { SENSOR_ADAPTERS, sensorAdapter } from './sensors/registry'
 
 export const SENSE_USAGE = `Usage: radical sense <adapter> [input] [options]
-       radical sense run --trigger <event> --out <dir> [--folder <dir>] [--context <k=v>]
+       radical sense run --trigger <event> --out <dir> [--only <sensor>]… [--except <sensor>]…
+                         [--folder <dir>] [--context <k=v>]
        radical sense review <name> --passed|--failed --by <who> [--note <text>] [--folder <dir>]
 
 Measures with one sensor adapter and keeps what it measured beside the model,
@@ -35,7 +36,10 @@ sensor only measures: the conditions in the model's metrics judge the values.
 run measures what the model says: every line of the measure of each
 automated fitness function triggered on <event> (pull-request, nightly,
 weekly, release, deploy), with its adapter, into one radical-metrics/1 file
-a line in <dir>. It names each line it could not measure. A line may name a
+a line in <dir>. It names each line it could not measure. With --only it runs
+the lines that name that sensor, with --except all the others (repeat either
+for more): jobs of one pipeline then share a trigger, each measuring what it
+has the inputs for. A line may name a
 sensor of the repository's ${SENSORS_FILE} instead of an adapter: its
 command runs from the repository's root once for each of the model's
 elements the fitness function's ADR constrains (also an ADR of a model it
@@ -128,13 +132,14 @@ function sensorModel(data: Pick<DiagramData, 'nodes' | 'relations'>, name: strin
 async function runCommand(args: string[], io: Io, now: () => Date): Promise<number> {
   let parsed
   try {
-    parsed = parseArgs({ args, options: { trigger: { type: 'string' }, out: { type: 'string' }, folder: { type: 'string' }, context: { type: 'string', multiple: true } } })
+    parsed = parseArgs({ args, options: { trigger: { type: 'string' }, out: { type: 'string' }, only: { type: 'string', multiple: true }, except: { type: 'string', multiple: true }, folder: { type: 'string' }, context: { type: 'string', multiple: true } } })
   } catch (error) {
     io.err(`${(error as Error).message}\n\n${SENSE_USAGE}`)
     return 2
   }
-  const { trigger, out, folder: given, context } = parsed.values
+  const { trigger, out, only, except, folder: given, context } = parsed.values
   if (!trigger || !out) { io.err(SENSE_USAGE); return 2 }
+  if (only && except) { io.err(`Give --only or --except, not both.\n\n${SENSE_USAGE}`); return 2 }
   const named = await modelFolderArg(given, io.cwd)
   const folder = resolve(io.cwd, named)
   let nodes
@@ -160,6 +165,15 @@ async function runCommand(args: string[], io: Io, now: () => Date): Promise<numb
   }
   const fields = (n: unknown): Record<string, unknown> => n as Record<string, unknown>
   const due = nodes.filter((n) => n.type === 'fitness-fn' && fields(n).cadence === 'triggered' && fields(n).trigger === trigger && fields(n).invocation === 'automated')
+  // A misspelt name would leave its fitness functions unmeasured in every job.
+  const chosen = only ?? except ?? []
+  const measuring = new Set(due.flatMap((n) => parseMeasure(fields(n).measure).map((l) => l.sensor)))
+  const unknown = chosen.filter((name) => !measuring.has(name))
+  if (unknown.length) {
+    io.err(`No fitness function triggered on ${trigger} measures with ${unknown.join(', ')}; the sensors they name: ${[...measuring].sort().join(', ') || 'none'}.`)
+    return 2
+  }
+  const runs = (sensor: string): boolean => (only ? only.includes(sensor) : !except?.includes(sensor))
   const extra = (context ?? []).flatMap((c) => ['--context', c])
   let failed = 0
   let ran = 0
@@ -177,6 +191,7 @@ async function runCommand(args: string[], io: Io, now: () => Date): Promise<numb
     const elements = model.applied(node)
     if (originOf(node) && !elements.length) continue
     for (const [i, line] of lines.entries()) {
+      if (!runs(line.sensor)) continue
       const base = `${slug(node.label)}${lines.length > 1 ? `-${i + 1}` : ''}`
       const sensor = sensors?.sensors[line.sensor]
       if (sensor) {

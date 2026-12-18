@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { builtInC4Metamodel, builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import { deserializeFromMdFolder, serializeToMdFolder, type FolderFiles } from '@radical/common/formats/mdFolder'
-import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
+import type { C4Node, DiagramData } from '@radical/common/c4'
 import { otherModelsAt, parseFederationFile, withOtherModels } from '@radical/common/federation'
 import type { CheckResult } from '@radical/common/check'
 import { main } from './cli'
@@ -101,13 +101,6 @@ async function run(cwd: string, args: string[], signal?: AbortSignal): Promise<{
   return { code, out, err }
 }
 
-async function until(what: string, test: () => Promise<boolean>, ms = 8000): Promise<void> {
-  const end = Date.now() + ms
-  while (!(await test().catch(() => false))) {
-    if (Date.now() > end) throw new Error(`timed out waiting: ${what}`)
-    await new Promise((done) => setTimeout(done, 50))
-  }
-}
 
 describe('radical federation', () => {
   it('fetches the other models with their origin into .state/federation.json', async () => {

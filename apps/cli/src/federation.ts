@@ -165,7 +165,7 @@ export function federationOthers(files: FolderFiles, fetched: FetchedDependency[
 export async function latestRef(repo: string, home: string): Promise<string> {
   const address = repoAddress(repo, home)
   const run = (args: string[]) => exec('git', args, { cwd: home, windowsHide: true, timeout: 30_000 }).then((r) => r.stdout, () => '')
-  const tags = (await run(['ls-remote', '--tags', '--refs', address]))
+  const tags = (await run(['ls-remote', '--tags', '--refs', '--', address]))
     .split('\n').map((line) => line.split('refs/tags/')[1]?.trim()).filter((tag): tag is string => !!tag && /^v?\d+(\.\d+)*$/.test(tag))
   if (tags.length) {
     const parts = (tag: string) => tag.replace(/^v/, '').split('.').map(Number)
@@ -175,7 +175,7 @@ export async function latestRef(repo: string, home: string): Promise<string> {
       return 0
     }).at(-1)!
   }
-  return (await run(['ls-remote', '--symref', address, 'HEAD'])).match(/^ref: refs\/heads\/(\S+)\s+HEAD/m)?.[1] ?? 'main'
+  return (await run(['ls-remote', '--symref', '--', address, 'HEAD'])).match(/^ref: refs\/heads\/(\S+)\s+HEAD/m)?.[1] ?? 'main'
 }
 
 /** A dependency as `radical setup --depends-on` names it:

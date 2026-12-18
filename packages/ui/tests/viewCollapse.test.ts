@@ -111,7 +111,6 @@ describe('view-collapse parent resize', () => {
 
   it('collapse in named view does not affect the default (all-elements) view', () => {
     const store = useDiagramStore.getState()
-    const sys1ModelHeight = store.c4Nodes['sys1'].height
 
     // Create a named view and collapse sys1 inside it
     const vid = store.addView('View 1')

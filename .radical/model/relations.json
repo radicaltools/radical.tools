@@ -1868,6 +1868,13 @@
     "targetId": "5417eacf-7bca-415f-aeaf-02fd4cddf50e"
   },
   {
+    "id": "103dcb5c-5463-4fc2-a245-5ac2318a1d1c",
+    "quote": "One built-in sensor reads the results of any analyser that writes SARIF (CodeQL, ESLint, Semgrep); the limits are the model's.",
+    "relationType": "derives",
+    "sourceId": "e7ca8c67-12d8-48e9-b336-78eab99bb587",
+    "targetId": "983b1f96-36a2-4d2a-885c-bd91e4291591"
+  },
+  {
     "id": "1042feec-976a-427f-b224-627bcd1d4c08",
     "relationType": "verifies",
     "sourceId": "439a395d-718b-4280-baea-94519920caa5",
@@ -1903,6 +1910,12 @@
     "relationType": "satisfies",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
     "targetId": "b395f6de-13bc-4c3c-8e13-75e45d6c4b8e"
+  },
+  {
+    "id": "107e18aa-e0ad-4eb6-a1ae-8d06a47a815f",
+    "relationType": "satisfies",
+    "sourceId": "974cc763-a121-4f53-a92d-18a64562a0c9",
+    "targetId": "5b9750ea-6c62-4db0-adce-82893a2af8f7"
   },
   {
     "id": "1081652e-4843-40b8-9633-5b59c7c82beb",
@@ -2578,6 +2591,12 @@
     "relationType": "derives",
     "sourceId": "8d93ef13-34f5-445d-a6ac-5652feb4bf7a",
     "targetId": "c618a27c-db3e-455d-8c59-87fd191f3e7d"
+  },
+  {
+    "id": "161bba7f-b5ed-47a2-9125-e8031df8d4bb",
+    "relationType": "satisfies",
+    "sourceId": "85905679-2235-47b3-8321-b7ef18209b9b",
+    "targetId": "5f0bffcf-681f-44a9-957b-b4633ebc2205"
   },
   {
     "id": "1624e230-7fd6-48e5-9a84-c961179d51c6",
@@ -4301,6 +4320,12 @@
     "relationType": "satisfies",
     "sourceId": "917d9018-dff9-45b1-87dc-d01f8ac836bb",
     "targetId": "6ede1867-514a-4579-a8de-b9763f300f7d"
+  },
+  {
+    "id": "25854380-0658-4984-a090-9e1cbb68606e",
+    "relationType": "constrains",
+    "sourceId": "5de690f1-26e7-499f-851e-8bf028c8b56c",
+    "targetId": "974cc763-a121-4f53-a92d-18a64562a0c9"
   },
   {
     "id": "25964f67-e306-4831-a7a7-59dd37874352",
@@ -8626,6 +8651,12 @@
     "targetId": "0df91f39-96fa-45b0-8a41-4f1a859e4212"
   },
   {
+    "id": "48a3e2ff-34a3-4ef3-97a7-7f080925f3ad",
+    "relationType": "implements",
+    "sourceId": "4561b5ba-0393-408d-ba5c-db3f7c640e54",
+    "targetId": "5de690f1-26e7-499f-851e-8bf028c8b56c"
+  },
+  {
     "id": "48a55304-9855-43ac-a34c-a2f539e4e98f",
     "quote": "Studio does not sync by itself",
     "relationType": "derives",
@@ -10408,6 +10439,12 @@
     "relationType": "constrains",
     "sourceId": "b9ef9cb1-99f1-4b23-9b4b-97c0b56a072f",
     "targetId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef"
+  },
+  {
+    "id": "580416b4-2c76-47f2-8708-52c00e93e3ef",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "e7ca8c67-12d8-48e9-b336-78eab99bb587"
   },
   {
     "id": "580c376d-d5d0-48ca-aa1a-41b1c4dbce44",
@@ -12735,6 +12772,12 @@
     "targetId": "eb3a7d02-6411-4332-a40f-80613f599e2e"
   },
   {
+    "id": "6b16044d-0601-4fd7-93a5-5d53a2aea152",
+    "relationType": "implements",
+    "sourceId": "3d71be6d-395e-4a25-ae3e-0de806095571",
+    "targetId": "5de690f1-26e7-499f-851e-8bf028c8b56c"
+  },
+  {
     "id": "6b3097b6-a45c-4059-a160-92f5cce41355",
     "relationType": "satisfies",
     "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
@@ -14968,11 +15011,23 @@
     "targetId": "7b67fd91-b527-4443-8a4a-ad01bb690ae2"
   },
   {
+    "id": "7bab98b0-679f-413a-97fa-a3c06f1546f1",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "a0423ad8-4998-4607-9eb3-3a378f3e1a30"
+  },
+  {
     "id": "7bb9ce57-ee3d-492c-a262-f1e9e44b9fe6",
     "quote": "I need to send a link to the exact slide I am on",
     "relationType": "derives",
     "sourceId": "e3ee8553-e110-47e3-8b6d-9c4fe66e15f0",
     "targetId": "0547a0d4-ee5c-4a35-a763-c3be86838039"
+  },
+  {
+    "id": "7bd99e8d-3d67-48c2-ac5e-47b1f535bae7",
+    "relationType": "verifies",
+    "sourceId": "ba8fe9be-eac4-4f43-9b64-f70328007873",
+    "targetId": "9b7ad461-09d1-48a1-bcc9-c0d87912a7bf"
   },
   {
     "id": "7be87b0c-31b0-4964-8d83-f49d33954d88",
@@ -15274,6 +15329,13 @@
     "relationType": "derives",
     "sourceId": "d69665b4-33bc-46e0-8edf-a41126bd4d10",
     "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
+  },
+  {
+    "id": "7e96ee10-c3d1-433b-95e5-1b0f75ed116d",
+    "quote": "The analysis runs beside the tests, so that a pull request does not wait longer for its checks.",
+    "relationType": "derives",
+    "sourceId": "5f0bffcf-681f-44a9-957b-b4633ebc2205",
+    "targetId": "983b1f96-36a2-4d2a-885c-bd91e4291591"
   },
   {
     "id": "7e9f6de1-0be7-4123-9d19-9ef7bd47207a",
@@ -16897,6 +16959,13 @@
     "targetId": "b683130f-b664-43ee-893a-c886902059e3"
   },
   {
+    "id": "8c8fab5f-7f5a-4328-b30a-7b7fa4b0c3bf",
+    "quote": "CodeQL and ESLint analyse the code of every pull request.\nThe security findings the code has now are fixed, or accepted one by one with the reason beside the code, so that none stays open.",
+    "relationType": "derives",
+    "sourceId": "5b9750ea-6c62-4db0-adce-82893a2af8f7",
+    "targetId": "983b1f96-36a2-4d2a-885c-bd91e4291591"
+  },
+  {
     "id": "8c993d30-8ed5-4ba7-a199-fd27d98e580d",
     "relationType": "satisfies",
     "sourceId": "ca07e33c-43dc-48fc-b0aa-8bda8f97864e",
@@ -17400,6 +17469,12 @@
     "relationType": "derives",
     "sourceId": "1188ff65-fa36-43a6-be01-b01fcc8481f0",
     "targetId": "0b8590ab-daf6-4b95-972e-67d03a743b74"
+  },
+  {
+    "id": "90ebfb29-0851-4ed3-827d-9248ee0c2087",
+    "relationType": "traces-to",
+    "sourceId": "5b9750ea-6c62-4db0-adce-82893a2af8f7",
+    "targetId": "5de690f1-26e7-499f-851e-8bf028c8b56c"
   },
   {
     "id": "910aa90f-0ae7-43af-ab51-d7ebb485598d",
@@ -18864,6 +18939,12 @@
     "targetId": "7ef5cf61-e50b-4455-b7be-80ee13afafc2"
   },
   {
+    "id": "9dd3444a-9b15-4ac3-b946-76285cbb5d8f",
+    "relationType": "verifies",
+    "sourceId": "1756c743-17f1-4d4f-8db8-7f513d9cdba2",
+    "targetId": "5b9750ea-6c62-4db0-adce-82893a2af8f7"
+  },
+  {
     "id": "9dea2ba3-650e-424d-ae07-a130d22a5235",
     "relationType": "satisfies",
     "sourceId": "917d9018-dff9-45b1-87dc-d01f8ac836bb",
@@ -19152,6 +19233,12 @@
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
     "targetId": "9cfa0c62-057a-48c9-95d0-e57beef55249"
+  },
+  {
+    "id": "a00be68d-4a2d-4681-958d-ef2c34060f77",
+    "relationType": "implements",
+    "sourceId": "723221b1-0453-4bd7-b368-956decaefc73",
+    "targetId": "5de690f1-26e7-499f-851e-8bf028c8b56c"
   },
   {
     "id": "a013a942-1369-424e-927c-b5686276c29a",
@@ -19548,6 +19635,12 @@
     "relationType": "traces-to",
     "sourceId": "9214f6c2-e5bf-4919-8fbf-045c470a0bdb",
     "targetId": "6f372230-d6ac-4357-8349-c8d9975c48d8"
+  },
+  {
+    "id": "a3bddb06-2f02-405c-9a39-d4962f3a47a8",
+    "relationType": "verifies",
+    "sourceId": "05e68a23-4276-4919-967e-c7691ae50897",
+    "targetId": "5f0bffcf-681f-44a9-957b-b4633ebc2205"
   },
   {
     "id": "a3be765c-6363-4b7e-b797-9a765b1455d2",
@@ -21870,6 +21963,12 @@
     "targetId": "afa978ce-8ed1-43e7-b881-a1b32c8d6798"
   },
   {
+    "id": "b611c142-bc71-4ba8-be85-3a44ff1c996f",
+    "relationType": "verifies",
+    "sourceId": "1a30dac9-dd25-4bd0-b216-7dc01fd850a8",
+    "targetId": "a0423ad8-4998-4607-9eb3-3a378f3e1a30"
+  },
+  {
     "id": "b626f69b-ad05-4fcc-9131-1117cfb47331",
     "relationType": "verifies",
     "sourceId": "43ef22f0-2f82-4ba9-bc4e-cb28aa6e597b",
@@ -21950,6 +22049,12 @@
     "relationType": "derives",
     "sourceId": "0f125eb5-6f65-4523-a583-3b4a0bec44b7",
     "targetId": "ed9cf496-4559-4eed-bbac-8ba6d7d76300"
+  },
+  {
+    "id": "b71b4f0f-56c7-4375-9ac7-f2914af65f50",
+    "relationType": "traces-to",
+    "sourceId": "e7ca8c67-12d8-48e9-b336-78eab99bb587",
+    "targetId": "195fb6b6-e3d8-47e3-b6d2-6d2b67791e80"
   },
   {
     "id": "b729c2f5-9442-441f-aa72-c8d2e47cde78",
@@ -22307,6 +22412,12 @@
     "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
   },
   {
+    "id": "bb03dd61-74c9-4dcc-8597-041b489cbc24",
+    "relationType": "traces-to",
+    "sourceId": "a0423ad8-4998-4607-9eb3-3a378f3e1a30",
+    "targetId": "195fb6b6-e3d8-47e3-b6d2-6d2b67791e80"
+  },
+  {
     "id": "bb086e0d-9e40-4264-aac6-71ae447b31db",
     "relationType": "verifies",
     "sourceId": "894df0fa-09e0-4e71-8573-ec67b6582773",
@@ -22398,6 +22509,13 @@
     "relationType": "verifies",
     "sourceId": "fc2cec37-4c33-4722-b905-bafa81611956",
     "targetId": "326d27b6-b059-4345-a560-bd6844f6d5a9"
+  },
+  {
+    "id": "bbc8443e-0c8b-4277-9ac3-4ddf57b843a0",
+    "quote": "What else the analysis finds now is held at today's number, which may only go down.",
+    "relationType": "derives",
+    "sourceId": "9b7ad461-09d1-48a1-bcc9-c0d87912a7bf",
+    "targetId": "983b1f96-36a2-4d2a-885c-bd91e4291591"
   },
   {
     "id": "bbd62bde-5678-4c1f-b1c0-bd7748b81a3b",
@@ -24233,6 +24351,18 @@
     "targetId": "b64ef28c-1f81-49fc-ae67-0c6243d378fa"
   },
   {
+    "id": "ca8ad0a0-0971-419f-b655-cc5b00be736b",
+    "relationType": "satisfies",
+    "sourceId": "974cc763-a121-4f53-a92d-18a64562a0c9",
+    "targetId": "9b7ad461-09d1-48a1-bcc9-c0d87912a7bf"
+  },
+  {
+    "id": "ca94b0d1-2b3c-4a20-9cbf-0d49a554fc3f",
+    "relationType": "traces-to",
+    "sourceId": "9b7ad461-09d1-48a1-bcc9-c0d87912a7bf",
+    "targetId": "5de690f1-26e7-499f-851e-8bf028c8b56c"
+  },
+  {
     "id": "caa4688b-0299-452f-95f3-59301c3e42a2",
     "relationType": "verifies",
     "sourceId": "6f737a56-8157-4440-aff1-f0dcf60a210a",
@@ -25248,6 +25378,12 @@
     "relationType": "satisfies",
     "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
     "targetId": "83dfad66-35c4-4b9e-895d-2bc9238ccccf"
+  },
+  {
+    "id": "d2e88a4e-16d0-49ea-8a63-0a31b2be6a6d",
+    "relationType": "verifies",
+    "sourceId": "d66a891d-e857-44e5-991e-a6de2921fd74",
+    "targetId": "e7ca8c67-12d8-48e9-b336-78eab99bb587"
   },
   {
     "id": "d2ec1a5a-983a-4f6f-9c45-2fd392fa9ee8",
@@ -27806,6 +27942,13 @@
     "targetId": "c9e097db-0354-4000-be0b-36b845e7f2bf"
   },
   {
+    "id": "e77d1b87-bfb2-43e5-9397-3646ae7bfd86",
+    "quote": "One built-in sensor reads the results of any analyser that writes SARIF (CodeQL, ESLint, Semgrep); the limits are the model's.",
+    "relationType": "derives",
+    "sourceId": "a0423ad8-4998-4607-9eb3-3a378f3e1a30",
+    "targetId": "983b1f96-36a2-4d2a-885c-bd91e4291591"
+  },
+  {
     "id": "e7929ec4-7cbe-4cd6-a17b-8f7979814528",
     "relationType": "satisfies",
     "sourceId": "20711de8-53e9-42d9-9b91-42327d4b2551",
@@ -30066,6 +30209,12 @@
     "relationType": "verifies",
     "sourceId": "01cc9e43-bfee-407e-9a9b-75017aaf56a6",
     "targetId": "c9e097db-0354-4000-be0b-36b845e7f2bf"
+  },
+  {
+    "id": "fb09d142-df21-4f8f-91ba-1f71bab80155",
+    "relationType": "traces-to",
+    "sourceId": "5f0bffcf-681f-44a9-957b-b4633ebc2205",
+    "targetId": "195fb6b6-e3d8-47e3-b6d2-6d2b67791e80"
   },
   {
     "id": "fb0b3ab4-7f9c-462c-b539-99e3a714faf4",

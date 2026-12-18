@@ -528,11 +528,11 @@ function HubAppInner(): React.ReactElement {
   // and rebuild the connections map for no reason.
   const list = useMemo(
     () => filtered(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filtered is the store's own function, always the same: listed is what it reads.
     [concepts, activeCategory, searchQuery, activeTags, activeStatuses, sortBy],
   )
-  const tagList = useMemo(() => allTags(), [concepts]) // eslint-disable-line react-hooks/exhaustive-deps
-  const statusList = useMemo(() => allStatuses(), [concepts]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tagList = useMemo(() => allTags(), [concepts]) // eslint-disable-line react-hooks/exhaustive-deps -- allTags is the store's own function, always the same: it reads the concepts.
+  const statusList = useMemo(() => allStatuses(), [concepts]) // eslint-disable-line react-hooks/exhaustive-deps -- allStatuses is the store's own function, always the same: it reads the concepts.
   const connectionCounts = useMemo(() => buildConnectionCounts(concepts), [concepts])
   const groups = useMemo(() => {
     // Grouping by category only makes sense alongside a category-agnostic

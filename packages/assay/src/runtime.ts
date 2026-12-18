@@ -180,7 +180,7 @@ export function readRuntime(files: RepoFiles, repo: string, units: Unit[]): Runt
         // A stock image made to run a script of its own (entrypoint: ["/bin/sh", "/backup.sh"]: pg_dump in postgres's image)
         // is a job using that program's tools, no server of it and no unit its image is named for.
         const command = [def.entrypoint, def.command].flat().filter((c) => c !== undefined && c !== null).map(String).join(' ')
-        const runsScript = !!image && build === null && /^\s*(\/bin\/)?(ba)?sh\b|\.(sh|py|js)\b/.test(command)
+        const runsScript = !!image && build === null && (/^\s*(\/bin\/)?(ba)?sh\b/.test(command) || /\.(sh|py|js)\b/.test(command))
         const unit = (context !== null && dockerPath ? builtBy(files.read(dockerPath), units, context) : undefined) ?? unitFor(units, name, runsScript ? undefined : image, built, mounted)
         // A service waited for until it completes (condition: service_completed_successfully) runs before, not for, this one.
         // Compose's first format links services it talks to (links: ["db:database"]), as depends_on does since.

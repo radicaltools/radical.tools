@@ -1,0 +1,21 @@
+# What npm run codeql (tools/ci/codeql.mjs) analyses: the code that ships and
+# the workflows. Left out: tests and their fixtures, the benchmark's systems
+# under test and its reference solution, the replays of Crucible findings, and
+# what a build writes (CodeQL does not read .gitignore). The queries are
+# codeql.mjs's.
+name: radical.tools
+paths-ignore:
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - '**/out/**'
+  - '**/release/**'
+  - '**/reports/**'
+  - '**/webview/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+  - '**/tests/**'
+  - '**/fixtures/**'
+  - apps/e2e
+  - apps/bench/systems
+  - apps/bench/reference
+  - .radical/crucible

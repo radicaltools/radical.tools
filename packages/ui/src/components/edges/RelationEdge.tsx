@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState, useRef, useEffect } from 'react'
+import React, { memo, useCallback, useMemo, useState, useEffect } from 'react'
 import {
   EdgeProps,
   EdgeLabelRenderer,
@@ -49,7 +49,6 @@ function ReconnectHandle({
   const updateRelation = useDiagramStore((s) => s.updateRelation)
   const [dragging, setDragging] = useState(false)
   const [mouse, setMouse] = useState<{ x: number; y: number } | null>(null)
-  const svgRef = useRef<SVGElement | null>(null)
 
   const onMouseDown = useCallback(
     (e: React.MouseEvent) => {

@@ -4,6 +4,8 @@
 // This is domain logic for the governance preset's Requirement type, not
 // part of the generic metamodel engine.
 
+import { trimEndOf } from '../text'
+
 function capitalize(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1) }
 
 /** True when an action is a whole clause with a subject of its own ("The
@@ -34,7 +36,7 @@ export function earsActionIsClause(action: string): boolean {
  *  sentence said "When When three days have passed" (a live Forge run,
  *  2026-11-29). */
 function withoutKeyword(text: string, keyword: string): string {
-  return text.trim().replace(new RegExp(`^${keyword}\\s+`, 'i'), '').replace(/,\s*(then)?\s*$/i, '').trim()
+  return text.trim().replace(new RegExp(`^${keyword}\\s+`, 'i'), '').replace(/,(?:\s*then)?$/i, '').trim()
 }
 
 export function composeEarsSentence(node: Record<string, unknown>, subject?: string, statePrecondition?: string): { sentence: string; complete: boolean } {
@@ -51,7 +53,7 @@ export function composeEarsSentence(node: Record<string, unknown>, subject?: str
   const feature = withoutKeyword(String(node.feature ?? ''), 'where')
 
   // The sentence ends with its own full stop, whatever the action brings.
-  const actionPart = action.replace(/\.+$/, '') || '‹action›'
+  const actionPart = trimEndOf(action, /\./) || '‹action›'
   const ownClause = earsActionIsClause(actionPart)
   // After a condition the clause is mid-sentence: "When …, the system shall …".
   const shallClause = ownClause ? actionPart.replace(/^(The|A|An)\b/, (w) => w.toLowerCase()) : `${subj} shall ${actionPart}`
@@ -110,7 +112,7 @@ export function firstPhrase(text: string): string {
  *  empty for a ubiquitous one), so that what is cut off is the condition,
  *  not the meaning. Empty parts when there is no action or no condition. */
 export function earsSummaryParts(node: Record<string, unknown>, subject?: string, statePrecondition?: string): { obligation: string; condition: string } {
-  const action = String(node.action ?? '').trim().replace(/\.+$/, '')
+  const action = trimEndOf(String(node.action ?? '').trim(), /\./)
   if (!action) return { obligation: '', condition: '' }
   const phrase = firstPhrase(action)
   const obligation = earsActionIsClause(phrase) || earsActionIsClause(action)
@@ -204,7 +206,7 @@ function splitEarsSentence(text: string): EarsParts | null {
   if (modals.length === 0) return null
   const stretchBefore = (index: number): string => text.slice(text.lastIndexOf(',', index) + 1, index).trim()
   const modal = modals.find((m) => !clauseOf(stretchBefore(m.index!))) ?? modals[modals.length - 1]
-  const tail = text.slice(modal.index! + modal[0].length).trim().replace(/[.:;]+$/, '').trim()
+  const tail = trimEndOf(text.slice(modal.index! + modal[0].length).trim(), /[.:;]/).trim()
   const segments = text
     .slice(0, modal.index)
     // "… and when the user signs in" starts a condition of its own.
@@ -296,7 +298,7 @@ function earsFields(parts: EarsParts, subject?: string): ParsedEarsSentence {
  * "the system".
  */
 export function parseEarsSentence(input: string, subject?: string): ParsedEarsSentence {
-  const text = input.trim().replace(/\s+/g, ' ').replace(/\.+$/, '')
+  const text = trimEndOf(input.trim().replace(/\s+/g, ' '), /\./)
   if (!text) return { ears_type: 'ubiquitous', action: '' }
   const parts = splitEarsSentence(text)
   if (parts) return earsFields(parts, subject)
@@ -348,7 +350,7 @@ const LINE_LABEL_MAX = 64
 /** The start of `text` as a name: whole when it is short, or else cut at a
  *  word with an ellipsis. Its capitals are left as written ("iOS app"). */
 export function labelFromText(text: string, max = LINE_LABEL_MAX): string {
-  const clean = text.trim().replace(/\s+/g, ' ').replace(/[.;:,]+$/, '')
+  const clean = trimEndOf(text.trim().replace(/\s+/g, ' '), /[.;:,]/)
   if (clean.length <= max) return clean
   const cut = clean.slice(0, max)
   const atWord = cut.lastIndexOf(' ')
@@ -371,7 +373,7 @@ export function labelFromText(text: string, max = LINE_LABEL_MAX): string {
  * cut. Its sentence is then left to be written.
  */
 export function requirementFromLine(line: string): { label: string; fields: Record<string, unknown> } {
-  const text = line.trim().replace(/\s+/g, ' ').replace(/\.+$/, '')
+  const text = trimEndOf(line.trim().replace(/\s+/g, ' '), /\./)
   if (!text.match(EARS_MODAL)) {
     const label = labelFromText(text)
     return { label, fields: label.endsWith('…') ? { description: text } : {} }

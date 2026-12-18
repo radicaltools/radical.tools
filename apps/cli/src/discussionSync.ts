@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { DiscussionAction, DiscussionComment, DiscussionThread, Discussions } from '@radical/common/discussions'
+import type { DiscussionAction, DiscussionComment, Discussions } from '@radical/common/discussions'
 import { commentRows } from '@radical/common/discussions'
 import { DiskDiscussions } from '@radical/node-files/discussions'
 import { hasWikiMarker } from './confluence'

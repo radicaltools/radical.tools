@@ -572,13 +572,8 @@ describe('Radical Layout — Edge Cases', () => {
     const positions = applyRadicalLayout(nodes, relations)
     expect(Object.keys(positions).length).toBe(4)
 
-    // The two pairs should not overlap
-    const acRight = Math.max(
-      positions['a'].x + NODE_SIZES.person.width,
-      positions['c'].x + NODE_SIZES.system.width
-    )
-    const bdLeft = Math.min(positions['b'].x, positions['d'].x)
-    // Either a,c is left of b,d or vice versa — or they're in different layers
+    // The two pairs should not overlap:
+    // either a,c is left of b,d or vice versa — or they're in different layers
     // Just verify no pairwise overlap between the two groups
     for (const g1 of ['a', 'c']) {
       for (const g2 of ['b', 'd']) {

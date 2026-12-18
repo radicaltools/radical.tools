@@ -624,10 +624,17 @@ function inBrief(result: ModelQueryResult, ctx: ModelQueryContext): ModelQueryRe
 }
 
 export function runModelQuery(query: string, ctx: ModelQueryContext): ModelQueryResult {
-  const full = /\s+FULL\s*$/i.test(query.trim())
-  const raw = full ? query.trim().replace(/\s+FULL\s*$/i, '') : query.trim()
+  const asked = query.trim()
+  const full = /\sFULL$/i.test(asked)
+  const raw = full ? asked.slice(0, -'FULL'.length).trimEnd() : asked
   const result = runFullQuery(raw, ctx)
   return ctx.brief && !full ? inBrief(result, ctx) : result
+}
+
+/** A query without the LIMIT it ends with, and that limit. */
+function splitLimit(raw: string): { text: string; limit?: number } {
+  const m = /\sLIMIT\s+(\d+)$/i.exec(raw)
+  return m ? { text: raw.slice(0, m.index).trimEnd(), limit: Number(m[1]) } : { text: raw }
 }
 
 function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
@@ -635,10 +642,10 @@ function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
   const views = ctx.views ?? {}
   const relations = Object.values(ctx.relations)
 
-  const find = /^FIND\s+([\s\S]*?)(?:\s+LIMIT\s+(\d+))?$/i.exec(raw)
+  const find = /^FIND\s+(\S[\s\S]*)$/i.exec(raw)
   if (find) {
-    const limit = find[2] ? Number(find[2]) : 30
-    const { hits, counts } = searchModel({ nodes: ctx.nodes, relations: ctx.relations, views, sequences: ctx.sequences, metamodel: ctx.metamodel }, find[1])
+    const { text: words, limit = 30 } = splitLimit(find[1])
+    const { hits, counts } = searchModel({ nodes: ctx.nodes, relations: ctx.relations, views, sequences: ctx.sequences, metamodel: ctx.metamodel }, words)
     return {
       query: raw,
       command: 'FIND',
@@ -705,7 +712,7 @@ function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
     return { query: raw, command: 'LIST SEQUENCES', result: { total: rows.length, rows } }
   }
 
-  const getSequenceMatch = raw.match(/^GET\s+SEQUENCE\s+(.+)$/i)
+  const getSequenceMatch = raw.match(/^GET\s+SEQUENCE\s+(\S.*)$/i)
   if (getSequenceMatch) {
     const sequenceId = stripQuotes(getSequenceMatch[1])
     const sequence = ctx.sequences?.[sequenceId]
@@ -765,7 +772,7 @@ function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
     }
   }
 
-  const getNodeMatch = raw.match(/^GET\s+NODE\s+(.+)$/i)
+  const getNodeMatch = raw.match(/^GET\s+NODE\s+(\S.*)$/i)
   if (getNodeMatch) {
     const nodeId = stripQuotes(getNodeMatch[1])
     const node = ctx.nodes[nodeId]
@@ -804,7 +811,7 @@ function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
     }
   }
 
-  const getViewMatch = raw.match(/^GET\s+VIEW\s+(.+)$/i)
+  const getViewMatch = raw.match(/^GET\s+VIEW\s+(\S.*)$/i)
   if (getViewMatch) {
     const viewId = stripQuotes(getViewMatch[1])
     const view = views[viewId]
@@ -830,7 +837,7 @@ function runFullQuery(raw: string, ctx: ModelQueryContext): ModelQueryResult {
     }
   }
 
-  const getChildrenMatch = raw.match(/^GET\s+CHILDREN\s+OF\s+(.+)$/i)
+  const getChildrenMatch = raw.match(/^GET\s+CHILDREN\s+OF\s+(\S.*)$/i)
   if (getChildrenMatch) {
     const nodeId = stripQuotes(getChildrenMatch[1])
     if (!ctx.nodes[nodeId]) throw new Error(`Unknown node id: ${nodeId}`)
@@ -910,11 +917,12 @@ export function nodeTypeNamed(word: string, ctx: Pick<ModelQueryContext, 'nodes'
 
 /** LIST <type>[S] [WHERE …] [LIMIT n] as the LIST NODES query it stands for. */
 function typeListQuery(raw: string, ctx: ModelQueryContext): string | null {
-  const m = /^LIST\s+([A-Za-z][\w-]*(?:[ _][A-Za-z][\w-]*)?)(?:\s+WHERE\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i.exec(raw)
+  const { text, limit } = splitLimit(raw)
+  const m = /^LIST\s+([A-Za-z][\w-]*(?: [A-Za-z][\w-]*)?)(?:\s+WHERE\s+(\S.*))?$/i.exec(text)
   if (!m || /^(NODES|RELATIONS|VIEWS|SEQUENCES|TECHNOLOGIES)$/i.test(m[1])) return null
   const type = nodeTypeNamed(m[1], ctx)
   if (!type) return null
-  return `LIST NODES WHERE type = "${type}"${m[2] ? ` AND (${m[2]})` : ''}${m[3] ? ` LIMIT ${m[3]}` : ''}`
+  return `LIST NODES WHERE type = "${type}"${m[2] ? ` AND (${m[2]})` : ''}${limit !== undefined ? ` LIMIT ${limit}` : ''}`
 }
 
 export function formatModelQueryResults(results: ModelQueryResult[]): string {

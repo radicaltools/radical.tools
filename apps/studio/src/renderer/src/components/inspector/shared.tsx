@@ -344,7 +344,7 @@ export function useRuleAsked(rule: string, open: () => void): { asked: boolean; 
     open()
     // Once it is open: its place in the list is its place on screen.
     requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- open is new at every render; focus.n is new at every request.
   }, [asked, focus.n])
   return { asked, ref }
 }

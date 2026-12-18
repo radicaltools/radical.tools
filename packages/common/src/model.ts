@@ -11,6 +11,7 @@
 // a plain object or an immer draft.
 
 import { type EdgeStyle, type ViewFilter, type ViewPipeline, type ChainLevel, type ChainWay, addToViewList, constraintLines, isInViewFolder, normalizeViewFolder, viewFolderRenameTarget, viewFolderTree, type ViewFolder, wikiDepthOf, pinnedNodeIds, removeFromViewList, type AlignConstraint, type C4Node, type C4Relation, type DiagramSequence, type DiagramSnapshot, type DiagramView, type MilestoneView, type Presentation, type GridConstraint, type LayoutConstraint, type NodePosition, COLLAPSED_HEIGHT, COLLAPSED_WIDTH, holderOf, notedPlacesOnly, isContainerType, trimStepBackward } from './c4'
+import { own } from './own'
 import { readPipeline, viewShownNodes, withAncestors } from './viewPipeline'
 import { relationMayJoinHolder, relationRefusal, relationTypeAllows, relationTypesAccepted, type RelationContext } from './relationRules'
 import { canBeSubject, sameChain, scopedChain, subjectViewName, viewpointsOf } from './viewpoints'
@@ -340,7 +341,7 @@ export function viewFolderRefusal(views: Record<string, Pick<DiagramView, 'origi
  *  name after it ("Containers (orders)"), and a number after that when
  *  that is taken too. Returns the copy's name, or why it cannot be copied. */
 export function copyOtherModelView(state: Pick<ModelState, 'views'>, viewId: string, newId: string): { name: string } | { refused: string } {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   const origin = originOf(view)
   if (!view || !origin) return { refused: 'Only another model\'s view is copied into the model.' }
   const model = originModel(origin)
@@ -444,12 +445,12 @@ export function insertNode(state: ModelState, id: string, node: Omit<C4Node, 'id
   }
   materializeDefaults(created, state.metamodel)
   state.c4Nodes[id] = created
-  const view = state.activeViewId ? state.views[state.activeViewId] : undefined
+  const view = state.activeViewId ? own(state.views, state.activeViewId) : undefined
   if (view) addToViewList(view, [id])
 }
 
 export function checkNodeUpdate(state: ModelState, id: string, updates: Partial<Omit<C4Node, 'id'>>): string | null {
-  const existing = state.c4Nodes[id]
+  const existing = own(state.c4Nodes, id)
   if (!existing) return null
   const record = existing as NodeRecord
   const changed = Object.entries(updates).filter(([key, value]) => record[key] !== value).map(([key]) => key)
@@ -511,7 +512,7 @@ export function checkNodeUpdate(state: ModelState, id: string, updates: Partial<
 
 /** Applies the updates; a retyped node gets its new type's defaults. */
 export function patchNode(state: ModelState, id: string, updates: Partial<Omit<C4Node, 'id'>>): void {
-  const node = state.c4Nodes[id] as NodeRecord | undefined
+  const node = own(state.c4Nodes, id) as NodeRecord | undefined
   if (!node) return
   const retyped = 'type' in updates && updates.type !== node.type
   if (typeof updates.label === 'string') renameViewsOf(state, id, updates.label)
@@ -525,7 +526,7 @@ export function patchNode(state: ModelState, id: string, updates: Partial<Omit<C
 /** A view of element `id` named after it is renamed with it to `label`;
  *  one renamed by hand keeps its name. Call before the element takes it. */
 export function renameViewsOf(state: ModelState, id: string, label: string): void {
-  const before = state.c4Nodes[id]?.label.trim()
+  const before = own(state.c4Nodes, id)?.label.trim()
   const after = label.trim()
   if (!before || !after || after === before) return
   for (const view of Object.values(state.views)) if (view.subject === id && view.name === before) view.name = after
@@ -577,7 +578,7 @@ export function checkReparent(state: ModelState, ids: string[], newParentId: str
  *  place for it), and no external element, which the model leaves as a box
  *  (but the one it is in now). */
 export function parentCandidates(state: ModelState, id: string): C4Node[] {
-  const node = state.c4Nodes[id]
+  const node = own(state.c4Nodes, id)
   if (!node) return []
   return Object.values(state.c4Nodes).filter((n) => n.id !== id
     && isParentAllowed(state.metamodel, node.type, n.type)
@@ -728,7 +729,7 @@ export function reparentNodes(state: ModelState, ids: string[], newParentId: str
     const target = absOf(newParentId, positions)
     // As the canvas draws it: folded there, at its folded size.
     const drawn = (id: string, at: NodePosition): NodePosition => {
-      const n = state.c4Nodes[id]
+      const n = own(state.c4Nodes, id)
       const folded = !!n && isContainerType(n.type)
         && ((n.collapsed && !view?.expandedNodeIds?.includes(id)) || !!view?.collapsedNodeIds?.includes(id))
       return folded ? { x: at.x, y: at.y, width: COLLAPSED_WIDTH[n.type], height: COLLAPSED_HEIGHT[n.type] } : at
@@ -817,7 +818,7 @@ function leaveAncestorAlignments(state: ModelState, moved: string[]): void {
 /** Why a node cannot be removed with its children kept (they move one level
  *  up, into its parent), or null. */
 export function checkUnwrap(state: ModelState, id: string): string | null {
-  const node = state.c4Nodes[id]
+  const node = own(state.c4Nodes, id)
   if (!node) return null
   const external = nodeReadOnly(node) ?? parentReadOnly(node.parentId ? state.c4Nodes[node.parentId] : undefined)
     ?? Object.values(state.c4Nodes).filter((child) => child.parentId === id).map(nodeReadOnly).find(Boolean)
@@ -1327,7 +1328,7 @@ export function insertRelation(state: ModelState, id: string, rel: Omit<C4Relati
  *  behind (patchRelation finds the one that fits); a type given here must
  *  have the pair. */
 export function checkPatchRelation(state: ModelState, id: string, updates: Partial<Omit<C4Relation, 'id'>>): string | null {
-  const rel = state.c4Relations[id]
+  const rel = own(state.c4Relations, id)
   if (!rel) return null
   const record = rel as unknown as Record<string, unknown>
   if (Object.entries(updates).some(([key, value]) => record[key] !== value)) {
@@ -1347,7 +1348,7 @@ export function checkPatchRelation(state: ModelState, id: string, updates: Parti
  *  as for a relation drawn (an Alt-drag). Moved unasked, it was left with
  *  no type, which the validation then flagged. */
 export function relationTypeOnMove(state: ModelState, id: string, updates: Partial<Omit<C4Relation, 'id'>>): { type?: string; ask?: string[] } {
-  const rel = state.c4Relations[id]
+  const rel = own(state.c4Relations, id)
   if (!rel || updates.relationType !== undefined) return {}
   const src = state.c4Nodes[updates.sourceId ?? rel.sourceId]
   const dst = state.c4Nodes[updates.targetId ?? rel.targetId]
@@ -1361,7 +1362,7 @@ export function relationTypeOnMove(state: ModelState, id: string, updates: Parti
 }
 
 export function patchRelation(state: ModelState, id: string, updates: Partial<Omit<C4Relation, 'id'>>): void {
-  const rel = state.c4Relations[id]
+  const rel = own(state.c4Relations, id)
   if (!rel) return
   const moved = (updates.sourceId !== undefined && updates.sourceId !== rel.sourceId)
     || (updates.targetId !== undefined && updates.targetId !== rel.targetId)
@@ -1386,12 +1387,12 @@ export function insertView(state: ModelState, id: string, name: string, empty = 
 
 /** Keeps known node ids only, deduplicated in order. False if there is no such view. */
 export function setViewNodeIds(state: ModelState, viewId: string, nodeIds: string[]): boolean {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return false
   const seen = new Set<string>()
   const ordered: string[] = []
   for (const id of nodeIds) {
-    if (id in state.c4Nodes && !seen.has(id)) { seen.add(id); ordered.push(id) }
+    if (own(state.c4Nodes, id) && !seen.has(id)) { seen.add(id); ordered.push(id) }
   }
   view.nodeIds = ordered
   delete view.empty
@@ -1404,7 +1405,7 @@ export function setViewNodeIds(state: ModelState, viewId: string, nodeIds: strin
  *  view nests them in their containers (Studio turns them into a structure
  *  view's places itself). */
 export function setViewKind(state: ModelState, viewId: string, kind: DiagramView['kind']): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   if (view.kind === 'explore' && kind !== 'explore') {
     delete view.explore
@@ -1421,7 +1422,7 @@ export function setViewKind(state: ModelState, viewId: string, kind: DiagramView
  *  is of, if it still fits; null: none, the whole chain). False if there is
  *  no such view or type, or the element cannot be what the viewpoint draws. */
 export function applyViewpoint(state: ModelState, viewId: string, typeId: string, subjectId?: string | null): boolean {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   const type = viewpointsOf(state.metamodel).find((t) => t.id === typeId)
   if (!view || !type) return false
   // A caller that only syncs views may hold no elements: nothing can be drawn then.
@@ -1460,7 +1461,7 @@ export function isViewGroup(view: DiagramView | undefined, metamodel: Metamodel 
  *  views. A list of their own hid an element added later, and nothing in
  *  Studio takes one away. */
 export function groupViewNodesRefusal(state: Pick<ModelState, 'views' | 'metamodel'>, viewId: string): string | null {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (view?.partOf) return `${view.name} is one of the views of the group ${state.views[view.partOf]?.name ?? view.partOf}: it shows what its element holds, and no element is picked by hand`
   if (isViewGroup(view, state.metamodel)) return `${view!.name} is a group of views per element: each of its views shows what its element holds, and it lists no elements itself`
   return null
@@ -1624,7 +1625,7 @@ export function syncViewGroups(state: ModelState, newId: () => string): boolean 
 /** The view keeps its kind and chain for itself, of no viewpoint (and of no
  *  element: a view of one element keeps the chain kept to it). */
 export function detachViewpoint(state: ModelState, viewId: string): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   delete view.viewpoint
   delete view.subject
@@ -1655,26 +1656,26 @@ export function syncViewpoints(state: ModelState): string[] {
 }
 
 export function renameView(state: ModelState, viewId: string, name: string): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (view) view.name = name
 }
 
 /** Links a dynamic view to a sequence (null unlinks it). */
 export function setViewSequence(state: ModelState, viewId: string, sequenceId: string | null): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (view) view.sequenceId = sequenceId ?? undefined
 }
 
 /** Hides exactly these relations in the view; unknown ids are dropped. */
 export function setViewHiddenRelations(state: ModelState, viewId: string, relationIds: string[]): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (view) view.hiddenRelationIds = [...new Set(relationIds.filter((id) => id in state.c4Relations))]
 }
 
 /** How a wiki view writes its pages: Single or Multi page, and how many
  *  levels Multi page writes out as chapters (kept within the view's range). */
 export function setWikiPages(state: ModelState, viewId: string, mode: 'single' | 'multi', depth: number): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   view.wikiPageMode = mode
   view.wikiDepth = wikiDepthOf({ wikiDepth: depth })
@@ -1684,7 +1685,7 @@ export { normalizeViewFolder }
 
 /** Puts a view into a folder of the list of views, or at the top for none. */
 export function setViewFolder(state: ModelState, viewId: string, folder: string | null): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   const path = normalizeViewFolder(folder)
   if (path) view.folder = path
@@ -1707,7 +1708,7 @@ export function renameViewFolder(state: ModelState, path: string, name: string):
 
 /** How a view draws relations; null: the model's default. */
 export function setViewEdgeStyle(state: ModelState, viewId: string, style: EdgeStyle | null): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   if (style) view.edgeStyle = style
   else delete view.edgeStyle
@@ -1717,7 +1718,7 @@ export function setViewEdgeStyle(state: ModelState, viewId: string, style: EdgeS
  *  with the view, or null for no setting of its own (the view follows the
  *  Keep smart default of the Studio it is opened in). */
 export function setViewContinuousLayout(state: ModelState, viewId: string, on: boolean | null): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   if (on === null) delete view.continuousLayout
   else view.continuousLayout = on
@@ -1725,7 +1726,7 @@ export function setViewContinuousLayout(state: ModelState, viewId: string, on: b
 
 /** A view's pipeline (viewPipeline.ts); one with no step is removed. */
 export function setViewPipeline(state: ModelState, viewId: string, raw: ViewPipeline): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   const pipeline = readPipeline(raw) ?? {}
   const next: ViewPipeline = {}
@@ -1815,12 +1816,12 @@ export function moveViewFolder(state: ModelState, path: string, direction: -1 | 
  *  element's model-level fold, as a collapse or expand on that view's canvas
  *  records it. */
 export function setViewCollapsed(state: ModelState, viewId: string, nodeIds: string[], collapsed: boolean): void {
-  const view = state.views[viewId]
+  const view = own(state.views, viewId)
   if (!view) return
   const folded = new Set(view.collapsedNodeIds ?? [])
   const opened = new Set(view.expandedNodeIds ?? [])
   for (const id of nodeIds) {
-    const node = state.c4Nodes[id]
+    const node = own(state.c4Nodes, id)
     if (!node) continue
     if (collapsed) { folded.add(id); opened.delete(id) }
     else {
@@ -1942,7 +1943,7 @@ function checkLines(state: ModelState, others: readonly AlignConstraint[], added
 
 function setConstraints(state: ModelState, viewId: string | null, next: LayoutConstraint[]): void {
   if (viewId) {
-    const view = state.views[viewId]
+    const view = own(state.views, viewId)
     if (view) view.layoutConstraints = next
   } else {
     state.defaultLayoutConstraints = next
@@ -2072,14 +2073,14 @@ export function insertSequence(state: ModelState, id: string, name: string): voi
 }
 
 export function renameSequence(state: ModelState, id: string, name: string): void {
-  const sequence = state.sequences?.[id]
+  const sequence = own(state.sequences, id)
   if (sequence) sequence.name = name
 }
 
 /** Replaces the steps. A relation may appear more than once; the caller
  *  checks the relation ids exist. */
 export function setSequenceSteps(state: ModelState, id: string, steps: SequenceStep[]): void {
-  const sequence = state.sequences?.[id]
+  const sequence = own(state.sequences, id)
   if (!sequence) return
   sequence.relationIds = steps.map((step) => step.relationId)
   // Like Studio's step list: descriptions run up to the last described step.
@@ -2102,7 +2103,7 @@ export function deleteSequence(state: ModelState, id: string): void {
 export function sequenceNodeIds(state: ModelState, id: string): string[] {
   const nodes = new Set<string>()
   for (const relationId of state.sequences?.[id]?.relationIds ?? []) {
-    const relation = state.c4Relations[relationId]
+    const relation = own(state.c4Relations, relationId)
     if (relation) { nodes.add(relation.sourceId); nodes.add(relation.targetId) }
   }
   return [...nodes]

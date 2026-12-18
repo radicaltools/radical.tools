@@ -59,6 +59,18 @@ export async function crucibleCommand(args: string[], io: Io): Promise<number> {
 
 // ─── init ────────────────────────────────────────────────────────────────────
 
+/** The text of the file at `path`, null when there is none. */
+function textOf(path: string): string | null {
+  try { return readFileSync(path, 'utf8') } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e }
+}
+
+/** Writes a file that is not there yet, its folder too; false, and the file
+ *  as it is, when there is one. */
+function writeNew(path: string, content: string): boolean {
+  mkdirSync(dirname(path), { recursive: true })
+  try { writeFileSync(path, content, { flag: 'wx' }); return true } catch (e) { if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false; throw e }
+}
+
 async function init(args: string[], io: Io): Promise<number> {
   let values: { file?: string; explore?: boolean }
   try {
@@ -77,9 +89,10 @@ async function init(args: string[], io: Io): Promise<number> {
   const settings = join(root, CRUCIBLE_FILE)
   const found = values.explore ? findExploreSettings(root) : undefined
   const exploreOf = (f: NonNullable<typeof found>) => ({ ...(f.runners.length ? { runners: f.runners } : {}), explore: f.explore })
-  if (existsSync(settings)) {
+  const kept = textOf(settings)
+  if (kept !== null) {
     let raw: Record<string, unknown> | undefined
-    try { raw = JSON.parse(readFileSync(settings, 'utf8')) as Record<string, unknown> } catch { raw = undefined }
+    try { raw = JSON.parse(kept) as Record<string, unknown> } catch { raw = undefined }
     if (!found) {
       say(CRUCIBLE_FILE, false)
     } else if (!raw || typeof raw !== 'object') {
@@ -102,32 +115,20 @@ async function init(args: string[], io: Io): Promise<number> {
   // The suite's spec: what it runs on, does and checks (the example's).
   const specFile = `${CRUCIBLE_SUITES}/counter.json`
   const specPath = join(root, specFile)
-  if (existsSync(specPath)) {
-    say(specFile, false)
-  } else {
-    mkdirSync(dirname(specPath), { recursive: true })
-    writeFileSync(specPath, `${JSON.stringify(exampleSpec(fuzzFile), null, 2)}\n`)
-    say(specFile, true)
-  }
+  say(specFile, writeNew(specPath, `${JSON.stringify(exampleSpec(fuzzFile), null, 2)}\n`))
 
   // The fuzz file: the spec's implementation, to change into the project's own.
   const fuzzPath = join(root, fuzzFile)
-  if (existsSync(fuzzPath)) {
-    say(fuzzFile, false)
-  } else {
-    mkdirSync(dirname(fuzzPath), { recursive: true })
-    writeFileSync(fuzzPath, exampleFuzzFile(fuzzFile, typescript && fuzzFile.endsWith('.ts')))
-    say(fuzzFile, true)
-  }
+  say(fuzzFile, writeNew(fuzzPath, exampleFuzzFile(fuzzFile, typescript && fuzzFile.endsWith('.ts'))))
 
   // The rounds of exploration hold builds and scripts: never committed.
   const ignore = join(root, '.gitignore')
   const line = `${CRUCIBLE_ROUNDS}/`
-  const lines = existsSync(ignore) ? readFileSync(ignore, 'utf8').split('\n').map((l) => l.trim()) : []
+  const text = textOf(ignore) ?? ''
+  const lines = text.split('\n').map((l) => l.trim())
   if (lines.includes(line) || lines.includes(CRUCIBLE_ROUNDS)) {
     io.out(`Kept   .gitignore (it ignores ${line})`)
   } else {
-    const text = existsSync(ignore) ? readFileSync(ignore, 'utf8') : ''
     appendFileSync(ignore, `${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`)
     io.out(`Wrote  .gitignore (${line})`)
   }

@@ -48,6 +48,6 @@ if (process.contextIsolated) {
     console.error(error)
   }
 } else {
-  // @ts-ignore
+  // @ts-expect-error: without context isolation the bridge is set by hand; this program does not declare it.
   window.electronAPI = api
 }

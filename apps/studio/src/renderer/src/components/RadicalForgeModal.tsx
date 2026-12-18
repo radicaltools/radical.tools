@@ -58,7 +58,6 @@ import {
   notNeededAdrOf,
   notNeededConcernsAdr,
   settledConcernsLine,
-  shownClarifyQuestions,
   planHubCheck,
   hubCheckFollows,
   buildHubCheckPrompt,
@@ -384,8 +383,6 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const [packPageByStage, setPackPageByStage] = useState<Partial<Record<ForgeStageId, number>>>({})
   /** What each stage's last run added, for its result (stageAddedRef keeps it for Regenerate). */
   const [addedByStage, setAddedByStage] = useState<Partial<Record<ForgeStageId, ModelIds & { fromPacks: string[] }>>>({})
-  /** The proposed answers opened to be changed (question ids). */
-  const [changingProposals, setChangingProposals] = useState<ReadonlySet<string>>(new Set())
   const [progressByStage, setProgressByStage] = useState<Partial<Record<ForgeStageId, StageProgress>>>({})
   /** Running total across every stage generated so far this wizard session —
    *  undefined until the first stage with usage data completes. */
@@ -536,7 +533,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     decided: decidedRef.current, stageAdded: stageAddedRef.current,
     clarifyStarted: [...clarifyStartedRef.current], generating: generatingRef.current ?? interruptRef.current,
   })
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- What was kept as JSON; every field is read with a default.
   const applyKeptRun = (k: Record<string, any>): void => {
     setStep(k.step ?? 'input')
     setDescription(k.description ?? '')
@@ -593,14 +590,14 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       if (!first) resetRun()
     })
     return () => { current = false }
-  }, [docId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [docId]) // eslint-disable-line react-hooks/exhaustive-deps -- A run is read once per model, not at every step of it.
   // Kept as it changes; a run not begun (nothing written) is kept as none.
   useEffect(() => {
     if (!docId || keptForRef.current !== docId) return
     const begun = step !== 'input' || description.trim() !== ''
     const t = setTimeout(() => { void (begun ? writeForgeRun(docId, keptRun()) : removeForgeRun(docId)) }, 200)
     return () => clearTimeout(t)
-  }) // eslint-disable-line react-hooks/exhaustive-deps
+  })
 
   // Docked: a column at the window's right edge, the rest of the app made
   // narrower beside it instead of covered (the choice and width kept).
@@ -719,7 +716,6 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   // stageReports/unavailableReason/description/aiSettings
   // without listing them is deliberate for the same reason — this is a
   // fire-once-per-stage-entry effect, not a sync-on-every-change one.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open || !currentStageId) return
     if (clarifyStartedRef.current.has(currentStageId)) return
@@ -767,7 +763,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
         // resurface when Generate itself is clicked.
         setClarifyStatusByStage((s) => ({ ...s, [currentStageId]: 'done' }))
       })
-  }, [open, currentStageId])
+  }, [open, currentStageId]) // eslint-disable-line react-hooks/exhaustive-deps -- Asked once as a stage is entered, with what there is then (see above).
 
   const setClarifyAnswer = useCallback((stageId: ForgeStageId, questionId: string, value: string | string[]) => {
     setClarifyAnswersByStage((prev) => ({
@@ -2255,7 +2251,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   </div>
                 )}
 
-                {report && !busy && !!refined?.items.length && (
+                {!!refined?.items.length && (
                   <details className="forge-card forge-gaps forge-refinements" data-testid="forge-refinements">
                     <summary>
                       <span className="forge-card-title">Refined {refined.items.length} element{refined.items.length === 1 ? '' : 's'} of earlier stages, as you accepted</span>
@@ -2265,7 +2261,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   </details>
                 )}
 
-                {report && !busy && gaps.length > 0 && (
+                {gaps.length > 0 && (
                   <details className="forge-card forge-gaps" data-testid="forge-gaps">
                     <summary>
                       <span className="forge-card-title">{gaps.length} open gap{gaps.length === 1 ? '' : 's'} in the model</span>
@@ -2327,7 +2323,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                   )
                 })()}
 
-                {report && !busy && prog?.usage && (() => {
+                {prog?.usage && (() => {
                   const u = prog.usage
                   const cachedPct = u.cachedInputTokens && u.inputTokens ? Math.round((u.cachedInputTokens / u.inputTokens) * 100) : null
                   return (

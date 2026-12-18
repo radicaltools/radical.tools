@@ -78,7 +78,7 @@ test('a click selects, a double-click opens the card, which then follows the sel
   await expect(studio.attribute('Name')).toHaveValue('API')
 })
 
-test('a long field reads as Markdown and edits on a click', async ({ page, studio }) => {
+test('a long field reads as Markdown and edits on a click', async ({ studio }) => {
   await studio.node('payments').dblclick()
   const description = studio.properties.getByRole('button', { name: 'Edit Description' })
   await expect(description).toHaveText('Card payments')

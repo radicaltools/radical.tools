@@ -54,7 +54,7 @@ function runHook(refs: Array<{ current: FakeElement | null }>, active: boolean, 
   if (!active) return
   if (typeof document === 'undefined') return
   const handler = (e: { target: unknown }): void => {
-    const target = e.target as { } | null
+    const target = e.target as object | null
     if (!target) return
     for (const r of refs) {
       const el = r.current

@@ -39,6 +39,7 @@ export function dialectOf(sql: string): string | undefined {
 
 /** A component's script, its markup blanked (lines kept); with `expressions`, Svelte's {…} in the markup kept too. */
 function scriptOf(component: string, expressions: boolean): string {
+  // codeql[js/incomplete-multi-character-sanitization] Picks the script out to read it as code; the result is never shown as HTML.
   return component.replace(/<script\b[^>]*>[\s\S]*?<\/script>|[^<]+|</g, (m) => {
     if (m.startsWith('<script')) return m
     if (!expressions) return m.replace(/[^\n]/g, ' ')

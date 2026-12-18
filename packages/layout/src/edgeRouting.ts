@@ -103,7 +103,7 @@ function astarSearch(
         const l = 2 * pos + 1, r = l + 1
         let s = -1, best = lastF
         if (l < n && heapF[l] < best) { s = l; best = heapF[l] }
-        if (r < n && heapF[r] < best) { s = r; best = heapF[r] }
+        if (r < n && heapF[r] < best) s = r
         if (s < 0) break
         heapF[pos] = heapF[s]; heapI[pos] = heapI[s]
         pos = s

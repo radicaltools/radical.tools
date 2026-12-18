@@ -67,7 +67,7 @@ function EnumOptionsInput({ options, onChange }: { options: string[]; onChange: 
   // Options changed from elsewhere (undo of a type edit, another card).
   useEffect(() => {
     setText((cur) => (parse(cur).join('\u0000') === options.join('\u0000') ? cur : options.join(', ')))
-  }, [options.join('\u0000')]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [options.join('\u0000')]) // eslint-disable-line react-hooks/exhaustive-deps -- The options are compared as text: the list is new at every render.
   // An option added goes in at once; one taken out or renamed when the
   // field is left or Enter is pressed, so an option an element holds is
   // asked about once (the editor asks before it narrows the metamodel),
@@ -97,7 +97,7 @@ function EnumOptionsInput({ options, onChange }: { options: string[]; onChange: 
     const { text: last, options: held, onChange: change } = latest.current
     const next = parse(last)
     if (next.join('\u0000') !== held.join('\u0000')) change(next)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <input
       className="mm-input mm-prop-options"
@@ -324,7 +324,7 @@ function useCardFocus(focusToken: number | undefined, setOpen: (v: boolean) => v
     if (focusToken === undefined) return
     setOpen(true)
     requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- setOpen is new at every render; the token says when to go to the card.
   }, [focusToken])
   return ref
 }
@@ -1066,7 +1066,6 @@ export function MetamodelEditor(): React.ReactElement {
     if (!viewpoint) return
     setFocusCard((cur) => ({ kind: 'viewpoint', id: viewpoint, token: (cur?.token ?? 0) + 1 }))
     setTab('list')
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const editInList = (s: NonNullable<DiagramSelection>): void => {
     if (s.kind === 'relation' && s.id === CONTAINS_EDGE) return
@@ -1089,7 +1088,7 @@ export function MetamodelEditor(): React.ReactElement {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- One listener for the dialog: the selection is read from its ref.
   }, [])
 
   return createPortal(

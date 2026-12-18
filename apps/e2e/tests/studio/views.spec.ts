@@ -1,4 +1,3 @@
-import { builtInC4Metamodel } from '@radical/common/metamodel'
 import { test, expect, fixture } from '../../support/fixtures'
 
 // Every view kind renders, from a deep link, the same way it did before.

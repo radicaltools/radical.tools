@@ -93,7 +93,7 @@ jobs:
   })
 
   it('Superseded run cancelled: finds a deploy outside a concurrency group, or in one that cancels it halfway', () => {
-    const noGroup = DEPLOY.replace(/    concurrency:\n.*\n.*\n/, '')
+    const noGroup = DEPLOY.replace(/ {4}concurrency:\n.*\n.*\n/, '')
     expect(checkConcurrency(repo({ 'deploy.yml': noGroup }))).toEqual([
       '.github/workflows/deploy.yml: job deploy deploys outside a concurrency group, so two deploys can overlap',
     ])
