@@ -101,6 +101,7 @@ No finding stays open (see the ADR *Static analysis on every pull request* in `.
 
 - **CodeQL** reads what is shipped and the workflows. Fix a finding; a false alarm is accepted on the line above it, with the reason: `// codeql[js/polynomial-redos] Every character starts a match, which is taken.`
 - **ESLint** reads all the code. The findings from before the rules came are recorded in `eslint-suppressions.json`; a file may not gain one. When you fix a recorded one, lower the record with `npm run lint -- --prune-suppressions`. A rule disabled in the code needs its reason after `--`.
+- **npm audit** (ADR *Known vulnerabilities held back by npm audit*): no critical or high vulnerability in the production dependencies. Update the package (`npm audit fix`); one that cannot be updated yet goes into `.radical/sensors/npm-accepted.json` with a reason and a date.
 
 ## Pull request process
 

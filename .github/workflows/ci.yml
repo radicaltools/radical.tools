@@ -95,9 +95,10 @@ jobs:
 
   # ESLint and CodeQL over the whole tree, beside the tests (ADR Static
   # analysis on every pull request). Both write SARIF into reports/sarif; the
-  # sensors codeql and eslint count it, and the job Architecture model judges
+  # sensors codeql and eslint count it, npm-vulnerabilities runs npm audit
+  # over the lockfile, and the job Architecture model judges
   # the counts: no open security finding, no open quality finding, lint
-  # findings held down. A finding is fixed, or accepted in the code with a
+  # findings held down, no severe vulnerability in production. A finding is fixed, or accepted in the code with a
   # reason (tools/ci/codeql.mjs, tools/ci/lint.mjs).
   static-analysis:
     name: Static analysis

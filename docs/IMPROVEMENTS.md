@@ -401,7 +401,16 @@ written first through the worktree's own MCP server, then the `sarif` sensor and
   has nothing like it.
 - **Hub packs do not use the sensor yet.** The packs Code quality gate, Secure coding and Technical debt could bring
   `sarif.*` conditions ready to measure, as the CI/CD pack does with `github-actions`.
-- **Not covered, found on the way:** vulnerable dependencies (`npm audit`), unused exports, duplicated code.
+- **One fitness function, one trigger.** Known vulnerabilities are judged on a pull request (severe ones in production)
+  and at night (all the rest), so one decision has two fitness functions with the same measure, and its ADR is never
+  verified on a pull request.
+- **CI does not run the oldest Node the packages promise.** They say Node 20.11, CI has 24: the update of `unpdf` to 3
+  (which needs 22) broke reading PDFs in Assay on Node 20, and only a local run on 20 showed it. `unpdf` stays at 1.6,
+  the last one for Node 20.
+- **`radical sense` prints no labels.** A sensor with scopes and severities prints the same metric name ten times over;
+  the values can be told apart only in the file.
+- **Not covered, found on the way:** Electron is 16 major versions behind (accepted until 2027-01-17), unused exports,
+  duplicated code.
 
 ### Dogfooding (2026-12-05): Crucible suite specs
 

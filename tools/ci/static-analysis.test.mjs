@@ -98,8 +98,8 @@ describe('the pipeline', () => {
   })
 
   it('measures each sensor in one of the two jobs', () => {
-    for (const name of ['codeql', 'eslint']) {
-      expect(sensors[name].adapter).toBe('sarif')
+    for (const [name, adapter] of [['codeql', 'sarif'], ['eslint', 'sarif'], ['npm-vulnerabilities', 'npm-audit']]) {
+      expect(sensors[name].adapter).toBe(adapter)
       expect(scripts['sense:static-analysis']).toContain(`--only ${name}`)
       expect(scripts['sense:pull-request']).toContain(`--except ${name}`)
     }

@@ -1119,6 +1119,12 @@
     "targetId": "1f9494e1-c104-43f8-9179-57a9336163db"
   },
   {
+    "id": "0973793e-3c20-496f-a110-831592fb910a",
+    "relationType": "satisfies",
+    "sourceId": "974cc763-a121-4f53-a92d-18a64562a0c9",
+    "targetId": "fc7bf374-be94-49e7-b6eb-fb70521e15c5"
+  },
+  {
     "id": "099f659f-fba7-45f9-b857-dc1364df3b73",
     "relationType": "verifies",
     "sourceId": "c5ee2274-53df-4e77-b7ff-8bb12e343a85",
@@ -1162,6 +1168,13 @@
     "relationType": "verifies",
     "sourceId": "5d1db7bf-cae3-4b3d-9b19-f266ed76eaaf",
     "targetId": "9c38b50f-0829-4fa8-a34c-4d6c1c0350d1"
+  },
+  {
+    "id": "0a2d5c05-2691-4330-8067-581c29bf9cc0",
+    "quote": "npm audit is a fitness function with a sensor of its own.",
+    "relationType": "derives",
+    "sourceId": "bc59cdb5-68a9-4733-9fb9-fab45d1db791",
+    "targetId": "44b516df-9522-43ca-8ff1-a499846ddeb3"
   },
   {
     "id": "0a2f062a-32af-4534-9d80-b29893e5c649",
@@ -2762,6 +2775,12 @@
     "targetId": "e176a386-bc23-4fc2-80f3-5735bac134ce"
   },
   {
+    "id": "174d87bf-66ed-4efa-b3e2-944e8cfc69a7",
+    "relationType": "traces-to",
+    "sourceId": "d5d6e07b-14a8-4ca0-a721-2dd5f049965a",
+    "targetId": "dbf04f30-aa60-4d7c-818a-fb41188c24c3"
+  },
+  {
     "id": "175bfd7a-f6ea-44a0-b810-5482804091a2",
     "relationType": "satisfies",
     "sourceId": "156f4473-a44b-424f-b5c1-62e044522faf",
@@ -3281,6 +3300,12 @@
     "relationType": "verifies",
     "sourceId": "381d78fb-87b0-4428-8034-2e2323500c59",
     "targetId": "7f5a39b1-b58e-4e58-90e2-1b1fe9323d19"
+  },
+  {
+    "id": "1bd9c94d-5764-40ca-aa97-3279cfd2a6c0",
+    "relationType": "implements",
+    "sourceId": "b24c795c-dc4e-4eca-a70a-61e80304a97d",
+    "targetId": "dbf04f30-aa60-4d7c-818a-fb41188c24c3"
   },
   {
     "id": "1bf5bd50-b5e8-4fb3-905d-365e2dbd870c",
@@ -4320,6 +4345,12 @@
     "relationType": "satisfies",
     "sourceId": "917d9018-dff9-45b1-87dc-d01f8ac836bb",
     "targetId": "6ede1867-514a-4579-a8de-b9763f300f7d"
+  },
+  {
+    "id": "25814564-d1b0-4150-af2e-ca3b51815dc5",
+    "relationType": "traces-to",
+    "sourceId": "bc59cdb5-68a9-4733-9fb9-fab45d1db791",
+    "targetId": "195fb6b6-e3d8-47e3-b6d2-6d2b67791e80"
   },
   {
     "id": "25854380-0658-4984-a090-9e1cbb68606e",
@@ -9876,6 +9907,12 @@
     "targetId": "a7464ac4-e765-4073-af21-7e0bc1782c8e"
   },
   {
+    "id": "529c0bf8-f07a-4169-94d3-e1e67f1de3f0",
+    "relationType": "traces-to",
+    "sourceId": "fc7bf374-be94-49e7-b6eb-fb70521e15c5",
+    "targetId": "dbf04f30-aa60-4d7c-818a-fb41188c24c3"
+  },
+  {
     "id": "52b0d16d-48b6-4a7d-822e-3cb64a85f0d3",
     "relationType": "constrains",
     "sourceId": "8a2fb157-4bb6-4043-9748-42152f8cb625",
@@ -9947,6 +9984,12 @@
     "relationType": "verifies",
     "sourceId": "4e8f5201-ab83-4f55-9ce2-516242645fec",
     "targetId": "0b3494f2-23c6-4541-b91b-b03a1c0de62f"
+  },
+  {
+    "id": "537771dc-58ef-4233-9bd6-5b15c181b8f0",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "bc59cdb5-68a9-4733-9fb9-fab45d1db791"
   },
   {
     "id": "53786150-2596-4a10-b67b-cbcfd71ef744",
@@ -18909,6 +18952,12 @@
     "targetId": "cb2a9f54-7fc1-4f30-b178-fcb5f9c3a76b"
   },
   {
+    "id": "9d925565-ae3c-4d52-a27a-ec9616f06aff",
+    "relationType": "verifies",
+    "sourceId": "48447490-b128-4821-b2a3-4c97ca5710fc",
+    "targetId": "fc7bf374-be94-49e7-b6eb-fb70521e15c5"
+  },
+  {
     "id": "9d92ad55-648d-435e-9cfe-2c80e5d8d427",
     "relationType": "verifies",
     "sourceId": "0c21598f-7ac3-4761-ba98-e64b8bea9e16",
@@ -19172,6 +19221,12 @@
     "targetId": "ee4640ad-5252-4acf-8467-9bee0bf2e1e6"
   },
   {
+    "id": "9f95fe13-c5d6-41ef-bcd9-fde51119a2d1",
+    "relationType": "verifies",
+    "sourceId": "079ec469-ffa0-4da5-9203-1e8c5c41c9e6",
+    "targetId": "bc59cdb5-68a9-4733-9fb9-fab45d1db791"
+  },
+  {
     "id": "9f9e882f-ac73-4a2a-8ce8-a730c8b1d2c9",
     "quote": "How does it work on legacy code, e.g. VB6?\nimprove the quality of reverse engineering, from new technologies and old ones alike",
     "relationType": "derives",
@@ -19336,6 +19391,13 @@
     "relationType": "derives",
     "sourceId": "ef5a3079-48c7-43b9-a20d-fa7fea8e32dd",
     "targetId": "48604bc7-944d-4bea-bf39-ec39a7b329b0"
+  },
+  {
+    "id": "a10183bc-28aa-4846-9cfc-ce6cb0fa9740",
+    "quote": "A known severe vulnerability in what ships is fixed, or accepted with a reason and a date by which it is settled.",
+    "relationType": "derives",
+    "sourceId": "d5d6e07b-14a8-4ca0-a721-2dd5f049965a",
+    "targetId": "44b516df-9522-43ca-8ff1-a499846ddeb3"
   },
   {
     "id": "a121a818-bfac-4a85-9e2a-28c6fff56e77",
@@ -19912,6 +19974,12 @@
     "relationType": "interacts",
     "sourceId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
     "targetId": "38ef3bc6-f81d-4d7e-b942-bdb21e743db5"
+  },
+  {
+    "id": "a60d382a-e81c-4aa6-a8e5-6c6ed5cb7d33",
+    "relationType": "verifies",
+    "sourceId": "79c854a2-909e-4aeb-b176-6c38d4e7ff6e",
+    "targetId": "d5d6e07b-14a8-4ca0-a721-2dd5f049965a"
   },
   {
     "id": "a6374edc-8441-4fd6-aaa5-321de439d59c",
@@ -20749,6 +20817,13 @@
     "targetId": "f86bd942-6665-443a-a6b0-895af8ed3111"
   },
   {
+    "id": "ad267349-64b3-4979-be74-11a9ee93cc43",
+    "quote": "A known severe vulnerability in what ships is fixed, or accepted with a reason and a date by which it is settled.\nnpm audit is a fitness function with a sensor of its own.",
+    "relationType": "derives",
+    "sourceId": "fc7bf374-be94-49e7-b6eb-fb70521e15c5",
+    "targetId": "44b516df-9522-43ca-8ff1-a499846ddeb3"
+  },
+  {
     "id": "ad305d72-73e1-4665-bd21-44a15c3d56c6",
     "label": "bundled into",
     "relationType": "interacts",
@@ -21450,6 +21525,12 @@
     "relationType": "derives",
     "sourceId": "24e8705e-b92a-42d7-b340-8d859e9bd490",
     "targetId": "5d8ffddf-95d1-49ff-a154-98cf9737a094"
+  },
+  {
+    "id": "b28b339b-5183-440b-baeb-a1875a83d1b4",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "d5d6e07b-14a8-4ca0-a721-2dd5f049965a"
   },
   {
     "id": "b28e593f-0c62-4808-b3fe-49b56e0da0cc",
@@ -24294,6 +24375,12 @@
     "relationType": "verifies",
     "sourceId": "0b820fa7-ebc8-401c-82d9-eb566524ca24",
     "targetId": "d7403bea-6d05-4284-b64f-8c2716d74963"
+  },
+  {
+    "id": "ca0fc6ab-089c-4d39-bd6d-4b3a58d4dc24",
+    "relationType": "implements",
+    "sourceId": "9d5fcc16-85c3-48d8-a914-85a0d10bb291",
+    "targetId": "dbf04f30-aa60-4d7c-818a-fb41188c24c3"
   },
   {
     "id": "ca116b34-9ee9-4ded-8b02-da92840b866d",
@@ -29785,6 +29872,12 @@
     "relationType": "implements",
     "sourceId": "e41c4ac6-8b6e-44d3-93e1-dc97f18b4272",
     "targetId": "ebfb317a-e388-4c3c-85f9-7dcdd7c5316a"
+  },
+  {
+    "id": "f7a8578f-3288-4639-ba83-3e88cc8418e4",
+    "relationType": "constrains",
+    "sourceId": "dbf04f30-aa60-4d7c-818a-fb41188c24c3",
+    "targetId": "974cc763-a121-4f53-a92d-18a64562a0c9"
   },
   {
     "id": "f7b770bb-9b61-4afe-9e6b-ac53367fc9f0",

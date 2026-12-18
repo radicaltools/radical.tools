@@ -34,14 +34,14 @@
     "prepublishOnly": "npm run typecheck && npm test && npm run test:package"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.2.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "elkjs": "^0.9.3",
     "mdb-reader": "^3.2.0",
     "playwright-core": "1.63.0",
     "undici": "^6.29.1"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.2.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@radical/assay": "*",
     "@radical/common": "*",
     "@radical/hub-catalogue": "*",

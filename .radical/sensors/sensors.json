@@ -60,6 +60,13 @@
       "args": [
         "reports/sarif/eslint.sarif"
       ]
+    },
+    "npm-vulnerabilities": {
+      "adapter": "npm-audit",
+      "args": [
+        "--accepted",
+        ".radical/sensors/npm-accepted.json"
+      ]
     }
   }
 }

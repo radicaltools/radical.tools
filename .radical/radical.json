@@ -4844,6 +4844,19 @@
     ] },
     { "element": "ba8fe9be-eac4-4f43-9b64-f70328007873", "name": "New lint finding refused", "tests": [
       "tools/ci/static-analysis.test.mjs › ESLint's findings › recorded are let be, one more in the file is open, and one fewer asks to lower the record"
+    ] },
+    { "element": "079ec469-ffa0-4da5-9203-1e8c5c41c9e6", "name": "Audit measured by scope", "tests": [
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › counts each advisory once, in production when it is in both scopes",
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › measures nothing when npm could not look"
+    ] },
+    { "element": "79c854a2-909e-4aeb-b176-6c38d4e7ff6e", "name": "Acceptance runs out", "tests": [
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › counts an accepted one apart until its date, and as open the day after",
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › accepts only the advisories an entry names",
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › refuses an acceptance without a reason, a date or a package"
+    ] },
+    { "element": "48447490-b128-4821-b2a3-4c97ca5710fc", "name": "Severe vulnerability refused", "tests": [
+      "apps/cli/src/sense.test.ts › radical sense › refuses a change while a production dependency has a known severe vulnerability, until it is accepted",
+      "tools/ci/static-analysis.test.mjs › the pipeline › measures each sensor in one of the two jobs"
     ] }
   ]
 }

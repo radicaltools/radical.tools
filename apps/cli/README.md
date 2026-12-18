@@ -614,6 +614,7 @@ radical sense command --name workspaces -- node tools/check-workspaces.mjs
 radical sense json k6-summary.json --metric 'api.latency.p95=/metrics/http_req_duration/p(95)@ms' --label env=staging
 radical sense json coverage-summary.json --metric 'coverage.lines=total.lines.pct@%' --out reports/metrics/coverage.json
 radical sense sarif reports/sarif
+radical sense npm-audit --accepted npm-accepted.json
 ```
 
 - `command [--name <metric>] -- <command…>`: the command's exit code
@@ -625,6 +626,10 @@ radical sense sarif reports/sarif
   (open), `sarif.security`, `sarif.quality`, `sarif.suppressed` and
   `sarif.suppressed.unjustified` (in the code, without a reason). A failed
   analysis measures nothing.
+- `npm-audit [--accepted <file>]`: the advisories `npm audit` reports, each
+  once, per scope: `npm.vulnerabilities{scope=production|development}`,
+  `npm.vulnerabilities.severity{scope=…,severity=…}` and others. The file
+  lists those accepted, each with a reason and the last day it holds.
 - `--folder <dir>`: the model folder (default: the working directory); the
   values go into its `.state/measurements.json`, the latest of each metric
   and labels.

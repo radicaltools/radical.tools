@@ -161,11 +161,31 @@ describe('radical sense', () => {
     expect((await check([], [])).said).toContain('sarif.rules{tool=CodeQL} >= 1')
   })
 
+  it('refuses a change while a production dependency has a known severe vulnerability, until it is accepted', async () => {
+    const cwd = await modelWith([fitness('deps', 'No severe vulnerability', {
+      cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', measure: `npm-audit --npm '"${process.execPath}" npm.mjs' --accepted accepted.json`,
+      metrics: 'npm.vulnerabilities.severity{scope=production,severity=high} == 0\nnpm.vulnerabilities.accepted.unused == 0',
+    })])
+    const found = { vulnerabilities: { electron: { via: [{ name: 'electron', title: 'Use after free', url: 'https://github.com/advisories/GHSA-1', severity: 'high' }] } }, metadata: { dependencies: { prod: 1, dev: 0 } } }
+    await writeFile(join(cwd, 'npm.mjs'), `console.log(${JSON.stringify(JSON.stringify(found))})`)
+    const check = async (accepted: unknown[]) => {
+      await writeFile(join(cwd, 'accepted.json'), JSON.stringify({ accepted }))
+      const sensed = await run(cwd, 'sense', 'run', '--trigger', 'pull-request', '--folder', 'model', '--out', 'metrics')
+      expect(sensed.code, sensed.err).toBe(0)
+      const { code, out, err } = await run(cwd, 'check', 'model', '--metrics', 'metrics')
+      return { code, said: out + err }
+    }
+    const open = await check([])
+    expect(open.code).toBe(1)
+    expect(open.said).toContain('npm.vulnerabilities.severity{scope=production,severity=high} == 0')
+    expect((await check([{ package: 'electron', reason: 'The update is a change of its own.', until: '2999-01-01' }])).said).not.toContain('npm.vulnerabilities')
+  })
+
   it('exits 2 when it cannot measure', async () => {
     const cwd = await workspace()
     const unknown = await run(cwd, 'sense', 'k6', 'report.json', '--folder', 'model')
     expect(unknown.code).toBe(2)
-    expect(unknown.err).toContain('No sensor adapter k6. The adapters: command, github-actions, json, lighthouse, machine, playwright, sarif.')
+    expect(unknown.err).toContain('No sensor adapter k6. The adapters: command, github-actions, json, lighthouse, machine, npm-audit, playwright, sarif.')
     const missing = await run(cwd, 'sense', 'json', 'gone.json', '--metric', 'a=b', '--folder', 'model')
     expect(missing.code).toBe(2)
     expect(missing.err).toContain('radical sense json: cannot read gone.json: no such file')
