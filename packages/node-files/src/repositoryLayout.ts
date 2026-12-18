@@ -7,6 +7,7 @@
 
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
+import { trimEndOf } from '@radical/common/text'
 import { MD_MANIFEST_FILE } from '@radical/common/formats/mdFolder'
 import { MODEL_FOLDER, OLD_MODEL_FOLDER, RADICAL_DIR, modelFolderCandidates, startsEmpty } from '@radical/common/modelFolders'
 import { REPOSITORY_FILE, elementPaths, parseRepositoryFile, type MappedElement, type RepositoryFile } from '@radical/common/repositoryMapping'
@@ -176,7 +177,7 @@ export async function missingCodePaths(root: string, nodes: Array<{ id: string; 
     if (typeof node.description !== 'string' || node.type === 'need') continue
     const gone = new Set<string>()
     for (const match of node.description.matchAll(CODE_PATH)) {
-      const path = match[1].replace(/\.+$/, '')
+      const path = trimEndOf(match[1], /\./)
       const parts = path.split('/')
       if (!top.has(parts[0]) || parts.some((p) => MADE.has(p) || /N{3,}|X{3,}/.test(p)) || await exists(join(root, path))) continue
       gone.add(path)

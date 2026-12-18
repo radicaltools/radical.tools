@@ -9,6 +9,7 @@
  * Consolidated here so every caller shares one (correct) definition.
  */
 import { C4Node, C4Relation, COLLAPSED_HEIGHT, COLLAPSED_WIDTH, NODE_SIZES, isContainerType, landscapeSlot } from '@radical/common/c4'
+import { own } from '@radical/common/own'
 import { rolledUpLabel } from './edgeLabels'
 
 
@@ -325,7 +326,7 @@ export function settleMovedNodes(
     const parents = [...new Set(moved.map((id) => nodes[id].parentId).filter((p): p is string => !!p && !!nodes[p]))]
     for (const parentId of parents) touched.push(...growWithRoom(nodes, parentId, on, fit))
     for (const id of alone) {
-      const node = nodes[id]
+      const node = own(nodes, id)!
       const frame = on.boxOf(nodes[node.parentId!])
       const box = on.boxOf(node)
       Object.assign(node, centredIn({ width: frame.w, height: frame.h }, { width: box.w, height: box.h }, compoundPadding(nodes[node.parentId!].type)))
@@ -869,8 +870,10 @@ export function projectToVisibleGraph(
     if (isContainerType(n.type) && n.collapsed) {
       const w = COLLAPSED_WIDTH[n.type]
       const h = COLLAPSED_HEIGHT[n.type]
+      // codeql[js/remote-property-injection] The ids are the model's own keys, written to a new map of this function.
       visible[n.id] = n.width === w && n.height === h ? n : { ...n, width: w, height: h }
     } else {
+      // codeql[js/remote-property-injection] The ids are the model's own keys, written to a new map of this function.
       visible[n.id] = n
     }
   }

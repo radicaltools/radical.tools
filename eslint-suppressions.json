@@ -1,0 +1,1302 @@
+{
+  ".claude/skills/radical-diagram/scripts/validate.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  ".radical/sensors/model-check-in-ci.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  ".radical/sensors/model-layers.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/bench/forge-live/evaluate.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/bench/harness/kit/check.mjs": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/bench/harness/kit/http.mjs": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/bench/harness/score.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/agentConfig.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/assay.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/check.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/ciResults.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/cli.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/commentMarkup.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-useless-escape": {
+      "count": 2
+    }
+  },
+  "apps/cli/src/confluence.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "apps/cli/src/confluenceComments.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/cli/src/confluenceTree.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/crucible.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "apps/cli/src/crucibleExplore.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/discussionJournal.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/discussionSync.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "apps/cli/src/discussionsCommand.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/explore.ts": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "apps/cli/src/federation.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/fuzz.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/harden.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/hooks.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/implement.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/cli/src/moveLayout.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/repositorySensors.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/sense.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/cli/src/sensors/github-actions.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/sensors/json.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/sensors/lighthouse.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/sensors/machine.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/sensors/sarif.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "apps/cli/src/setup.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/status.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/cli/src/verify.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/cli/src/wikiExport.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/HubApp.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/hubRoute.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/mcp/src/assay.ts": {
+    "complexity": {
+      "count": 9
+    }
+  },
+  "apps/mcp/src/crucible.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/mcp/src/explore.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/mcp/src/folderModel.ts": {
+    "complexity": {
+      "count": 8
+    }
+  },
+  "apps/mcp/src/forge.ts": {
+    "complexity": {
+      "count": 10
+    }
+  },
+  "apps/studio/src/renderer/src/App.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/ai/providers/gemini.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/ai/providers/ollama.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/ai/providers/openai.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/ai/runner.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/AIReportLine.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/AISettingsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/AgentForgeModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/ConcernWizard.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/DiscussionPanel.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/FindInView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/ForgePanelParts.tsx": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "apps/studio/src/renderer/src/components/HubImportModal.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/Inspector.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/MatrixView.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/MetamodelEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/MilestoneEditOverlay.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/NavHistory.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/PresentationBar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/QuickSearch.tsx": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "apps/studio/src/renderer/src/components/RadicalForgeModal.tsx": {
+    "complexity": {
+      "count": 11
+    }
+  },
+  "apps/studio/src/renderer/src/components/SequenceView.tsx": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    },
+    "complexity": {
+      "count": 5
+    }
+  },
+  "apps/studio/src/renderer/src/components/Toolbar.tsx": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 4
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/TreemapView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/Freshness.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/ImplementationTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/SettingsTab.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/ThisChange.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/TracePanel.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/attention.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/paths.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/inspector/shared.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/components/metamodel/MetamodelInspector.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/components/metamodel/metamodelGraph.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/crucible/CruciblePlace.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/studio/src/renderer/src/discussions/session.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/navHistory.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/persist/webFolder.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/persistence/autosave.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    },
+    "complexity": {
+      "count": 4
+    }
+  },
+  "apps/studio/src/renderer/src/persistence/changeFlash.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/persistence/followAgent.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/persistence/githubFollow.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/persistence/inspector.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/studio/src/renderer/src/route.ts": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "apps/studio/src/renderer/src/store/documentStore.ts": {
+    "complexity": {
+      "count": 6
+    },
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "apps/studio/tools/generate-sample.js": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 4
+    }
+  },
+  "packages/assay/bench/score.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/aspire.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/cite.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/code.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/assay/src/dbtests.ts": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "packages/assay/src/domain.ts": {
+    "complexity": {
+      "count": 11
+    }
+  },
+  "packages/assay/src/entries.ts": {
+    "complexity": {
+      "count": 7
+    }
+  },
+  "packages/assay/src/explore.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/extract.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/assay/src/forms.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/assay/src/laravel.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/assay/src/link.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/messages.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/assay/src/msbuild.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/plan.ts": {
+    "complexity": {
+      "count": 8
+    }
+  },
+  "packages/assay/src/rails-ecto.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/repositories.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/routines.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/assay/src/runtime.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/skeleton.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/sources.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/spring.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/assay/src/stacks.ts": {
+    "complexity": {
+      "count": 14
+    }
+  },
+  "packages/assay/src/yaml.ts": {
+    "@typescript-eslint/triple-slash-reference": {
+      "count": 1
+    }
+  },
+  "packages/ci-reader/src/ciResults.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/ci-reader/src/repositoryModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/forge/modelCheck.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/forge/oneByOne.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/forge/proposals.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/ai/forge/refinements.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/ai/forge/views.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/common/src/ai/queryLanguage.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "no-useless-escape": {
+      "count": 14
+    }
+  },
+  "packages/common/src/ai/tools/layoutTools.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/tools/metamodelTools.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/common/src/ai/tools/milestoneTools.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/tools/nodeTools.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/common/src/ai/tools/presentationTools.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/tools/propertyBag.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/tools/relationTools.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/ai/tools/sequenceTools.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/ai/tools/viewTools.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/common/src/branchChanges.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/c4.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/configChanges.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/evidence.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/files.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/format.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/goals.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/index.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/common/src/check/metrics.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/check/profiles.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/reports.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/check/rules.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/check/trace.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/check/words.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/common/src/concernScope.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/concerns.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/discussions.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/common/src/federation.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "packages/common/src/formats/assayRunStatus.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/formats/checksMigration.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/formats/forgeRunStatus.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/formats/mdFolder.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/common/src/formats/mdFolderSync.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/formats/modelBase.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/formats/structurizrDsl.ts": {
+    "complexity": {
+      "count": 10
+    }
+  },
+  "packages/common/src/hubImport.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/common/src/hubViews.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/metamodel/domainModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/metamodel/ears.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/common/src/metamodel/lookup.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/metamodel/statechart.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/metamodel/validate.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/model.ts": {
+    "complexity": {
+      "count": 10
+    }
+  },
+  "packages/common/src/modelMerge.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/common/src/nodeSummary.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/relationRules.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/repositoryMapping.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "packages/common/src/search.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/common/src/version.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/common/src/viewPipeline.ts": {
+    "complexity": {
+      "count": 10
+    }
+  },
+  "packages/common/src/wikiDocument.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/crucible/src/differences.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/crucible/src/engine.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/crucible/src/findings.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/crucible/src/signature.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/crucible/src/suiteSpec.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/packs/architecture/concern-communication-style.ts": {
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/packs/sdlc/concern-release-versioning.ts": {
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/packs/ux/concern-accessibility.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/src/catalogue.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/src/packCheck.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/src/packSpec.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/hub-catalogue/vite.cjs": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "packages/layout/bench/nestedLayout.bench.mts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/layout/bench/tidy-all.mts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "packages/layout/bench/tidy-debug.mts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "packages/layout/bench/tidy-draw.mts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "packages/layout/bench/tidy-why.mts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "packages/layout/bench/tidy-yard.mts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "packages/layout/src/annealing.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/constraints.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/crossingOpt.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/layout/src/edgeRouting.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/layout/src/geometry.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/liveColaEngine.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 27
+    },
+    "complexity": {
+      "count": 9
+    }
+  },
+  "packages/layout/src/portAllocator.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/radicalLayout.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/smartLayout.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 4
+    }
+  },
+  "packages/layout/src/tidy/cost.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/layout/src/tidy/index.ts": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "packages/layout/src/tidy/layout.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/tidy/moves.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/layout/src/viewInput.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/node-files/buildInfo.cjs": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "packages/node-files/src/gitDeps.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "packages/node-files/src/gitModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/node-files/src/repositoryLayout.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/AddPicker.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/Canvas.tsx": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 40
+    },
+    "complexity": {
+      "count": 10
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/DeleteConfirmDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/ElementVerification.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/components/ExploreMenu.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/MockupWireframe.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/NodeDiscussionBadges.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/NodeWizard.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/components/RightPanel.tsx": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 6
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/SelectionActions.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/SmartLayoutButton.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/TableView.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/ViewPipelinePanel.tsx": {
+    "complexity": {
+      "count": 4
+    },
+    "no-useless-assignment": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 6
+    }
+  },
+  "packages/ui/src/components/WarnierView.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/components/WikiView.tsx": {
+    "complexity": {
+      "count": 11
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/components/edges/RelationEdge.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/components/edges/edgeGeometry.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/components/nodes/C4Nodes.tsx": {
+    "complexity": {
+      "count": 7
+    }
+  },
+  "packages/ui/src/hooks/menuKeys.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/hooks/useOutsideClick.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/store/canvasFocus.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/store/diagramStore.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 236
+    },
+    "complexity": {
+      "count": 42
+    }
+  },
+  "packages/ui/src/store/exploration.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/store/showInView.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/ui/testing/setup.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "tools/a11y-deadlines.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/ci/checked.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/ci/workflows.mjs": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "tools/nightly-findings.ts": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}

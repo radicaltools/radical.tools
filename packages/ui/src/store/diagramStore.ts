@@ -27,7 +27,6 @@ import {
   SlideCanvasState,
   NodePosition,
   ModelPin,
-  PositionMap,
   LayoutConstraint,
   AlignConstraint,
   defaultGridColumns,
@@ -49,8 +48,6 @@ import {
   allowedPlacesText,
   isParentAllowed,
   isPlacementAllowed,
-  canAddMoreOfType,
-  inferRelationType,
   wizardFor,
   sameWizardLink,
   wizardLinksOf,
@@ -108,6 +105,7 @@ import { loadStudioSettings, updateStudioSettings } from '../studioSettings'
 import { lowDetailAt } from './canvasDetail'
 import { viewCameras } from './viewCameras'
 import { CANVAS_MAX_ELEMENTS, notePlacesOnly, type EdgeStyle, type ViewPipeline, addToViewList, isBackwardStep, isInViewFolder, keepOtherModelsPlaces, removeFromViewList, viewCanvasPositions, viewFolderRenameTarget, viewShowsEveryNode, wikiDepthOf, trimStepBackward, withCanvasPositions } from '@radical/common/c4'
+import { own } from '@radical/common/own'
 
 // ─── Smart Layout "why this layout" report ───────────────────────────────────
 //
@@ -1485,7 +1483,7 @@ function settleMoveOnShownCanvas(
   const shownNodes: Record<string, C4Node> = Object.fromEntries(Object.entries(state.c4Nodes).map(([id, n]) => [id, { ...n }]))
   // Fit as fitParentToChildren does, on the copy.
   const fit = (parentId: string): void => {
-    const parent = shownNodes[parentId]
+    const parent = own(shownNodes, parentId)
     if (!parent || !isContainerType(parent.type) || isEffectivelyCollapsed(parent, viewCollapsedSet, expandedSet)) return
     const children = Object.values(shownNodes).filter((c) => c.parentId === parentId && (!viewFilter || viewFilter.has(c.id)))
     if (!children.length) return

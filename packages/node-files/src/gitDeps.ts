@@ -35,9 +35,10 @@ export function depsCacheDir(env: NodeJS.ProcessEnv = process.env): string {
   return join(base, 'radical')
 }
 
-/** An address git fetches from (https://, ssh://, git@host:path), not a path. */
-/** A git address (a URL or scp-like user@host:path), not a path on disk. */
-export const isAddress = (repo: string): boolean => /^[a-z][a-z0-9+.-]*:\/\//i.test(repo) || /^[^/\\]+@[^/\\]+:/.test(repo)
+/** A git address (a URL or scp-like user@host:path), not a path on disk. One
+ *  that starts with a dash is none: git would read it as an option
+ *  (--upload-pack=<a program to run>). */
+export const isAddress = (repo: string): boolean => /^[a-z][a-z0-9+.-]*:\/\//i.test(repo) || /^[^/\\@-][^/\\@]*@[^/\\:]+:/.test(repo)
 
 /** The repository's address; a path is relative to the model folder. */
 export const repoAddress = (repo: string, home: string): string => (isAddress(repo) || isAbsolute(repo) ? repo : resolve(home, repo))
@@ -48,7 +49,7 @@ async function cacheRepo(address: string, cacheDir: string): Promise<string> {
   if (!(await stat(join(dir, 'HEAD')).then(() => true, () => false))) {
     await mkdir(dir, { recursive: true })
     await git(dir, ['init', '-q', '--bare'])
-    await git(dir, ['remote', 'add', 'origin', address])
+    await git(dir, ['remote', 'add', '--', 'origin', address])
     // A partial clone: trees come with a fetch, blobs only when read.
     await git(dir, ['config', 'remote.origin.promisor', 'true'])
     await git(dir, ['config', 'remote.origin.partialclonefilter', 'blob:none'])

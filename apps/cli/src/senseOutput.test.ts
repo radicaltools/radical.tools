@@ -149,6 +149,14 @@ describe('what a run says it did not measure', () => {
     ])
   })
 
+  it('leaves the conditions of a fitness function another job measures in part', async () => {
+    const other = node('ff2', 'fitness-fn', 'Both', { cadence: 'triggered', trigger: 'deploy', invocation: 'automated', measure: 'drift\ncommand --name own -- node -v', metrics: 'own.exit_code == 0' })
+    const cwd = await repository({ hosts: 1, more: [other] })
+    const part = await senseRun(cwd, '--out', 'metrics', '--only', 'drift')
+    expect(part).toMatchObject({ code: 0, err: '' })
+    expect((await senseRun(cwd, '--dry-run', '--except', 'drift')).out).toContain('would make 1 run for 1 fitness function.')
+  })
+
   it('counts what the sensor writes itself, and leaves tests and reviews alone', async () => {
     const script = `const c = JSON.parse(process.argv[process.argv.indexOf('--context') + 1]);
       require('fs').writeFileSync(c.metricsOut, JSON.stringify({ format: 'radical-metrics', version: 1, source: 'drift', at: '2026-12-18T10:00:00Z', measurements: [{ metric: 'ansible_changed', value: 0 }] }))`

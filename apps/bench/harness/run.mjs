@@ -50,7 +50,9 @@ const git = (work, ...args) => spawnSync('git', ['-c', 'user.name=bench', '-c', 
 
 function init() {
   const metaFile = path.join(LOG, 'meta.json');
-  if (fs.existsSync(metaFile)) return JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  let kept = null;
+  try { kept = fs.readFileSync(metaFile, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  if (kept !== null) return JSON.parse(kept);
   fs.mkdirSync(WORK_ROOT, { recursive: true });
   const work = fs.mkdtempSync(path.join(WORK_ROOT, 'shop-'));
   fs.mkdirSync(path.join(work, 'docs'));

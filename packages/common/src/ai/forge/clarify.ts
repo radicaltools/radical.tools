@@ -59,8 +59,9 @@ export function parseClarifyResponse(text: string): ClarifyStageQuestion[] {
 export function parseClarifyReply(text: string): ClarifyStageQuestion[] | null {
   try {
     let s = text.trim()
-    const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/)
-    if (fence) s = fence[1].trim()
+    const open = s.indexOf('```')
+    const close = open < 0 ? -1 : s.indexOf('```', open + 3)
+    if (close >= 0) s = s.slice(open + 3, close).replace(/^json/, '').trim()
     const start = s.indexOf('[')
     const end = s.lastIndexOf(']')
     if (start === -1 || end === -1 || end < start) return null

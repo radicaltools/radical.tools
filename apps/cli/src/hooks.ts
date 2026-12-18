@@ -56,6 +56,7 @@ export function withoutLine(lines: string[], folder: string): { lines: string[];
   return at < 0 ? { lines, at } : { lines: [...lines.slice(0, at), ...lines.slice(at + 2)], at }
 }
 
+// codeql[js/incomplete-sanitization] No backslash is left to escape: each was made a slash first.
 export const quote = (text: string) => `"${text.replace(/\\/g, '/').replace(/(["$`])/g, '\\$1')}"`
 
 /** This CLI's package, pinned to its version unless it is a dev build. */

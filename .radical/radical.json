@@ -4824,6 +4824,40 @@
     { "element": "84bac76a-65fb-44d7-a5db-4085a02ccb32", "name": "Checks not run tests", "tests": [
       "packages/common/tests/checkNotRun.test.ts"
     ] },
+    { "element": "1a30dac9-dd25-4bd0-b216-7dc01fd850a8", "name": "SARIF results measured", "tests": [
+      "apps/cli/src/sensors/sarif.test.ts › radical sense sarif › counts the open findings of each tool: security by severity, quality, by rule, suppressed apart",
+      "apps/cli/src/sensors/sarif.test.ts › radical sense sarif › counts a clean run as zeros, and a tool over all the files named",
+      "apps/cli/src/sensors/sarif.test.ts › radical sense sarif › reads the severity from the rule or the finding, and the tag security when neither gives one",
+      "apps/cli/src/sensors/sarif.test.ts › radical sense sarif › counts no result that passed or is gone, and a suppression only once it is accepted"
+    ] },
+    { "element": "d66a891d-e857-44e5-991e-a6de2921fd74", "name": "Broken analysis refused", "tests": [
+      "apps/cli/src/sensors/sarif.test.ts › radical sense sarif › measures nothing from an analysis that failed, did not finish or is not there"
+    ] },
+    { "element": "05e68a23-4276-4919-967e-c7691ae50897", "name": "Two jobs share the trigger", "tests": [
+      "apps/cli/src/sense.test.ts › radical sense › run measures only the sensors chosen, or all but them, so that two jobs share a trigger",
+      "tools/ci/static-analysis.test.mjs › the pipeline › measures each sensor in one of the two jobs"
+    ] },
+    { "element": "1756c743-17f1-4d4f-8db8-7f513d9cdba2", "name": "Vulnerable change refused", "tests": [
+      "apps/cli/src/sense.test.ts › radical sense › refuses a change with an open security finding, or one accepted without a reason",
+      "tools/ci/static-analysis.test.mjs › accepting a CodeQL finding › writes the reason into the SARIF; a comment without one stays unjustified",
+      "tools/ci/static-analysis.test.mjs › the pipeline › analyses on every pull request, hands what it measured to the model's check, and is part of the gate"
+    ] },
+    { "element": "ba8fe9be-eac4-4f43-9b64-f70328007873", "name": "New lint finding refused", "tests": [
+      "tools/ci/static-analysis.test.mjs › ESLint's findings › recorded are let be, one more in the file is open, and one fewer asks to lower the record"
+    ] },
+    { "element": "079ec469-ffa0-4da5-9203-1e8c5c41c9e6", "name": "Audit measured by scope", "tests": [
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › counts each advisory once, in production when it is in both scopes",
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › measures nothing when npm could not look"
+    ] },
+    { "element": "79c854a2-909e-4aeb-b176-6c38d4e7ff6e", "name": "Acceptance runs out", "tests": [
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › counts an accepted one apart until its date, and as open the day after",
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › accepts only the advisories an entry names",
+      "apps/cli/src/sensors/npm-audit.test.ts › radical sense npm-audit › refuses an acceptance without a reason, a date or a package"
+    ] },
+    { "element": "48447490-b128-4821-b2a3-4c97ca5710fc", "name": "Severe vulnerability refused", "tests": [
+      "apps/cli/src/sense.test.ts › radical sense › refuses a change while a production dependency has a known severe vulnerability, until it is accepted",
+      "tools/ci/static-analysis.test.mjs › the pipeline › measures each sensor in one of the two jobs"
+    ] },
     { "element": "2550fd28-8973-4b8d-9f9e-1716df4a92cc", "name": "Sensor output tests", "tests": [
       "apps/cli/src/senseOutput.test.ts"
     ] },

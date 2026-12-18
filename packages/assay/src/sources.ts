@@ -20,6 +20,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { unzipSync } from 'fflate'
 import { Parser } from 'htmlparser2'
 import { emptyFacts, type DocumentFact, type RepositoryFacts } from './facts'
+import { trimEndOf, trimOf } from '@radical/common/text'
 import { SKIPPED, decodeText, posix, type RepoFiles } from './files'
 
 /** Where the central repository keeps the run's copies of documents, and the code of .zip files. */
@@ -34,7 +35,13 @@ const PDF = /\.pdf$/i
 const MARKDOWN = /(\.(md|markdown|mdx|txt|text)|(^|\/)[^./]+)$/i
 const ASCIIDOC = /\.(adoc|asciidoc)$/i
 /** A document Assay reads in a repository: a README or changelog of any name (README!!.txt, Changelog-server.txt), or a document of a docs or decisions folder. */
-const REPOSITORY_DOCUMENT = /(^|\/)(read[_ -]?me[^/]*|changelog|changes|history|leeme|warning)([^/]*\.(md|markdown|txt|adoc|rst))?$|(^|\/)(docs?|documentation|adrs?|decisions|architecture)\/(.+\/)?[^/]+\.(md|markdown|adoc|asciidoc|rst|txt)$|^[^/]+\.(md|markdown|adoc|rst)$/i
+function isRepositoryDocument(file: string): boolean {
+  const folders = file.split('/')
+  const name = folders.pop()!
+  if (/^(read[_ -]?me|(changelog|changes|history|leeme|warning)(.*\.(md|markdown|txt|adoc|rst))?$)/i.test(name)) return true
+  if (!folders.length) return /.\.(md|markdown|adoc|rst)$/i.test(name)
+  return /.\.(md|markdown|adoc|asciidoc|rst|txt)$/i.test(name) && folders.some((f) => /^(docs?|documentation|adrs?|decisions|architecture)$/i.test(f))
+}
 const FIXTURE = /(^|\/)(tests?|__tests__|fixtures?|testdata)\//i
 /** A link's answer, a file of a source, or all of a .zip file's contents, bigger than this is not taken. */
 const MAX_BYTES = 50_000_000
@@ -54,7 +61,7 @@ export function within(dir: string, path: string): boolean {
 /** A file or folder name to keep: no separators or control characters, and
  *  not made only of dots; `fallback` when nothing is left. */
 export function safeName(name: string, fallback: string): string {
-  const clean = name.replace(/[\/\\\u0000-\u001f<>:"|?*]+/g, '-').replace(/^[-\s]+|[-\s]+$/g, '').slice(0, 80)
+  const clean = trimOf(name.replace(/[\/\\\u0000-\u001f<>:"|?*]+/g, '-'), /[-\s]/).slice(0, 80)
   return /^\.*$/.test(clean) ? fallback : clean
 }
 
@@ -63,7 +70,7 @@ export function safeName(name: string, fallback: string): string {
  *  whose # lines are comments. */
 export function headingsOf(text: string, file = 'x.md'): DocumentFact['headings'] {
   const adoc = ASCIIDOC.test(file)
-  const marker = adoc ? /^(={1,6})\s+(.+?)\s*$/ : MARKDOWN.test(file) ? /^(#{1,6})\s+(.+?)\s*#*\s*$/ : null
+  const marker = adoc ? /^(={1,6})\s+(\S.*)$/ : MARKDOWN.test(file) ? /^(#{1,6})\s+(\S.*)$/ : null
   if (!marker) return []
   const out: DocumentFact['headings'] = []
   // A code block: Markdown's ``` or ~~~ fence (with its language), closed by
@@ -77,8 +84,9 @@ export function headingsOf(text: string, file = 'x.md'): DocumentFact['headings'
     }
     if (open) { fence = open[1]; return }
     if (out.length >= MAX_HEADINGS) return
-    const m = marker.exec(line)
-    if (m) out.push({ level: m[1].length, text: m[2], line: i + 1 })
+    const m = marker.exec(line.trimEnd())
+    // Markdown may close a heading with #s (## Title ##).
+    if (m) out.push({ level: m[1].length, text: adoc ? m[2] : trimEndOf(m[2], /#/).trimEnd() || '#', line: i + 1 })
   })
   return out
 }
@@ -94,7 +102,7 @@ export function documentFact(repository: string, file: string, text: string, ori
 /** The documents of a repository of code, read where they are. */
 export function readDocuments(files: RepoFiles, repo: string): DocumentFact[] {
   return files.list
-    .filter((f) => REPOSITORY_DOCUMENT.test(f) && !FIXTURE.test(f))
+    .filter((f) => isRepositoryDocument(f) && !FIXTURE.test(f))
     .map((f) => documentFact(repo, f, files.read(f)))
 }
 
@@ -288,24 +296,27 @@ export function unpackZip(zip: string, parent: string, into: string): string[] {
 export function ignored(dir: string): void {
   mkdirSync(dir, { recursive: true })
   const file = join(dir, '.gitignore')
-  if (!existsSync(file)) writeFileSync(file, '# Radical Assay\'s copies: kept out of git unless the team chooses otherwise.\n*\n')
+  try {
+    writeFileSync(file, '# Radical Assay\'s copies: kept out of git unless the team chooses otherwise.\n*\n', { flag: 'wx' })
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
 }
 
 // ─── Links ───────────────────────────────────────────────────────────────────
 
 /** The eight 16-bit groups of an IPv6 address (with an IPv4 tail, if written so), or null. */
 function groupsOf(address: string): number[] | null {
-  let text = address.toLowerCase().replace(/%.*$/, '')
-  const tail = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text)
+  let text = address.toLowerCase().split('%', 1)[0]
+  const at = text.lastIndexOf(':') + 1
+  const tail = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text.slice(at))
   if (tail) {
     const [a, b, c, d] = tail.slice(1).map(Number)
-    text = `${text.slice(0, tail.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
+    text = `${text.slice(0, at)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
   }
   const [head, rest] = text.split('::')
   const left = head ? head.split(':') : []
   const right = rest !== undefined && rest ? rest.split(':') : []
   const fill = rest === undefined ? 0 : 8 - left.length - right.length
-  const groups = [...left, ...Array(Math.max(0, fill)).fill('0'), ...right].map((g) => parseInt(g, 16))
+  const groups = [...left, ...Array(Math.max(0, fill)).fill('0'), ...right].map((g) => (/^[0-9a-f]+$/.test(g) ? parseInt(g, 16) : NaN))
   return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xffff) ? groups : null
 }
 

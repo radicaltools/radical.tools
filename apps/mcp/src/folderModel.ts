@@ -511,9 +511,13 @@ export class FolderModel {
   private async writeGate(name: string): Promise<string> {
     if (name !== 'forge_start' && name !== 'assay_finish') return ''
     const file = join(this.folder, CHECK_CONFIG_FILE)
-    if (await stat(file).then(() => true, () => false)) return ''
     const forge = name === 'forge_start'
-    await writeFile(file, serializeCheckConfig(forge ? strictCheckConfig() : existingCodeCheckConfig()))
+    try {
+      await writeFile(file, serializeCheckConfig(forge ? strictCheckConfig() : existingCodeCheckConfig()), { flag: 'wx' })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') return ''
+      throw error
+    }
     return forge
       ? `\n\nWrote ${CHECK_CONFIG_FILE}, the gate the new model starts with: every rule an error and every goal at 100% (radical check and Studio's Inspector read it).`
       : `\n\nWrote ${CHECK_CONFIG_FILE} for existing code: every rule an error, waiting for the baselines of its first run. Once the model is complete, run radical check --adopt (with the test reports) and commit check.json.`

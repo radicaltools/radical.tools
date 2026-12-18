@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { builtInGovernanceMetamodel } from '../src/metamodel'
 import { CHECK_RULES, FOLDER_RULES, strictCheckConfig } from '../src/check'
-import { CONCERNS_QUESTION_ID, FORGE_CHECK_PERSON_SETTLES, FORGE_CHECK_WAITS_FOR_CODE, SETTLE_CONCERN_TOOL, buildCheckFixPrompt, forgeCheckGuard, forgeCheckOf, forgeModelCheck, formatForgeCheck, isModelFinding, NOT_NEEDED_LABEL, notNeededAdrOf, notNeededConcernsAdr, quotesDescription,  } from '../src/ai/forge'
+import { FORGE_CHECK_PERSON_SETTLES, FORGE_CHECK_WAITS_FOR_CODE, SETTLE_CONCERN_TOOL, buildCheckFixPrompt, forgeCheckGuard, forgeCheckOf, forgeModelCheck, formatForgeCheck, isModelFinding, NOT_NEEDED_LABEL, notNeededAdrOf, notNeededConcernsAdr, quotesDescription,  } from '../src/ai/forge'
 import { checkModel } from '../src/check'
 import type { C4Node, C4Relation, DiagramData } from '../src/c4'
 

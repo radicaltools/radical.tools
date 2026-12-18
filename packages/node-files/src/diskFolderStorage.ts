@@ -62,6 +62,7 @@ async function takeWriteTurn(base: string, forRead = false): Promise<() => Promi
 async function waitForWriter(file: string): Promise<void> {
   const deadline = Date.now() + LOCK_WAIT_MS
   for (;;) {
+    // codeql[js/file-system-race] A lock file may go between the two: the age only tells a lock left behind, and the turn is taken with O_EXCL.
     const held = await readFile(file, 'utf-8').catch(() => null)
     const age = await stat(file).then((s) => Date.now() - s.mtimeMs, () => 0)
     if (held === null || staleLock(held, age) || Date.now() > deadline) return
@@ -76,6 +77,7 @@ async function takeTurn(base: string, forRead = false): Promise<() => Promise<vo
   const deadline = Date.now() + LOCK_WAIT_MS
   for (;;) {
     try {
+      // codeql[js/file-system-race] O_EXCL (wx) refuses whatever took the file's place, a link too.
       await writeFile(file, mine, { encoding: 'utf-8', flag: 'wx' })
       // Given back only while it is still this writer's.
       return async () => {
@@ -84,10 +86,12 @@ async function takeTurn(base: string, forRead = false): Promise<() => Promise<vo
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
     }
+    // codeql[js/file-system-race] A lock file may go between the two: the age only tells a lock left behind, and the turn is taken with O_EXCL.
     const held = await readFile(file, 'utf-8').catch(() => null)
     const age = await stat(file).then((s) => Date.now() - s.mtimeMs, () => 0)
     if (held !== null && staleLock(held, age)) {
       // Taken out only as it was read: another writer may have taken it over.
+      // codeql[js/file-system-race] The second look is the check itself; the turn is taken with O_EXCL.
       if (await readFile(file, 'utf-8').catch(() => null) === held) await rm(file, { force: true })
       continue
     }

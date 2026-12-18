@@ -1,0 +1,14 @@
+{
+  "accepted": [
+    {
+      "package": "electron",
+      "until": "2027-01-17",
+      "reason": "Electron 29 is many major versions behind. The update touches the Desktop app's windows, its preload bridge and the installers on three systems, so it is a change of its own, tested on each of them."
+    },
+    {
+      "package": "extract-zip",
+      "until": "2027-01-17",
+      "reason": "Unpacks Electron's own download when it is installed and is not in the app; it goes with Electron's update."
+    }
+  ]
+}

@@ -6,7 +6,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseClarifyResponse, parseClarifyReply, formatClarificationAnswers, buildClarifyPrompt } from '../src/ai/forge/clarify'
 import { CONCERNS_QUESTION_ID } from '../src/ai/forge/concerns'
-import type { ConcernPack } from '../src/concerns'
 
 describe('parseClarifyResponse', () => {
   it('parses a clean JSON array', () => {
@@ -46,11 +45,6 @@ describe('parseClarifyResponse', () => {
   })
 })
 
-const PACK: ConcernPack = {
-  id: 'concern-authentication', name: 'Authentication', description: 'Who is calling.',
-  concern: { id: 'authentication', trigger: 'LIST NODES', why: 'w', group: 'identity' },
-  templateParams: [{ key: 'IDENTITY', label: 'How do people sign in?', defaultValue: 'idp', options: [{ value: 'idp', label: 'a provider' }, { value: 'none', label: 'nobody' }] }],
-}
 
 describe('buildClarifyPrompt', () => {
   it('asks no concern packs: the Hub check before and after C4 brings them', () => {

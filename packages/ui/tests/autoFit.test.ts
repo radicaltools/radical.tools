@@ -15,9 +15,7 @@ import { loadStudioSettings } from '../src/studioSettings'
 
 // jsdom-like minimal window stub for the timer registry the store uses.
 beforeEach(() => {
-  // @ts-ignore
   if (typeof globalThis.window === 'undefined') {
-    // @ts-ignore
     globalThis.window = globalThis as any
   }
   // Reset timer registry between tests

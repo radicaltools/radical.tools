@@ -22,6 +22,8 @@ npm run dev        # Electron app with hot-reload
 npm test           # Run tests
 npm run e2e        # End-to-end suite (Playwright), see apps/e2e/README.md
 npm run typecheck  # Type-check
+npm run lint       # ESLint
+npm run codeql     # CodeQL security and quality analysis (the first run downloads about 660 MB)
 ```
 
 ## Project structure
@@ -72,7 +74,7 @@ packages/
 ## Daily workflow (for maintainers)
 
 The `main` branch is protected — direct pushes are rejected. All changes go through a PR.
-CI (`Type-check & Test`, `E2E` and `Architecture model`) must pass before merging. The last runs `radical check` on `.radical/model/` with the test reports and the measurements: a change that alters behaviour updates the model (requirements, scenarios and the tests they name). Run `npm run test:reports`, `npm run e2e`, `npm run sense:pull-request` and `npm run check:architecture -- --metrics reports/metrics` locally first. A change to the UI also updates the manual (`apps/web/manual.html`) and its screenshots (`npm run docs:screenshots`).
+CI (`Type-check & Test`, `E2E`, `Static analysis` and `Architecture model`) must pass before merging. The last runs `radical check` on `.radical/model/` with the test reports and the measurements: a change that alters behaviour updates the model (requirements, scenarios and the tests they name). Run `npm run test:reports`, `npm run e2e`, `npm run lint`, `npm run codeql`, `npm run sense:static-analysis`, `npm run sense:pull-request` and `npm run check:architecture -- --metrics reports/metrics` locally first. A change to the UI also updates the manual (`apps/web/manual.html`) and its screenshots (`npm run docs:screenshots`).
 
 Recommended git aliases (set up once globally):
 
@@ -93,11 +95,19 @@ git done                       # pushes branch and opens PR in the browser
 
 Branch naming: `feature/<name>`, `hotfix/<name>`, `docs/<name>`.
 
+### Static analysis
+
+No finding stays open (see the ADR *Static analysis on every pull request* in `.radical/model/`):
+
+- **CodeQL** reads what is shipped and the workflows. Fix a finding; a false alarm is accepted on the line above it, with the reason: `// codeql[js/polynomial-redos] Every character starts a match, which is taken.`
+- **ESLint** reads all the code. The findings from before the rules came are recorded in `eslint-suppressions.json`; a file may not gain one. When you fix a recorded one, lower the record with `npm run lint -- --prune-suppressions`. A rule disabled in the code needs its reason after `--`.
+- **npm audit** (ADR *Known vulnerabilities held back by npm audit*): no critical or high vulnerability in the production dependencies. Update the package (`npm audit fix`); one that cannot be updated yet goes into `.radical/sensors/npm-accepted.json` with a reason and a date.
+
 ## Pull request process
 
 1. **Create a branch** from `main` (use `git feature` / `git hotfix` above).
 2. **Write or update tests** for changed behaviour (run `npm test`).
-3. **Type-check** — `npm run typecheck` must pass with no errors.
+3. **Type-check and lint** — `npm run typecheck` and `npm run lint` must pass with no errors.
 4. **Keep PRs focused** — one feature or fix per PR.
 5. **Add a changelog entry** under `## [Unreleased]` in `CHANGELOG.md` for a change users can see; a release moves those entries under its version (see *Releasing* in the README).
 6. **Describe what and why** in the PR description.

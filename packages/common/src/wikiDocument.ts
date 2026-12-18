@@ -13,7 +13,11 @@ const INFOBOX_TEXT_KEYS = new Set(['technology', 'date', 'version', 'owner', 'au
 const EARS_CLAUSE_KEYS = new Set(['trigger', 'precondition', 'unwanted_condition', 'feature', 'action'])
 
 export function wikiFieldTitle(label: string): string {
-  return label.replace(/\s*\([^)]*\)\s*$/, '') || label
+  const text = label.trimEnd()
+  if (!text.endsWith(')')) return label
+  // The "(" of the last pair of brackets: the first after any ")" before it.
+  const open = text.indexOf('(', text.lastIndexOf(')', text.length - 2) + 1)
+  return (open < 0 ? label : text.slice(0, open).trimEnd()) || label
 }
 
 export interface WikiContext {

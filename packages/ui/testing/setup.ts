@@ -3,9 +3,7 @@
  * (which references `window.__rfCurrentViewport` and similar globals
  * for canvas plumbing) can run under node without jsdom.
  */
-// @ts-ignore
 if (typeof globalThis.window === 'undefined') {
-  // @ts-ignore
   globalThis.window = globalThis as any
 }
 ;(globalThis as any).window.__rfCurrentViewport = undefined

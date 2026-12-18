@@ -1,9 +1,9 @@
-import React, { ChangeEvent, useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react'
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { onExploration, tooLargeToExplore, useDiagramStore, viewById, type BranchOverlay } from '../store/diagramStore'
 import { useNodeLabels, useNodesPlacesAside, useTextAsideMemo } from '../store/nodeSelectors'
-import { type C4Node, type C4Relation, NODE_COLORS, TYPE_LABELS, TYPE_ICON_PATHS, NODE_FG, isBackwardStep } from '@radical/common/c4'
+import { type C4Node, NODE_COLORS, TYPE_LABELS, TYPE_ICON_PATHS, isBackwardStep } from '@radical/common/c4'
 import { resolveEarsSubject, isReservedPropertyKey, relationDisplayLabel, relationTypeName, requirementStatePhrase, type PropertyDef } from '@radical/common/metamodel'
 import { EarsQuickEntry } from './EarsQuickEntry'
 import { ViewPipelinePanel } from './ViewPipelinePanel'
@@ -78,7 +78,7 @@ function useViewNodeCounts(views: Record<string, DiagramView>): Record<string, n
       clearTimeout(t)
       if (handle !== undefined) { if (idleKind) cancelIdleCallback(handle); else clearTimeout(handle) }
     }
-  }, [count]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [count]) // eslint-disable-line react-hooks/exhaustive-deps -- count is made of all that the counting reads.
   return counts
 }
 
@@ -1467,7 +1467,7 @@ function ViewList({ readOnly = false, onOpenProps, onOpenFolder }: {
     requestAnimationFrame(show)
     const timer = setTimeout(() => setFlashFolder(null), 1600)
     return () => clearTimeout(timer)
-  }, [reveal.at]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reveal.at]) // eslint-disable-line react-hooks/exhaustive-deps -- reveal.at is new at every request, also for the same folder.
   const toggleFolder = (path: string) => setClosed((prev) => {
     const next = new Set(prev)
     if (next.has(path)) next.delete(path); else next.add(path)
@@ -2107,7 +2107,6 @@ function SequencePropertiesContent({ sequenceId, readOnly = false, onClose }: { 
 }
 
 // EARS inline sentence editor for right panel (compact)
-const EARS_SENTENCE_FIELDS = ['trigger', 'precondition', 'unwanted_condition', 'feature', 'action'] as const
 
 /** A part of the sentence, edited in place. Declared here, not in the
  *  sentence's render: a reload of the folder (an agent's write) re-rendered
@@ -2192,13 +2191,11 @@ function HubTemplateSection({
   importId,
   nodeId,
   readOnly,
-  updateNode,
 }: {
   record: HubImportRecord
   importId: string
   nodeId: string
   readOnly: boolean
-  updateNode: (id: string, updates: Record<string, unknown>) => void
 }) {
   const applyHubTemplate = useDiagramStore((s) => s.applyHubTemplate)
   const [editing, setEditing] = useState(false)
@@ -2206,7 +2203,7 @@ function HubTemplateSection({
 
   // Sync draft when record changes externally (e.g. after save/load). Before
   // the return below: a hook after it ran on some renders and not others.
-  useEffect(() => { setDraft({ ...record.paramValues }) }, [importId, JSON.stringify(record.paramValues)]) // eslint-disable-line
+  useEffect(() => { setDraft({ ...record.paramValues }) }, [importId, JSON.stringify(record.paramValues)]) // eslint-disable-line react-hooks/exhaustive-deps -- The values are compared as text: the record is a new object after every save.
 
   // If nodeParams map exists, use only this node's params (undefined = node has none).
   // Fall back to record.templateParams only when no per-node map was built (legacy records).
@@ -2904,7 +2901,6 @@ function PropertiesContent({ readOnly = false, onClose, nodeId, branch, onOpenVi
               importId={hubEntry[0]}
               nodeId={node.id}
               readOnly={locked}
-              updateNode={(id, patch) => updateNode(id, patch as Parameters<typeof updateNode>[1])}
             />
           </section>
         )}

@@ -54,7 +54,7 @@ test('zoomed out the canvas draws blocks with names, zoomed in cards, and a bloc
 
 // A card lower than its text keeps its name and technology whole and shows
 // only the lines of its description that fit, the last cut with an ellipsis.
-test('a low card keeps its name whole and cuts its description at the last line that fits', async ({ page, studio }) => {
+test('a low card keeps its name whole and cuts its description at the last line that fits', async ({ studio }) => {
   const doc = JSON.parse(fixture('bookstore'))
   const long = 'Takes the orders and the catalogue requests of the web app, checks the stock, reserves the books, charges the card through the payment provider and keeps an audit trail of every change it makes.'
     .repeat(3)

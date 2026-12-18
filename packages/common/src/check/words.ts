@@ -8,6 +8,8 @@
 // gives them. Presence and form only: whether a sentence means what another
 // one means is the agent's review (review_requirements), not this.
 
+import { trimEndOf, trimOf, trimStartOf } from '../text'
+
 /** A reading of a text, kept: a check reads the same need and quote once
  *  for every requirement that rests on it. Results are shared; callers do
  *  not change them. */
@@ -106,8 +108,8 @@ export const needAnswers = (text: string): string[] => needParts(text).filter((p
  *  question, answer or the text before the questions. */
 export const quoteFragments = (quote: unknown): string[][] => (typeof quote === 'string' ? fragmentsOf(quote) : [])
 const fragmentsOf = kept((quote: string): string[][] => {
-  return quote.split('\n').map((line) => line.trim().replace(/^["'“‘„>]+|["'”’]+$/g, '').trim()).filter(Boolean)
-    .map((line) => line.split(/…|\.\.\./).map((piece) => plainWords(piece).replace(/^["']+|["']+$/g, '').trim()).filter(Boolean))
+  return quote.split('\n').map((line) => trimEndOf(trimStartOf(line.trim(), /["'“‘„>]/), /["'”’]/).trim()).filter(Boolean)
+    .map((line) => line.split(/…|\.\.\./).map((piece) => trimOf(plainWords(piece), /["']/).trim()).filter(Boolean))
     .filter((pieces) => pieces.length)
 })
 

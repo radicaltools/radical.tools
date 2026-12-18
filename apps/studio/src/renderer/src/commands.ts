@@ -32,7 +32,7 @@ export function useRegisterCommands(owner: string, build: () => Command[], deps:
       delete owners[owner]
       return { owners }
     })
-  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps -- The caller gives the dependencies of build.
 }
 
 /** The commands that apply now, in the order they were registered. */

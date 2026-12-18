@@ -8,6 +8,7 @@
 // cites the facts of both sides.
 
 import type { AddressFact, ApiFact, Link, RepositoryFacts, RoutineFact, ServiceFact, Unit, UrlFact } from './facts'
+import { trimEndOf } from '@radical/common/text'
 import { NOT_SERVICE_HOST } from './code'
 
 /** Ports many programs listen on: a remote address on one of them names no unit by its port. */
@@ -24,7 +25,7 @@ const GENERIC = /^\/(api\/?)?(health|healthz|ready|readiness|live|liveness|ping|
  *  matching any segment, a run-time part only a parameter. */
 export function pathMatches(named: string, declared: string): boolean {
   const a = named.split('/').slice(1)
-  const b = declared.replace(/\/+$/, '').split('/').slice(1)
+  const b = trimEndOf(declared, /\//).split('/').slice(1)
   if (a.length !== b.length) return false
   return a.every((seg, i) => /^\{.*\}$/.test(b[i]) || seg === b[i])
 }
@@ -155,7 +156,7 @@ export function linkRepositories(repositories: RepositoryFacts[]): Link[] {
   // Data: a database a unit's connection string names; the deployed service, when its server is one.
   for (const db of repositories.flatMap((r) => r.databases)) {
     if (!db.unit) continue
-    const host = db.server?.toLowerCase().replace(/[\\/].*$/, '')
+    const host = db.server?.toLowerCase().split(/[\\/]/, 1)[0]
     const named = host ? (nameFrom(host, db.unit) ?? []).find((t) => t.unit?.id !== db.unit) : undefined
     add('data', db.unit, db.id, 'observed', [db.id, ...(named?.service ? [named.service.id] : [])], `${db.engine}${db.name ? ` ${db.name}` : ''}`)
     const via = named ? named.unit?.id ?? named.service!.id : undefined

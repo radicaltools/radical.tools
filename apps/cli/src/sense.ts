@@ -14,11 +14,12 @@ import { REVIEWS_FILE as REPOSITORY_REVIEWS, elementPaths, mappingRoot, readRepo
 import { repositoryPart } from '@radical/common/repositoryMapping'
 import { modelFolderArg } from './modelFolder'
 import { composeFolder, federationOthers } from './federation'
-import { formatDryRun, isDue, leftOut, metricConditions, planRun, type PlannedLine, type Step } from './senseRunPlan'
+import { formatDryRun, isDue, leftOut, metricConditions, planRun, sensorsOf, type PlannedLine, type Step } from './senseRunPlan'
 import { SENSOR_ADAPTERS, sensorAdapter } from './sensors/registry'
 
 export const SENSE_USAGE = `Usage: radical sense <adapter> [input] [options]
-       radical sense run --trigger <event> --out <dir> [--log <dir>] [--dry-run] [--folder <dir>] [--context <k=v>]
+       radical sense run --trigger <event> --out <dir> [--only <sensor>]… [--except <sensor>]…
+                         [--log <dir>] [--dry-run] [--folder <dir>] [--context <k=v>]
        radical sense review <name> --passed|--failed --by <who> [--note <text>] [--folder <dir>]
 
 Measures with one sensor adapter and keeps what it measured beside the model,
@@ -40,7 +41,10 @@ automated fitness function triggered on <event> (pull-request, nightly,
 weekly, release, deploy), with its adapter, into one radical-metrics/1 file
 a line in <dir>. It names each line it could not measure, and each condition
 of those fitness functions nothing in the run measured. Continual and
-temporal fitness functions are not run: they have no event. A line may name a
+temporal fitness functions are not run: they have no event. With --only it runs
+the lines that name that sensor, with --except all the others (repeat either
+for more): jobs of one pipeline then share a trigger, each measuring what it
+has the inputs for. A line may name a
 sensor of the repository's ${SENSORS_FILE} instead of an adapter: its
 command runs from the repository's root once for each of the model's
 elements the fitness function's ADR constrains (also an ADR of a model it
@@ -195,14 +199,15 @@ function sayUnmatched(measuredBy: Map<C4Node, Measurement[] | null>, whole: Meas
 async function runCommand(args: string[], io: Io, now: () => Date): Promise<number> {
   let parsed
   try {
-    parsed = parseArgs({ args, options: { trigger: { type: 'string' }, out: { type: 'string' }, log: { type: 'string' }, 'dry-run': { type: 'boolean', default: false }, folder: { type: 'string' }, context: { type: 'string', multiple: true } } })
+    parsed = parseArgs({ args, options: { trigger: { type: 'string' }, out: { type: 'string' }, log: { type: 'string' }, 'dry-run': { type: 'boolean', default: false }, only: { type: 'string', multiple: true }, except: { type: 'string', multiple: true }, folder: { type: 'string' }, context: { type: 'string', multiple: true } } })
   } catch (error) {
     io.err(`${(error as Error).message}\n\n${SENSE_USAGE}`)
     return 2
   }
   const { values } = parsed
-  const { trigger, out, log, folder: given, context } = values
+  const { trigger, out, log, only, except, folder: given, context } = values
   if (!trigger || (!out && !values['dry-run'])) { io.err(SENSE_USAGE); return 2 }
+  if (only && except) { io.err(`Give --only or --except, not both.\n\n${SENSE_USAGE}`); return 2 }
   const named = await modelFolderArg(given, io.cwd)
   const folder = resolve(io.cwd, named)
   let nodes
@@ -226,9 +231,18 @@ async function runCommand(args: string[], io: Io, now: () => Date): Promise<numb
     io.err(`Cannot read the model folder ${named}: ${(error as Error).message}`)
     return 2
   }
-  const planned = planRun(nodes.filter((n) => isDue(n, trigger)), {
+  const due = nodes.filter((n) => isDue(n, trigger))
+  // A misspelt name would leave its fitness functions unmeasured in every job.
+  const measuring = sensorsOf(due)
+  const unknown = (only ?? except ?? []).filter((name) => !measuring.has(name))
+  if (unknown.length) {
+    io.err(`No fitness function triggered on ${trigger} measures with ${unknown.join(', ')}; the sensors they name: ${[...measuring].sort().join(', ') || 'none'}.`)
+    return 2
+  }
+  const chosen = (sensor: string): boolean => (only ? only.includes(sensor) : !except?.includes(sensor))
+  const planned = planRun(due, {
     cwd: io.cwd, out: out === undefined ? '<out>' : resolve(io.cwd, out), ...(log === undefined ? {} : { log: resolve(io.cwd, log) }),
-    extra: (context ?? []).flatMap((c) => ['--context', c]), applied: model.applied, context: model.context, sensors,
+    extra: (context ?? []).flatMap((c) => ['--context', c]), applied: model.applied, context: model.context, sensors, chosen,
   })
   const rest = leftOut(nodes, trigger)
   if (!planned.length) {
@@ -253,7 +267,8 @@ async function runCommand(args: string[], io: Io, now: () => Date): Promise<numb
     }
     measuredBy.set(line.node, found)
   }
-  sayUnmatched(measuredBy, whole, io)
+  // One with a line left to another job is not wholly measured here.
+  sayUnmatched(new Map([...measuredBy].filter(([node]) => [...sensorsOf([node])].every(chosen))), whole, io)
   return [...measuredBy.values()].includes(null) ? 2 : 0
 }
 

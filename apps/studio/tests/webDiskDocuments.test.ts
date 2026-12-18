@@ -341,7 +341,7 @@ describe('a file or folder model removed from the list of models', () => {
   it('in the desktop app: the entries go, and the app asks nothing of the disk', async () => {
     // Every capability the desktop app gives the page (src/preload/index.ts),
     // each writing down that it was asked.
-    const capabilities = [...readFileSync(new URL('../src/preload/index.ts', import.meta.url), 'utf8').matchAll(/^  (\w+): \(/gm)].map(([, name]) => name)
+    const capabilities = [...readFileSync(new URL('../src/preload/index.ts', import.meta.url), 'utf8').matchAll(/^ {2}(\w+): \(/gm)].map(([, name]) => name)
     expect(capabilities).toEqual(expect.arrayContaining(['readFile', 'writeFile', 'readFolder', 'writeFolder']))
     const asked: string[] = []
     g.window.electronAPI = Object.fromEntries(capabilities.map((name) => [name, (...args: unknown[]) => {

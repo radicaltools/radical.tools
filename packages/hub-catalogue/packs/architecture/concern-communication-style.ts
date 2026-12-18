@@ -1,7 +1,6 @@
 import type { AdrSpec, FitnessSpec, PackSpec, RequirementSpec, When } from '../../src/packSpec'
 
 const DEFAULT_ADRS = ['adr-sync', 'adr-commands', 'adr-events', 'adr-streams']
-const ASYNC: When = { DEFAULT: ['commands', 'events', 'streams'] }
 const PUBLISHED: When = { DEFAULT: ['events', 'streams'] }
 const CHOREOGRAPHY: When = { FLOWS: ['choreography'], DEFAULT: ['events', 'streams'] }
 /** Choreography asked for with a default that publishes nothing: flows are orchestrated instead. */

@@ -27,7 +27,7 @@ export function ExploreBar(): React.ReactElement | null {
   // Another exploration, or none: what was being typed for the last goes.
   const explorationId = exploration?.id
   useEffect(() => { setSaving(null) }, [explorationId])
-  useEffect(() => { if (saving) nameRef.current?.focus() }, [saving !== null])  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (saving) nameRef.current?.focus() }, [saving !== null])  // eslint-disable-line react-hooks/exhaustive-deps -- Focused when the form opens, not at each letter typed.
   if (!exploration || (appMode !== 'designer' && appMode !== 'viewer')) return null
   const canSave = appMode === 'designer'
   const save = (): void => {

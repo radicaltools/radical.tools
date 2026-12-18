@@ -53,8 +53,6 @@ import { createWikiDocument, type WikiBlock, type WikiDerivedFact, type WikiDocu
 import { editingControl } from './editingControl'
 
 type Metamodel = ReturnType<typeof useDiagramStore.getState>['metamodel']
-type AddNode = ReturnType<typeof useDiagramStore.getState>['addNode']
-type AddRelation = ReturnType<typeof useDiagramStore.getState>['addRelation']
 type UpdateNode = ReturnType<typeof useDiagramStore.getState>['updateNode']
 type UpdateRelation = ReturnType<typeof useDiagramStore.getState>['updateRelation']
 type TypeMeta = (type: string) => { label: string; color: string; fg: string; iconPath: string }
@@ -330,27 +328,6 @@ interface RelationReading {
   partners: C4Node[]
 }
 
-// A page or chapter for each of hundreds of elements (Multi page) asked
-// the whole model for its relations and children: an index per model
-// answers them, built once (frozen data: Studio's and the Hub's stores).
-const touchingIndex = new WeakMap<object, Map<string, C4Relation[]>>()
-
-/** The relations with `id` at either end, in the model's order. */
-function relationsTouching(relations: Record<string, C4Relation>, id: string): C4Relation[] {
-  if (!Object.isFrozen(relations)) return Object.values(relations).filter((r) => r.sourceId === id || r.targetId === id)
-  let index = touchingIndex.get(relations)
-  if (!index) {
-    index = new Map()
-    const add = (key: string, r: C4Relation) => { const list = index!.get(key); if (list) list.push(r); else index!.set(key, [r]) }
-    for (const r of Object.values(relations)) {
-      add(r.sourceId, r)
-      if (r.targetId !== r.sourceId) add(r.targetId, r)
-    }
-    touchingIndex.set(relations, index)
-  }
-  return index.get(id) ?? []
-}
-
 function relationReadingsOf(
   node: C4Node,
   nodes: Record<string, C4Node>,
@@ -534,7 +511,7 @@ export function WikiView({ onDiscuss }: { onDiscuss?: (nodeId: string) => void }
     if (!focusId || !c4Nodes[focusId] || !useCardOpen.getState().open || s.selectedNodeId === focusId) return
     s.setSelectedNodeIds([focusId])
     s.selectNode(focusId)
-  }, [focusId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusId]) // eslint-disable-line react-hooks/exhaustive-deps -- Only another page moves the card; an edit of the model does not.
 
   // Another page, or this one asked for again (the card's Views, Quick
   // Search), opens at its top, not where the page before was scrolled to.
@@ -1012,7 +989,7 @@ function WikiNav({
       for (const [key] of closed) next.delete(key)
       return next
     })
-  }, [focusId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusId]) // eslint-disable-line react-hooks/exhaustive-deps -- Only another page opens its way; a branch closed by hand stays closed.
 
   // The pages the search finds: by name, or by what the page says.
   const hits = useMemo(() => {

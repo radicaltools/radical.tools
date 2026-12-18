@@ -59,7 +59,7 @@
  * after the run says how often each was hit, and which no run hit.
  */
 
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
+import { vi, beforeAll, afterAll } from 'vitest'
 import { describeDifference, differences as diffList, fc, fuzzOptionsFromEnv, mulberry32, RuleBroken, sequentialIds, showAction, type Difference, type Known, type SuiteImplementation, type RunContext, type Violation } from '@radical/crucible'
 import { fuzzSpec } from '@radical/crucible/vitest'
 import type { C4Node, C4Relation, DiagramData, DiagramSequence, DiagramView, LayoutConstraint } from '@radical/common/c4'

@@ -12,7 +12,7 @@
   }
 
   var saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+  try { saved = localStorage.getItem(KEY); } catch { /* private mode */ }
   apply(saved === 'light' || saved === 'dark'
     ? saved
     : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
@@ -31,7 +31,7 @@
       b.addEventListener('click', function () {
         var next = current() === 'dark' ? 'light' : 'dark';
         apply(next);
-        try { localStorage.setItem(KEY, next); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(KEY, next); } catch { /* ignore */ }
         paint();
       });
     });

@@ -40,14 +40,15 @@ export function parseHubHash(hash: string): HubRoute {
   const parts = raw.split('/').filter(Boolean)
   const browseFlag = parts[0] === 'browse'
   if (browseFlag) parts.shift()
-  const map: Record<string, string> = {}
+  const entries: Array<[string, string]> = []
   for (let i = 0; i + 1 < parts.length; i += 2) {
     try {
-      map[parts[i]] = decodeURIComponent(parts[i + 1])
+      entries.push([parts[i], decodeURIComponent(parts[i + 1])])
     } catch {
-      map[parts[i]] = parts[i + 1]
+      entries.push([parts[i], parts[i + 1]])
     }
   }
+  const map: Record<string, string> = Object.fromEntries(entries)
   const view = (VIEW_KINDS as readonly string[]).includes(map.v) ? (map.v as HubViewKind) : undefined
   const sort = (SORT_KEYS as readonly string[]).includes(map.sort) ? (map.sort as HubSortKey) : undefined
   const concept = map.c || undefined

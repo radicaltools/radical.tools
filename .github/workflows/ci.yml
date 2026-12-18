@@ -40,6 +40,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Reading the repository is all a job may do unless it says otherwise.
+permissions:
+  contents: read
+
 jobs:
   # actionlint over every workflow, and what the CI/CD pipeline pack asks of
   # them (tools/ci/workflows.mjs: concurrency, one build per deploy, no stored
@@ -88,6 +92,52 @@ jobs:
           name: test-reports
           path: reports/
           retention-days: 14
+
+  # ESLint and CodeQL over the whole tree, beside the tests (ADR Static
+  # analysis on every pull request). Both write SARIF into reports/sarif; the
+  # sensors codeql and eslint count it, npm-vulnerabilities runs npm audit
+  # over the lockfile, and the job Architecture model judges
+  # the counts: no open security finding, no open quality finding, lint
+  # findings held down, no severe vulnerability in production. A finding is fixed, or accepted in the code with a
+  # reason (tools/ci/codeql.mjs, tools/ci/lint.mjs).
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # To show the open findings in the pull request and the Security tab.
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # An open lint finding fails the job; CodeQL's are reported with it.
+      - run: npm run codeql -- --open reports/code-scanning
+        if: ${{ !cancelled() }}
+      - run: npm run sense:static-analysis
+        if: ${{ !cancelled() }}
+      - name: Upload what was found and measured
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis
+          path: |
+            reports/metrics/
+            reports/sarif/
+          retention-days: 14
+      # GitHub only shows them: what may be merged is the model's to say, so
+      # an upload that fails stops nothing. A fork's token may not write.
+      - name: Show the open CodeQL findings on GitHub
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: reports/code-scanning
 
   # On a pull request a changed screenshot does not fail the suite: the new
   # baselines are committed to the branch (job screenshots), to review in the
@@ -166,11 +216,12 @@ jobs:
   # The repository's own architecture model (.radical/model/), checked with
   # radical check against this run's test reports: the unit reports of
   # Type-check & Test and, unless the e2e suite was skipped, reports/e2e.json,
-  # and what the sensors of Type-check & Test measured (reports/metrics).
+  # and what the sensors of Type-check & Test and of Static analysis measured
+  # (reports/metrics).
   # Its rule settings and baselines are .radical/model/check.json.
   architecture:
     name: Architecture model
-    needs: [test, e2e]
+    needs: [test, static-analysis, e2e]
     if: ${{ !cancelled() && needs.test.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -183,6 +234,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: test-reports
+          path: reports
+      - name: Download what the static analysis measured
+        if: ${{ needs.static-analysis.result == 'success' || needs.static-analysis.result == 'failure' }}
+        # Without it the conditions on the findings are not measured, and
+        # the check fails for that.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: static-analysis
           path: reports
       # The artifact holds reports/e2e.json (and apps/e2e/playwright-report/),
       # unpacked in place.
@@ -238,7 +298,7 @@ jobs:
   ci:
     name: CI gate
     if: ${{ always() }}
-    needs: [workflows, test, e2e, architecture, mcp-package, launcher]
+    needs: [workflows, test, static-analysis, e2e, architecture, mcp-package, launcher]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

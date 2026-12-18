@@ -400,6 +400,30 @@ back, conditions nothing measured named, reviews apart from measurements. Still 
   say only that nothing measured the condition. A `metrics` list on a sensor would let it say so without a run.
 - **Continual fitness functions have nothing that runs them.** The user remodelled theirs as triggered, nightly.
 
+### Dogfooding (2026-12-18): static analysis as fitness functions
+
+CodeQL and ESLint on every pull request: a need, five requirements with scenarios, an ADR and three fitness functions
+written first through the worktree's own MCP server, then the `sarif` sensor and the CI job.
+
+- **The decision settles one concern, and half of another.** The scan and what happens to its findings belong to both
+  Code quality gate and Secure coding; an ADR names one `concern`, so Secure coding stays open with nothing that says
+  its scan is settled. Open: an ADR that settles some questions of a second pack.
+- **The limit on old lint findings is a number in the model.** `sarif.suppressed.external{tool=ESLint} <= 969` does not
+  follow the record as it shrinks: someone has to lower it. `check.json` has `--ratchet` for this; a metric condition
+  has nothing like it.
+- **Hub packs do not use the sensor yet.** The packs Code quality gate, Secure coding and Technical debt could bring
+  `sarif.*` conditions ready to measure, as the CI/CD pack does with `github-actions`.
+- **One fitness function, one trigger.** Known vulnerabilities are judged on a pull request (severe ones in production)
+  and at night (all the rest), so one decision has two fitness functions with the same measure, and its ADR is never
+  verified on a pull request.
+- **The unit tests run on Node 24 only.** The packages promise Node 20.11, and CI tests the MCP package on 20, but not
+  reading a PDF: the update of `unpdf` to 3 (which needs 22) broke it in Assay on Node 20, and only a local run of the
+  unit tests on 20 showed it. `unpdf` stays at 1.6.
+- **`radical sense` prints no labels.** A sensor with scopes and severities prints the same metric name ten times over;
+  the values can be told apart only in the file.
+- **Not covered, found on the way:** Electron is 16 major versions behind (accepted until 2027-01-17), unused exports,
+  duplicated code.
+
 ### Dogfooding (2026-12-05): Crucible suite specs
 
 The invariants suite moved onto `.radical/crucible/suites/invariants.json`, and its 11 rules got a requirement and a

@@ -23,7 +23,7 @@
 // its content differs. Operations run one at a time; a poll that would have to
 // wait is skipped rather than queued.
 
-import { MD_MANIFEST_FILE, deserializeFromMdFolder, isMdFolderModelPath, isOwnedMdFolderFile, isValidMdFolderManifest, keepMdFolderPaths, serializeToMdFolder, staleMdFolderFiles, type FolderFiles } from './mdFolder'
+import { MD_MANIFEST_FILE, deserializeFromMdFolder, isOwnedMdFolderFile, isValidMdFolderManifest, keepMdFolderPaths, serializeToMdFolder, staleMdFolderFiles, type FolderFiles } from './mdFolder'
 import { mergeModels, type MergeDrop } from '../modelMerge'
 import { modelCacheChangeCount, readModelCache, writeModelCache, writeModelCacheChanges, type ModelCache, type ModelCacheFiles, type ModelCacheName } from './modelCache'
 

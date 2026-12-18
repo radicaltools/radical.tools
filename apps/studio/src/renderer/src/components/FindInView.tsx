@@ -75,7 +75,7 @@ export function FindInView(): React.ReactElement | null {
     if (view) return viewShownNodes(view, nodes, relations) ?? null
     if (activeViewId) return new Set(rfNodes.map((n) => n.id))
     return null
-  }, [find !== null, view, nodes, relations, activeViewId, rfNodes]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [find !== null, view, nodes, relations, activeViewId, rfNodes]) // eslint-disable-line react-hooks/exhaustive-deps -- Only whether it is open counts, not what is typed.
 
   const query = find?.query ?? ''
   const hits = useMemo(() => {

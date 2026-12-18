@@ -5,7 +5,7 @@
 import { basename } from 'node:path'
 import type { Unit } from './facts'
 import { dirOf, owner, type RepoFiles } from './files'
-import { load, loadAll } from './yaml'
+import { loadAll } from './yaml'
 
 /** A Spring Boot unit's own settings files. */
 const SETTINGS = /(^|\/)(application|bootstrap)(-[\w-]+)?\.(ya?ml|properties)$/

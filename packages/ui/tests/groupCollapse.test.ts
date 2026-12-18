@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, beforeEach } from 'vitest'
 import { useDiagramStore } from '../src/store/diagramStore'
-import { COLLAPSED_HEIGHT, COLLAPSED_WIDTH, NODE_SIZES, type C4Node, type DiagramView } from '@radical/common/c4'
+import { NODE_SIZES, type C4Node, type DiagramView } from '@radical/common/c4'
 
 const initial = (() => {
   const s = useDiagramStore.getState()

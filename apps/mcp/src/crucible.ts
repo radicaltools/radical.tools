@@ -260,7 +260,6 @@ function runCommand(command: string, args: string[], cwd: string, signal?: Abort
     child.on('close', (code) => {
       clearTimeout(timer)
       signal?.removeEventListener('abort', stop)
-      // eslint-disable-next-line no-control-regex
       const plain = output.replace(/\x1b\[[0-9;]*m/g, '')
       done({ code: code ?? 2, output: plain.length > KEEP ? `… (the first ${plain.length - KEEP} characters left out)\n${plain.slice(-KEEP)}` : plain })
     })

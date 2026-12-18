@@ -85,7 +85,7 @@ export function stepLabel(step: Step): string {
 
 /** The file a path's test is written to, from the repository's root. */
 export const pathTestFile = (path: PathFact): string =>
-  `e2e/assay/${path.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'path'}.spec.ts`
+  `e2e/assay/${path.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'path'}.spec.ts`
 
 /** The test id .radical/radical.json verifies binds to the path's test. */
 export const pathTestId = (path: PathFact): string => `${pathTestFile(path)} › ${path.name}`

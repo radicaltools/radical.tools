@@ -85,6 +85,15 @@ describe('sanitizeWireframeSvg', () => {
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
   })
 
+  it('strips what is left once a script is out of it, a spaced end tag and a script nothing closes', () => {
+    const strip = (inner: string) => sanitizeWireframeSvg(`<svg xmlns="http://www.w3.org/2000/svg">${inner}<rect/></svg>`)
+    expect(strip('<scr<script>x</script>ipt>alert(1)</script>')).not.toMatch(/<script/i)
+    expect(strip('<script>alert(1)</script\n >')).toBe('<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>')
+    expect(strip('<SCRIPT src="x"/>')).toBe('<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>')
+    expect(strip('<script>alert(1)')).not.toMatch(/<script/i)
+    expect(strip('<g  o onclick="1"nclick="2"/>')).not.toMatch(/\sonclick/)
+  })
+
   it('escapes a bare ampersand, which leaves an <img> blank, and keeps entities; a wireframe stored with one is drawn too', () => {
     const svg = sanitizeWireframeSvg('<svg xmlns="http://www.w3.org/2000/svg"><text>Click & Collect &amp; more &#38; &#x26; &lt;3</text></svg>')!
     expect(svg).toContain('<text>Click &amp; Collect &amp; more &#38; &#x26; &lt;3</text>')

@@ -8,6 +8,8 @@
     "./discussions": "./src/discussions.ts",
     "./c4": "./src/c4.ts",
     "./version": "./src/version.ts",
+    "./text": "./src/text.ts",
+    "./own": "./src/own.ts",
     "./metamodel": "./src/metamodel/index.ts",
     "./model": "./src/model.ts",
     "./modelChanges": "./src/modelChanges.ts",

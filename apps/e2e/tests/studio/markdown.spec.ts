@@ -95,7 +95,7 @@ test.describe('Markdown in an element\'s fields', () => {
     expect(requests).toEqual([])
   })
 
-  test('a card on the canvas shows the description without its marks', async ({ page, studio }) => {
+  test('a card on the canvas shows the description without its marks', async ({ studio }) => {
     await studio.open('v-context')
     const desc = studio.node('payments').locator('.c4-node-desc')
     await expect(desc).toContainText('Card payments via Stripe. More later.')

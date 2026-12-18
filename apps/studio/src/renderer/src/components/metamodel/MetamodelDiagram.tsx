@@ -480,8 +480,7 @@ function DiagramInner({ metamodel, filter, selection, onSelect, onEdit }: Props)
       setFitted(true)
     })
     return () => cancelAnimationFrame(id)
-  // Only a new fitToken re-fits; the layout read here is the one it came with.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a new fitToken fits again; the layout read is the one it came with.
   }, [fitToken, rf])
 
   const focus = useMemo(() => (layout ? focusSets(layout.graph, selection) : null), [layout, selection])
@@ -502,8 +501,7 @@ function DiagramInner({ metamodel, filter, selection, onSelect, onEdit }: Props)
       : Object.values(frames)
     const bounds = unionOf(boxes.length ? boxes : Object.values(frames))
     if (bounds) rf.fitBounds(bounds, { padding: focus ? 0.15 : 0.06, duration: 400 })
-  // Only a change of selection re-frames; physics ticks must not move the camera.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a new selection moves the camera; physics ticks do not.
   }, [selectionKey])
 
   // A selected relation shows only its sources and targets: every other type

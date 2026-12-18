@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { C4Node, C4Relation } from '@radical/common/c4'
@@ -115,11 +115,77 @@ describe('radical sense', () => {
     expect(JSON.parse(await readFile(join(cwd, 'out/m.json'), 'utf8'))).toMatchObject({ format: 'radical-metrics', version: 1, source: 'json', measurements: [{ metric: 'a.b', value: 240 }] })
   })
 
+  it('run measures only the sensors chosen, or all but them, so that two jobs share a trigger', async () => {
+    const node = JSON.stringify(process.execPath)
+    const ff = (id: string, label: string, measure: string) => fitness(id, label, { cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', measure })
+    const cwd = await modelWith([
+      ff('fast', 'Fast check', `command --name fast -- ${node} -e "process.exit(0)"`),
+      ff('scan', 'Scan check', 'json scan.json --metric scan.open=open'),
+    ])
+    await writeFile(join(cwd, 'scan.json'), '{"open": 4}')
+    const sense = (out: string, ...args: string[]) => run(cwd, 'sense', 'run', '--trigger', 'pull-request', '--folder', 'model', '--out', out, ...args)
+    expect((await sense('tests', '--except', 'json')).code).toBe(0)
+    expect(await readdir(join(cwd, 'tests'))).toEqual(['fast-check.json'])
+    expect((await sense('analysis', '--only', 'json')).code).toBe(0)
+    expect(await readdir(join(cwd, 'analysis'))).toEqual(['scan-check.json'])
+    // A misspelt sensor would leave its fitness functions out of both jobs.
+    const misspelt = await sense('none', '--except', 'jsn')
+    expect(misspelt.code).toBe(2)
+    expect(misspelt.err).toContain('No fitness function triggered on pull-request measures with jsn; the sensors they name: command, json.')
+    const both = await sense('none', '--only', 'json', '--except', 'command')
+    expect(both.code).toBe(2)
+    expect(both.err).toContain('Give --only or --except, not both.')
+  })
+
+  it('refuses a change with an open security finding, or one accepted without a reason', async () => {
+    const cwd = await modelWith([fitness('sec', 'No open security finding', {
+      cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', measure: 'sarif scan.sarif',
+      metrics: 'sarif.security{tool=CodeQL} == 0\nsarif.suppressed.unjustified{tool=CodeQL} == 0\nsarif.rules{tool=CodeQL} >= 1',
+    })])
+    const check = async (results: unknown[], rules: unknown[] = [{ id: 'js/redos', properties: { 'security-severity': '7.5' } }]) => {
+      await writeFile(join(cwd, 'scan.sarif'), JSON.stringify({ version: '2.1.0', runs: [{ tool: { driver: { name: 'CodeQL', rules } }, results }] }))
+      await rm(join(cwd, 'metrics'), { recursive: true, force: true })
+      expect((await run(cwd, 'sense', 'run', '--trigger', 'pull-request', '--folder', 'model', '--out', 'metrics')).code).toBe(0)
+      const { code, out, err } = await run(cwd, 'check', 'model', '--metrics', 'metrics')
+      return { code, said: out + err }
+    }
+    const finding = (suppressions: unknown[] = []) => ({ ruleId: 'js/redos', message: { text: 'slow' }, suppressions })
+    const open = await check([finding()])
+    expect(open.code).toBe(1)
+    expect(open.said).toContain('sarif.security{tool=CodeQL} == 0')
+    const silenced = await check([finding([{ kind: 'inSource' }])])
+    expect(silenced.code).toBe(1)
+    expect(silenced.said).toContain('sarif.suppressed.unjustified{tool=CodeQL} == 0')
+    expect((await check([finding([{ kind: 'inSource', justification: 'our own pattern' }])])).said).not.toContain('sarif.')
+    // An analysis that ran no query finds nothing, and is no clean code.
+    expect((await check([], [])).said).toContain('sarif.rules{tool=CodeQL} >= 1')
+  })
+
+  it('refuses a change while a production dependency has a known severe vulnerability, until it is accepted', async () => {
+    const cwd = await modelWith([fitness('deps', 'No severe vulnerability', {
+      cadence: 'triggered', trigger: 'pull-request', invocation: 'automated', measure: `npm-audit --npm '"${process.execPath}" npm.mjs' --accepted accepted.json`,
+      metrics: 'npm.vulnerabilities.severity{scope=production,severity=high} == 0\nnpm.vulnerabilities.accepted.unused == 0',
+    })])
+    const found = { vulnerabilities: { electron: { via: [{ name: 'electron', title: 'Use after free', url: 'https://github.com/advisories/GHSA-1', severity: 'high' }] } }, metadata: { dependencies: { prod: 1, dev: 0 } } }
+    await writeFile(join(cwd, 'npm.mjs'), `console.log(${JSON.stringify(JSON.stringify(found))})`)
+    const check = async (accepted: unknown[]) => {
+      await writeFile(join(cwd, 'accepted.json'), JSON.stringify({ accepted }))
+      const sensed = await run(cwd, 'sense', 'run', '--trigger', 'pull-request', '--folder', 'model', '--out', 'metrics')
+      expect(sensed.code, sensed.err).toBe(0)
+      const { code, out, err } = await run(cwd, 'check', 'model', '--metrics', 'metrics')
+      return { code, said: out + err }
+    }
+    const open = await check([])
+    expect(open.code).toBe(1)
+    expect(open.said).toContain('npm.vulnerabilities.severity{scope=production,severity=high} == 0')
+    expect((await check([{ package: 'electron', reason: 'The update is a change of its own.', until: '2999-01-01' }])).said).not.toContain('npm.vulnerabilities')
+  })
+
   it('exits 2 when it cannot measure', async () => {
     const cwd = await workspace()
     const unknown = await run(cwd, 'sense', 'k6', 'report.json', '--folder', 'model')
     expect(unknown.code).toBe(2)
-    expect(unknown.err).toContain('No sensor adapter k6. The adapters: command, github-actions, json, lighthouse, machine, playwright.')
+    expect(unknown.err).toContain('No sensor adapter k6. The adapters: command, github-actions, json, lighthouse, machine, npm-audit, playwright, sarif.')
     const missing = await run(cwd, 'sense', 'json', 'gone.json', '--metric', 'a=b', '--folder', 'model')
     expect(missing.code).toBe(2)
     expect(missing.err).toContain('radical sense json: cannot read gone.json: no such file')

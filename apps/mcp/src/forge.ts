@@ -600,7 +600,7 @@ export class Forge {
     const args = (input ?? {}) as Record<string, unknown>
     switch (name) {
       case 'forge_start': return this.start(args, ctx, facade)
-      case 'forge_clarify': return this.clarify(args, facade)
+      case 'forge_clarify': return this.clarify(args)
       case 'forge_generate': return this.generate(args, facade)
       case 'forge_complete_stage': {
         // Completing the Review stage checks the model it leaves.
@@ -784,7 +784,7 @@ export class Forge {
     ].join('\n'), { readOnly: true, commit: () => { for (const id of ids) { delete run.stages[id]; run.skipped.set(id, reason); run.clarified.delete(id) } } })
   }
 
-  private clarify(args: Record<string, unknown>, facade: ModelFacade): ForgeResult {
+  private clarify(args: Record<string, unknown>): ForgeResult {
     const run = this.run
     if (!run) return fail('forge_clarify: no Forge run; call forge_start first')
     const stage = this.stageArg(args, 'forge_clarify')

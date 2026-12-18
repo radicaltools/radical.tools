@@ -275,17 +275,6 @@ export function QuickSearch(): React.ReactElement | null {
   // detected and the dropdown stays open.
   useOutsideClick([wrapRef], focused || aiMode || !!aiLast, closeDropdown)
 
-  const pathOf = (id: string): string => {
-    const segs: string[] = []
-    let cur = c4Nodes[id]
-    const seen = new Set<string>()
-    while (cur && !seen.has(cur.id)) {
-      seen.add(cur.id)
-      segs.unshift(cur.label || cur.type)
-      cur = cur.parentId ? c4Nodes[cur.parentId] : (undefined as unknown as typeof cur)
-    }
-    return segs.join(' / ')
-  }
 
   // For each view, the elements it shows (its chain's, or its own and their
   // ancestors), so we can answer "which views contain node X?" and
@@ -388,7 +377,7 @@ export function QuickSearch(): React.ReactElement | null {
       out.push({ id: kind, title: SECTION_TITLES[kind], count: list.length, items, best: scored(list[0]) })
     }
     return out.sort((a, b) => b.best - a.best)
-  }, [aiMode, parsed, shownQ, searchData, navEntries, navIndex, activeViewId, viewNodeSets, commandOwners]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aiMode, parsed, shownQ, searchData, navEntries, navIndex, activeViewId, viewNodeSets, commandOwners]) // eslint-disable-line react-hooks/exhaustive-deps -- availableCommands() reads a store: commandOwners says when it changes.
 
   const items = useMemo(() => sections.flatMap((sec) => sec.items), [sections])
 
@@ -402,7 +391,7 @@ export function QuickSearch(): React.ReactElement | null {
     const r = items[0]
     if (r) pickItem(r, enter.shift ? null : undefined, enter.shift)
     else if (q.trim() && !parsed.command && aiConfigured) void runAI(q)
-  }, [shownQ, q, items]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shownQ, q, items]) // eslint-disable-line react-hooks/exhaustive-deps -- Enter waits for the results of what was typed; pickItem is new at every render.
   // The highlighted result stays in sight: ↓ moved it under the list's
   // bottom, and Enter opened a result never seen.
   useEffect(() => {
@@ -439,7 +428,7 @@ export function QuickSearch(): React.ReactElement | null {
     })
     out.push({ viewId: null, label: 'All elements', sub: 'Every element of the model, no view', best: best === null, current: activeViewId === null })
     return out
-  }, [openIn, c4Relations, activeViewId, views, viewNodeSets]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openIn, c4Relations, activeViewId, views, viewNodeSets]) // eslint-disable-line react-hooks/exhaustive-deps -- viewsShowing reads the views and their node sets, both listed.
   const showPlaces = (hit: SearchHit): void => { setOpenIn(hit); setOpenHover(0); inputRef.current?.focus() }
   useEffect(() => {
     wrapRef.current?.querySelector('.qs-place.active')?.scrollIntoView({ block: 'nearest' })

@@ -1,4 +1,4 @@
-import { test, expect, fixture } from '../../support/fixtures'
+import { test, expect } from '../../support/fixtures'
 import { addPicker } from '../../support/addPicker'
 import type { Page } from '@playwright/test'
 
@@ -207,7 +207,7 @@ test('the left panel\'s sections are tabs on the activity rail, one open beside 
   await expect(tab('Milestones')).toHaveAttribute('title', /Milestones · (Latest: |None saved yet)/)
 })
 
-test('rename an element in the properties panel', async ({ page, studio }) => {
+test('rename an element in the properties panel', async ({ studio }) => {
   await studio.node('payments').dblclick()
   const label = studio.attribute('Name')
   await expect(label).toHaveValue('Payment Provider')
@@ -347,7 +347,7 @@ for (const perspective of ['Viewer', 'Presenter']) {
   })
 }
 
-test('the Parent field moves an element into its new parent, and offers no loop', async ({ page, studio }) => {
+test('the Parent field moves an element into its new parent, and offers no loop', async ({ studio }) => {
   await studio.open('v-containers')
   const parent = studio.attribute('Parent')
   await studio.node('payments').dblclick()
@@ -369,7 +369,7 @@ test('the Parent field moves an element into its new parent, and offers no loop'
   expect((await studio.storedDoc()).nodes.find((n) => n.id === 'bookstore')?.parentId).toBeUndefined()
 })
 
-test('delete an element', async ({ page, studio }) => {
+test('delete an element', async ({ studio }) => {
   await studio.node('payments').dblclick()
   await studio.properties.getByRole('button', { name: /^Delete element/ }).click()
   await expect(studio.node('payments')).toHaveCount(0)

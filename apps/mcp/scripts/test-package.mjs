@@ -43,7 +43,7 @@ async function connect() {
       cwd: project, env,
     }))
     // The bare version when built from the commit tagged v<version>, with the commit otherwise.
-    assert.match(client.getServerVersion()?.version ?? '', new RegExp(`^${manifest.version.replace(/\./g, '\\.')}(\\+[0-9a-f]{7,})?$`))
+    assert.match(client.getServerVersion()?.version ?? '', new RegExp(`^${manifest.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\+[0-9a-f]{7,})?$`))
     return client
   } catch (error) {
     await client.close()

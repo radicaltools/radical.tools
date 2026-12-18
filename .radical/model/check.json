@@ -28,7 +28,7 @@
     "fitness-fn-unlinked": "error",
     "concern-unaddressed": {
       "severity": "error",
-      "max": 53
+      "max": 52
     },
     "concern-unbound": "error",
     "scenario-without-metrics": "error",

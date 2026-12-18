@@ -9,6 +9,7 @@ import { ASSAY_RUN_FILE } from '@radical/common/formats/assayRunStatus'
 import { CHECK_CONFIG_FILE, CI_FETCH_FILE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE } from '@radical/common/check'
 import { DEPS_FILE, FEDERATION_FILE } from '@radical/common/federation'
 import { REPOSITORY_FILE } from '@radical/common/repositoryMapping'
+import { NotARegularFile, readRegularFile, writeRegularFile } from './regularFile'
 import { REVIEWS_FILE as REPOSITORY_REVIEWS, findRepositoryFile, mappingRoot, repositoryFileOf } from './repositoryLayout'
 
 /** Refuses a symlinked `.state` (or old `.radical`), which could redirect
@@ -32,9 +33,15 @@ async function selectionDir(root: string, create: boolean, name = STATE_DIR): Pr
 export async function editorStateDir(root: string): Promise<string> {
   const dir = (await selectionDir(root, true))!
   const ignore = join(resolve(root), SELECTION_GITIGNORE)
-  try { await lstat(ignore) }
-  catch { await writeFile(ignore, SELECTION_GITIGNORE_CONTENT, 'utf-8') }
+  await writeFile(ignore, SELECTION_GITIGNORE_CONTENT, { encoding: 'utf-8', flag: 'wx' })
+    .catch((e: NodeJS.ErrnoException) => { if (e.code !== 'EEXIST') throw e })
   return dir
+}
+
+/** Writes a file that must not be a symlink, which could redirect the write
+ *  elsewhere; `refusal` is what it then throws. */
+async function writeNoLink(path: string, content: string, refusal: string): Promise<void> {
+  await writeRegularFile(path, content).catch((e: unknown) => { throw e instanceof NotARegularFile ? new Error(refusal) : e })
 }
 
 /** Writes an editor-state file under `.state/` in a model folder (`path`
@@ -42,9 +49,7 @@ export async function editorStateDir(root: string): Promise<string> {
  *  out of version control. */
 export async function writeEditorStateFile(root: string, path: string, content: string): Promise<void> {
   await editorStateDir(root)
-  const file = join(resolve(root), path)
-  if (await lstat(file).then((s) => s.isSymbolicLink(), () => false)) throw new Error(`symlink in model path: ${path}`)
-  await writeFile(file, content, 'utf-8')
+  await writeNoLink(join(resolve(root), path), content, `symlink in model path: ${path}`)
 }
 
 /** An editor-state file under `.state/`, or under the folder's old
@@ -91,10 +96,7 @@ export async function readForgeRunFile(root: string): Promise<ForgeRunStatus | n
 /** A file of the model folder itself (not under `.state/`); null when it
  *  is not there or is a symlink, which could point anywhere. */
 async function readModelFile(root: string, name: string): Promise<string | null> {
-  const path = join(resolve(root), name)
-  try {
-    return (await lstat(path)).isSymbolicLink() ? null : await readFile(path, 'utf-8')
-  } catch { return null }
+  return readRegularFile(join(resolve(root), name)).catch(() => null)
 }
 
 /** What `radical check` and `radical sense` keep beside a model for Studio:
@@ -130,16 +132,13 @@ export async function readFederationFiles(root: string): Promise<{ deps: string 
  *  .radical/. Refuses a symlink, which could redirect the write. */
 export async function writeRepositoryFile(root: string, content: string): Promise<void> {
   const path = (await repositoryFileOf(root)).file
-  if (await lstat(path).then((s) => s.isSymbolicLink(), () => false)) throw new Error(`symlink: ${path}`)
   await mkdir(dirname(path), { recursive: true })
-  await writeFile(path, content, 'utf-8')
+  await writeNoLink(path, content, `symlink: ${path}`)
 }
 
 /** Writes the model's check.json (the Inspector's settings). Refuses a
  *  symlinked one, which could redirect the write elsewhere. */
 export async function writeCheckConfig(root: string, content: string): Promise<void> {
-  const configPath = join(resolve(root), CHECK_CONFIG_FILE)
-  if (await lstat(configPath).then((s) => s.isSymbolicLink(), () => false)) throw new Error(`symlink in model path: ${CHECK_CONFIG_FILE}`)
-  await writeFile(configPath, content, 'utf-8')
+  await writeNoLink(join(resolve(root), CHECK_CONFIG_FILE), content, `symlink in model path: ${CHECK_CONFIG_FILE}`)
 }
 

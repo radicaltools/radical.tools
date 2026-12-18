@@ -146,6 +146,7 @@ function foldPositions(text: string): number[] | null {
 
 /** The words of a query: a quoted part is one, `in:"Order flow"` too. */
 function tokens(query: string): string[] {
+  // codeql[js/polynomial-redos] Every character that is no space starts a match, which is taken: no part of a word is read twice.
   return query.match(/[^\s"]+:"[^"]*"?|"[^"]*"?|\S+/g) ?? []
 }
 

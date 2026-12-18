@@ -47,83 +47,10 @@ import {
 
 // ── SVG icons ────────────────────────────────────────────────────────────────
 
-const IconELK = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <path d="M8 2v12M2 8h12" />
-    <circle cx="8" cy="8" r="3" />
-  </svg>
-)
-
-const IconCola = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <circle cx="4" cy="4" r="2" />
-    <circle cx="12" cy="4" r="2" />
-    <circle cx="4" cy="12" r="2" />
-    <circle cx="12" cy="12" r="2" />
-    <path d="M6 4h4M4 6v4M12 6v4M6 12h4" />
-  </svg>
-)
-
-const IconRadical = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <path d="M8 1v14M1 8h14" />
-    <path d="M3 3l10 10M13 3L3 13" />
-    <circle cx="8" cy="8" r="2" fill="currentColor" />
-  </svg>
-)
-
-const IconHola = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <rect x="2" y="2" width="5" height="5" rx="1" />
-    <rect x="9" y="2" width="5" height="5" rx="1" />
-    <rect x="5.5" y="9" width="5" height="5" rx="1" />
-    <path d="M4.5 7v2.5H6M11.5 7v2.5H10" />
-  </svg>
-)
-
-const IconSave = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <rect x="2" y="2" width="12" height="12" rx="2" />
-    <path d="M5 2v4h6V2M5 10h6" />
-  </svg>
-)
-
-const IconNew = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <rect x="3" y="1" width="10" height="14" rx="1.5" />
-    <path d="M6 8h4M8 6v4" />
-  </svg>
-)
-
 const IconLoad = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
     <path d="M3 12V4a1 1 0 011-1h3l2 2h3a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1z" />
     <path d="M8 7v5M6 10l2 2 2-2" />
-  </svg>
-)
-
-const IconReset = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <path d="M3 8a5 5 0 105-5H6M6 1L3 4l3 3" />
-  </svg>
-)
-
-
-
-
-// Sparkle / wand icon — indicates the "smart" auto-arrange action.
-const IconSearch = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <circle cx="7" cy="7" r="4.5" />
-    <path d="M10.5 10.5L14 14" strokeLinecap="round" />
-  </svg>
-)
-
-const IconReference = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <rect x="1" y="1" width="14" height="14" rx="2" />
-    <path d="M1 6h14M6 6v9M10 6v9" />
-    <circle cx="3.5" cy="3.5" r="1" fill="currentColor" />
   </svg>
 )
 
@@ -157,14 +84,6 @@ const IconRedo = () => (
   </svg>
 )
 
-const IconSnapshot = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
-    <rect x="2" y="3" width="12" height="10" rx="1.5" />
-    <circle cx="8" cy="8" r="2.5" />
-    <circle cx="11" cy="5.5" r="0.8" fill="currentColor" />
-  </svg>
-)
-
 const IconModelling = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
     <rect x="2" y="2" width="5" height="5" rx="1" />
@@ -173,7 +92,6 @@ const IconModelling = () => (
     <path d="M9 4.5h2a1 1 0 011 1v2.5" strokeLinecap="round" />
   </svg>
 )
-
 
 const IconView = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
@@ -189,7 +107,6 @@ const IconAI = () => (
     <path d="M8 9.5L8.6 11l1.4.5-1.4.5L8 13.5l-.6-1.5L6 11.5l1.4-.5z" fill="currentColor" stroke="none" />
   </svg>
 )
-
 
 const IconMetamodel = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
@@ -900,7 +817,6 @@ export function Toolbar(): React.ReactElement {
   const activeDocId = useDocumentsStore((s) => s.activeId)
   const activeDoc = activeDocId ? docs.find(d => d.id === activeDocId) ?? null : null
   const [managerOpen, setManagerOpen] = useState(false)
-
 
   // Only the VS Code webview follows the editor theme; the desktop app and
   // the browser keep the user's own choice.

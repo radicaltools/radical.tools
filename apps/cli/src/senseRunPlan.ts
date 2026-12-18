@@ -50,6 +50,8 @@ export interface PlanInput {
   /** The model's own elements the ADRs of a fitness function constrain. */
   applied: (ff: C4Node) => C4Node[]
   context: (ff: C4Node, element: C4Node | null, metricsOut: string) => unknown
+  /** Whether the run takes the lines of a sensor (--only, --except). */
+  chosen: (sensor: string) => boolean
   sensors: { file: string; root: string; sensors: Record<string, RepositorySensor> } | null
 }
 
@@ -65,6 +67,9 @@ export const metricConditions = (node: C4Node): MetricCondition[] => parseCondit
 /** Whether radical sense run runs `node` on `trigger`. */
 export const isDue = (node: C4Node, trigger: string): boolean =>
   node.type === 'fitness-fn' && prop(node, 'cadence') === 'triggered' && prop(node, 'trigger') === trigger && prop(node, 'invocation') === 'automated'
+
+/** The sensors the measures of `nodes` name. */
+export const sensorsOf = (nodes: C4Node[]): Set<string> => new Set(nodes.flatMap((n) => parseMeasure(prop(n, 'measure')).map((l) => l.sensor)))
 
 /** What the command adapter measures, under the --name its arguments give. */
 function commandMetrics(args: string[]): string[] {
@@ -122,7 +127,8 @@ export function planRun(due: C4Node[], input: PlanInput): PlannedLine[] {
     // model its ADR constrains; its built-in sensors are its own model's.
     if (originOf(node) && !elements.length) return []
     const lines = parseMeasure(prop(node, 'measure'))
-    return lines.map((line, i) => {
+    // Numbered before the sensors are chosen, so that two jobs name no file alike.
+    return lines.map((line, i) => ({ line, i })).filter(({ line }) => input.chosen(line.sensor)).map(({ line, i }) => {
       const base = `${slug(node.label)}${lines.length > 1 ? `-${i + 1}` : ''}`
       const sensor = input.sensors?.sensors[line.sensor]
       return sensor ? repositoryLine(node, line, base, sensor, elements, input) : adapterLine(node, line, base, input)

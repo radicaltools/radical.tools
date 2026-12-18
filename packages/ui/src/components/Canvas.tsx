@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import ReactFlow, {
   Background,
   BackgroundVariant,
-  Controls,
   NodeTypes,
   EdgeTypes,
   NodeMouseHandler,
@@ -40,7 +39,7 @@ import { NodeDiscussionBadges } from './NodeDiscussionBadges'
 import { canvasKeysOff, keepKeysHere, keysOnTop } from './keysHere'
 import { editingControl } from './editingControl'
 import type { NodeDiscussionCounts } from '@radical/common/discussions'
-import { C4ElementType, NODE_SIZES, COLLAPSED_HEIGHT, nodeTypeSize, type C4Node } from '@radical/common/c4'
+import { C4ElementType, NODE_SIZES, nodeTypeSize, type C4Node } from '@radical/common/c4'
 import { connectTypes, newElementFilters, viewShownNodes } from '@radical/common/viewPipeline'
 import { allowedPlacesText, isParentAllowed, isPlacementAllowed, isRelationAllowed, relationTypeName, type Metamodel } from '@radical/common/metamodel'
 import { nestRefusal } from '@radical/common/model'
@@ -1746,9 +1745,6 @@ function StructuralCanvas({ onDiscuss, nodeDiscussions }: DiscussionCanvasProps)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [connectSource, cancelConnection, onPaneClick])
-
-  // Cola-driven drag handlers
-  const dragRafRef = useRef<number | null>(null)
 
   // A drag moves only the element (calm); with Cmd/Ctrl held when it
   // starts, the physics makes room around it (push). The connection

@@ -38,7 +38,6 @@ interface Step {
 }
 
 export function SequenceView(): React.ReactElement {
-  const activeViewId = useDiagramStore((s) => s.activeViewId)
   const view         = useDiagramStore((s) => (s.activeViewId ? s.views[s.activeViewId] : undefined))
   const sequences    = useDiagramStore((s) => s.sequences)
   const nodes        = useDiagramStore((s) => s.c4Nodes)

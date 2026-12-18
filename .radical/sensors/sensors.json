@@ -47,6 +47,26 @@
     },
     "model-check-in-ci": {
       "command": "node .radical/sensors/model-check-in-ci.mjs"
+    },
+    "codeql": {
+      "adapter": "sarif",
+      "args": [
+        "reports/sarif/codeql-javascript.sarif",
+        "reports/sarif/codeql-actions.sarif"
+      ]
+    },
+    "eslint": {
+      "adapter": "sarif",
+      "args": [
+        "reports/sarif/eslint.sarif"
+      ]
+    },
+    "npm-vulnerabilities": {
+      "adapter": "npm-audit",
+      "args": [
+        "--accepted",
+        ".radical/sensors/npm-accepted.json"
+      ]
     }
   }
 }

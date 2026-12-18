@@ -634,7 +634,7 @@ async function boundTestSources(root: string, verifies: Array<{ tests: string[] 
     const { file } = splitTestId(id)
     if (!files.has(file)) {
       const path = resolve(root, file)
-      files.set(file, path.startsWith(resolve(root)) && existsSync(path) && (await stat(path)).isFile() ? await readFile(path, 'utf8') : null)
+      files.set(file, path.startsWith(resolve(root)) ? await readFile(path, 'utf8').catch(() => null) : null)
     }
     const text = files.get(file)
     if (text != null) sources[id] = text

@@ -168,10 +168,10 @@ export function restsOnDescription(description: string, because: unknown): boole
  *  team" builds a one-shop system because the model had grown to 112
  *  elements, and that answer brought in nine packs (live run 6, 2026-11-29). */
 export function readHubProposal(text: string, packs: ConcernPack[], description?: string): HubProposal {
-  const match = /\{[\s\S]*\}/.exec(text)
-  if (!match) return { scope: [], packs: [], answers: [] }
+  const [from, to] = [text.indexOf('{'), text.lastIndexOf('}')]
+  if (from < 0 || to < from) return { scope: [], packs: [], answers: [] }
   try {
-    const raw = JSON.parse(match[0]) as { scope?: unknown; packs?: unknown; answers?: unknown }
+    const raw = JSON.parse(text.slice(from, to + 1)) as { scope?: unknown; packs?: unknown; answers?: unknown }
     const grounded = (answer: string, because: unknown, defaults: Array<string | undefined>): boolean =>
       description === undefined || defaults.includes(answer) || restsOnDescription(description, because)
     const scopeQuestion = (group: string, key: string): ScopeQuestion | undefined =>

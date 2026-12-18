@@ -7,6 +7,7 @@
 // VB6 strings continued over lines (" & _) are joined first.
 
 import { extname } from 'node:path'
+import { replaceBetween, trimEndOf } from '@radical/common/text'
 import { addressesIn } from './runtime'
 import type { AddressFact, ApiFact, ClientFact, DatabaseFact, TableFact, Unit, UrlFact } from './facts'
 import { GENERATED, RepoFiles, TEST_FILE, escapeRe, lineAt, owner, shownOnly } from './files'
@@ -31,7 +32,9 @@ export function urlPathOf(literal: string): string | null {
   // A host, or a variable holding one (`${API}/orders`), goes.
   let path = literal.replace(/^https?:\/\/[^/\s]+/i, '').replace(/^\$\{[^}]*\}/, '')
   if (!path.startsWith('/') || path.startsWith('//')) return null
-  path = path.replace(/\$\{[^}]*\}/g, '{}').replace(/[?#].*$/, '').replace(/\/+$/, '')
+  path = replaceBetween(path, '${', '}', () => '{}')
+  if (/[\n\r\u2028\u2029]/.test(path)) return null
+  path = trimEndOf(path.split(/[?#]/, 1)[0], /\//)
   if (!path || /\s/.test(path) || path.length > 200 || FILE_PATH.test(path) || SYSTEM_PATH.test(path)) return null
   const segments = path.split('/').slice(1)
   if (!segments.length || !segments.some((s) => /[A-Za-z]/.test(s))) return null
@@ -199,7 +202,7 @@ export function connectionOf(text: string): { engine: string; server?: string; n
   if (clickhouse) return { engine: 'ClickHouse', server: clickhouse[1] ?? clickhouse[3], ...((clickhouse[2] ?? clickhouse[4]) ? { name: clickhouse[2] ?? clickhouse[4] } : {}) }
   // A user and password taken from the environment (postgres:${POSTGRES_PASSWORD}@db) leave the server and name read; a
   // host filled in at run time (#{socket_dir}) is none.
-  const url = /\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|sqlserver|mssql):\/\/(?:(?:[$#]\{[^{}]*\}|[^@\s/])+@)?([\w.-]+)(?::\d+)?(?=[/?\s"'<]|$)(?:\/([\w-]+))?/i.exec(text)
+  const url = /\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|sqlserver|mssql):\/\/(?:(?:[$#]\{[^{}]*\}|[^@\s/$#]|[$#](?!\{[^{}]*\}))+@)?([\w.-]+)(?::\d+)?(?=[/?\s"'<]|$)(?:\/([\w-]+))?/i.exec(text)
   if (url) {
     const engine = { postgres: 'PostgreSQL', postgresql: 'PostgreSQL', mysql: 'MySQL', mongodb: 'MongoDB', 'mongodb+srv': 'MongoDB', redis: 'Redis', sqlserver: 'SQL Server', mssql: 'SQL Server' }[url[1].toLowerCase()]!
     return { engine, server: url[2], ...(url[3] ? { name: url[3] } : {}) }
@@ -306,11 +309,11 @@ export function readCode(files: RepoFiles, repo: string, units: Unit[]): CodeFac
     // A variable spliced into a string ("Server=" & DBservidor & ";…") is the value the unit sets it to.
     if (vb) text = inlineValues(joinContinuations(withoutVbComments(text)), valuesOf(unit))
     // A commented line of a configuration file sets nothing (lines hold: it is emptied, not removed).
-    if (config && /\.(ya?ml|properties|env|toml|conf|ini)$|(^|\/)\.env(\.[\w-]+)?$/i.test(file)) text = text.replace(/^[ \t]*#.*$/gm, '').replace(/\.ini$/i.test(file) ? /^[ \t]*;.*$/gm : /$^/, '')
+    if (config && /\.(ya?ml|properties|env|toml|conf|ini)$|(^|\/)\.env(\.[\w-]+)?$/i.test(file)) text = text.replace(/\.ini$/i.test(file) ? /^[ \t]*[#;].*$/gm : /^[ \t]*#.*$/gm, '')
     // ${key:default} (${KEY:-default}) is its default where nothing sets it, for every reader below (on its line: lines
     // hold); ${KEY:?message} has none. The setting's name tells what the default is (a host's), so it is read before.
     const unresolved = text
-    text = text.replace(/\$\{([\w.-]+):([^${}\n]*)\}/g, (_, key: string, value: string) => (value.startsWith('?') ? `\${${key}}` : value.replace(/^-/, '')))
+    text = text.replace(/\$\{([\w.-]+):([^${}\n]*)\}/g, (_, key: string, value: string) => (value.startsWith('?') ? '${' + key + '}' : value.replace(/^-/, '')))
     // A compose file's or a deployment manifest's connection strings are the services' it runs (runtime.ts).
     const deployment = config && (/(^|\/)(docker-)?compose[^/]*\.ya?ml$/i.test(file) || /^\s*kind\s*:\s*(Deployment|StatefulSet|DaemonSet|Service|Job|CronJob|ConfigMap)\b/m.test(text))
     // Rails' config/database.yml: ENV.fetch("POSTGRES_DB") { "maybe_production" } is its default, each environment's

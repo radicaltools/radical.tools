@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { builtInC4Metamodel, builtInGovernanceMetamodel, isParentAllowed, isRelationAllowed, relationTypesFitting } from '../src/metamodel'
-import { isContainerType, type C4Node } from '../src/c4'
+import { isContainerType } from '../src/c4'
 import { chainOfViewpoint, viewpointsOf } from '../src/viewpoints'
 
 // A database is a container that may run code (ADR "A database can hold and

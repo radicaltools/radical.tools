@@ -227,7 +227,7 @@ function slugify(text: string, fallback: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[^\p{Letter}\p{Number}]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/^-|-$/g, '')
   // 60 characters, not UTF-16 units: a cut through a character outside the
   // BMP left half of it, which the disk writes as U+FFFD, and the next
   // write took the file for a stale one and deleted it.

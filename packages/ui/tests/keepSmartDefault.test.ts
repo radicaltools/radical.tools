@@ -32,7 +32,6 @@ const size = NODE_SIZES.system
 const sys = (id: string, x: number, y: number): C4Node =>
   ({ id, type: 'system', label: id, collapsed: false, x, y, ...size } as C4Node)
 const at = (id: string) => ({ x: s().c4Nodes[id].x, y: s().c4Nodes[id].y })
-const places = () => Object.fromEntries(Object.keys(s().c4Nodes).sort().map((id) => [id, at(id)]))
 const gap = (a: string, b: string) => Math.hypot(at(a).x - at(b).x, at(a).y - at(b).y)
 
 async function settled(): Promise<void> {

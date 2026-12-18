@@ -5,9 +5,16 @@
 // repositories nested in it, each read once.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import type { Unit } from './facts'
+
+/** The bytes of the file at `path`, or null when it is bigger than `max`:
+ *  the file measured is the one read, whatever takes its place meanwhile. */
+export function readUpTo(path: string, max: number): Buffer | null {
+  const file = openSync(path, 'r')
+  try { return fstatSync(file).size > max ? null : readFileSync(file) } finally { closeSync(file) }
+}
 
 /** Code without its comments (// and /* … *\/), its lines kept. */
 export const withoutComments = (code: string): string =>
@@ -160,7 +167,8 @@ export class RepoFiles {
     let text = ''
     try {
       const full = join(this.root, file)
-      if (statSync(full).size <= (SQL_DUMP.test(file) ? MAX_SQL_FILE : MAX_FILE)) text = decodeText(readFileSync(full))
+      const bytes = readUpTo(full, SQL_DUMP.test(file) ? MAX_SQL_FILE : MAX_FILE)
+      if (bytes) text = decodeText(bytes)
     } catch {
       // Unreadable: nothing.
     }

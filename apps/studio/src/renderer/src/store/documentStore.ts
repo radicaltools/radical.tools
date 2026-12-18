@@ -129,6 +129,7 @@ function notifyMergedSave(id: string, merged: SaveMerge | undefined): void {
 }
 
 function notifyExternalChange(id: string): void {
+  // codeql[js/unvalidated-dynamic-method-call] A Map of this module's own listeners: an unknown id finds none.
   externalChangeListeners.get(id)?.()
 }
 
@@ -740,6 +741,7 @@ async function writeDocument(id: string, data: DiagramData): Promise<void> {
       return
     }
     notifyMergedSave(id, res.merged)
+  // codeql[js/user-controlled-bypass] Which kind of storage a document has; the browser asks the person for the folder's permission itself.
   } else if (meta.source === 'md' && !h.writeFolder && webFolderSupported()) {
     // Never write until the handle's permission is verified this session,
     // so a reload with a permission-pending handle can't overwrite files.
@@ -1180,6 +1182,7 @@ export const documents: DocumentsAPI = {
     const meta = readIndex().docs.find(d => d.id === id)
     if (!meta) return null
     if (meta.source === 'ls') return readLSPayload(id)
+    // codeql[js/user-controlled-bypass] Which kind of storage a document has; GitHub checks the token itself.
     if (meta.source === 'gh') {
       if (!meta.repo) return null
       let files: FolderFiles
@@ -1218,6 +1221,7 @@ export const documents: DocumentsAPI = {
       // keeps places only of the elements the model has.
       return withFederation(id, readFolderModel(id, res.files), federation)
     }
+    // codeql[js/user-controlled-bypass] Which kind of storage a document has; the browser asks the person for the folder's permission itself.
     if (meta.source === 'md' && !h.readFolder && webFolderSupported()) {
       const handle = await loadHandle(id)
       if (!handle) return null
@@ -1877,7 +1881,7 @@ export const documents: DocumentsAPI = {
   },
 
   ensureActive(seedIfEmpty) {
-    let idx = migrateLegacyIfNeeded(readIndex())
+    const idx = migrateLegacyIfNeeded(readIndex())
     if (idx.docs.length === 0) {
       const seed = seedIfEmpty()
       let meta: DocumentMeta

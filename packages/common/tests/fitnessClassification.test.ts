@@ -111,10 +111,10 @@ describe('fitness function classification', () => {
       measure: 'k6 report.json --label page=home\nplaywright tests/load.spec.ts --cwd apps/e2e\n# a comment\n',
     }))
     expect(messages(data, 'fitness-fn-measure-invalid', { sensors: null })).toEqual([
-      'Fitness function "Page speed": measure "k6 report.json --label page=home" names no sensor; radical sense has command, github-actions, json, lighthouse, machine, playwright, and the repository has no .radical/sensors/sensors.json.',
+      'Fitness function "Page speed": measure "k6 report.json --label page=home" names no sensor; radical sense has command, github-actions, json, lighthouse, machine, npm-audit, playwright, sarif, and the repository has no .radical/sensors/sensors.json.',
     ])
     expect(messages(data, 'fitness-fn-measure-invalid', { sensors: { file: 'radical.sensors.json', names: ['openapi'] } })).toEqual([
-      'Fitness function "Page speed": measure "k6 report.json --label page=home" names no sensor; radical sense has command, github-actions, json, lighthouse, machine, playwright, radical.sensors.json openapi.',
+      'Fitness function "Page speed": measure "k6 report.json --label page=home" names no sensor; radical sense has command, github-actions, json, lighthouse, machine, npm-audit, playwright, sarif, radical.sensors.json openapi.',
     ])
     // A sensor of the repository's radical.sensors.json is one.
     expect(messages(data, 'fitness-fn-measure-invalid', { sensors: { file: 'radical.sensors.json', names: ['k6'] } })).toEqual([])

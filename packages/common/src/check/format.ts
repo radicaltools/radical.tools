@@ -2,6 +2,7 @@
 
 import type { CheckFinding, CheckResult } from './index'
 import { NOT_RUN_RULE, notCheckedCount } from './notRun'
+import { trimEndOf } from '../text'
 
 export interface FormatOptions {
   /** The model folder as the user named it; finding paths are joined to it. */
@@ -21,7 +22,7 @@ const WHY: Record<NonNullable<CheckResult['rules'][number]['notRun']>, string> =
 const WARNINGS_SHOWN = 5
 
 const join = (folder: string, path: string): string =>
-  folder === '.' || folder === '' ? path : `${folder.replace(/\/+$/, '')}/${path}`
+  folder === '.' || folder === '' ? path : `${trimEndOf(folder, /\//)}/${path}`
 
 const where = (f: CheckFinding, folder: string): string =>
   f.testFile ?? (f.path ? join(folder, f.path) : f.nodeId ? `node ${f.nodeId}` : f.relationId ? `relation ${f.relationId}` : folder)

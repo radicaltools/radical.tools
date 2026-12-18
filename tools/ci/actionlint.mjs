@@ -48,6 +48,7 @@ async function binary() {
   const got = createHash('sha256').update(bytes).digest('hex')
   if (got !== sha256) throw new Error(`${name} has SHA-256 ${got}, not ${sha256}`)
   mkdirSync(dir, { recursive: true })
+  // codeql[js/http-to-file-access] Written only once its SHA-256 is the pinned one.
   writeFileSync(join(dir, name), bytes)
   const tar = spawnSync('tar', ['-xf', name, process.platform === 'win32' ? 'actionlint.exe' : 'actionlint'], { cwd: dir, encoding: 'utf8' })
   if (tar.status !== 0) throw new Error(`cannot unpack ${name}: ${tar.stderr}`)

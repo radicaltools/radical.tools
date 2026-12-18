@@ -155,14 +155,14 @@ const REVIEW_LINE = /^review\((.+)\)\s+passed$/i
  *  labelled with the review's name. */
 export const REVIEW_METRIC = 'review'
 // A fixed limit that follows the speed of the machine: `<= 100 ms scaled`.
-const SCALED = /\s+scaled$/i
-const METRIC_LINE = /^([A-Za-z_][\w.:/-]*)\s*(?:\{([^}]*)\})?\s*(<=|>=|==|!=|=|<|>)\s*(-?\d+(?:\.\d+)?(?:e-?\d+)?)\s*(\S+)?$/i
-const BASELINE_LINE = /^([A-Za-z_][\w.:/-]*)\s*(?:\{([^}]*)\})?\s*(<=|>=|==|!=|=|<|>)\s*baseline(?:\s*([+-])\s*(\d+(?:\.\d+)?(?:e-?\d+)?)\s*(%|[^\s%]+)?)?$/i
+const SCALED = /\sscaled$/i
+const METRIC_LINE = /^([A-Za-z_][\w.:/-]*)\s*(?:\{([^}]*)\}\s*)?(<=|>=|==|!=|=|<|>)\s*(-?\d+(?:\.\d+)?(?:e-?\d+)?)(?:\s+(\S+)|([^\s\d]\S*))?$/i
+const BASELINE_LINE = /^([A-Za-z_][\w.:/-]*)\s*(?:\{([^}]*)\}\s*)?(<=|>=|==|!=|=|<|>)\s*baseline(?:\s*([+-])\s*(\d+(?:\.\d+)?(?:e-?\d+)?)(?:\s+(%|[^\s%]+)|(%|[^\s%\d][^\s%]*))?)?$/i
 
 function parseLabels(text: string): Record<string, string> | string {
   const labels: Record<string, string> = {}
   for (const part of text.split(',').map((p) => p.trim()).filter(Boolean)) {
-    const m = /^([\w.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^"',]*))$/.exec(part)
+    const m = /^([\w.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|((?:[^"',\s][^"',]*)?))$/.exec(part)
     if (!m) return `"${part}" is no label (name=value)`
     labels[m[1]] = (m[2] ?? m[3] ?? m[4]).trim()
   }
@@ -183,20 +183,22 @@ export function parseCondition(line: string): Condition {
   if (b) {
     const labels = b[2] === undefined ? {} : parseLabels(b[2])
     if (typeof labels === 'string') return { kind: 'invalid', raw, problem: labels }
-    if (b[4] && !b[6]) return { kind: 'invalid', raw, problem: 'a margin on the baseline needs % or a unit (`baseline + 20%`, `baseline + 500 ms`)' }
+    const by = b[6] ?? b[7]
+    if (b[4] && !by) return { kind: 'invalid', raw, problem: 'a margin on the baseline needs % or a unit (`baseline + 20%`, `baseline + 500 ms`)' }
     const baseline: BaselineMargin = b[4]
-      ? { sign: b[4] === '-' ? -1 : 1, by: Number(b[5]), percent: b[6] === '%', ...(b[6] !== '%' ? { unit: b[6] } : {}) }
+      ? { sign: b[4] === '-' ? -1 : 1, by: Number(b[5]), percent: by === '%', ...(by !== '%' ? { unit: by } : {}) }
       : { sign: 1, by: 0, percent: true }
     return { kind: 'metric', raw, metric: b[1], labels, op: (b[3] === '=' ? '==' : b[3]) as Comparison, value: Number.NaN, baseline }
   }
   const scaled = SCALED.test(raw)
-  const m = METRIC_LINE.exec(scaled ? raw.replace(SCALED, '') : raw)
+  const m = METRIC_LINE.exec(scaled ? raw.slice(0, -'scaled'.length).trimEnd() : raw)
   if (!m) return { kind: 'invalid', raw, problem: 'it is neither `test(<file> › <title>) passed`, `review(<name>) passed`, `<metric>{<labels>} <op> <number> [unit] [scaled]` nor `<metric>{<labels>} <op> baseline [+|- <number> %|unit]`' }
   const labels = m[2] === undefined ? {} : parseLabels(m[2])
   if (typeof labels === 'string') return { kind: 'invalid', raw, problem: labels }
   const op = (m[3] === '=' ? '==' : m[3]) as Comparison
   if (scaled && (op === '==' || op === '!=')) return { kind: 'invalid', raw, problem: 'scaled stretches a limit: it takes <, <=, > or >=, not == or !=' }
-  return { kind: 'metric', raw, metric: m[1], labels, op, value: Number(m[4]), ...(m[5] ? { unit: m[5] } : {}), ...(scaled ? { scaled: true as const } : {}) }
+  const unit = m[5] ?? m[6]
+  return { kind: 'metric', raw, metric: m[1], labels, op, value: Number(m[4]), ...(unit ? { unit } : {}), ...(scaled ? { scaled: true as const } : {}) }
 }
 
 /** The conditions in a `metrics` property, one per line; blank lines and

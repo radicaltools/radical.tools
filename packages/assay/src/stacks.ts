@@ -458,7 +458,7 @@ function dotnet(files: RepoFiles, groups: GroupFact[], repo: string): Draft[] {
     const path = dirOf(file)
     const d = draft('dotnet', path, file, name, 1)
     const sdk = /<Project\s+Sdk="([^"]+)"/.exec(text)?.[1] ?? ''
-    if (/Microsoft\.NET\.Sdk\.(Web|Worker|BlazorWebAssembly)/.test(sdk)) d.reasons.push(`it uses the ${sdk.replace('Microsoft.NET.Sdk.', '')} SDK`)
+    if (/(?:^|;)\s*Microsoft\.NET\.Sdk\.(Web|Worker|BlazorWebAssembly)/.test(sdk)) d.reasons.push(`it uses the ${sdk.replace('Microsoft.NET.Sdk.', '')} SDK`)
     if (/<OutputType>\s*(Exe|WinExe)\s*<\/OutputType>/i.test(text)) d.reasons.push('its output is an executable')
     for (const m of text.matchAll(/<ProjectReference\s+Include="([^"]+)"/g)) {
       // $(SolutionDir) is the folder of the solution building it: the nearest above that lists it, else the nearest above.

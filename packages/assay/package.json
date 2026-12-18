@@ -20,7 +20,7 @@
     "htmlparser2": "^10.1.0",
     "js-yaml": "^4.1.0",
     "undici": "^6.29.1",
-    "unpdf": "^0.12.2"
+    "unpdf": "~1.6.2"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

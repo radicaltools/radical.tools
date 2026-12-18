@@ -1018,8 +1018,18 @@ api.latency.p95{env=staging} &lt;= baseline + 20%</code></pre>
 <pre class="code"><code>radical sense command --name workspaces -- node tools/check-workspaces.mjs
 radical sense json k6-summary.json --metric 'api.latency.p95=/metrics/http_req_duration/p(95)@ms' --label env=staging
 radical sense lighthouse .lighthouseci        # web.lab.lcp.max{device=mobile}, web.lab.cls, web.lab.score{category=accessibility}, …
-radical sense github-actions --days 30         # ci.pr.duration.p90, ci.main.success.rate, ci.required-checks, …</code></pre>
+radical sense github-actions --days 30         # ci.pr.duration.p90, ci.main.success.rate, ci.required-checks, …
+radical sense sarif reports/sarif              # sarif.security{tool=CodeQL}, sarif.findings{tool=ESLint}, …
+radical sense npm-audit --accepted npm-accepted.json   # npm.vulnerabilities.severity{scope=production,severity=high}, …</code></pre>
         <p>The built-in sensors name their metrics the same in every project, so a Hub concern pack can bring its conditions ready to measure: the CI/CD pipeline pack's <code>ci.pr.duration.p90 &lt;= 15 min</code> with <code>github-actions</code> as its measure, the Mobile and perceived performance pack's <code>web.lab.lcp.max{device=mobile} &lt;= 2500 ms</code> with <code>lighthouse</code>.</p>
+        <p>Static analysis is judged the same way. Most analysers write their findings as SARIF (CodeQL and Semgrep themselves, ESLint through a formatter), and <code>radical sense sarif</code> counts them for each tool: the open ones, those about security, and those suppressed, with the ones suppressed in the code without a reason apart. A fitness function then says what may stay open:</p>
+<pre class="code"><code>sarif.security{tool=CodeQL} == 0
+sarif.suppressed.unjustified{tool=CodeQL} == 0
+sarif.suppressed.external{tool=ESLint} &lt;= 120     # the findings recorded when the rules came</code></pre>
+        <p>An analysis that failed, or a file that holds no run, measures nothing, and the fitness function stays unmeasured: no findings in a broken analysis is no clean code.</p>
+        <p><code>radical sense npm-audit</code> does the same for the packages you build on. It counts each advisory once, apart for production and development dependencies, so a hole in what you ship is not lost among those of your build tools. One you cannot fix yet goes into a file with a reason and the last day it holds; after that day it is open again:</p>
+<pre class="code"><code>{ "accepted": [{ "package": "electron", "until": "2030-01-31", "reason": "The update is a change of its own." }] }</code></pre>
+        <p>An advisory can appear on any day, so it can stop a pull request that did not bring it in. Keep what must not ship on <code>pull-request</code>, and the rest on <code>nightly</code>.</p>
         <p>What to measure belongs to the fitness function: its <strong>Measure</strong> names a sensor, and its <strong>Cadence</strong> says when. Which tool runs, with which files and options, is the repository's: a sensor of <code>.radical/sensors/sensors.json</code> names a command, or one of the adapters and its arguments, so the model carries no path of the repository:</p>
 <pre class="code"><code>{ "sensors": { "studio-scale": { "adapter": "playwright", "args": ["tests/studio/scale.spec.ts", "--cwd", "apps/e2e"] } } }</code></pre>
         <p>A workflow then only says when it runs, and runs what the model measures:</p>

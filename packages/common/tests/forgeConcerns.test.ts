@@ -5,8 +5,8 @@
  */
 import { describe, it, expect } from 'vitest'
 import { buildForgeStagePrompt } from '../src/ai/forge/prompts'
-import { bindUnboundConcerns, buildConcernsBlock, concernBindTargets, decidedConcern } from '../src/ai/forge/concerns'
-import { buildConcernInsert, openConcerns, type ConcernPack } from '../src/concerns'
+import { bindUnboundConcerns, buildConcernsBlock, decidedConcern } from '../src/ai/forge/concerns'
+import { buildConcernInsert, type ConcernPack } from '../src/concerns'
 import { builtInGovernanceMetamodel } from '../src/metamodel'
 import type { C4Node, C4Relation } from '../src/c4'
 import type { HubConcept } from '../src/hubFormat'

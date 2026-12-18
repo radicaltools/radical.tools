@@ -129,6 +129,10 @@ export function useSettingsUnsaved(): boolean {
   return useMemo(() => !!draft && compareCheckConfig(config, draft, defaultSeverity).length > 0, [config, draft])
 }
 
+/** `map` with `value` under `id`, or without `id` for null. */
+const withEntry = <T>(map: Record<string, T>, id: string, value: T | null): Record<string, T> =>
+  Object.fromEntries([...Object.entries(map).filter(([key]) => key !== id), ...(value === null ? [] : [[id, value] as const])])
+
 /** Sets (or with null, drops) the unsaved Settings of the active document;
  *  a function gets the draft as it is now. */
 export function setSettingsDraft(next: CheckConfig | null | ((draft: CheckConfig | null) => CheckConfig | null)): void {
@@ -136,13 +140,10 @@ export function setSettingsDraft(next: CheckConfig | null | ((draft: CheckConfig
   if (!id) return
   useInspectorStore.setState((s) => {
     const draft = typeof next === 'function' ? next(s.settingsDrafts[id] ?? null) : next
-    const settingsDrafts = { ...s.settingsDrafts }
-    const settingsBases = { ...s.settingsBases }
-    if (draft) settingsDrafts[id] = draft
-    else delete settingsDrafts[id]
-    if (!draft) delete settingsBases[id]
-    else if (!settingsBases[id]) settingsBases[id] = settingsOf(s.config, useDiagramStore.getState().repository)
-    return { settingsDrafts, settingsBases }
+    return {
+      settingsDrafts: withEntry(s.settingsDrafts, id, draft),
+      settingsBases: withEntry(s.settingsBases, id, draft ? s.settingsBases[id] ?? settingsOf(s.config, useDiagramStore.getState().repository) : null),
+    }
   })
 }
 

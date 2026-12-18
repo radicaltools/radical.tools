@@ -214,7 +214,7 @@ export function TableView({ onDiscuss }: { onDiscuss?: (nodeId: string) => void 
   const revealNode = win.reveal
   const lineOf = useCallback((id: string) => lines.findIndex((l) => l.kind === 'row' && l.row.node.id === id), [lines])
   const editRowId = editCell?.rowId
-  useEffect(() => { if (editRowId) revealNode(lineOf(editRowId)) }, [editRowId, lineOf]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (editRowId) revealNode(lineOf(editRowId)) }, [editRowId, lineOf]) // eslint-disable-line react-hooks/exhaustive-deps -- revealNode is new at every render; the row is gone to once.
   const showSeq = useShowRequest((r) => r.seq)
   const toReveal = useRef<string | null>(null)
   useEffect(() => {
@@ -227,7 +227,7 @@ export function TableView({ onDiscuss }: { onDiscuss?: (nodeId: string) => void 
       for (const p of over) next.delete(p)
       return next
     })
-  }, [selectedNodeId, activeView?.id, showSeq]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedNodeId, activeView?.id, showSeq]) // eslint-disable-line react-hooks/exhaustive-deps -- Only a new selection, view or request unfolds; rows edited since do not.
   // Once the row is drawn (after the unfolding).
   useEffect(() => {
     const id = toReveal.current
@@ -235,7 +235,7 @@ export function TableView({ onDiscuss }: { onDiscuss?: (nodeId: string) => void 
     if (i < 0) return
     toReveal.current = null
     revealNode(i)
-  }, [selectedNodeId, activeView?.id, showSeq, lines]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedNodeId, activeView?.id, showSeq, lines]) // eslint-disable-line react-hooks/exhaustive-deps -- revealNode is new at every render; lines says when the row is drawn.
 
   // What a choice gets besides its type, in words: where it goes, the values
   // the filter asks for, and whether the filter will show it.

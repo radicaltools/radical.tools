@@ -139,14 +139,15 @@ export function parseHash(hash: string): Route | null {
   const raw = hash.replace(/^#\/?/, '')
   if (!raw) return null
   const parts = raw.split('/').filter(Boolean)
-  const map: Record<string, string> = {}
+  const entries: Array<[string, string]> = []
   for (let i = 0; i + 1 < parts.length; i += 2) {
     try {
-      map[parts[i]] = decodeURIComponent(parts[i + 1])
+      entries.push([parts[i], decodeURIComponent(parts[i + 1])])
     } catch {
-      map[parts[i]] = parts[i + 1]
+      entries.push([parts[i], parts[i + 1]])
     }
   }
+  const map: Record<string, string> = Object.fromEntries(entries)
   if (map.m === undefined && map.v === undefined && map.d === undefined) return null
   // The Inspector was a perspective: its links open Viewer with the panel.
   const legacy = map.m === 'inspector'
