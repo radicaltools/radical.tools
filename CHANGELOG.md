@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-19
+
 ### Added
 - **Static analysis as a fitness function.** `radical sense sarif` reads the SARIF files of CodeQL, ESLint, Semgrep and other analysers and counts their findings per tool: open, about security (by severity), and suppressed, with those suppressed in the code without a reason apart. A condition such as `sarif.security{tool=CodeQL} == 0` then holds the limit in the model. A failed analysis measures nothing.
 - **Known vulnerabilities as a fitness function.** `radical sense npm-audit` counts the advisories `npm audit` reports, each once, apart for production and development dependencies. One that cannot be fixed yet is accepted in a file with a reason and a date, and is open again after it.
@@ -614,7 +616,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/radicaltools/radical.tools/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/radicaltools/radical.tools/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/radicaltools/radical.tools/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/radicaltools/radical.tools/compare/v0.6.2...v0.6.3
