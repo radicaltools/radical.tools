@@ -111,7 +111,7 @@
 .doc-hero-sub {
   font-size: 1.02rem;
   color: var(--text-2);
-  max-width: 640px;
+  max-width: 664px; /* not 640: there the text just fits three lines, and in the stand-in font it took a fourth (fonts.spec.ts) */
   line-height: 1.65;
 }
 .doc-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
