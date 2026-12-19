@@ -43,12 +43,14 @@ zoom and pan, each letter typed in Quick Search and in the card, a pick, a
 click and a drag. For each step it reports the long tasks, the frame gaps and
 the input delay of each keystroke and click (Event Timing, as INP measures
 it). It is skipped unless `SCALE_MODEL` names a Markdown model folder;
-`SCALE_COPIES` repeats its elements and relations that many times under fresh
-ids (radical.tools' own model ×14 is 21,000 elements and 40,000 relations).
+`SCALE_ELEMENTS` repeats its elements and relations under fresh ids until it
+has about that many elements (the night measures 20000), its views placing the
+copies beside the originals; `SCALE_COPIES` repeats them that many times,
+whatever that comes to.
 
 ```bash
 npm run build:web -w radical-model
-SCALE_MODEL=$PWD/architecture SCALE_COPIES=14 SCALE_OUT=/tmp/scale npm run e2e -w @radical/e2e -- tests/studio/scale.spec.ts --project=studio
+SCALE_MODEL=$PWD/.radical/model SCALE_ELEMENTS=20000 SCALE_OUT=/tmp/scale npm run e2e -w @radical/e2e -- tests/studio/scale.spec.ts --project=studio
 ```
 
 `SCALE_VIEWS` lists the views to open, `SCALE_CANVAS` the canvas for zoom and
@@ -85,8 +87,8 @@ first) and `SCALE_ONLY_OPEN=1` stops after opening.
 | `hub/hub` | Landing page, categories, search, concept canvas / wiki / table, `.radical` download |
 
 Every test also fails on an uncaught exception or a `console.error`, and
-blocks network requests that leave `localhost`. Hub's requests to
-`hub.radical.tools` are answered from this build's `out/hub/`, so the suite
+blocks network requests that leave `localhost`. The Hub's catalogue is this
+build's `out/hub/`, answered as JSON the way the CDN does, so the suite
 tests the catalogue that is about to be deployed.
 
 Tests start from a known document instead of clicking one together: see

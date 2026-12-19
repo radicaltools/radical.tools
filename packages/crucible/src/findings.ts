@@ -40,6 +40,10 @@ export interface Finding {
   commit?: string
   /** The day it was found (YYYY-MM-DD). */
   found: string
+  /** A night's finding (sense) still proposed: on how many nights it was
+   *  seen, and the last of them. */
+  nights?: number
+  seen?: string
   /** The scenario and the test that hold it, once hardened. */
   scenario?: string
   test?: string
@@ -54,7 +58,7 @@ export interface Finding {
   notes?: string
 }
 
-const FIELDS = ['id', 'title', 'source', 'status', 'rule', 'signature', 'file', 'suite', 'world', 'round', 'run', 'script', 'screenshot', 'seed', 'path', 'length', 'commit', 'found', 'scenario', 'test', 'sequence'] as const
+const FIELDS = ['id', 'title', 'source', 'status', 'rule', 'signature', 'file', 'suite', 'world', 'round', 'run', 'script', 'screenshot', 'seed', 'path', 'length', 'commit', 'found', 'nights', 'seen', 'scenario', 'test', 'sequence'] as const
 
 /** The finding as its Markdown file. */
 export function findingToMarkdown(finding: Finding): string {

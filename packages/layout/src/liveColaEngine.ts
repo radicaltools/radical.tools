@@ -451,7 +451,8 @@ export class LiveColaEngine {
    * milestone, Smart Layout): they are taken as they are, and nothing moves
    * until an element is added or dragged. `free` names elements that should
    * settle from where they were put (given a place as a view opened): they
-   * move, with their surroundings. `aligned`: the members of an alignment
+   * move, with their surroundings, or from WHOLE_DIAGRAM_MAX_NODES up stand
+   * there, what they cover pushed clear (rebuild). `aligned`: the members of an alignment
    * just made or changed, snapped onto their line already: what they now
    * cover is pushed clear, as a calm drop pushes, and nothing else moves.
    * Freed for the physics, they spread to its own spacing and took their
@@ -1917,7 +1918,15 @@ export class LiveColaEngine {
     }
     const fresh = arrived.filter((id) => !newIds.has(id))
     this.arrivals = [...fresh]
-    for (const id of free) if (this.idToNode.has(id) || this.idToGroup.has(id)) fresh.push(id)
+    const freed = free.filter((id) => this.idToNode.has(id) || this.idToGroup.has(id))
+    // On a large diagram what `free` names stands where it was put too, and
+    // what it lies on is pushed clear: freed with its surroundings, it was
+    // pulled toward frozen elements far away and never came to rest (as a
+    // push drag's, grab), so opening a view of 600 elements, a few of them
+    // new, moved and drew all of it for MAX_RUN_MS.
+    const stand = this.colaNodes.length >= WHOLE_DIAGRAM_MAX_NODES
+    if (stand) dropped.push(...freed.filter((id) => !dropped.includes(id)))
+    else fresh.push(...freed)
     if (fresh.length) this.freezeAllBut(...fresh)
     // WebCoLa's start spreads the leaves of a row or column it is told to
     // align (Projection's makeFeasible: each at least the previous one's
@@ -1973,7 +1982,7 @@ export class LiveColaEngine {
       if (leaves.length) this.frameBases.set(id, { box: { x: at.x, X: at.x + n.width, y: at.y, Y: at.y + n.height }, leaves, children })
     }
     if (dropped.length) {
-      this.clearOverlaps(dropped, dropped, covered)
+      this.clearOverlaps(dropped, dropped, covered || (stand && freed.length > 0))
       this.emitPositions()
     }
     // Nothing to move: it is at rest as built.

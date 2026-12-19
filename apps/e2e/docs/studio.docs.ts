@@ -598,10 +598,13 @@ test('social-preview', async ({ page, theme }) => {
   await calm(page)
   const studio = (await page.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64')
 
+  // The site's own fonts (apps/web/fonts).
+  const font = (name: string): string => readFileSync(new URL(`../../web/fonts/${name}.woff2`, import.meta.url)).toString('base64')
   await page.setViewportSize({ width: 1280, height: 640 })
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
+  @font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font('inter-latin')}) format('woff2') }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; src: url(data:font/woff2;base64,${font('jetbrains-mono-latin')}) format('woff2') }
   * { box-sizing: border-box; margin: 0 }
   body { width: 1280px; height: 640px; overflow: hidden; font-family: Inter, sans-serif; color: #e8eaf6;
     background:

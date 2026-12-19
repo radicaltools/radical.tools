@@ -32,11 +32,11 @@
         "--env",
         "SCALE_MODEL=../../.radical/model",
         "--env",
-        "SCALE_COPIES=14",
+        "SCALE_ELEMENTS=20000",
         "--env",
         "SCALE_REOPEN=1",
         "--label",
-        "model=radical-x14"
+        "model=radical-20k"
       ]
     },
     "model-layers": {

@@ -17,10 +17,9 @@ async function catalogue(page: Page): Promise<Concept[]> {
 }
 
 test.beforeEach(async ({ page, baseURL, studio }) => {
-  // A production Hub build reads the catalogue from hub.radical.tools. Serve
-  // those requests from this build's own out/hub/, as JSON the way the CDN
-  // does, so the suite tests the catalogue that is about to be deployed.
-  await page.route('https://hub.radical.tools/hub/**', async (route) => {
+  // The Hub reads the catalogue served beside it: this build's out/hub/, as
+  // JSON the way the CDN serves it.
+  await page.route('**/hub/**', async (route) => {
     const local = new URL(new URL(route.request().url()).pathname.slice(1), baseURL)
     const response = await route.fetch({ url: local.href })
     await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })

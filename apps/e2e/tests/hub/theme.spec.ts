@@ -6,7 +6,7 @@ import { test, expect } from '../../support/fixtures'
 
 test.beforeEach(async ({ page, baseURL }) => {
   // The catalogue of this build, as hub.spec.ts serves it.
-  await page.route('https://hub.radical.tools/hub/**', async (route) => {
+  await page.route('**/hub/**', async (route) => {
     const local = new URL(new URL(route.request().url()).pathname.slice(1), baseURL)
     const response = await route.fetch({ url: local.href })
     await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })

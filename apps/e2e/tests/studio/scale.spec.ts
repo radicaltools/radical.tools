@@ -4,13 +4,15 @@ import { expect } from '../../support/fixtures'
 import { ModelFolder, test } from '../../support/folder'
 import { MdFolderSession } from '@radical/common/formats/mdFolderSync'
 import { diskFolderStorage } from '@radical/node-files/diskFolderStorage'
-import { repeatModel } from '../../support/repeatModel'
+import { deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
+import { copiesFor, repeatModel } from '../../support/repeatModel'
 
 // How Studio copes with a large model: opening the folder, switching views,
 // zooming, selecting, renaming, searching. Not part of the suite: it runs only
 // with SCALE_MODEL set to a Markdown model folder.
-//   SCALE_COPIES  the model repeated this many times (14: radical.tools' own
-//                 model becomes 21,000 elements)
+//   SCALE_ELEMENTS  the model repeated until it has about this many elements
+//                 (the night measures 20000, the size the limits are set for)
+//   SCALE_COPIES  or repeated this many times, whatever that comes to
 //   SCALE_VIEWS   views to open, comma-separated (default: a mix of kinds)
 //   SCALE_CANVAS  the canvas view for zoom, select and rename
 //   SCALE_REOPEN  open the folder again from the cache Studio wrote
@@ -126,7 +128,11 @@ test('scale: a large model in Studio', async ({ page, studio }) => {
   const folder = new ModelFolder(page)
   await folder.install()
   await page.goto('/')
-  const files = repeatModel(await new MdFolderSession(diskFolderStorage(MODEL!), { writeCache: false }).readAll(), Number(process.env.SCALE_COPIES ?? 1))
+  const own = await new MdFolderSession(diskFolderStorage(MODEL!), { writeCache: false }).readAll()
+  const elements = deserializeFromMdFolder(own).data.nodes.length
+  const copies = process.env.SCALE_ELEMENTS ? copiesFor(elements, Number(process.env.SCALE_ELEMENTS)) : Number(process.env.SCALE_COPIES ?? 1)
+  const files = repeatModel(own, copies)
+  log('elements', elements * copies)
   if (process.env.SCALE_TESTS) files['.state/test-results.json'] = readFileSync(process.env.SCALE_TESTS, 'utf8')
   const entries = Object.entries(files)
   for (let i = 0; i < entries.length; i += 500) {

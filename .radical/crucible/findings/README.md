@@ -10,7 +10,10 @@ lists the steps and what differs.
 The nightly workflow (`.github/workflows/nightly.yml`) adds findings of
 source `sense`: a metric condition of the model that the night's
 measurements break, or measure nothing for (`tools/nightly-findings.ts`),
-proposed in a bot pull request.
+proposed in one standing pull request (branch `bot/nightly-findings`), which
+each night brings up to date: `nights` and `seen` in the front matter say on
+how many nights a finding was seen and the last of them, and one whose
+condition holds again is taken out.
 
 A finding starts `open`. A test bound to a scenario makes it `hardened`, the
 fix `fixed`, a decision that the behaviour is meant `intended` (written down as

@@ -560,7 +560,8 @@
       "tools/nightly-findings.test.ts › nightly findings › makes one when the night measured nothing it should have",
       "tools/nightly-findings.test.ts › nightly findings › says nothing an open finding already says, and numbers the next one after the last",
       "tools/nightly-findings.test.ts › nightly findings › compares a condition against a baseline with the earlier nights, and makes nothing of it while there are none",
-      "tools/nightly-findings.test.ts › nightly findings › judges only the fitness functions that run on the night"
+      "tools/nightly-findings.test.ts › nightly findings › judges only the fitness functions that run on the night",
+      "tools/nightly-findings.test.ts › nightly findings › makes nothing of a jump on one night alone, and a finding on the second in a row"
     ] },
     { "element": "4077df69-bd3d-4758-b042-0c7a697c58d4", "name": "Round prepared", "tests": [
       "apps/cli/src/explore.test.ts › radical explore prepare › builds once and gives each run its folder, copy, ports and prompt",
@@ -4881,6 +4882,22 @@
     ] },
     { "element": "4f280e54-f07d-4d50-890b-b2b37b7b4a24", "name": "A run on an event nothing is triggered on", "tests": [
       "apps/cli/src/senseOutput.test.ts › what a run says it did not measure › names the other events, and the continual and temporal ones sense run leaves out"
+    ] },
+    { "element": "715e86ff-e498-4a3c-97f2-9ca5dfe95af8", "name": "A page with its own fonts", "tests": [
+      "apps/e2e/tests/site/fonts.spec.ts › home: text at once, Inter when it arrives, nothing moved, nothing from another server",
+      "apps/e2e/tests/site/fonts.spec.ts › manual: text at once, Inter when it arrives, nothing moved, nothing from another server",
+      "apps/e2e/tests/site/fonts.spec.ts › hub: text at once, Inter when it arrives, nothing moved, nothing from another server",
+      "packages/ui/tests/hubOwnCatalogue.test.ts › the catalogue a build reads › is the one beside it in the Hub, and the Hub's in Studio"
+    ] },
+    { "element": "cc5b71f4-23a2-41cb-a256-61026f2c202c", "name": "Fonts from our own address", "tests": [
+      "tools/fonts.test.mjs"
+    ] },
+    { "element": "3f46a699-5b56-4c55-a739-c55e26a6ed2a", "name": "A large view opens at rest", "tests": [
+      "packages/layout/tests/liveColaRest.test.ts › Live layout physics: a large diagram › opens at rest with elements placed as it opens, and clears only what they cover"
+    ] },
+    { "element": "c1e60cc6-f481-47c0-8570-b67c0c219440", "name": "One pull request for the night's findings", "tests": [
+      "tools/nightly-findings.test.ts › the standing pull request › keeps what is found again or could not be judged, takes out what holds, numbers round main",
+      "tools/nightly-findings.test.ts › the standing pull request › is empty once every condition holds, and says what came and went"
     ] }
   ]
 }

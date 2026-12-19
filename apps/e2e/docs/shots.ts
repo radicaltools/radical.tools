@@ -32,7 +32,7 @@ export const test = base.extend<DocsOptions & { studio: Studio; shot: (name: str
     const page = context.pages()[0] ?? await context.newPage()
     // The Hub's catalogue from this build's Hub, not hub.radical.tools: the
     // manual shows what is about to be deployed.
-    await context.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
+    await context.route(/^https?:\/\/[^/]+\/hub\//, async (route) => {
       const response = await route.fetch({ url: `http://localhost:${DOCS_HUB_PORT}` + new URL(route.request().url()).pathname })
       await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
     })

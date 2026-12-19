@@ -4,7 +4,7 @@ import { test, expect } from '../../support/fixtures'
 
 // The Hub's catalogue and viewer on a small catalogue of its own: concepts
 // with tags, statuses and references to each other, which the published
-// packs do not all have. Served in place of hub.radical.tools.
+// packs do not all have. Served in place of the Hub's own.
 
 interface Spec { id: string; name: string; group: string; tags: string[]; status?: string; hubRefs?: string[] }
 
@@ -37,7 +37,7 @@ const doc = (s: Spec): HubRadicalDoc => ({
 const DOCS = SPECS.map(doc)
 
 test.beforeEach(async ({ page }) => {
-  await page.route('https://hub.radical.tools/hub/**', async (route) => {
+  await page.route('**/hub/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/hub\//, '')
     if (path === 'index.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(DOCS.map((d) => summarize(d))) })
     const found = DOCS.find((d) => `${d.hub.category}/${d.hub.id}.radical` === path)

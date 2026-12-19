@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **What a sensor prints is not shown.** `radical sense`, and `radical sense run`, no longer pass on what the command they run prints, which can hold secrets and ended up in CI logs and in an agent's transcript. They show the measurements, and say when the command exited with an error. `--log <file>` (`--log <dir>` for `sense run`) keeps the output. **A CI job that read why a sensor failed in its log now needs `--log`.**
 - **A review judges only its own condition.** `radical sense review` no longer makes `radical check` report every other condition as not measured: without measurements of a sensor they stay one finding, `checks-not-run`, and the check shows no ✓.
+- The Hub reads its concept catalogue from its own address, and from hub.radical.tools only when it has none. A Hub served elsewhere no longer waits for the one in production.
+- The website, the manual and the Hub serve their fonts themselves instead of loading them from Google Fonts: no visit is told to a third party, and the text no longer moves when the font arrives (on the Hub, layout shift 0.27 on phones before).
+- radical.tools' own nightly findings wait in one standing pull request, which each night brings up to date and closes when every condition holds, where every night opened one more. A jump against the median of the earlier nights is a finding when it lasts two nights in a row. A finding's front matter can say on how many nights it was seen (`nights`) and when last (`seen`).
+- The nightly benchmark repeats radical.tools' own model up to 20,000 elements whatever its size, where it repeated it 14 times: as the model grew, so did the benchmark, past what its limits were set for.
+
+### Fixed
+- **A large view with elements it has no place for yet opens at rest.** Such a view (150 elements or more), as one is after an agent or a pull adds elements to it, kept the layout physics busy for up to 8 seconds after it opened, with the diagram moving all that time. The new elements are now put beside what they are related to, only what they cover moves aside, and the view stands at once: 0.9 s where it took 9 s on a model of 20,000 elements.
 
 ### Security
 - A repository address that starts with a dash, in a model's `deps.json`, is never handed to git, which could read it as an option.

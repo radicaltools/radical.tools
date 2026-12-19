@@ -55,7 +55,7 @@ const TYPES: Record<string, string> = {
  *  registered last are tried first. */
 async function routes(context: BrowserContext, fixtures: Record<string, string> = {}): Promise<void> {
   await context.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
-  await context.route('https://hub.radical.tools/hub/**', async (route) => {
+  await context.route('**/hub/**', async (route) => {
     const response = await route.fetch({ url: new URL(new URL(route.request().url()).pathname.slice(1), `${HUB}/`).href })
     await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
   })

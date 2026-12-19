@@ -387,3 +387,56 @@ describe('Live layout physics: more elements than a canvas draws', () => {
     expect(at(nodes)).toEqual(before)
   })
 })
+
+describe('Live layout physics: a large diagram', () => {
+  it('opens at rest with elements placed as it opens, and clears only what they cover', async () => {
+    // 160 systems in a grid with room between them, each related to the next.
+    const nodes: Nodes = {}
+    const relations: Record<string, C4Relation> = {}
+    for (let i = 0; i < WHOLE_DIAGRAM_MAX_NODES + 10; i++) {
+      nodes[`n${i}`] = node(`n${i}`, (i % 16) * 500, Math.floor(i / 16) * 400)
+      if (i) relations[`r${i}`] = { id: `r${i}`, sourceId: `n${i - 1}`, targetId: `n${i}` }
+    }
+    // Two put on it as it opens: one beside the grid, one over n40, each
+    // related to elements far away.
+    nodes.beside = node('beside', 8200, 0)
+    nodes.over = node('over', nodes.n40.x + 60, nodes.n40.y + 40)
+    relations.b = { id: 'b', sourceId: 'beside', targetId: 'n150' }
+    relations.o = { id: 'o', sourceId: 'over', targetId: 'n0' }
+    const before = at(nodes)
+    let settled = 0
+    const moved: LiveColaPositions = {}
+    const engine = new LiveColaEngine({
+      getModel: () => ({ nodes, relations }),
+      applyPositions: (positions) => {
+        for (const [id, pos] of Object.entries(positions)) {
+          if (Math.abs(pos.x - before[id].x) > 1 || Math.abs(pos.y - before[id].y) > 1) moved[id] = pos
+          nodes[id] = { ...nodes[id], x: pos.x, y: pos.y }
+        }
+      },
+      onSettled: () => { settled++ },
+    })
+    engine.start(true)
+    settled = 0
+    engine.reset(['beside', 'over'])
+    expect(settled).toBe(1)
+    const opened = at(nodes)
+    await wait(400)
+    engine.stop()
+    expect(at(nodes)).toEqual(opened)
+
+    expect(opened.beside).toEqual(before.beside)
+    expect(opened.over).toEqual(before.over)
+    expect(Object.keys(moved).length).toBeGreaterThan(0)
+    expect(Object.keys(moved).length).toBeLessThan(8)
+    const all = Object.values(nodes)
+    for (const id of ['beside', 'over']) {
+      const a = nodes[id]
+      for (const b of all) {
+        if (b.id === id) continue
+        const clear = a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height
+        expect(clear, `${id} and ${b.id}`).toBe(true)
+      }
+    }
+  })
+})

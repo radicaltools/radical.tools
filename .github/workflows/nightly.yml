@@ -8,12 +8,15 @@ name: Nightly
 # function added to the model with a sensor radical sense has is run the next
 # night. tools/nightly-findings.ts evaluates those fitness functions'
 # conditions as radical check does, and each that does not hold (or that
-# nothing measured) becomes a finding in .radical/crucible/findings/, proposed in a
-# bot pull request. The findings go neither into the model nor into Studio.
+# nothing measured) becomes a finding in .radical/crucible/findings/, proposed in
+# one standing pull request (bot/nightly-findings): each night brings it up to
+# date, and closes it when every condition holds. The findings go neither into
+# the model nor into Studio.
 #
 # A condition against a baseline (`<= baseline + 20%`) compares with the
 # median of the last seven nights: their measurements are handed on from
-# night to night as the artifact nightly-history, outside git.
+# night to night as the artifact nightly-history, outside git. It becomes a
+# finding when two nights in a row are beyond it.
 #
 # The worker gives the sensors what they need: the Playwright image (browsers
 # and fonts), the web builds the playwright sensor's specs open, and the
@@ -116,6 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      BRANCH: bot/nightly-findings
     steps:
       - uses: actions/checkout@v4
         with:
@@ -153,12 +157,35 @@ jobs:
           baseline=()
           if ls history/*.json >/dev/null 2>&1; then baseline=(--baseline history); fi
           node apps/cli/dist/index.js check --metrics reports/metrics "${baseline[@]}" --format github || true
+      - name: The standing pull request
+        # What the nights before proposed and nobody merged yet: its finding
+        # files, which tonight brings up to date. Only a branch of this
+        # repository, not a fork's of the same name.
+        id: standing
+        shell: bash
+        run: |
+          mkdir -p proposed
+          sha=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          number=$(gh pr list --head "$BRANCH" --base main --state open --json number,isCrossRepository -q 'map(select(.isCrossRepository | not)) | .[0].number // empty')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ -z "$number" ] || [ -z "$sha" ]; then echo "No pull request of the nights before."; exit 0; fi
+          git fetch --depth=1 origin "$sha"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$number/files" -q '.[] | select(.status != "removed") | .filename' \
+            | { grep -E '^\.radical/crucible/findings/F-[0-9]+\.md$' || true; } \
+            | while read -r f; do git show "$sha:$f" > "proposed/$(basename "$f")"; done
+          ls proposed
+
       - name: Findings
+        # bash with pipefail: a script that failed must not read as a night
+        # with no findings, which closes the pull request.
+        shell: bash
         run: |
           baseline=()
           if ls history/*.json >/dev/null 2>&1; then baseline=(--baseline history); fi
           npx tsx tools/nightly-findings.ts .radical/model .radical/crucible/findings \
             --metrics reports/metrics "${baseline[@]}" --trigger nightly \
+            --proposed proposed --body pull-request.md --comment comment.md \
             --commit ${{ github.sha }} \
             --run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} \
             | tee nightly-findings.txt
@@ -181,18 +208,36 @@ jobs:
           retention-days: 90
 
       - name: Propose the findings
+        # One pull request, brought up to date each night: the branch is
+        # main and one commit with what is still found. Closed when nothing is.
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.NIGHTLY_TOKEN }}
+          NUMBER: ${{ steps.standing.outputs.number }}
+          SHA: ${{ steps.standing.outputs.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$(git status --porcelain .radical/crucible/findings)" ]; then echo "No new findings."; exit 0; fi
+          changed=$(git status --porcelain .radical/crucible/findings)
+          if [ -z "$changed" ] && [ -z "$NUMBER" ]; then echo "No findings."; exit 0; fi
           if [ -z "$GH_TOKEN" ]; then echo "::error::No secret NIGHTLY_TOKEN: the findings are not proposed (see the ADR Studio's speed is measured nightly)."; exit 1; fi
-          branch="bot/nightly-findings-$(date -u +%Y-%m-%d)-${{ github.run_id }}"
+          pull="repos/$GITHUB_REPOSITORY/pulls/$NUMBER"
+          comments="repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments"
+          if [ -z "$changed" ]; then
+            gh api "$comments" -f body="Nothing left to propose: every condition holds again, or its finding is on main ($RUN)." --silent
+            gh api -X PATCH "$pull" -f state=closed --silent
+            git push origin --delete "$BRANCH"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
+          git checkout -b "$BRANCH"
           git add .radical/crucible/findings
           git commit -m "Nightly findings $(date -u +%Y-%m-%d)"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "Nightly findings $(date -u +%Y-%m-%d)" \
-            --body "The nightly sensors broke conditions of the model (run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Each finding is a file in crucible/findings/; merged, it starts the next change: a fix, or a decision that the condition is wrong."
+          # Not over a push made since the night read the branch.
+          git push --force-with-lease="$BRANCH:$SHA" origin "$BRANCH"
+          if [ -n "$NUMBER" ]; then
+            gh api -X PATCH "$pull" -f title="Nightly findings" -F body=@pull-request.md --silent
+            if [ -f comment.md ]; then gh api "$comments" -F body=@comment.md --silent; fi
+          else
+            gh pr create --base main --head "$BRANCH" --title "Nightly findings" --body-file pull-request.md
+          fi

@@ -6,6 +6,7 @@ import {
   type HubConceptSummary,
   type HubRadicalDoc,
 } from '@radical/common/hubFormat'
+import { isViewerProfile } from '../runtime'
 import { HUB_GROUPS, hubGroupOf } from '../types/hubTheme'
 
 export type { HubConcept, HubConceptMeta, HubConceptSummary, HubCategory, HubImportRecord, TemplateParam } from '@radical/common/hubFormat'
@@ -79,8 +80,11 @@ export async function loadBundledConcepts(): Promise<HubConceptSummary[]> {
     return []
   }
 }
-const HUB_BASE = import.meta.env.DEV ? LOCAL_BASE : REMOTE_BASE
-const FALLBACK_BASE = import.meta.env.DEV ? REMOTE_BASE : LOCAL_BASE
+/** The Hub itself (the viewer) reads the catalogue served beside it, as does
+ *  a development build; Studio reads the Hub's. The other is the fallback. */
+const OWN_CATALOGUE = import.meta.env.DEV || isViewerProfile()
+const HUB_BASE = OWN_CATALOGUE ? LOCAL_BASE : REMOTE_BASE
+const FALLBACK_BASE = OWN_CATALOGUE ? REMOTE_BASE : LOCAL_BASE
 const CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
 async function fetchJson<T>(path: string): Promise<T> {

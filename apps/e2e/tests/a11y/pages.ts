@@ -46,7 +46,7 @@ export async function frontContext(browser: Browser, info: TestInfo, front: Fron
   // aborted, but the Hub's catalogue and the site are answered.
   await context.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
   if (front === 'apps/hub') {
-    await context.route('https://hub.radical.tools/hub/**', async (route) => {
+    await context.route('**/hub/**', async (route) => {
       const response = await route.fetch({ url: new URL(new URL(route.request().url()).pathname.slice(1), `${HUB}/`).href })
       await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
     })

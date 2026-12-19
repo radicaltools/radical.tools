@@ -388,6 +388,23 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-19): the night's findings, unread for seven weeks
+
+42 nights opened 42 bot pull requests, two were merged: each proposed the same findings under new numbers, as a night knew
+only main's. Two of the findings were real (a large view that never settled, text that moved as the Hub's font arrived), two
+came from the measurement (a benchmark that grew with our model, another network's speed). Now one standing pull request
+(ADR *Studio's speed is measured nightly*). Still open:
+
+- **The loop is ours alone.** `tools/nightly-findings.ts` and the workflow's steps could be `radical crucible propose`, or a
+  template of `radical setup`, so that a project with nightly fitness functions gets the standing pull request too.
+- **A metric's label does not say that its meaning changed.** The benchmark's size drifted from 21,000 to 35,600 elements
+  under the one label `radical-x14`. A measurement could carry what it was measured on as `context`, and the check warn when
+  a baseline compares different ones.
+- **The limits are loose at 20,000 elements.** An open takes 6 s with a limit of 11 s, a search 0.2 s with 0.6 s (on the
+  reference machine). Tighten them after a week of nights at the fixed size.
+- **A line can still break elsewhere in the stand-in font** (the home page at 390 pixels, the blog's list at 412), and move
+  what is under it by a line, when Inter comes late.
+
 ### Dogfooding (2026-12-18): sensors that reach servers
 
 From a user's feedback on sensors of their own (ADR *What a sensor prints is not shown*). Done: `--dry-run`, output held

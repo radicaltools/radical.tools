@@ -51,6 +51,12 @@
     "targetId": "ed9cf496-4559-4eed-bbac-8ba6d7d76300"
   },
   {
+    "id": "00a3365a-8b0e-4b25-99af-9ade46ccbc3d",
+    "relationType": "constrains",
+    "sourceId": "15803166-845d-463f-b13d-98e70549f6f7",
+    "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
+  },
+  {
     "id": "00acdea3-7404-4b7f-9aa4-671c8bd9a6fa",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -3461,6 +3467,12 @@
     "targetId": "d6498d93-94a3-4abc-b5e5-377fe38e846b"
   },
   {
+    "id": "1d1b25c9-737d-449d-b6c3-536220bd5414",
+    "relationType": "implements",
+    "sourceId": "cc5b71f4-23a2-41cb-a256-61026f2c202c",
+    "targetId": "15803166-845d-463f-b13d-98e70549f6f7"
+  },
+  {
     "id": "1d1f0b3f-3e00-4dda-95c9-2b622b07b9c6",
     "relationType": "satisfies",
     "sourceId": "024d390d-832f-4258-8ca2-89530b50877e",
@@ -4939,6 +4951,12 @@
     "relationType": "derives",
     "sourceId": "e1de6e31-29c1-446b-97a3-bf26ea3eafad",
     "targetId": "0b8590ab-daf6-4b95-972e-67d03a743b74"
+  },
+  {
+    "id": "2ae8abe5-e14d-445d-8c26-bcd4df2773df",
+    "relationType": "satisfies",
+    "sourceId": "7a893e48-dc84-4f06-a189-e507c7427e3a",
+    "targetId": "b8e8f242-0959-40c8-bb70-fb622b78ce9b"
   },
   {
     "id": "2af0959a-0e01-4587-a755-1c9d2cd82ac6",
@@ -12468,6 +12486,13 @@
     "targetId": "ee4640ad-5252-4acf-8467-9bee0bf2e1e6"
   },
   {
+    "id": "673fd93a-0b58-46b4-bcb8-4384b78772d1",
+    "quote": "over networks they do not choose\njumps while it loads",
+    "relationType": "derives",
+    "sourceId": "b8e8f242-0959-40c8-bb70-fb622b78ce9b",
+    "targetId": "ce910f46-7e18-44d3-9e0b-811f4775fb57"
+  },
+  {
     "id": "6757c795-5789-494e-ab9e-9d2b2f2fc866",
     "label": "bundled into",
     "relationType": "interacts",
@@ -13022,6 +13047,12 @@
     "relationType": "satisfies",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
     "targetId": "622e7c01-cc67-45d4-a932-592f2e0aed00"
+  },
+  {
+    "id": "6bf64415-4e57-4ca5-bf0b-d6a67629bf10",
+    "relationType": "satisfies",
+    "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
+    "targetId": "b8e8f242-0959-40c8-bb70-fb622b78ce9b"
   },
   {
     "id": "6c096f34-005c-4a76-afc3-31f62421cc67",
@@ -15605,6 +15636,12 @@
     "targetId": "0e7cbb1d-8c19-4928-a1d7-4fe97c2d6ad3"
   },
   {
+    "id": "7fccb01a-df6b-488e-a1f4-eefb41b91742",
+    "relationType": "verifies",
+    "sourceId": "c1e60cc6-f481-47c0-8570-b67c0c219440",
+    "targetId": "88679abf-e9c2-4735-aeaf-81889cfc7e4e"
+  },
+  {
     "id": "7fdaa6b8-149a-4544-b75d-c1ad1a569052",
     "relationType": "verifies",
     "sourceId": "df3419b5-7c49-4ea4-97df-d452043df058",
@@ -16931,14 +16968,6 @@
     "relationType": "verifies",
     "sourceId": "71708640-50db-4990-9820-c7828c1ae919",
     "targetId": "969000aa-9724-4b1c-9d22-2f8cd7622e76"
-  },
-  {
-    "id": "8ae14c2a-a701-418d-a4bf-54e81e26db44",
-    "label": "loads web fonts from",
-    "relationType": "interacts",
-    "sourceId": "7a893e48-dc84-4f06-a189-e507c7427e3a",
-    "targetId": "34eb49b2-25b0-47cc-acc8-acd1240f41e5",
-    "technology": "HTTPS"
   },
   {
     "id": "8ae3b575-d9e7-4ea5-b14b-c678412c5ad2",
@@ -21779,6 +21808,12 @@
     "targetId": "6e373c10-1d13-411c-893d-0c6ee252fc11"
   },
   {
+    "id": "b35d0a24-29d6-4b22-98c5-8131c269ce70",
+    "relationType": "constrains",
+    "sourceId": "15803166-845d-463f-b13d-98e70549f6f7",
+    "targetId": "49fa95f2-b9ea-4884-9372-581264580278"
+  },
+  {
     "id": "b36fdcae-e811-4418-bf9f-daf9d2c2d5e5",
     "relationType": "verifies",
     "sourceId": "97289399-c157-407d-b94d-e99536ce6540",
@@ -22652,6 +22687,12 @@
     "relationType": "verifies",
     "sourceId": "c441c063-ef0d-4855-a606-f2e9e5d7c393",
     "targetId": "d73f7cca-0485-4912-accf-56c8185c8b51"
+  },
+  {
+    "id": "bb17ca9b-c6be-4aec-a34c-719d28894c0d",
+    "relationType": "verifies",
+    "sourceId": "715e86ff-e498-4a3c-97f2-9ca5dfe95af8",
+    "targetId": "b8e8f242-0959-40c8-bb70-fb622b78ce9b"
   },
   {
     "id": "bb2ff6a9-5dd5-47ae-91e5-412767f11ae1",
@@ -25117,14 +25158,6 @@
     "targetId": "c8ae3d34-1f27-46ad-86fe-cc5a4a37ff35"
   },
   {
-    "id": "ce855692-e9dd-4d9d-9d84-28949b137d94",
-    "label": "loads web fonts from",
-    "relationType": "interacts",
-    "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
-    "targetId": "34eb49b2-25b0-47cc-acc8-acd1240f41e5",
-    "technology": "HTTPS"
-  },
-  {
     "id": "ce88f148-74fe-44c0-885d-d825473edf92",
     "relationType": "verifies",
     "sourceId": "1fa24486-6578-4d5e-a3fb-babc0f3fe039",
@@ -25496,6 +25529,12 @@
     "relationType": "verifies",
     "sourceId": "a5e90c22-037d-4ba3-8589-2c0e128a2564",
     "targetId": "73feee8f-7bba-4e1b-8857-0110c3e6659f"
+  },
+  {
+    "id": "d1e4fcf3-83cc-41ab-a0ba-a45a47f2b778",
+    "relationType": "verifies",
+    "sourceId": "3f46a699-5b56-4c55-a739-c55e26a6ed2a",
+    "targetId": "68a574e8-280f-4917-a170-9ed3b78c436e"
   },
   {
     "id": "d1f65f19-2639-4427-afcb-a367fc791965",
@@ -27130,6 +27169,12 @@
     "relationType": "satisfies",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
     "targetId": "27a0f3c8-055a-4a39-9040-656a0d192177"
+  },
+  {
+    "id": "de832ec6-1b45-41f6-bb25-850d4979e9b1",
+    "relationType": "traces-to",
+    "sourceId": "b8e8f242-0959-40c8-bb70-fb622b78ce9b",
+    "targetId": "15803166-845d-463f-b13d-98e70549f6f7"
   },
   {
     "id": "de90c891-2501-489c-952c-4c0592a9fa5f",
