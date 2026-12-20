@@ -229,7 +229,8 @@ const fileMatches = (reportFile: string, idFile: string): boolean =>
  *  all. A title names the test it ends (`file › test`, `file › describe ›
  *  test`) or, failing that, every test in the describe block it starts
  *  (`file › describe`); no title names every test in the file, or under
- *  the directory. */
+ *  the directory. A Go test no report has a file for is looked up in the
+ *  package of its file's folder. */
 export function findTests(id: TestId, cases: TestCase[]): { fileSeen: boolean; matches: TestCase[] } {
   // Asked for each test a scenario or fitness function names, by each rule
   // and for each element it is measured on: kept for the cases' list, as a
@@ -245,6 +246,54 @@ export function findTests(id: TestId, cases: TestCase[]): { fileSeen: boolean; m
 const FOUND = new WeakMap<TestCase[], Map<string, { fileSeen: boolean; matches: TestCase[] }>>()
 const BY_NAME = new WeakMap<TestCase[], Map<string, TestCase[]>>()
 const baseName = (file: string): string => file.slice(file.lastIndexOf('/') + 1)
+
+/** A top-level Go test as `go test` names it: Test, Fuzz, Example or
+ *  Benchmark, then no lower-case letter. */
+const GO_TEST = /^(?:Test|Fuzz|Example|Benchmark)(?![a-z])/
+/** What a report gives as a test's file when it is one, or a Java class. */
+const FILE_OR_CLASS = /\.(?:go|[cm]?[jt]sx?|py|java|kt|cs|php|rb)$/
+
+/** Whether a case is a Go test named by its package: `go test` reports no
+ *  file, so the import path stands where other runners have the file. */
+export const isGoPackageCase = (c: TestCase): boolean =>
+  GO_TEST.test(c.title[0] ?? '') && !FILE_OR_CLASS.test(c.file) && (c.file.includes('/') || !c.file.includes('.'))
+
+/** The host an import path starts with (`github.com`), '' for a path without one. */
+const hostOf = (pkg: string): string => { const first = pkg.split('/', 1)[0]; return first.includes('.') ? first : '' }
+
+interface GoCases { byPackage: Map<string, TestCase[]>; packages: string[] }
+const GO_CASES = new WeakMap<TestCase[], GoCases>()
+
+function goCasesOf(cases: TestCase[]): GoCases {
+  let go = GO_CASES.get(cases)
+  if (!go) {
+    const byPackage = new Map<string, TestCase[]>()
+    for (const c of cases) {
+      if (!isGoPackageCase(c)) continue
+      const list = byPackage.get(c.file)
+      if (list) list.push(c); else byPackage.set(c.file, [c])
+    }
+    go = { byPackage, packages: [...byPackage.keys()] }
+    GO_CASES.set(cases, go)
+  }
+  return go
+}
+
+/** The Go tests of the package in `folder` (from the repository's root, ''
+ *  for the root). A package is its module's path, then the folder; the
+ *  report does not say where one ends, but every package of the module
+ *  starts with that path. So `core/access` is not taken for the folder
+ *  `access`, which did not run, as long as the results hold a package beside
+ *  `core`. A module of another host says nothing about this one. */
+function goCasesIn(folder: string, cases: TestCase[]): TestCase[] {
+  const { byPackage, packages } = goCasesOf(cases)
+  for (const name of packages) {
+    if (folder && name !== folder && !name.endsWith(`/${folder}`)) continue
+    const module = folder ? name.slice(0, name.length - folder.length) : `${name}/`
+    if (packages.every((p) => `${p}/`.startsWith(module) || hostOf(p) !== hostOf(name))) return byPackage.get(name)!
+  }
+  return []
+}
 
 function findTestsIn(id: TestId, cases: TestCase[]): { fileSeen: boolean; matches: TestCase[] } {
   const n = id.title.length
@@ -264,7 +313,8 @@ function findTestsIn(id: TestId, cases: TestCase[]): { fileSeen: boolean; matche
     }
     BY_NAME.set(cases, byName)
   }
-  const inFile = (byName.get(baseName(id.file)) ?? []).filter((c) => fileMatches(c.file, id.file))
+  let inFile = (byName.get(baseName(id.file)) ?? []).filter((c) => fileMatches(c.file, id.file))
+  if (!inFile.length && id.file.endsWith('_test.go')) inFile = goCasesIn(id.file.slice(0, Math.max(0, id.file.lastIndexOf('/'))), cases)
   const key = id.title.join(' › ')
   const tail = inFile.filter((c) => c.title.length >= n && c.title.slice(-n).join(' › ') === key)
   const matches = tail.length ? tail : inFile.filter((c) => c.title.length > n && c.title.slice(0, n).join(' › ') === key)

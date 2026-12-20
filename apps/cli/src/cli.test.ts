@@ -267,6 +267,25 @@ describe('radical check', () => {
     expect(dir.out).toContain('Test reports: 2 test cases')
   })
 
+  it('reads the JUnit report of go test, which names packages and no files', async () => {
+    const cwd = await workspace({
+      nodes: [
+        node('req', 'requirement', 'Private memo', { action: 'show it to its author only' }),
+        node('sc', 'scenario', 'Author reads', { given: 'g', when: 'w', then: 't', metrics: 'test(core/access/memo_test.go › TestRead) passed' }),
+      ],
+      relations: [{ id: 'v', relationType: 'verifies', sourceId: 'sc', targetId: 'req' }],
+    })
+    const report = (failure = '') => `<testsuites><testsuite name="github.com/acme/notes/core/access"><testcase classname="github.com/acme/notes/core/access" name="TestRead" time="0.01">${failure}</testcase></testsuite>
+      <testsuite name="github.com/acme/notes/store"><testcase classname="github.com/acme/notes/store" name="TestWrite" time="0.01"></testcase></testsuite></testsuites>`
+    await writeFile(join(cwd, 'green.xml'), report())
+    await writeFile(join(cwd, 'red.xml'), report('<failure message="Failed" type="">got 1</failure>'))
+    const green = await run(cwd, 'check', 'model', '--report', 'green.xml')
+    expect(green.out).toContain('  Requirements: 1 verified')
+    const red = await run(cwd, 'check', 'model', '--report', 'red.xml')
+    expect(red.code).toBe(1)
+    expect(red.out).toContain('test core/access/memo_test.go › TestRead failed. Not verified now: requirement "Private memo".')
+  })
+
   it('keeps what the results beside the model say of the test files a run does not have', async () => {
     const cwd = await workspace({
       nodes: [

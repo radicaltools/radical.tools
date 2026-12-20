@@ -388,6 +388,24 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-20): a harness for a Go repository
+
+Setup, Assay, three decisions with sensors and an agent's fix, on a clone of
+usememos/memos (Go, React, 3,381 Go tests), with the released 0.7.1. Go tests
+reported by package were not found; that is fixed. Open:
+
+- **A failed metric does not say what is wrong.** `schema.drift == 0 does not
+  hold (1 from schema)`: the name of the missing column is only in the
+  sensor's log, kept with `--log`. The message could name that log.
+- **The first check of a small product is long.** 56 open concerns, among them
+  EU DORA and tenant isolation for a note-taking app, before the first
+  decision; `--adopt` takes them as the baseline.
+- **Other runners that report no file** (pytest's and Maven's JUnit name a
+  module or a class) are still matched by path only.
+- **Assay on Go**: no pending tests (a Go unit has no test framework), no
+  database where the driver is chosen at run time, no link from the web app to
+  the server, and gRPC clients read from generated code.
+
 ### Dogfooding (2026-12-19): the night's findings, unread for seven weeks
 
 42 nights opened 42 bot pull requests, two were merged: each proposed the same findings under new numbers, as a night knew

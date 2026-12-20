@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Go tests are found in their reports.** `go test` names a test's package and never its file, so `radical check` reported every Go test bound to a scenario as not run, although it had passed. It now finds a test of a `_test.go` file by the file's folder and the test's name in a JUnit report (`gotestsum --junitfile reports/go.xml ./...`). A package that only ends like the folder does not count. Radical Assay, which left such tests out, reads them as facts with their file and line.
+
 ## [0.7.1] - 2026-12-19
 
 ### Added

@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { basename, isAbsolute, join, relative, resolve } from 'node:path'
 import { load } from './yaml'
-import { parseTestReport } from '@radical/common/check'
+import { isGoPackageCase, parseTestReport } from '@radical/common/check'
 import { readCode } from './code'
 import { readDomain, type AccessReader } from './domain'
 export type { AccessReader, AccessSchema } from './domain'
@@ -205,6 +205,7 @@ function readTests(root: string, repo: string, files: RepoFiles, units: Unit[], 
     const name = f.slice(f.lastIndexOf('/') + 1)
     byName.set(name, [...(byName.get(name) ?? []), f])
   }
+  const goTests = goTestFinder(files)
   for (const report of reportFiles(root, reports, notes)) {
     let cases
     try {
@@ -214,7 +215,8 @@ function readTests(root: string, repo: string, files: RepoFiles, units: Unit[], 
       continue
     }
     for (const c of cases) {
-      const file = repositoryPath(root, c.file, files, byName, posix(relative(root, report)))
+      const go = isGoPackageCase(c) ? goTests(c.file, c.title[0]) : undefined
+      const file = go?.file ?? repositoryPath(root, c.file, files, byName, posix(relative(root, report)))
       if (!file) continue
       const test = `${file} › ${c.title.join(' › ')}`
       const id = `${repo}:test:${test}`
@@ -224,7 +226,7 @@ function readTests(root: string, repo: string, files: RepoFiles, units: Unit[], 
       const title = c.title[c.title.length - 1] ?? ''
       // The title as a string literal first, so "adds" is not found in "adds twice".
       const quoted = title ? [`'${title}'`, `"${title}"`, `\`${title}\``].map((q) => text.indexOf(q)).filter((i) => i >= 0)[0] : undefined
-      const line = quoted !== undefined ? text.slice(0, quoted).split('\n').length : title ? lineOf(text, title) : 1
+      const line = go ? go.line : quoted !== undefined ? text.slice(0, quoted).split('\n').length : title ? lineOf(text, title) : 1
       const unit = owner(units, file)
       // A test that passes without checking anything rests no scenario.
       const empty = quoted !== undefined && /\.[cm]?[jt]sx?$/.test(file) && checksNothing(text, quoted)
@@ -232,6 +234,41 @@ function readTests(root: string, repo: string, files: RepoFiles, units: Unit[], 
     }
   }
   return [...byId.values()]
+}
+
+/** Finds a Go test a report names by its package: the _test.go file of the
+ *  package's folder that declares its function, and the function's line. The
+ *  folder is what follows the path of the module (go.mod) the package is in;
+ *  a package given without one (gotestsum's relative names) is the folder. */
+function goTestFinder(files: RepoFiles): (pkg: string, test: string) => { file: string; line: number } | undefined {
+  const modules = files.list.filter((f) => f === 'go.mod' || f.endsWith('/go.mod')).flatMap((f) => {
+    const path = /^\s*module\s+"?([^\s"]+)/m.exec(files.read(f))?.[1]
+    return path ? [{ path, folder: f.slice(0, -'go.mod'.length) }] : []
+  }).sort((a, b) => b.path.length - a.path.length)
+  const byFolder = new Map<string, string[]>()
+  for (const f of files.list) {
+    if (!f.endsWith('_test.go')) continue
+    const folder = f.slice(0, f.lastIndexOf('/') + 1)
+    byFolder.set(folder, [...(byFolder.get(folder) ?? []), f])
+  }
+  const declared = new Map<string, Map<string, { file: string; line: number }>>()
+  return (pkg, test) => {
+    const module = modules.find((m) => pkg === m.path || pkg.startsWith(`${m.path}/`))
+    const folder = module ? `${module.folder}${pkg === module.path ? '' : `${pkg.slice(module.path.length + 1)}/`}` : `${pkg}/`
+    let functions = declared.get(folder)
+    if (!functions) {
+      functions = new Map()
+      for (const file of byFolder.get(folder) ?? []) {
+        files.read(file).split('\n').forEach((text, i) => {
+          const name = /^func (\w+)\(/.exec(text)?.[1]
+          if (name && !functions!.has(name)) functions!.set(name, { file, line: i + 1 })
+        })
+      }
+      declared.set(folder, functions)
+    }
+    // A subtest (TestRead/private_memo) is in its test's function.
+    return functions.get(test.split('/')[0])
+  }
 }
 
 /** A report's file name as a path from the repository's root: as given when

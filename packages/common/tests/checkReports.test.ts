@@ -197,6 +197,52 @@ describe('test reports', () => {
   })
 })
 
+describe('Go tests, reported by package', () => {
+  // gotestsum 1.13 --junitfile: a package, never a file.
+  const report = (cases: Array<[pkg: string, name: string, failed?: boolean]>) => parseTestReport(`<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>${cases.map(([pkg, name, failed]) => `<testsuite name="${pkg}"><properties><property name="go.version" value="go1.27.4 darwin/arm64"></property></properties>
+  <testcase classname="${pkg}" name="${name}" time="0.010000">${failed ? '<failure message="Failed" type="">memo_test.go:12: got 1</failure>' : ''}</testcase></testsuite>`).join('')}</testsuites>`, 'go.xml')
+  const outcome = (id: string, cases: TestCase[]) => {
+    const { fileSeen, matches } = findTests(parseTestIds(id)[0], cases)
+    return { fileSeen, statuses: matches.map((c) => c.status) }
+  }
+  const cases = report([
+    ['github.com/acme/notes', 'TestMain2'],
+    ['github.com/acme/notes/access', 'TestRead', true],
+    ['github.com/acme/notes/core/access', 'TestRead'],
+    ['github.com/acme/notes/core/access', 'TestRead/private_memo'],
+    ['github.com/acme/notes/store', 'TestWrite'],
+  ])
+
+  it('finds a test by the folder of its file and its name, a subtest by its own', () => {
+    expect(outcome('core/access/memo_test.go › TestRead', cases)).toEqual({ fileSeen: true, statuses: ['passed'] })
+    expect(outcome('core/access/memo_test.go › TestRead/private_memo', cases)).toEqual({ fileSeen: true, statuses: ['passed'] })
+    expect(outcome('access/memo_test.go › TestRead', cases)).toEqual({ fileSeen: true, statuses: ['failed'] })
+    expect(outcome('notes_test.go › TestMain2', cases)).toEqual({ fileSeen: true, statuses: ['passed'] })
+    // The package ran and has no such test any more.
+    expect(outcome('store/store_test.go › TestRead', cases)).toEqual({ fileSeen: true, statuses: [] })
+  })
+
+  it('counts a test as not run when a package only ends like its folder', () => {
+    const others = report([['github.com/acme/notes/core/access', 'TestRead'], ['github.com/acme/notes/store', 'TestWrite']])
+    expect(outcome('access/memo_test.go › TestRead', others)).toEqual({ fileSeen: false, statuses: [] })
+    expect(outcome('memo_test.go › TestWrite', others)).toEqual({ fileSeen: false, statuses: [] })
+    const relative = report([['core/access', 'TestRead'], ['store', 'TestWrite']])
+    expect(outcome('access/memo_test.go › TestRead', relative)).toEqual({ fileSeen: false, statuses: [] })
+    // The file alone: its package does not say which tests are in it.
+    expect(outcome('core/access/memo_test.go', others)).toEqual({ fileSeen: false, statuses: [] })
+  })
+
+  it('finds them beside the tests of other runners, by relative packages too, and by the file a report names', () => {
+    const vitest: TestCase = { file: 'web/src/access/memo.test.ts', title: ['TestRead'], status: 'failed' }
+    expect(outcome('core/access/memo_test.go › TestRead', [vitest, ...cases])).toEqual({ fileSeen: true, statuses: ['passed'] })
+    expect(outcome('core/access/memo_test.go › TestRead', report([['core/access', 'TestRead'], ['store', 'TestWrite']]))).toEqual({ fileSeen: true, statuses: ['passed'] })
+    expect(outcome('core/access/memo_test.go › TestRead', [...cases, ...report([['example.com/lint/rules', 'TestRules']])])).toEqual({ fileSeen: true, statuses: ['passed'] })
+    const named: TestCase = { file: 'core/access/memo_test.go', title: ['TestRead'], status: 'failed' }
+    expect(outcome('core/access/memo_test.go › TestRead', [named, ...cases])).toEqual({ fileSeen: true, statuses: ['failed'] })
+  })
+})
+
 const node = (id: string, type: string, label: string, props: Record<string, unknown> = {}): C4Node =>
   ({ id, type, label, x: 0, y: 0, width: 200, height: 100, collapsed: false, ...props }) as C4Node
 const rel = (id: string, relationType: string, sourceId: string, targetId: string): C4Relation =>

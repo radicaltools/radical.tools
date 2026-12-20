@@ -588,3 +588,29 @@ describe('radical assay: what legacy repositories hide', () => {
     expect(facts.addresses).toEqual([])
   })
 })
+
+describe('radical assay: Go tests, reported by package', () => {
+  it('finds the file and the line of each test by its package, in each module, and leaves out one no file declares', () => {
+    const testFile = (...names: string[]) => ['package x', '', 'import "testing"', '', ...names.map((n) => `func ${n}(t *testing.T) { t.Run("private memo", check) }`), ''].join('\n')
+    const dir = repo('notes', {
+      'go.mod': 'module github.com/acme/notes\n\ngo 1.27\n',
+      'main.go': 'package main\n\nfunc main() {}\n',
+      'main_test.go': testFile('TestServes'),
+      'access/memo_test.go': testFile('TestRead'),
+      'core/access/memo_test.go': testFile('TestWrite', 'TestRead'),
+      'tools/lint/go.mod': 'module example.com/lint\n',
+      'tools/lint/rules/rules_test.go': testFile('TestRules'),
+      // What gotestsum --junitfile writes: a package, never a file.
+      'reports/go.xml': `<testsuites>${[
+        ['github.com/acme/notes', 'TestServes'], ['github.com/acme/notes/core/access', 'TestRead'], ['github.com/acme/notes/core/access', 'TestRead/private_memo'],
+        ['github.com/acme/notes/core/access', 'TestGone'], ['example.com/lint/rules', 'TestRules'],
+      ].map(([pkg, name]) => `<testsuite name="${pkg}"><testcase classname="${pkg}" name="${name}" time="0.01"></testcase></testsuite>`).join('')}</testsuites>`,
+    })
+    expect(extractRepository(dir).tests.map((t) => [t.test, t.status, t.evidence])).toEqual([
+      ['main_test.go › TestServes', 'passed', { file: 'main_test.go', line: 5 }],
+      ['core/access/memo_test.go › TestRead', 'passed', { file: 'core/access/memo_test.go', line: 6 }],
+      ['core/access/memo_test.go › TestRead/private_memo', 'passed', { file: 'core/access/memo_test.go', line: 6 }],
+      ['tools/lint/rules/rules_test.go › TestRules', 'passed', { file: 'tools/lint/rules/rules_test.go', line: 5 }],
+    ])
+  })
+})

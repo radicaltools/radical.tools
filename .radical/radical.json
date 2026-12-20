@@ -4898,6 +4898,17 @@
     { "element": "c1e60cc6-f481-47c0-8570-b67c0c219440", "name": "One pull request for the night's findings", "tests": [
       "tools/nightly-findings.test.ts › the standing pull request › keeps what is found again or could not be judged, takes out what holds, numbers round main",
       "tools/nightly-findings.test.ts › the standing pull request › is empty once every condition holds, and says what came and went"
+    ] },
+    { "element": "30a79378-e533-4a0e-bec8-f5e07dc01b4b", "name": "Go test found by its package", "tests": [
+      "packages/common/tests/checkReports.test.ts › Go tests, reported by package › finds a test by the folder of its file and its name, a subtest by its own",
+      "packages/common/tests/checkReports.test.ts › Go tests, reported by package › finds them beside the tests of other runners, by relative packages too, and by the file a report names",
+      "apps/cli/src/cli.test.ts › radical check › reads the JUnit report of go test, which names packages and no files"
+    ] },
+    { "element": "1f189f6f-779a-4072-85db-4665538f7bc7", "name": "Go package that only ends alike", "tests": [
+      "packages/common/tests/checkReports.test.ts › Go tests, reported by package › counts a test as not run when a package only ends like its folder"
+    ] },
+    { "element": "4b1df56a-63d1-4bb8-9706-94273958b35c", "name": "Go tests among the facts", "tests": [
+      "packages/assay/tests/domain.test.ts › radical assay: Go tests, reported by package › finds the file and the line of each test by its package, in each module, and leaves out one no file declares"
     ] }
   ]
 }

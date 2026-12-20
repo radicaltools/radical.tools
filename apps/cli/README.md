@@ -479,11 +479,16 @@ named in Metrics (`model-names-tests`; it still counts, and `radical setup`
 moves such tests into the file). An id names the test whose title it ends, otherwise every test in the
 describe block it starts; one without a title names every test in a file or
 directory. File paths match by suffix, so absolute paths in a report and
-workspace-relative ones in a JUnit file both do.
+workspace-relative ones in a JUnit file both do. `go test` reports a test's
+package and never its file: a test of a `_test.go` file is found by its file's
+folder and its name (`core/access/memo_test.go › TestRead` in the package
+`github.com/acme/notes/core/access`; a subtest as `TestRead/private_memo`),
+and a Go file named without a test matches nothing.
 
 ```sh
 npx vitest run --reporter=json --outputFile=reports/unit.json
 npx playwright test --reporter=json > reports/e2e.json
+gotestsum --junitfile reports/go.xml ./...          # Go
 radical check model --report reports --evidence evidence.json
 ```
 
@@ -745,7 +750,8 @@ cloned. For each repository it reads, from the files git lists:
   a Click handler, VB6 Timers that do more than change the screen and `Handle…` procedures, scheduled jobs and
   message handlers; and each unit's test framework;
 - the tests its reports name (Vitest, Jest or Playwright JSON, JUnit XML; by
-  default its `reports/`), as `<file> › <title>` from its root;
+  default its `reports/`), as `<file> › <title>` from its root; a Go test,
+  which a report names by its package, in the file that declares it;
 - its documents: READMEs, the documents of `docs/` and decisions folders and
   its ADR records, each with its title and headings.
 
