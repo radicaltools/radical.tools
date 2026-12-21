@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-21
+
 ### Fixed
 - **Go tests are found in their reports.** `go test` names a test's package and never its file, so `radical check` reported every Go test bound to a scenario as not run, although it had passed. It now finds a test of a `_test.go` file by the file's folder and the test's name in a JUnit report (`gotestsum --junitfile reports/go.xml ./...`). A package that only ends like the folder does not count. Radical Assay, which left such tests out, reads them as facts with their file and line.
 
@@ -619,7 +621,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/radicaltools/radical.tools/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/radicaltools/radical.tools/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/radicaltools/radical.tools/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/radicaltools/radical.tools/compare/v0.6.3...v0.6.4
