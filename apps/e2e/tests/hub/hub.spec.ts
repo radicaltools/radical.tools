@@ -291,9 +291,16 @@ for (const [device, size] of [['desktop', { width: 1440, height: 900 }], ['phone
   test(`the first page has its questions from the start and moves nothing when the catalogue arrives, on a ${device} (Hub first page holds still)`, async ({ page, studio }) => {
     await page.setViewportSize(size)
     await page.addInitScript(() => {
-      const w = window as unknown as { shifted: number }
+      const w = window as unknown as { shifted: number; moved: string[] }
       w.shifted = 0
-      new PerformanceObserver((list) => { for (const e of list.getEntries()) w.shifted += (e as unknown as { value: number }).value }).observe({ type: 'layout-shift', buffered: true })
+      w.moved = []
+      type Shift = { value: number; sources: Array<{ node: Node | null; previousRect: DOMRect; currentRect: DOMRect }> }
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as unknown as Shift[]) {
+          w.shifted += e.value
+          for (const s of e.sources) w.moved.push(`${s.node?.textContent?.slice(0, 30)}: ${Math.round(s.previousRect.y)}+${Math.round(s.previousRect.height)} to ${Math.round(s.currentRect.y)}+${Math.round(s.currentRect.height)}`)
+        }
+      }).observe({ type: 'layout-shift', buffered: true })
     })
     let arrive = (): void => {}
     const arrived = new Promise<void>((resolve) => { arrive = resolve })
@@ -310,7 +317,8 @@ for (const [device, size] of [['desktop', { width: 1440, height: 900 }], ['phone
     arrive()
     await studio.until(mine.getByRole('heading', { name: /packs are on/ }))
     expect(await place()).toBeCloseTo(before, 0)
-    expect(await page.evaluate(() => (window as unknown as { shifted: number }).shifted)).toBeLessThan(0.02)
+    const { shifted, moved } = await page.evaluate(() => { const w = window as unknown as { shifted: number; moved: string[] }; return { shifted: w.shifted, moved: w.moved } })
+    expect(shifted, `what moved:\n${moved.join('\n')}`).toBeLessThan(0.02)
     // Nor when an answer brings every pack there is.
     for (const name of ['several teams', 'customers or anyone', 'sensitive data', 'within an hour']) await mine.getByRole('radio', { name: new RegExp(name) }).check()
     expect(await place()).toBeCloseTo(before, 0)

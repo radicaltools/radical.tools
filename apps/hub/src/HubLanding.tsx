@@ -80,9 +80,10 @@ export function HubLanding({
         </h1>
         <p className="hub-hero-sub">
           A pack is one practice, such as secrets or backups: a decision and up to three rules that check it.
-          Five answers about your project say which packs it needs.
-          {/* A line of its own: another font's width moves no word to the next line while the page loads. */}
-          <br />Add them to your model, and <code>radical check</code> says which rules hold.
+          Five answers about your project say which packs to add.
+          {/* A line of its own, short enough for a phone: in a stand-in font's width no word of it
+              moves to another line while the page loads. */}
+          <br /><code>radical check</code> says which rules hold.
         </p>
         <form className="hub-hero-search" onSubmit={submitSearch} role="search">
           <input
