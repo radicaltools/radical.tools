@@ -52,6 +52,17 @@ describe('radical assay: a path as a test', () => {
     expect(pageOf('/a/123e4567-e89b-12d3-a456-426614174000')).toBe('/a/{id}')
     expect(pageOf('/')).toBe('/')
     expect(pageOf('/orders/')).toBe('/orders')
+    expect(pageOf('/orders///?x=1')).toBe('/orders')
+    expect(pageOf('//')).toBe('/')
+  })
+
+  it('checks a heading that holds data with a pattern that matches the heading itself', () => {
+    const heading = 'Order 3 (a/b\\c)'
+    const test = pathTest(PATH, new Map([...SCREENS, ['explore:screen:4', screen(4, '/orders/42', [heading])]]), '2026-11-07')
+    const pattern = /name: \/(\^Order.*\$)\/ \}/.exec(test)?.[1]
+    expect(pattern).toBe('^Order \\d+ \\(a\\/b\\\\c\\)$')
+    expect(new RegExp(pattern!).test(heading)).toBe(true)
+    expect(new RegExp(pattern!).test('Order 71 (a/b\\c)')).toBe(true)
   })
 
   it('tells an id an application made up from a name', () => {

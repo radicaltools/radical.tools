@@ -99,8 +99,11 @@ const dataSegment = (segment: string): boolean => /^\d+$/.test(segment) || gener
 
 /** The page a route is, whatever its data: the query left out, a segment of digits or an id as {id}.
  *  Screens of one page share it, so a mockup stands for all of them. */
-export const pageOf = (route: string): string =>
-  (route.split(/[?#]/)[0].split('/').map((segment) => (dataSegment(segment) ? '{id}' : segment)).join('/').replace(/\/+$/, '') || '/')
+export const pageOf = (route: string): string => {
+  const segments = route.split(/[?#]/)[0].split('/')
+  while (segments.length && !segments[segments.length - 1]) segments.pop()
+  return segments.map((segment) => (dataSegment(segment) ? '{id}' : segment)).join('/') || '/'
+}
 
 /** The mockup that stands for a screen, of those made from `mockups`' screens: of its page, with the dialog the screen
  *  has open (else the page itself, without a dialog), and of several such the one with the most controls and headings in
@@ -146,13 +149,16 @@ const quote = (text: string): string => JSON.stringify(text)
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** The same for a regular expression written between slashes. */
+const escapedLiteral = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+
 /** How the test checks that a screen is the one the recording reached: its first heading, else its address. What the
  *  run's data put in them (Order 3, /orders/3, a generated id) is other data when the test runs: any holds. */
 function checkScreen(screen: ScreenFact | undefined): string[] {
   if (!screen) return []
   const heading = screen.headings[0]
   if (heading && (/\d/.test(heading) || holdsGeneratedId(heading))) {
-    const any = heading.split(/([^\w-]+)/).map((word) => (generatedId(word) ? '[\\w-]+' : escaped(word).replace(/\//g, '\\/').replace(/\d+/g, '\\d+'))).join('')
+    const any = heading.split(/([^\w-]+)/).map((word) => (generatedId(word) ? '[\\w-]+' : escapedLiteral(word).replace(/\d+/g, '\\d+'))).join('')
     return [`  await expect(page.getByRole('heading', { name: /^${any}$/ }).first()).toBeVisible()`]
   }
   if (heading) return [`  await expect(page.getByRole('heading', { name: ${quote(heading)}, exact: true }).first()).toBeVisible()`]
