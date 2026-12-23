@@ -32,7 +32,7 @@
     "release": "node tools/release.mjs prepare",
     "release:tag": "node tools/release.mjs tag",
     "fuzz": "npm run build -w @radicaltools/cli && node apps/cli/dist/index.js fuzz",
-    "check:architecture": "npm run build -w @radicaltools/cli && node apps/cli/dist/index.js check --report reports --trigger pull-request",
+    "check:architecture": "npm run build -w @radicaltools/cli && node tools/with-hub.mjs node apps/cli/dist/index.js check --report reports --trigger pull-request",
     "build:cli": "npm run build -w @radicaltools/cli",
     "browsers": "npx playwright install --with-deps chromium",
     "sense:pull-request": "npm run build:cli && node apps/cli/dist/index.js sense run --trigger pull-request --except codeql --except eslint --except npm-vulnerabilities --out reports/metrics --log reports/sensor-logs --context commit=${GITHUB_SHA:-$(git rev-parse HEAD)}",

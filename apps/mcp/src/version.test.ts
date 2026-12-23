@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { hubEnv } from '@radical/hub-catalogue/testHub'
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -29,7 +30,7 @@ describe('radical-mcp version', () => {
       await writeFile(join(folder, path), content)
     }
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER, '--folder', folder] }))
+    await client.connect(new StdioClientTransport({ env: hubEnv(), command: process.execPath, args: [SERVER, '--folder', folder] }))
     try {
       expect(client.getServerVersion()?.version).toBe(printed)
 
@@ -52,7 +53,7 @@ describe('radical-mcp arguments', () => {
     folders.push(parent)
     const folder = join(parent, 'a=b', 'model')
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER, `--folder=${folder}`, '--metamodel=c4'] }))
+    await client.connect(new StdioClientTransport({ env: hubEnv(), command: process.execPath, args: [SERVER, `--folder=${folder}`, '--metamodel=c4'] }))
     try {
       const added = await client.callTool({ name: 'add_node', arguments: { tempId: 'shop', type: 'system', label: 'Shop' } })
       expect(added.isError).toBeFalsy()

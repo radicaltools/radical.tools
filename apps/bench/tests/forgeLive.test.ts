@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
+import type { ConcernPack } from '@radical/common/concerns'
 import { compareRuns, judgePrompt, missingExpectations, readJudgement, runProblems, summarize, weightOf, type ForgeBrief, type RunSummary } from '../forge-live/evaluate'
 
 const node = (id: string, type: string, label: string, extra: Record<string, unknown> = {}): C4Node =>
@@ -86,6 +87,15 @@ describe('a live Forge run is judged without a model, but for the judging model'
     expect(prompt).toContain('The packs brought in: 1, with 5 elements, beside the 1 requirements that quote the description')
     expect(prompt).toContain('- Sign in with an identity provider (authentication)')
     expect(prompt).toContain('"hub": {"score"')
+    // With the catalogue, each pack has the rule that switches it on, and so have those left out.
+    const scope = (when?: Array<Record<string, string[]>>) => ({ group: 'project', questions: [{ key: 'DATA', label: 'What does it keep about people?', default: 'none', options: [{ value: 'none', label: 'nothing', description: 'n', says: 'it keeps nothing about people' }, { value: 'personal', label: 'personal data', description: 'p', says: 'it keeps personal data' }] }], ...(when ? { when } : {}) })
+    const catalogue = [
+      { id: 'concern-authentication', name: 'Authentication', concern: { id: 'authentication', scope: scope([{ DATA: ['personal'] }]) } },
+      { id: 'concern-ci-cd', name: 'CI/CD', concern: { id: 'ci-cd', scope: scope() } },
+    ] as unknown as ConcernPack[]
+    const ruled = judgePrompt(brief, data, catalogue)
+    expect(ruled).toContain('- Sign in with an identity provider (authentication); for a project where it keeps personal data')
+    expect(ruled.slice(ruled.indexOf('The packs of the catalogue left out:'))).toBe('The packs of the catalogue left out:\n- CI/CD (ci-cd); for every project')
     // The model of the brief shows none of the packs' elements.
     const brief_ = prompt.slice(prompt.indexOf('The model of what the description asks for:'), prompt.indexOf('The packs brought in:'))
     expect(brief_).toContain('Send the e-mail')

@@ -39,21 +39,23 @@ import { useDocumentsStore } from './store/documentStore'
 import { DiscussionPanel, type DiscussionTarget } from './components/DiscussionPanel'
 import { webFolderSupported } from './persist/webFolder'
 import { useNodeDiscussions } from './discussions/useNodeDiscussions'
-import { OPEN_HUB_EVENT, useInspectorMayShow } from './persistence/inspector'
+import { parseProfile } from '@radical/common/concernScope'
+import { OPEN_HUB_EVENT, useInspectorMayShow, type OpenHubDetail } from './persistence/inspector'
 import { closePresentations, usePresentationsFrom } from './presentationsPlace'
 import { closeCrucible, useCrucibleStore } from './crucible/crucibleStore'
 import { CrucibleMain, CrucibleSection } from './crucible/CruciblePlace'
 
 
-/** The Hub's packs a link asks to import (`?hub=id1,id2`, its Open in
- *  Studio). The link stays in the address until its import opens, so a
+/** The Hub's packs a link asks to import (`?hub=id1,id2`, its Add to
+ *  Studio), with the project profile they were picked by (`&profile=`). The link stays in the address until its import opens, so a
  *  reload of the Welcome screen still has the packs wait (doneWithHubLink). */
-let hubLinkIds: string[] | null | undefined
-function takeHubLink(): string[] | null {
-  if (hubLinkIds !== undefined) return hubLinkIds
-  const ids = (new URLSearchParams(window.location.search).get('hub') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  hubLinkIds = ids.length ? ids : null
-  return hubLinkIds
+let hubLinkTaken: OpenHubDetail | null | undefined
+function takeHubLink(): OpenHubDetail | null {
+  if (hubLinkTaken !== undefined) return hubLinkTaken
+  const params = new URLSearchParams(window.location.search)
+  const ids = (params.get('hub') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  hubLinkTaken = ids.length ? { ids, profile: parseProfile(params.get('profile')) } : null
+  return hubLinkTaken
 }
 
 /** The link's import has opened: out of the address, so a reload does not
@@ -61,6 +63,7 @@ function takeHubLink(): string[] | null {
 function doneWithHubLink(): void {
   const params = new URLSearchParams(window.location.search)
   params.delete('hub')
+  params.delete('profile')
   const search = params.toString()
   window.history.replaceState(window.history.state, '', window.location.pathname + (search ? `?${search}` : '') + window.location.hash)
 }
@@ -160,7 +163,7 @@ function AppInner(): React.ReactElement {
   const [hubLink, setHubLink] = useState(takeHubLink)
   useEffect(() => {
     if (showWelcome || !hubLink) return
-    window.dispatchEvent(new CustomEvent(OPEN_HUB_EVENT, { detail: { ids: hubLink } }))
+    window.dispatchEvent(new CustomEvent(OPEN_HUB_EVENT, { detail: hubLink }))
     doneWithHubLink()
     setHubLink(null)
   }, [showWelcome, hubLink])
@@ -243,7 +246,7 @@ function AppInner(): React.ReactElement {
       <MilestoneEditOverlay />
       {!isPresenting && discussionTarget && discussionTarget.documentId === discussionDocumentId && <DiscussionPanel key={`${discussionTarget.documentId}:${discussionTarget.nodeId}`} target={discussionTarget} onClose={closeDiscussion} />}
       {isMetamodel && !isPresenting && <MetamodelEditor />}
-      {showWelcome && <WelcomeScreen onDismiss={closeWelcome} hubWaits={hubLink} />}
+      {showWelcome && <WelcomeScreen onDismiss={closeWelcome} hubWaits={hubLink?.ids} />}
       <GitHubReadingNotice />
       <SetupWizard open={setupOpen} onClose={closeSetup} />
     </div>

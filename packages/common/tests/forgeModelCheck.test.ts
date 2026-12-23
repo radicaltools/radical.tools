@@ -64,9 +64,9 @@ describe('a Forge run and the model\'s check.json (Forge fixes what the check fi
     expect(isModelFinding({ rule: 'concern-unaddressed' })).toBe(true)
   })
 
-  it('an open concern left after Review is settled when its group\'s scope rule picks it or the description calls for it; the others are the person\'s and do not fail the run', () => {
+  it('an open concern left after Review is settled when the project profile switches its pack on or the description calls for it; the others are the person\'s and do not fail the run', () => {
     const DOWNTIME = { key: 'DOWNTIME', label: 'Down?', default: 'hours', options: [{ value: 'day', label: 'a day', description: 'd' }, { value: 'hours', label: 'hours', description: 'h' }] }
-    const pack = { id: 'concern-backup', name: 'Backup', concern: { id: 'backup', why: 'Data is lost.', group: 'operability', scope: { group: 'operability', questions: [DOWNTIME] } }, templateParams: [{ key: 'RPO', label: 'How much data may be lost?', options: [{ value: 'hour', label: 'An hour' }, { value: 'day', label: 'A day' }], defaultValue: 'day' }] }
+    const pack = { id: 'concern-backup', name: 'Backup', concern: { id: 'backup', why: 'Data is lost.', group: 'operability', scope: { group: 'project', questions: [DOWNTIME] } }, templateParams: [{ key: 'RPO', label: 'How much data may be lost?', options: [{ value: 'hour', label: 'An hour' }, { value: 'day', label: 'A day' }], defaultValue: 'day' }] }
     const concern = { rule: 'concern-unaddressed', key: 'concern-unaddressed', severity: 'error' as const, code: 'concern-backup', message: 'Backup: Data is lost. No accepted ADR marked "backup" settles it for Orders.', nodeId: 'db' }
     const check = forgeCheckOf({ findings: [concern] } as never, 'check.json')
     // A live run settled every open concern and brought in 44 packs.
@@ -74,25 +74,32 @@ describe('a Forge run and the model\'s check.json (Forge fixes what the check fi
     expect(check.toSettle).toHaveLength(1)
     const prompt = buildCheckFixPrompt(check, new Set(), undefined, [pack as never])
     expect(prompt).toContain('passes the model\'s check.json but for the open concerns below')
-    expect(prompt).toContain("Settle with settle_concern those their groups' scope rules pick for this system: concern-backup; and any other only when the description calls for what it covers")
-    // A pack its group's rule does not pick for the answers is left to the description.
-    const narrow = { ...pack, concern: { ...pack.concern, scope: { group: 'operability', questions: [DOWNTIME], when: [{ DOWNTIME: ['hours'] }] } } }
-    expect(buildCheckFixPrompt(check, new Set(), undefined, [narrow as never], { operability: { DOWNTIME: 'day' } })).toContain('for this system: none; and any other')
-    expect(buildCheckFixPrompt(check, new Set(), undefined, [narrow as never], { operability: { DOWNTIME: 'hours' } })).toContain('for this system: concern-backup; and any other')
+    expect(prompt).toContain("Settle with settle_concern those the project profile switches on: concern-backup; and any other only when the description calls for what it covers")
+    // A pack the profile switches off is left to the description.
+    const narrow = { ...pack, concern: { ...pack.concern, scope: { group: 'project', questions: [DOWNTIME], when: [{ DOWNTIME: ['hours'] }] } } }
+    expect(buildCheckFixPrompt(check, new Set(), undefined, [narrow as never], { project: { DOWNTIME: 'day' } })).toContain('switches on: none; and any other')
+    expect(buildCheckFixPrompt(check, new Set(), undefined, [narrow as never], { project: { DOWNTIME: 'hours' } })).toContain('switches on: concern-backup; and any other')
     expect(prompt).toContain('Leave the others alone: they are the person\'s to decide')
     expect(prompt).toContain('- concern-backup (Backup):')
     expect(prompt).toContain('  - RPO: How much data may be lost? [hour = An hour; day = A day] (default day)')
     expect(SETTLE_CONCERN_TOOL.inputSchema.required).toEqual(['packId'])
     const mcp = formatForgeCheck(check).join('\n')
     expect(mcp).toContain('The model passes the model\'s check.json')
-    expect(mcp).toContain("ask the person about them as in the Review stage, checked those the description calls for and those their groups' scope rules pick (none)")
-    expect(formatForgeCheck(check, undefined, [pack as never]).join('\n')).toContain("those their groups' scope rules pick (concern-backup)")
+    expect(mcp).toContain("ask the person about them as in the Review stage, checked those the description calls for and those the project profile switches on (none)")
+    expect(formatForgeCheck(check, undefined, [pack as never]).join('\n')).toContain("those the project profile switches on (concern-backup)")
     expect(mcp).toContain('record those left out as not needed, all in the one accepted ADR labelled "Concerns not needed"')
     expect(mcp).toContain('they do not fail the run')
     // With a finding to fix too, the run fails on that finding alone.
     const failing = forgeCheckOf({ findings: [concern, { rule: 'requirement-unsatisfied', key: 'requirement-unsatisfied', severity: 'error', message: 'x', nodeId: 'r' }] } as never, 'check.json')
     expect(failing.passes).toBe(false)
     expect(buildCheckFixPrompt(failing)).toContain('fails the model\'s check.json on 1 finding')
+  })
+
+  it('a check.json that holds a project profile alone is no gate: the strict one runs, with the profile', () => {
+    const data = { nodes: [], relations: [], metamodel: builtInGovernanceMetamodel() } as never
+    expect(forgeModelCheck(data, { profile: { SIZE: 'small' } }).gate).toBe('strict')
+    expect(forgeModelCheck(data, null).gate).toBe('strict')
+    expect(forgeModelCheck(data, { rules: {}, profile: { SIZE: 'small' } }).gate).toBe('check.json')
   })
 
   it('the words quoted for a concern must be the description\'s, as written', () => {

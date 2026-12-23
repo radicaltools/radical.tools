@@ -9,6 +9,7 @@
     "./gitModel": "./src/gitModel.ts",
     "./gitDeps": "./src/gitDeps.ts",
     "./repositoryLayout": "./src/repositoryLayout.ts",
+    "./projectHub": "./src/projectHub.ts",
     "./selectionFile": "./src/selectionFile.ts",
     "./regularFile": "./src/regularFile.ts",
     "./crucibleFiles": "./src/crucibleFiles.ts",

@@ -12,13 +12,13 @@ import type { HubConcept, HubImportRecord, TemplateParam } from './hubFormat'
 import { conceptViewsToDiagram, uniqueName } from './hubViews'
 
 /** The value each parameter takes: the one given, or, left blank, the
- *  template's default. The hint is only an example shown in the empty field,
+ *  template's default, or what an empty place reads (`blank`). The hint is only an example shown in the empty field,
  *  never a value (the MCP server filled in the hint, Studio nothing). */
 export function resolveParamValues(params: TemplateParam[] | undefined, given: Record<string, string> = {}): Record<string, string> {
   const values: Record<string, string> = { ...given }
   for (const p of params ?? []) {
     const v = given[p.key]
-    values[p.key] = v == null || v.trim() === '' ? p.defaultValue ?? '' : v
+    values[p.key] = v == null || v.trim() === '' ? p.defaultValue ?? p.blank ?? '' : v
   }
   return values
 }

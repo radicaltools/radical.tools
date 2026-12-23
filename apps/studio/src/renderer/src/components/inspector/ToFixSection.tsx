@@ -19,7 +19,7 @@ import { DIMENSIONS, FindingList, RULE_INFO, useRuleAsked, type Ctx } from './sh
 import { settleCount, type FixItem } from './toFix'
 import { Command } from '../BranchChanges'
 import { ciTestsCommand, measureCommands, reviewCommand, testsCommand, triggerOf } from './attention'
-import { isNotChecked, type NotChecked } from './notChecked'
+import { hubNotRead, isNotChecked, type NotChecked } from './notChecked'
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -137,6 +137,19 @@ function NotCheckedLines({ waiting, check, ctx, folder, clear }: {
   )
 }
 
+/** Nothing fails the check: green only when the open decisions were checked
+ *  too. Why the Hub was not read stands at the top of the Overview. */
+function Clear({ noHub }: { noHub: boolean }): React.ReactElement {
+  return (
+    <div className={`insp-panel insp-clear${noHub ? ' wait' : ''}`} role="status">
+      <span className={`insp-sev ${noHub ? 'warning' : 'ok'}`} aria-hidden="true">{noHub ? '◷' : '✓'}</span>
+      {noHub
+        ? <span><b>Nothing to fix so far, but open decisions were not checked:</b> the Hub was not read.</span>
+        : <span><b>Nothing to fix.</b> The check passes: nothing it finds fails it in CI.</span>}
+    </div>
+  )
+}
+
 export function ToFix({ items, waiting, folder, check, ctx, branchIds, debt, onTab, onDebt, focus }: {
   items: FixItem[]
   /** What the model names as a check and nothing ran. */
@@ -165,10 +178,7 @@ export function ToFix({ items, waiting, folder, check, ctx, branchIds, debt, onT
     <section ref={section} className="insp-tofix" aria-label="To fix">
       <h2 tabIndex={-1}>To fix{count > 0 && <span className="insp-pill bad">{count}</span>}</h2>
       {items.length === 0 && waiting?.count ? <NotCheckedLines waiting={waiting} check={check} ctx={ctx} folder={folder} clear /> : items.length === 0 ? (
-        <div className="insp-panel insp-clear" role="status">
-          <span className="insp-sev ok" aria-hidden="true">✓</span>
-          <span><b>Nothing to fix.</b> The check passes: nothing it finds fails it in CI.</span>
-        </div>
+        <Clear noHub={hubNotRead(check)} />
       ) : (
         <>
           <p className="insp-lede">What fails the check in CI, and how much of it has to be settled for the check to pass. What this branch changed comes first.</p>

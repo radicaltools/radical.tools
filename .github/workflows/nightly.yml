@@ -156,7 +156,7 @@ jobs:
         run: |
           baseline=()
           if ls history/*.json >/dev/null 2>&1; then baseline=(--baseline history); fi
-          node apps/cli/dist/index.js check --metrics reports/metrics "${baseline[@]}" --format github || true
+          node tools/with-hub.mjs node apps/cli/dist/index.js check --metrics reports/metrics "${baseline[@]}" --format github || true
       - name: The standing pull request
         # What the nights before proposed and nobody merged yet: its finding
         # files, which tonight brings up to date. Only a branch of this

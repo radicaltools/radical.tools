@@ -77,6 +77,8 @@ test('a model file that does not parse, or is gone, is named and left as it is',
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await page.getByRole('button', { name: 'File…' }).click()
   await studio.ready()
+  // Edited by hand once Studio's saves are done: a save after the edit takes it back.
+  await page.waitForTimeout(1500)
   const saved = await file.read()
   const broken = saved.replace(/\}\s*\]\s*,\s*"sequences"/, '},\n  ],\n  "sequences"')
   expect(broken).not.toBe(saved)

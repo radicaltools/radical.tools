@@ -156,6 +156,8 @@
 }
 
 /* ── Concept preview popup ────────────────────────────────────────── */
+/* A pack opened from the first page, over it. */
+.hub-over-landing { position: fixed; inset: 0; z-index: 30; }
 .hub-concept-overlay {
   position: absolute; inset: 0; z-index: 50;
   display: flex; align-items: center; justify-content: center;
@@ -397,6 +399,9 @@
   overflow: hidden;
 }
 .hub-card.active .hub-card-desc { -webkit-line-clamp: unset; }
+
+.hub-card-when { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); }
+.hub-card-when span { color: var(--text-muted); }
 
 .hub-card-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .hub-badge {
@@ -689,7 +694,10 @@
 
 @media (max-width: 640px) {
   .hub-hero { padding: 40px 0 32px; }
+  /* In one line in a stand-in font too, or the page moves when Inter comes. */
+  .hub-hero-eyebrow { gap: 5px; letter-spacing: 0.02em; white-space: nowrap; }
   .hub-hero-search { flex-direction: column; }
+  .hub-hero-search input { flex: none; }
 }
 
 /* ═══ Answers panel (concern packs) ═══════════════════════════════ */
@@ -744,3 +752,130 @@
 .hub-answers-last { color: var(--success); }
 .hub-answers-actions { display: flex; gap: 12px; }
 .hub-answers-actions .hub-link.active { color: var(--text-primary); font-weight: 600; }
+
+.hub-answers-typed { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 6px 6px 0; }
+.hub-answers-typed span { font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.35; }
+.hub-answers-typed small { font-size: 11.5px; color: var(--text-secondary); line-height: 1.4; }
+.hub-answers-typed input {
+  width: 100%; height: 30px; padding: 0 9px;
+  border-radius: var(--radius-md); border: 1px solid var(--border-color);
+  background: var(--bg-input, var(--bg-app)); color: var(--text-primary);
+  font: inherit; font-size: 12px;
+}
+.hub-answers-typed input[type="number"] { width: 110px; }
+.hub-answers-sources { margin: 8px 6px 0; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.hub-answers-sources ul { list-style: none; margin: 6px 0 0; padding: 0; }
+/* Each at least 24 px high to hit (WCAG 2.5.8). */
+.hub-answers-sources li { font-size: 12px; line-height: 1.4; }
+.hub-answers-sources a { display: block; min-height: 24px; padding: 4px 0; color: var(--accent); text-decoration: none; }
+.hub-answers-sources a:hover { text-decoration: underline; }
+
+/* ═══ A pack as one page ══════════════════════════════════════════ */
+.hub-page {
+  grid-area: canvas;
+  min-height: 0; overflow-y: auto;
+  padding: 32px clamp(16px, 4vw, 56px) 56px;
+  background: var(--bg-app);
+  user-select: text;
+}
+.hub-page:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hub-page-text { max-width: 760px; margin: 0 auto; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+.hub-page-text h1 { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-primary); }
+.hub-page-text h2 { margin: 28px 0 8px; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.hub-page-text p { margin: 0 0 8px; }
+.hub-page-when { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+.hub-page-decision { margin-top: 18px; font-size: 17px; line-height: 1.55; color: var(--text-primary); }
+.hub-page-decision ul { margin: 8px 0; padding-left: 20px; }
+.hub-page-note { font-size: 13px; color: var(--text-muted); }
+.hub-page-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 32px; }
+.hub-page-rules { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.hub-page-rule { padding: 16px 18px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-panel); }
+.hub-page-rule h3 { margin-bottom: 4px; font-size: 14.5px; font-weight: 700; color: var(--text-primary); }
+.hub-page-rule dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 14px; margin: 10px 0 0; font-size: 13px; }
+.hub-page-rule dt { color: var(--text-muted); }
+.hub-page-rule dd { margin: 0; overflow-wrap: anywhere; }
+.hub-page-rule dd p { margin: 0; }
+.hub-page-rule dd code { display: block; width: fit-content; max-width: 100%; margin-bottom: 4px; padding: 1px 7px; border-radius: 6px; background: var(--hover-bg); color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+/* ═══ The project profile ═════════════════════════════════════════ */
+.hub-landing .hub-profile {
+  /* The longest row of answers fits with room to spare: at its full width a
+     stand-in font would break it elsewhere, and the page moved when Inter came. */
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  margin-bottom: 40px;
+  border: 1px solid var(--border-color); border-radius: var(--radius-xl);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+.hub-profile h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 14px; }
+.hub-profile-questions, .hub-profile-packs { padding: 24px; }
+.hub-profile-packs { background: var(--accent-soft); border-left: 1px solid var(--border-color); }
+.hub-profile fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+.hub-profile legend { padding: 0 0 6px; font-size: 13px; font-weight: 600; }
+.hub-profile-answers { display: flex; flex-wrap: wrap; gap: 6px; }
+.hub-profile-answers label {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--border-color); border-radius: 999px;
+  font-size: 12.5px; color: var(--text-secondary); cursor: pointer;
+}
+.hub-profile-answers label:hover { border-color: var(--border-color-strong); color: var(--text-primary); }
+.hub-profile-answers label.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
+.hub-profile-answers label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hub-profile-answers input { margin: 0; accent-color: var(--accent); }
+/* Room for every pack, so that nothing below moves when the catalogue
+   arrives or an answer changes how many are on. */
+.hub-profile-packs ul { list-style: none; margin: 0 0 18px; padding: 0; columns: 2; column-gap: 16px; min-height: 250px; }
+.hub-profile-packs li .hub-link { justify-content: flex-start; text-align: left; font-size: 13px; color: var(--text-primary); }
+.hub-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hub-profile-packs p { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.hub-list-profile {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--accent-soft);
+  font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+}
+.hub-list-profile p { flex: 1 1 420px; }
+.hub-list-profile strong { color: var(--text-primary); }
+@media (max-width: 720px) {
+  .hub-landing .hub-profile { grid-template-columns: minmax(0, 1fr); }
+  .hub-profile h2 { font-size: 16px; }
+  .hub-profile-packs { border-left: 0; border-top: 1px solid var(--border-color); }
+  .hub-page { padding: 20px 16px 40px; }
+  .hub-page-rule dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .hub-page-rule dt { margin-top: 6px; }
+}
+
+/* ═══ An open pack on a phone ═════════════════════════════════════
+   The whole screen; the answers above the pack, not beside it; the wiki
+   without its page list, whose pages its texts link to. */
+@media (max-width: 720px) {
+  .hub-concept-overlay { padding: 0; }
+  .hub-concept-panel { border-radius: 0; border: 0; }
+  .hub-concept-panel, .hub-concept-panel.has-answers {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "toolbar" "canvas";
+  }
+  .hub-concept-panel.has-answers {
+    grid-template-rows: auto minmax(0, 32%) minmax(0, 1fr);
+    grid-template-areas: "toolbar" "answers" "canvas";
+  }
+  .hub-concept-panel > .hub-toolbar { flex-wrap: wrap; height: auto; min-height: 48px; padding: 8px 10px; gap: 8px; }
+  .hub-toolbar .hub-toolbar-cat, .hub-toolbar .toolbar-sep { display: none; }
+  .hub-toolbar-title { max-width: none; flex: 1 0 55%; }
+  .hub-toolbar .hub-concept-close { order: -1; margin-left: auto; }
+  .hub-toolbar .hub-toolbar-title { order: -2; }
+  .hub-answers { border-right: 0; border-bottom: 1px solid var(--border-color); }
+  .hub-answers-head { padding: 10px 16px 2px; }
+  .hub-answers-sub { display: none; }
+  .hub-answers-foot { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 6px 16px; }
+  .hub-answers-actions { margin-left: auto; }
+  .hub-concept-panel .wiki-nav { display: none; }
+  .hub-concept-panel .wiki-page { min-width: 0; }
+  .hub-concept-panel .wiki-tool { display: inline-flex; align-items: center; min-height: 24px; }
+  /* The name under its type, whole. */
+  .hub-concept-panel .tv-chain-cell { flex-wrap: wrap; white-space: normal; padding: 6px; }
+  .hub-concept-panel .tv-group-toggle-space { display: none; }
+}

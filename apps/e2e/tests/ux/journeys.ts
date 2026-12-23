@@ -139,7 +139,7 @@ export const HUB_PAGES: Place[] = [
   } },
   { app: 'hub', name: '/#/c/concern-authentication', open: async (page) => {
     await page.goto(`${HUB}/#/c/concern-authentication`)
-    await expect(page.getByText('Callers are who they claim').first()).toBeVisible()
+    await expect(page.getByText('Closed by default').first()).toBeVisible()
   } },
 ]
 

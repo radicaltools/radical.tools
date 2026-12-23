@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { hubEnv } from '@radical/hub-catalogue/testHub'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,7 +28,7 @@ async function pluginServer(): Promise<{ command: string; args: string[]; env: R
 async function session(project: string, run: (client: Client) => Promise<void>): Promise<void> {
   const { command, args, env } = await pluginServer()
   const client = new Client({ name: 'claude-code', version: '1.0.0' })
-  await client.connect(new StdioClientTransport({ command, args, cwd: project, env: { PATH: process.env.PATH ?? '', CLAUDE_PROJECT_DIR: project, ...env } }))
+  await client.connect(new StdioClientTransport({ command, args, cwd: project, env: { ...hubEnv(), PATH: process.env.PATH ?? '', CLAUDE_PROJECT_DIR: project, ...env } }))
   try { await run(client) } finally { await client.close() }
 }
 

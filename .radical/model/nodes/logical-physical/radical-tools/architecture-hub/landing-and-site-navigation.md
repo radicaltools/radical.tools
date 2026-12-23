@@ -5,4 +5,4 @@ label: "Landing and site navigation"
 technology: "React 18"
 ---
 
-HubLanding.tsx and SiteNav.tsx: the Hub landing page and the navigation and theme toggle shared with the website.
+HubLanding.tsx, HubProfile.tsx and SiteNav.tsx: the Hub landing page, with the project profile's questions and the packs their answers switch on, and the navigation and theme toggle shared with the website.

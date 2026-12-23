@@ -1,235 +1,174 @@
 // ─── Concern pack specs ──────────────────────────────────────────────────────
 //
-// A concern pack is written as a spec (packs/<group>/<id>.ts, the default
+// A pack is one best practice: one decision and one to three rules, read on
+// one screen. It is written as a spec (packs/<group>/<id>.ts, the default
 // export) and built into catalogue/concern/<id>.radical by
-// scripts/build-packs.ts; tests/concernPacks.test.ts checks that the files
-// are what the specs build. The spec keeps the parts of a pack together: its
-// questions, the requirements with the scenario that verifies each, the
-// decisions per answer and the fitness functions with their tool and
-// snippet. `when` names the answers an element is imported for (hubWhen);
-// {{KEY}} in a text is filled with an answer. ADR Concern groups and pack
-// standard (packages/common/src/concerns.ts checks the result).
+// scripts/build-packs.ts: the decision becomes an ADR marked with the
+// concern, each rule a fitness function that implements it. `on` says for
+// which project profiles (../profile.ts) the pack is on. {{KEY}} in a text is
+// filled with an answer. The limits are upper ones (PACK_LIMITS in
+// @radical/common/concerns). ADR The Hub holds best practices, switched on
+// by a project profile.
 
 import type { HubRadicalDoc, HubSource, TemplateParam } from '@radical/common/hubFormat'
-import type { ConcernGroupId } from '@radical/common/concerns'
-import type { ConcernScope, ScopeAnswerRule, ScopeCondition } from '@radical/common/concernScope'
-import { GROUP_SCOPES } from '../scopes'
+import { MEASURED_BY, type ConcernGroupId } from '@radical/common/concerns'
+import type { ScopeAnswerRule, ScopeCondition } from '@radical/common/concernScope'
 import { FITNESS_CHARACTERISTICS, FITNESS_TRIGGERS } from '@radical/common/metamodel'
 import { parseConditions, parseMeasure } from '@radical/common/check'
+import { PROFILE, PROFILE_GROUP } from '../profile'
 
-/** Answers an element is imported for: every key listed must hold one of its values. */
+/** Answers a rule is brought for: every key listed must hold one of its values. */
 export type When = Record<string, string[]>
 
+/** One of a pack's questions, at most two: with options, or a value typed
+ *  in; one with `blank` instead of a default is an empty place, counted apart. */
 export interface QuestionSpec {
   key: string
   /** A word or two, for the wizard's step. */
   title: string
-  /** The question. */
   label: string
-  /** Why it matters, shown under the question. */
-  hint: string
-  default: string
-  /** value, label (fills {{KEY}} in texts), and what it means and when to pick it. */
-  options: Array<{ value: string; label: string; description: string }>
-  /** Asked only when the group's scope answers (scopes/<group>.ts) hold
-   *  this: a smaller system is not asked it, and the elements whose `when`
-   *  names it stay out. The pack's questions of the second level. */
-  scopeWhen?: ScopeCondition
-}
-
-export interface DetailSpec {
-  key: string
-  label: string
-  default: string
+  default?: string
+  /** What the texts read while the project has not answered; the Hub proposes nothing, and the decision is proposed until then. */
+  blank?: string
+  /** The empty place may stay empty: the decision is accepted without it. */
+  optional?: boolean
+  /** What belongs in an empty place, without naming a choice. */
+  hint?: string
+  /** value, label (fills {{KEY}} in the texts), and when to pick it. */
+  options?: Array<{ value: string; label: string; description: string }>
   number?: boolean
 }
 
-export interface ScenarioSpec {
-  label: string
-  given: string
-  when: string
-  then: string
-}
-
-export type RequirementSpec = {
+export interface RuleSpec {
   id: string
   label: string
   when?: When
-  rationale: string
-  scenario: ScenarioSpec
-  /** Why no fitness function checks it: only for a requirement the team
-   *  keeps by hand (a review, a drill on the calendar). Every other
-   *  requirement is named in the `checks` of a fitness function imported
-   *  with it. */
-  unchecked?: string
-} & (
-  | { ears_type: 'ubiquitous'; action: string }
-  | { ears_type: 'event-driven'; trigger: string; action: string }
-  | { ears_type: 'state-driven'; precondition: string; action: string }
-  | { ears_type: 'unwanted-behaviour'; unwanted_condition: string; action: string }
-)
-
-export interface AdrSpec {
-  id: string
-  label: string
-  when?: When
-  /** Defaults to the pack's forces. */
-  context?: string
-  decision: string
-  consequences: string
-  alternatives: string
-}
-
-export type FitnessCharacteristic = typeof FITNESS_CHARACTERISTICS[number]
-export type FitnessTrigger = typeof FITNESS_TRIGGERS[number]
-export const FITNESS_SCOPES = ['atomic', 'holistic'] as const
-export type FitnessScope = typeof FITNESS_SCOPES[number]
-export const FITNESS_CADENCES = ['triggered', 'continual', 'temporal'] as const
-export type FitnessCadence = typeof FITNESS_CADENCES[number]
-export const FITNESS_INVOCATIONS = ['automated', 'manual'] as const
-export type FitnessInvocation = typeof FITNESS_INVOCATIONS[number]
-
-/** The sensors of radical sense a pack's fitness function may name: their
- *  metric names are fixed by the CLI, with no file of the project to read. */
-export const PACK_SENSORS = ['github-actions', 'lighthouse', 'machine'] as const
-
-export interface FitnessSpec {
-  id: string
-  label: string
-  when?: When
-  /** What it protects: an ISO/IEC 25010:2023 characteristic. */
-  characteristic: FitnessCharacteristic
-  /** One part in one context (a linter rule, a unit test), or several parts
-   *  together at run time (a load test, DAST, chaos, end to end). */
-  scope: FitnessScope
-  /** On an event, all the time (monitoring), or after a time (a review). */
-  cadence: FitnessCadence
-  /** The event a triggered one runs on: only when triggered. */
-  trigger?: FitnessTrigger
-  /** How often a temporal one falls due, as in "90d": only when temporal. */
+  /** What has to hold, with its limit, in one sentence or two. */
+  rule: string
+  /** What is counted and how, in words that fit any stack; a tool only as an example. */
+  measured: string
+  characteristic: typeof FITNESS_CHARACTERISTICS[number]
+  /** The event it is checked on; or `every`, the period a person or a drill comes back after ("90d"). */
+  trigger?: typeof FITNESS_TRIGGERS[number]
   every?: string
-  /** Run by a sensor, or by a person. */
-  invocation: FitnessInvocation
-  threshold: string
-  /** The built-in sensors that measure it, one a line, by name only
-   *  (PACK_SENSORS): their metric names are fixed, so a pack can know them.
-   *  A project's own tests and sensors it cannot know. */
-  measure?: string
-  /** Conditions over what those sensors measure, one a line, filled by the
-   *  answers (`ci.pr.duration.p90 <= {{PIPELINE_MINUTES}} min`); never a
-   *  test() line, as a pack cannot know the project's tests. */
+  /** The condition the number has to meet, where the rule counts something: a
+   *  metric whose name means the same in every pack, one condition a line.
+   *  The project brings what measures it (ADR Packs name the metric,
+   *  repositories measure it). */
   metrics?: string
-  /** How it is checked, in prose. */
-  description: string
-  /** The tool that runs it: a name, as in "gitleaks" or "k6". */
-  tool: string
-  /** A rule, test or config to copy, in `language`. */
-  snippet: string
-  language: string
-  /** The ADRs of the pack it checks. */
-  implements: string[]
-  /** The requirements of the pack it checks: each must be imported only
-   *  with answers that import this function too (or another that checks
-   *  it). Spec-level: not written into the document. */
-  checks?: string[]
+  /** About behaviour: a test checks it, and the team binds its test, whose name a pack cannot know. */
+  tested?: true
+  /** Kept by a person, not a sensor: its condition is their review, no older than `every`. */
+  manual?: true
+  /** The number says less than the rule: a person confirms the rest, and the
+   *  rule passes with both. How long that holds ("90d"). */
+  confirmed?: string
+  /** Several parts together at run time, not one part alone. */
+  holistic?: true
+  /** The built-in sensor that measures it (PACK_SENSORS) and the conditions
+   *  over what it measures; `when`, the answers it can be measured for. */
+  sensor?: { name: typeof PACK_SENSORS[number]; metrics: string; when?: When }
 }
+
+/** The built-in sensors a pack may name: their metric names are fixed. */
+export const PACK_SENSORS = ['github-actions', 'lighthouse'] as const
 
 export interface PackSpec {
   id: string
   name: string
   group: ConcernGroupId
-  description: string
-  tags: string[]
-  concern: { id: string; trigger: string; applyTo?: 'source' | 'target'; why: string }
-  /** Answers to its own questions its group's scope answers propose
-   *  (scopes/<group>.ts asks those). ADR Each concern group scopes its packs. */
-  scopeAnswers?: ScopeAnswerRule[]
+  /** The concern its ADR is marked with, and the older ones it took the place of. */
+  concern: string
+  formerly?: string[]
+  /** Which elements it is about (the model query language), and the end of a relation. */
+  trigger: string
+  applyTo?: 'source' | 'target'
+  /** Why the trigger fires, in a few words, for the check's finding. */
+  why: string
+  /** The project profiles it is on for: always, or any of the conditions. */
+  on: 'always' | ScopeCondition[]
+  /** The practice, as the decision says it. */
+  practice: string
+  /** The pack in a sentence or two, for its card, where the practice is a form to fill in. */
+  summary?: string
+  /** What people search for when they mean it, in words its texts may not use. */
+  words: string[]
+  /** Why it is worth it. */
+  because: string
+  /** What it costs. */
+  costs: string
+  questions?: QuestionSpec[]
+  /** Answers the profile proposes. */
+  proposes?: ScopeAnswerRule[]
+  rules: RuleSpec[]
   sources: HubSource[]
-  questions: QuestionSpec[]
-  details?: DetailSpec[]
-  need: { label: string; text: string }
-  /** The context of every ADR that has none of its own. */
-  forces: string
-  requirements: RequirementSpec[]
-  adrs: AdrSpec[]
-  fitness: FitnessSpec[]
 }
 
-const COLUMN: Record<string, number> = { need: 0, requirement: 1, scenario: 2, adr: 3, 'fitness-fn': 4 }
+const CADENCE = (r: RuleSpec): Record<string, unknown> =>
+  r.every ? { cadence: 'temporal', every: r.every } : { cadence: 'triggered', trigger: r.trigger ?? 'pull-request' }
 
-/** Its group's scope, as the pack carries it: the group's questions and the
- *  group's rule for this pack (none when the group has no scope yet). */
-function scopeOf(spec: PackSpec): { scope?: ConcernScope } {
-  const group = GROUP_SCOPES[spec.group]
-  if (!group) return {}
-  const rule = group.packs[spec.id]
-  return { scope: { group: spec.group, questions: group.questions, ...(rule === undefined || rule === 'always' ? {} : { when: rule }) } }
+/** The answers of `rest` that `when` leaves out, so that a rule with a sensor
+ *  for some answers comes without one for the others. */
+function withoutSensor(spec: PackSpec, when: When): When {
+  const [key, values] = Object.entries(when)[0]
+  const q = spec.questions?.find((x) => x.key === key)
+  return { [key]: (q?.options ?? []).map((o) => o.value).filter((v) => !values.includes(v)) }
+}
+
+/** A rule as the document holds it: the answers it comes for, and how it is checked. */
+interface RuleForm { id: string; rule: RuleSpec; when?: When; condition: { measure?: string; metrics?: string; max_age?: string } }
+
+/** The forms of a rule: one, or two where a sensor measures it for some answers only. */
+function ruleForms(spec: PackSpec, rule: RuleSpec): RuleForm[] {
+  const { id, when, metrics, sensor } = rule
+  const review = `review(${rule.label}) passed`
+  const counted = (lines: string): RuleForm['condition'] => (rule.confirmed ? { metrics: `${lines}\n${review}`, max_age: rule.confirmed } : { metrics: lines })
+  if (rule.manual) return [{ id, rule, when, condition: { metrics: review, max_age: rule.every } }]
+  if (!sensor) return [{ id, rule, when, condition: metrics ? counted(metrics) : {} }]
+  const measured = { measure: sensor.name, ...counted(sensor.metrics) }
+  if (!sensor.when) return [{ id, rule, when, condition: measured }]
+  return [
+    { id, rule, when: { ...when, ...sensor.when }, condition: measured },
+    // The same number for the other answers, measured by a sensor of the project's own.
+    { id: `${id}-own-sensor`, rule, when: { ...when, ...withoutSensor(spec, sensor.when) }, condition: counted(sensor.metrics) },
+  ]
 }
 
 /** The .radical document a spec builds. */
 export function buildPackDoc(spec: PackSpec): HubRadicalDoc {
-  const nodes: Array<Record<string, unknown>> = []
+  const nodes: Array<Record<string, unknown>> = [{
+    id: 'adr', type: 'adr', label: spec.name, x: 0, y: 0,
+    concern: spec.concern, status: spec.questions?.some((q) => q.blank && !q.optional) ? 'proposed' : 'accepted', date: '',
+    context: spec.because, decision: spec.practice, consequences: spec.costs,
+  }]
   const relations: Array<Record<string, unknown>> = []
-  const rows: Record<number, number> = {}
-  const node = (id: string, type: string, label: string, when: When | undefined, props: Record<string, unknown>): void => {
-    const col = COLUMN[type]
-    const row = rows[col] ?? 0
-    rows[col] = row + 1
-    nodes.push({ id, type, label, x: col * 260, y: row * 130, ...props, ...(when ? { hubWhen: when } : {}) })
-  }
-  const rel = (relationType: string, sourceId: string, targetId: string, props: Record<string, unknown> = {}): void => {
-    relations.push({ id: `${sourceId}--${relationType}--${targetId}`, sourceId, targetId, relationType, ...props })
-  }
-
-  node('need', 'need', spec.need.label, undefined, { kind: 'brief', source: `Hub concern pack: ${spec.name}`, description: spec.need.text })
-  for (const r of spec.requirements) {
-    const { id, label, when, scenario: _scenario, ...ears } = r
-    node(id, 'requirement', label, when, ears)
-    // The pack's need is one paragraph that every requirement rests on: each quotes it whole.
-    rel('derives', id, 'need', { quote: spec.need.text })
-  }
-  for (const r of spec.requirements) {
-    const id = `sc-${r.id.replace(/^req-/, '')}`
-    node(id, 'scenario', r.scenario.label, r.when, { given: r.scenario.given, when: r.scenario.when, then: r.scenario.then })
-    rel('verifies', id, r.id)
-  }
-  for (const a of spec.adrs) {
-    node(a.id, 'adr', a.label, a.when, {
-      concern: spec.concern.id, status: 'accepted', date: '',
-      context: a.context ?? spec.forces, decision: a.decision, consequences: a.consequences, alternatives: a.alternatives,
+  for (const { id, rule: r, when, condition } of spec.rules.flatMap((rule) => ruleForms(spec, rule))) {
+    nodes.push({
+      id, type: 'fitness-fn', label: r.label, x: 300, y: (nodes.length - 1) * 130,
+      characteristic: r.characteristic, scope: r.holistic ? 'holistic' : 'atomic', ...CADENCE(r),
+      invocation: r.manual ? 'manual' : 'automated',
+      ...condition,
+      description: `${r.rule}\n\n${MEASURED_BY}${r.measured}`,
+      ...(when && Object.keys(when).length ? { hubWhen: when } : {}),
     })
+    relations.push({ id: `${id}--implements--adr`, sourceId: id, targetId: 'adr', relationType: 'implements' })
   }
-  for (const f of spec.fitness) {
-    node(f.id, 'fitness-fn', f.label, f.when, {
-      characteristic: f.characteristic,
-      scope: f.scope,
-      cadence: f.cadence,
-      ...(f.cadence === 'triggered' ? { trigger: f.trigger } : {}),
-      ...(f.cadence === 'temporal' ? { every: f.every } : {}),
-      invocation: f.invocation,
-      ...(f.measure ? { measure: f.measure.trim() } : {}),
-      ...(f.metrics ? { metrics: f.metrics.trim() } : {}),
-      // The pack cannot know the project's tests or metric names: the
-      // criterion goes into the text, for the team to turn into conditions
-      // in `metrics` once they have the sensor or the test that checks it.
-      description: `${f.description.trim()}\n\nThreshold: ${f.threshold.trim()}\n\nTool: ${f.tool}\n\n\`\`\`${f.language}\n${f.snippet.trim()}\n\`\`\``,
-    })
-    for (const a of f.implements) rel('implements', f.id, a)
-  }
-
-  const templateParams: TemplateParam[] = [
-    ...spec.questions.map((q) => ({ key: q.key, title: q.title, label: q.label, hint: q.hint, defaultValue: q.default, options: q.options, ...(q.scopeWhen ? { scopeWhen: q.scopeWhen } : {}) })),
-    ...(spec.details ?? []).map((d) => ({ key: d.key, label: d.label, defaultValue: d.default, ...(d.number ? { type: 'number' as const } : {}) })),
-  ]
+  const templateParams: TemplateParam[] = (spec.questions ?? []).map((q) => ({
+    key: q.key, title: q.title, label: q.label, ...(q.blank ? { blank: q.blank, hint: q.hint, ...(q.optional ? { optional: true } : {}) } : { defaultValue: q.default }), ...(q.options ? { options: q.options } : {}), ...(q.number ? { type: 'number' as const } : {}),
+  }))
   return {
     hub: {
-      id: spec.id,
-      category: 'concern',
-      name: spec.name,
-      description: spec.description,
-      tags: spec.tags,
-      requiredMetamodel: 'c4-ddd-governance-builtin',
-      concern: { ...spec.concern, group: spec.group, ...scopeOf(spec), ...(spec.scopeAnswers?.length ? { scopeAnswers: spec.scopeAnswers } : {}) },
+      id: spec.id, category: 'concern', name: spec.name,
+      description: spec.summary ?? spec.practice.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, key: string) => {
+        const q = spec.questions?.find((x) => x.key === key)
+        return q?.options?.find((o) => o.value === q.default)?.label ?? q?.default ?? q?.blank ?? ''
+      }),
+      tags: [], keywords: spec.words, requiredMetamodel: 'c4-ddd-governance-builtin',
+      concern: {
+        id: spec.concern, ...(spec.formerly ? { formerly: spec.formerly } : {}), trigger: spec.trigger, ...(spec.applyTo ? { applyTo: spec.applyTo } : {}), why: spec.why, group: spec.group,
+        scope: { group: PROFILE_GROUP, questions: PROFILE, ...(spec.on === 'always' ? {} : { when: spec.on }) },
+        ...(spec.proposes?.length ? { scopeAnswers: spec.proposes } : {}),
+      },
       sources: spec.sources,
       templateParams,
     },
@@ -244,82 +183,39 @@ export const packFileText = (spec: PackSpec): string => `${JSON.stringify(buildP
 /** Where a spec's built file goes, relative to the catalogue. */
 export const packFile = (spec: Pick<PackSpec, 'id'>): string => `concern/${spec.id}.radical`
 
-/** Whether an element with `when` comes in for the answers. */
-const importedFor = (when: When | undefined, values: Record<string, string>): boolean =>
-  !when || Object.entries(when).every(([key, wanted]) => wanted.includes(values[key] ?? ''))
+/** The conditions over what a rule counts. */
+export const conditionLines = (r: RuleSpec): string => r.sensor?.metrics ?? r.metrics ?? ''
 
-/** Every combination of the answers to the questions. */
-const combinationsOf = (spec: PackSpec): Array<Record<string, string>> =>
-  spec.questions.reduce<Array<Record<string, string>>>(
-    (all, q) => all.flatMap((answers) => q.options.map((o) => ({ ...answers, [q.key]: o.value }))),
-    [{}],
-  )
+/** What a spec has wrong that its document does not show: a sensor a pack
+ *  cannot know, or conditions radical check cannot read. */
+export const specProblems = (spec: PackSpec): string[] =>
+  spec.rules.flatMap((r) => [...ruleProblems(r), ...checkProblems(r), ...conditionProblems(r)].map((problem) => `rule "${r.id}"${problem}`))
 
-/** What a fitness function lacks of its classification: a characteristic,
- *  scope, cadence and invocation from their lists, the trigger of a
- *  triggered one and the period of a temporal one, and neither where it
- *  does not belong. */
-function classificationProblems(f: FitnessSpec): string[] {
+/** A characteristic, event or period that is none. */
+function ruleProblems(r: RuleSpec): string[] {
   const errors: string[] = []
-  const at = `fitness function "${f.id}"`
-  const oneOf = (key: 'characteristic' | 'scope' | 'cadence' | 'invocation' | 'trigger', allowed: readonly string[]): void => {
-    const v = f[key] as unknown
-    if (v === undefined || v === '') errors.push(`${at} states no ${key} (one of ${allowed.join(', ')})`)
-    else if (!allowed.includes(String(v))) errors.push(`${at}: ${key} "${String(v)}" is not one of ${allowed.join(', ')}`)
-  }
-  oneOf('characteristic', FITNESS_CHARACTERISTICS)
-  oneOf('scope', FITNESS_SCOPES)
-  oneOf('cadence', FITNESS_CADENCES)
-  oneOf('invocation', FITNESS_INVOCATIONS)
-  // Where the cadence is missing or unknown, that is the one problem: what
-  // belongs with it cannot be told.
-  if (FITNESS_CADENCES.includes(f.cadence)) {
-    if (f.cadence === 'triggered') oneOf('trigger', FITNESS_TRIGGERS)
-    else if (f.trigger !== undefined) errors.push(`${at} has a trigger but is not triggered`)
-    if (f.cadence === 'temporal') {
-      if (!f.every?.trim()) errors.push(`${at} is temporal but states no every (as in "90d")`)
-      else if (!/^(\d+|\{\{[A-Z0-9_]+\}\})[dw]$/.test(f.every.trim())) errors.push(`${at}: every "${f.every}" is no period (as in "90d", or "{{DAYS}}d" filled by an answer)`)
-    } else if (f.every !== undefined) errors.push(`${at} has an every but is not temporal`)
-  }
-  if ('category' in f) errors.push(`${at} still has a category: state its characteristic, scope, cadence and invocation instead`)
-  for (const line of parseMeasure(f.measure)) {
-    if (!(PACK_SENSORS as readonly string[]).includes(line.sensor)) errors.push(`${at} measures with ${line.sensor}: a pack names only the built-in sensors whose metrics it knows (${PACK_SENSORS.join(', ')})`)
-    else if (line.args.length) errors.push(`${at}: measure line "${line.raw}" has arguments, which belong to the project's .radical/sensors/sensors.json`)
-  }
-  if (f.metrics !== undefined) {
-    if (f.invocation !== 'automated') errors.push(`${at} states metrics but is not automated`)
-    if (!parseMeasure(f.measure).length) errors.push(`${at} states metrics but no measure: name the built-in sensor that measures them`)
-    // Filled with a number, as the answers will fill them.
-    for (const c of parseConditions(f.metrics.replace(/\{\{[A-Z0-9_]+\}\}/g, '1'))) {
-      if (c.kind === 'invalid') errors.push(`${at}: metrics line "${c.raw}": ${c.problem}`)
-      else if (c.kind === 'test') errors.push(`${at}: metrics line "${c.raw}" names a test, which a pack cannot know`)
-    }
+  if (!FITNESS_CHARACTERISTICS.includes(r.characteristic)) errors.push(`: characteristic "${r.characteristic}" is not one of ${FITNESS_CHARACTERISTICS.join(', ')}`)
+  if (r.trigger && !FITNESS_TRIGGERS.includes(r.trigger)) errors.push(`: trigger "${r.trigger}" is not one of ${FITNESS_TRIGGERS.join(', ')}`)
+  if (r.every && !/^\d+[dw]$/.test(r.every)) errors.push(`: every "${r.every}" is no period (as in "90d")`)
+  if (r.confirmed && !/^\d+[dw]$/.test(r.confirmed)) errors.push(`: confirmed "${r.confirmed}" is no period (as in "90d")`)
+  if (r.manual && !r.every) errors.push(' is kept by a person but does not say how often (every)')
+  return errors
+}
+
+/** Not checked in one way, or in one a pack cannot know. */
+function checkProblems(r: RuleSpec): string[] {
+  const errors: string[] = []
+  const ways = [r.metrics, r.tested, r.manual, r.sensor].filter(Boolean).length
+  if (ways !== 1) errors.push(` says ${ways ? 'more than one way' : 'no way'} it is checked: one of metrics (it counts something), sensor, tested or manual`)
+  if (r.confirmed && !r.metrics && !r.sensor) errors.push(' is confirmed by a person beside a number, but counts nothing')
+  if (r.sensor && !parseMeasure(r.sensor.name).every((m) => (PACK_SENSORS as readonly string[]).includes(m.sensor))) {
+    errors.push(` measures with ${r.sensor.name}: a pack names only the built-in sensors whose metrics it knows (${PACK_SENSORS.join(', ')})`)
   }
   return errors
 }
 
-/** What a spec lacks of the standard beyond what its document shows: every
- *  fitness function is classified; every requirement is checked by a
- *  fitness function imported whenever it is, or says why the team keeps it
- *  by hand; every `checks` and `unchecked` is well-formed. */
-export function specProblems(spec: PackSpec): string[] {
-  const errors: string[] = []
-  const reqIds = new Set(spec.requirements.map((r) => r.id))
-  for (const f of spec.fitness) {
-    errors.push(...classificationProblems(f))
-    for (const id of f.checks ?? []) if (!reqIds.has(id)) errors.push(`fitness function "${f.id}" checks "${id}", which is no requirement of the pack`)
-  }
-  const combinations = combinationsOf(spec)
-  for (const r of spec.requirements) {
-    const checkers = spec.fitness.filter((f) => f.checks?.includes(r.id))
-    if (r.unchecked !== undefined) {
-      if (!r.unchecked.trim()) errors.push(`requirement "${r.id}": unchecked must say why no fitness function checks it`)
-      if (checkers.length) errors.push(`requirement "${r.id}" is unchecked yet ${checkers.map((f) => `"${f.id}"`).join(', ')} checks it`)
-      continue
-    }
-    if (!checkers.length) { errors.push(`requirement "${r.id}" is checked by no fitness function (name it in a fitness function's checks, or say in unchecked why the team keeps it by hand)`); continue }
-    const alone = combinations.find((values) => importedFor(r.when, values) && !checkers.some((f) => importedFor(f.when, values)))
-    if (alone) errors.push(`requirement "${r.id}" is imported without any fitness function that checks it for ${JSON.stringify(alone)}`)
-  }
-  return errors
-}
+/** Conditions radical check cannot read, filled with a number as the answers will fill them. */
+const conditionProblems = (r: RuleSpec): string[] =>
+  parseConditions(conditionLines(r).replace(/\{\{[A-Z0-9_]+\}\}/g, '1')).flatMap((c) =>
+    c.kind === 'invalid' ? [`: metrics line "${c.raw}": ${c.problem}`]
+      : c.kind === 'test' ? [`: metrics line "${c.raw}" names a test, which a pack cannot know`] : [])

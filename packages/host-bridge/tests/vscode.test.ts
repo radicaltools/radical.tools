@@ -50,6 +50,19 @@ describe('VS Code webview host', () => {
     expect(sent).toEqual([{ type: 'writeFile', filePath: '/work/model.radical', content: '{"nodes":[]}' }])
   })
 
+  it('makes an HTTP request through the extension, and says why one failed', async () => {
+    const { host, sent, reply } = harness()
+    const request = { url: 'https://hub.acme.example/hub/v2/index.json', method: 'GET' as const }
+    const pending = host.httpRequest!(request)
+    expect(sent).toEqual([{ type: 'httpRequest', id: '1', request }])
+    const response = { status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, body: '[]' }
+    reply({ type: 'httpRequest:response', id: '1', response })
+    expect(await pending).toEqual(response)
+    const failed = host.httpRequest!(request)
+    reply({ type: 'httpRequest:response', id: '2', error: 'ENOTFOUND' })
+    await expect(failed).rejects.toThrow('ENOTFOUND')
+  })
+
   it('forwards external changes to every listener', () => {
     const { host, reply } = harness()
     const seen: string[] = []

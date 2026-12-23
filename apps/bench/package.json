@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
-    "@radical/common": "*"
+    "@radical/common": "*",
+    "@radical/hub-catalogue": "*"
   }
 }

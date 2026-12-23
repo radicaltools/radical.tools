@@ -4,8 +4,9 @@
  * electron-vite build so the GitHub Actions sync script just works.
  *
  * index.html → Radical Studio (studio.radical.tools). The Hub viewer is its
- * own app in apps/hub; this build still bundles the catalogue under hub/ so
- * the studio's Hub import works offline and in development.
+ * own app in apps/hub, and Studio reads the packs of the project's Hub: this
+ * build has none (ADR One Hub address, read live). VITE_RADICAL_HUB names the
+ * Hub of a project that names none, for development.
  *
  * Usage:  npm run build:web   /   npm run dev:web
  *
@@ -17,14 +18,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
-import { hubCataloguePlugin } from '@radical/hub-catalogue/vite'
 import { buildDefine } from '@radical/node-files/buildInfo'
 import { RENDERER_MINIFY } from './rendererMinify'
 
 const root = resolve(__dirname, 'src/renderer')
 
 export default defineConfig({
-  plugins: [react(), hubCataloguePlugin()],
+  plugins: [react()],
   // The product version, commit and day of this build (@radical/common/version).
   define: buildDefine(__dirname),
   root,

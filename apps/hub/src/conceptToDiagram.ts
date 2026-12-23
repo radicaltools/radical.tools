@@ -1,34 +1,43 @@
 // ─── Hub concept → DiagramData ───────────────────────────────────────────────
 //
-// Turns a catalogue concept (the raw `nodes` / `relations` arrays from
-// hub-data.json) into a self-contained `DiagramData` the embedded viewer can
+// Turns a catalogue concept (the raw `nodes` / `relations` arrays of
+// its .radical file) into a self-contained `DiagramData` the embedded viewer can
 // `loadDiagram()`. Ids are kept as-is (there is no model to collide with), the
 // governance metamodel is attached so ADR / requirement / fitness-fn nodes
-// render with their full property sets, and two synthetic views (wiki, table)
-// are provided so the viewer can switch presentation without any store
+// render with their full property sets, and synthetic views (wiki, table, and
+// for a concern pack its page) are provided so the viewer can switch presentation without any store
 // mutations beyond `setActiveView`.
 
 import type { C4Node, C4Relation, C4ElementType, DiagramData, DiagramSequence, DiagramView } from '@radical/common/c4'
 import { NODE_SIZES, trimStepBackward } from '@radical/common/c4'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
-import type { HubConcept, TemplateParam } from '@radical/common/hubFormat'
+import { twinIds, type HubConcept, type TemplateParam } from '@radical/common/hubFormat'
 import { resolveParamValues } from '@radical/common/hubImport'
-import { answerTexts, pickVariant } from '@radical/common/concerns'
+import { answerTexts, decisionStatus, pickVariant } from '@radical/common/concerns'
+import { scopeAnswersFor, type ScopeAnswers } from '@radical/common/concernScope'
 import { conceptViewsToDiagram } from '@radical/ui/viewer'
 
 export const HUB_WIKI_VIEW_ID = 'hub-wiki'
 export const HUB_TABLE_VIEW_ID = 'hub-table'
+/** The pack as one page (PackPage.tsx), which reads the pack, not the store. */
+export const HUB_READ_VIEW_ID = 'hub-read'
 
-export type HubViewKind = 'canvas' | 'wiki' | 'table'
+export type HubViewKind = 'read' | 'canvas' | 'wiki' | 'table'
 
-/** View a concept opens in by default: single-element governance concepts
+/** The views a concept can be shown in, in the order of its tabs. */
+export const viewKindsOf = (concept: Pick<HubConcept, 'category'>): HubViewKind[] =>
+  concept.category === 'concern' ? ['read', 'canvas', 'wiki', 'table'] : ['canvas', 'wiki', 'table']
+
+/** View a concept opens in by default: a concern pack as its page, single-element governance concepts
  *  read best as a document page, multi-element bundles as a diagram. */
 export function defaultViewKind(concept: HubConcept): HubViewKind {
+  if (concept.category === 'concern') return 'read'
   if (concept.nodes.length > 1) return 'canvas'
   return concept.category === 'pattern' || concept.category === 'blueprint' ? 'canvas' : 'wiki'
 }
 
 export function viewIdForKind(kind: HubViewKind): string | null {
+  if (kind === 'read') return HUB_READ_VIEW_ID
   if (kind === 'wiki') return HUB_WIKI_VIEW_ID
   if (kind === 'table') return HUB_TABLE_VIEW_ID
   return null
@@ -37,6 +46,7 @@ export function viewIdForKind(kind: HubViewKind): string | null {
 /** Mode a view belongs to. Pass the loaded views so the concept's own named
  *  wiki / table views are recognised (everything else is a canvas view). */
 export function kindForViewId(viewId: string | null, views?: Record<string, DiagramView>): HubViewKind {
+  if (viewId === HUB_READ_VIEW_ID) return 'read'
   if (viewId === HUB_WIKI_VIEW_ID) return 'wiki'
   if (viewId === HUB_TABLE_VIEW_ID) return 'table'
   const kind = viewId ? views?.[viewId]?.kind : undefined
@@ -45,52 +55,70 @@ export function kindForViewId(viewId: string | null, views?: Record<string, Diag
   return 'canvas'
 }
 
-/** True for the viewer's synthetic all-elements wiki / table views. */
+/** True for the viewer's synthetic views of the whole concept. */
 export function isSyntheticViewId(viewId: string | null): boolean {
-  return viewId === HUB_WIKI_VIEW_ID || viewId === HUB_TABLE_VIEW_ID
+  return viewId === HUB_WIKI_VIEW_ID || viewId === HUB_TABLE_VIEW_ID || viewId === HUB_READ_VIEW_ID
 }
 
-/** Fill `{{KEY}}` placeholders with each parameter's default, but keep the
- *  `{{…}}` wrapper around the substituted value (rather than dropping it) so
- *  a reader browsing the hub can still tell which words in the prose are a
- *  fill-in-the-blank parameter and which are fixed text — otherwise "at or
- *  below $0.05" reads as an authored fact, not a customisable default. Keys
- *  without any default/hint stay as the raw `{{KEY}}` token, already visible. */
+/** Fill `{{KEY}}` placeholders with each parameter's default, or its hint, as
+ *  plain text: a pack reads as a finished decision, and its questions, shown
+ *  beside it, say what can be changed. A default that is one of a question's
+ *  options reads as that option's label. Keys without either stay as the raw
+ *  `{{KEY}}` token. */
 export function substituteTemplateDefaults(str: string, params: TemplateParam[] | undefined): string {
   if (!params?.length) return str
-  const defaults = new Map(params.map((p) => [p.key, p.defaultValue ?? p.hint]))
-  return str.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, key: string) => {
-    const v = defaults.get(key)
-    return v !== undefined ? `{{${v}}}` : m
-  })
+  const defaults = new Map(params.map((p) => [p.key, p.options?.find((o) => o.value === p.defaultValue)?.label ?? p.defaultValue ?? p.blank ?? p.hint]))
+  return str.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, key: string) => defaults.get(key) ?? m)
 }
 
-/** A concern pack's questions: the parameters with options to pick from. */
+/** What a reader can answer beside the preview: all a concern pack asks, a
+ *  number or a text too; of another concept the parameters with options. */
 export function packQuestions(concept: HubConcept): TemplateParam[] {
-  return (concept.templateParams ?? []).filter((p) => p.options?.length)
+  return (concept.templateParams ?? []).filter((p) => concept.category === 'concern' || p.options?.length)
 }
 
-/** The answers a concern pack opens with: each question's default. */
-export function defaultAnswers(concept: HubConcept): Record<string, string> {
-  return Object.fromEntries(packQuestions(concept).map((p) => [p.key, p.defaultValue ?? p.options![0].value]))
+/** The answers a concern pack opens with: what the project profile
+ *  proposes, else each question's default, as Studio's wizard does. */
+export function defaultAnswers(concept: HubConcept, profile?: ScopeAnswers): Record<string, string> {
+  const proposed = profile ? scopeAnswersFor(concept.concern?.scopeAnswers, concept.concern?.scope?.questions, profile) : {}
+  return Object.fromEntries(packQuestions(concept).map((p) => [p.key, proposed[p.key] ?? p.defaultValue ?? p.options?.[0].value ?? '']))
 }
 
 /** The pack as the answers make it, as Studio's concern wizard imports it:
- *  only the elements they pick, and each question's option label in place of
- *  its default, so the texts read with the answers. */
+ *  only the elements they pick, and each answer's words in place of the
+ *  default, so the texts read with the answers. An element that comes in two
+ *  forms keeps one id, so another answer changes it and adds nothing. */
 export function answeredConcept(concept: HubConcept, answers: Record<string, string>): HubConcept {
   const values = resolveParamValues(concept.templateParams, answers)
   const texts = answerTexts(concept.templateParams, values)
+  const picked = oneIdEach(pickVariant(concept, values), twinIds(concept.nodes))
   return {
-    ...pickVariant(concept, values),
-    templateParams: concept.templateParams?.map((p) => (p.options?.length ? { ...p, defaultValue: texts[p.key] } : p)),
+    ...picked,
+    nodes: picked.nodes.map((n) => (concept.category === 'concern' && n.type === 'adr' ? { ...n, status: decisionStatus(concept.templateParams, values) } : n)),
+    templateParams: concept.templateParams?.map((p) => (values[p.key] === undefined ? p : { ...p, defaultValue: texts[p.key] })),
   }
 }
+
+/** The concept with every twin under the id of the first, once. */
+function oneIdEach(concept: HubConcept, twins: Map<string, string>): HubConcept {
+  if (!twins.size) return concept
+  const id = (x: unknown): string => twins.get(String(x)) ?? String(x)
+  const seen = new Set<string>()
+  const once = <T extends Record<string, unknown>>(item: T, key: string): T[] => (seen.has(key) ? [] : (seen.add(key), [item]))
+  return {
+    ...concept,
+    nodes: concept.nodes.flatMap((n) => once({ ...n, id: id(n.id) }, id(n.id))),
+    relations: concept.relations?.flatMap((r) => once({ ...r, sourceId: id(r.sourceId), targetId: id(r.targetId) }, `${id(r.sourceId)} ${String(r.relationType)} ${id(r.targetId)}`)),
+  }
+}
+
+/** Every variant of a concept at once, an element that comes in two forms once. */
+export const everyVariant = (concept: HubConcept): HubConcept => oneIdEach(concept, twinIds(concept.nodes))
 
 /** How many elements picking `value` for `key` would add to, and remove
  *  from, what the current answers bring in. */
 export function answerDelta(concept: HubConcept, answers: Record<string, string>, key: string, value: string): { added: number; removed: number } {
-  const ids = (a: Record<string, string>) => new Set(pickVariant(concept, resolveParamValues(concept.templateParams, a)).nodes.map((n) => String(n.id)))
+  const ids = (a: Record<string, string>) => new Set(answeredConcept(concept, a).nodes.map((n) => String(n.id)))
   const now = ids(answers)
   const next = ids({ ...answers, [key]: value })
   let added = 0
@@ -122,7 +150,7 @@ function lookingAt(views: DiagramView[], was: Record<string, DiagramView>, ids: 
  *  the views as shown now, when other answers reload the pack: each stays
  *  on its page (lookingAt). */
 export function conceptToDiagramData(concept: HubConcept, opts: { layoutFrom?: string | null; answers?: Record<string, string> | null; lookingAt?: Record<string, DiagramView> | null } = {}): DiagramData {
-  if (opts.answers) concept = answeredConcept(concept, opts.answers)
+  concept = opts.answers ? answeredConcept(concept, opts.answers) : everyVariant(concept)
   const ids = new Set(concept.nodes.map((n) => String(n.id)))
   const params = concept.templateParams
 
@@ -183,6 +211,7 @@ export function conceptToDiagramData(concept: HubConcept, opts: { layoutFrom?: s
     ),
     { id: HUB_WIKI_VIEW_ID, name: 'Wiki', kind: 'wiki', nodeIds: allIds, positions: {}, wikiFocusId: firstRoot },
     { id: HUB_TABLE_VIEW_ID, name: 'Table', kind: 'table', nodeIds: allIds, positions: {} },
+    ...(concept.category === 'concern' ? [{ id: HUB_READ_VIEW_ID, name: 'Read', kind: 'wiki' as const, nodeIds: allIds, positions: {}, wikiFocusId: firstRoot }] : []),
   ]
 
   if (opts.lookingAt) lookingAt(views, opts.lookingAt, ids)

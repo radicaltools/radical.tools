@@ -9,7 +9,7 @@
 // what runs on another event (a nightly measurement) while there are
 // measurements at all.
 
-import { NOT_RUN_RULE, type CheckFinding, type CheckResult, type EvidenceKind } from '@radical/common/check'
+import { HUB_RULE, NOT_RUN_RULE, type CheckFinding, type CheckResult, type EvidenceKind } from '@radical/common/check'
 import type { C4Node } from '@radical/common/c4'
 import { runsWithPullRequest, triggerOf } from './attention'
 
@@ -25,6 +25,9 @@ export interface NotChecked {
  *  the Overview says it, not To fix and not Debt. (One that says the model
  *  names no check at all is to fix.) */
 export const isNotChecked = (f: Pick<CheckFinding, 'rule' | 'waiting'>): boolean => f.rule === NOT_RUN_RULE.id && !!f.waiting
+
+/** Whether the project's Hub was not read, so open decisions were not checked. */
+export const hubNotRead = (check: Pick<CheckResult, 'findings'>): boolean => check.findings.some((f) => f.rule === HUB_RULE.id)
 
 const KINDS: Array<[EvidenceKind, string]> = [['tests', 'test-not-run'], ['measurements', 'metric-not-measured']]
 

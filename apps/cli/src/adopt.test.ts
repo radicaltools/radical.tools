@@ -62,6 +62,14 @@ describe('radical check --adopt', () => {
     expect(config.rules['adr-incomplete']).toBe('error')
   })
 
+  it('starts from the gate for existing code where check.json holds the project profile alone, and keeps it (Profile kept on adopting)', async () => {
+    const cwd = await modelOfExistingCode('{ "profile": { "SIZE": "team" } }')
+    expect((await run(cwd, 'check', 'model', '--adopt')).code).toBe(0)
+    const config = JSON.parse(await readFile(join(cwd, 'model', 'check.json'), 'utf8'))
+    expect(config.rules['requirement-without-scenario']).toEqual({ severity: 'error', max: 2 })
+    expect(config.profile).toEqual({ SIZE: 'team' })
+  })
+
   it('refuses --adopt with --ratchet', async () => {
     const cwd = await modelOfExistingCode()
     expect((await run(cwd, 'check', 'model', '--adopt', '--ratchet')).code).toBe(2)

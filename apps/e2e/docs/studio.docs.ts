@@ -419,7 +419,7 @@ test('forge', async ({ page, shot }) => {
   await page.mouse.move(1380, 860)
   await shot('forge-views')
   await views.getByLabel(/Layer canvases/).check()
-  await page.getByRole('button', { name: 'Start →' }).click()
+  await page.getByRole('button', { name: 'Start with Requirements →' }).click()
   // The baseline concern packs are proposed first: no pack in this figure.
   const skip = page.getByRole('button', { name: 'Skip questions' })
   const generate = page.getByRole('button', { name: 'Generate requirements' })
@@ -443,13 +443,13 @@ test('forge', async ({ page, shot }) => {
 
   // The domain model would refine the requirements: it asks first, and the
   // step bar marks the stage while it waits.
-  await page.getByRole('button', { name: 'Continue →' }).click()
+  await page.getByRole('button', { name: 'Go to Domain model →' }).click()
   await page.getByRole('button', { name: 'Generate domain model' }).click()
   await expect(page.getByTestId('forge-proposal').locator('.forge-proposal-change')).toHaveCount(3)
   await page.mouse.move(1380, 860)
   await settle(page)
   await shot('forge-refinements')
-  await page.getByTestId('forge-proposal').getByRole('button', { name: 'Add it' }).click()
+  await page.getByTestId('forge-bar').getByRole('button', { name: 'Make this change' }).click()
   await expect(page.getByTestId('forge-refinements')).toContainText('Refined 2 elements of earlier stages')
 })
 
@@ -519,7 +519,7 @@ test('inspector', async ({ page, shot }) => {
   await expect(page.locator('.trace-line').first()).toBeAttached()
   await settle(page)
   await shot('inspector-path')
-  await page.getByTestId('trace-panel').getByRole('button', { name: 'Close' }).click()
+  await page.getByTestId('trace-panel').getByRole('button', { name: '← All paths' }).click()
 
   // Inspector settings (Settings → Inspector settings…) with one change that
   // loosens the gate, as the bar and the row show it.

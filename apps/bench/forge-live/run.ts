@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 import type { DiagramData } from '@radical/common/c4'
+import { CATALOGUE_DIR, concernPacksOf, readCatalogue } from '@radical/hub-catalogue'
 import { compareRuns, judge, missingExpectations, runProblems, summarize, type ForgeBrief, type Judgement, type Problem, type RunSummary } from './evaluate'
 import { runAgent } from './agent'
 
@@ -36,6 +37,9 @@ const key = process.env.ANTHROPIC_API_KEY ?? ''
 if (!key) { console.error('ANTHROPIC_API_KEY is not set: Studio and the judging model run on the API.'); process.exit(2) }
 delete process.env.ANTHROPIC_API_KEY
 delete process.env.ANTHROPIC_AUTH_TOKEN
+
+// What the judging model reads the packs' rules from.
+const catalogue = concernPacksOf(readCatalogue(CATALOGUE_DIR))
 
 const briefIds = arg('briefs')
 const briefs = fs.readdirSync(path.join(here, 'briefs')).filter((f) => f.endsWith('.json'))
@@ -88,7 +92,7 @@ for (const brief of briefs) {
     result.problems.push(...runProblems(summary))
     for (const m of missingExpectations(data, brief.expectations)) result.problems.push({ check: 'expectation', side, message: `missing ${m}` })
     try {
-      const verdict = await judge(brief, data, key, model)
+      const verdict = await judge(brief, data, key, model, catalogue)
       result.judgements[side] = verdict
       if (verdict.score < brief.threshold) result.problems.push({ check: 'judge', side, message: `scored ${verdict.score}/10, under ${brief.threshold}: ${verdict.reasons}` })
       if (verdict.hub && verdict.hub.score < brief.threshold) result.problems.push({ check: 'judge', side, message: `the Hub's packs scored ${verdict.hub.score}/10, under ${brief.threshold}: ${verdict.hub.reasons}` })

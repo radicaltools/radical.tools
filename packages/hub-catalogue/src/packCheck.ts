@@ -10,7 +10,6 @@
 import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 import { checkModel } from '@radical/common/check'
 import { buildConcernInsert, concernTargets, isConcernPack } from '@radical/common/concerns'
-import { scopeAnswersFor } from '@radical/common/concernScope'
 import { docToConcept, type HubRadicalDoc } from '@radical/common/hubFormat'
 import { builtInGovernanceMetamodel } from '@radical/common/metamodel'
 
@@ -48,6 +47,9 @@ export function answerCombinations(params: Array<{ key: string; options?: Array<
 /** Rules a bound import may bring: the checks the team has to name. */
 const LEFT_TO_THE_TEAM = new Set(['scenario-without-metrics', 'fitness-fn-without-metrics', 'metric-not-measured'])
 
+/** What a pack is told whose trigger the shop model does not fire. */
+export const NOTHING_TRIGGERED = 'its trigger finds nothing in the shop model (person → web app → API → database, queue, partner system)'
+
 /** What goes wrong when the pack is imported and bound, for each
  *  combination of answers; [] when nothing does. */
 export function boundImportProblems(doc: HubRadicalDoc): string[] {
@@ -57,30 +59,19 @@ export function boundImportProblems(doc: HubRadicalDoc): string[] {
   const before = shopModel()
   const byId = <T extends { id: string }>(xs: T[]) => Object.fromEntries(xs.map((x) => [x.id, x]))
   const targets = concernTargets(meta, byId(before.nodes), byId(before.relations))
-  if (!targets.length) return ['its trigger finds nothing in the shop model (person → web app → API → database, queue, partner system)']
+  if (!targets.length) return [NOTHING_TRIGGERED]
   const findings = (data: DiagramData) => checkModel(data, {}, { concerns: [meta], modelOnly: true }).findings
   if (!findings(before).some((f) => f.rule === 'concern-unaddressed' && f.code === meta.id)) return ['the shop model does not report its concern before the import']
   const baseline = new Set(findings(before).map((f) => `${f.rule} ${f.nodeId}`))
   const problems: string[] = []
-  // Every combination of its own answers, at the group's default scope; and,
-  // when its questions of the second level depend on the scope, every combination
-  // of the group's scope answers with the pack answers they propose.
-  const runs: Array<{ answers: Record<string, string>; scope?: Record<string, string> }> = answerCombinations(meta.templateParams ?? []).map((answers) => ({ answers }))
-  const scope = meta.concern.scope
-  if (scope && (meta.templateParams ?? []).some((p) => p.scopeWhen)) {
-    for (const sc of answerCombinations(scope.questions.map((q) => ({ key: q.key, options: q.options })))) {
-      const defaults = Object.fromEntries((meta.templateParams ?? []).filter((p) => p.defaultValue !== undefined).map((p) => [p.key, p.defaultValue!]))
-      runs.push({ answers: { ...defaults, ...scopeAnswersFor(meta.concern.scopeAnswers, scope.questions, sc) }, scope: sc })
-    }
-  }
-  for (const { answers, scope: sc } of runs) {
-    const label = sc ? `${JSON.stringify(answers)} at scope ${JSON.stringify(sc)}` : JSON.stringify(answers)
+  for (const answers of answerCombinations(meta.templateParams ?? [])) {
+    const label = JSON.stringify(answers)
     const data = shopModel()
     let n = 0
     let insert
     try {
       insert = buildConcernInsert(concept, {
-        answers, ...(sc ? { scope: sc } : {}), elements: [data.nodes.find((x) => x.id === targets[0])!], metamodel: data.metamodel, today: '2026-10-22',
+        answers, elements: [data.nodes.find((x) => x.id === targets[0])!], metamodel: data.metamodel, today: '2026-10-22',
         newId: () => `new-${++n}`, place: () => ({ x: 0, y: 600 }),
       })
     } catch (error) {

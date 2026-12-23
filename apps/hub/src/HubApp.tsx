@@ -1,6 +1,6 @@
 // ─── Radical Hub — embedded viewer ───────────────────────────────────────────
 //
-// The catalogue of architecture concepts (hub/index.json + one .radical file
+// The catalogue of architecture concepts (hub/v2/index.json + one .radical file
 // per concept) rendered by the real
 // studio: pick a concept on the left, explore it on the right with the same
 // Canvas / Wiki / Table views and the same node components the editor uses.
@@ -10,6 +10,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlowProvider } from 'reactflow'
 import type { HubConceptSummary } from '@radical/common/hubFormat'
+import { formatProfile, fullScopeAnswers, parseProfile, ruleInWords, whyOn, type ScopeAnswers } from '@radical/common/concernScope'
+import { PROFILE } from '@radical/hub-catalogue/profile'
+import { conceptMatches } from '@radical/common/hubFormat'
+import { goneFromHub, linkedPacks, packIsOn } from '@radical/common/concerns'
 import {
   Canvas,
   HUB_GROUPS,
@@ -34,17 +38,23 @@ import {
   kindForViewId,
   isSyntheticViewId,
   viewIdForKind,
+  viewKindsOf,
   type HubViewKind,
 } from './conceptToDiagram'
 import { parseHubHash, formatHubHash, studioImportUrl } from './hubRoute'
 import { HubLanding } from './HubLanding'
 import { AnswersPanel } from './AnswersPanel'
+import { PackPage } from './PackPage'
+import { profileLine } from './HubProfile'
 import { SiteNav } from './SiteNav'
 
 const STUDIO_URL = import.meta.env.DEV ? '/' : 'https://studio.radical.tools'
 const LS_THEME = 'radical-theme'
 const TOP_TAGS_SHOWN = 16
 const SORT_LABELS: Record<HubSortKey, string> = { name: 'Name', category: 'Category', connections: 'Connections' }
+const VIEW_LABELS: Record<HubViewKind, string> = { read: 'Read', canvas: 'Canvas', wiki: 'Wiki', table: 'Table' }
+/** The section of the packs the project profile leaves off. */
+const OFF_GROUP = 'off'
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
@@ -100,8 +110,6 @@ function metaBadges(concept: HubConceptSummary): Array<{ label: string; value: s
     case 'pattern':
     case 'blueprint':
       push('Elements', concept.nodeCount); push('Relations', concept.relationCount); break
-    case 'concern':
-      push('Questions', concept.templateParams?.filter((p) => p.options?.length).length); push('Elements', concept.nodeCount); break
   }
   return out
 }
@@ -109,18 +117,24 @@ function metaBadges(concept: HubConceptSummary): Array<{ label: string; value: s
 // ─── Catalogue ───────────────────────────────────────────────────────────────
 
 function ConceptCard({
-  concept, active, selected, connections, onOpen, onToggleSelect, onTag,
+  concept, active, selected, connections, showGroup, profile, onOpen, onToggleSelect, onTag,
 }: {
   concept: HubConceptSummary
   active: boolean
   selected: boolean
   connections: number
+  /** Say its group: no heading over it does. */
+  showGroup: boolean
+  /** The project profile the list goes by, if any. */
+  profile: ScopeAnswers | undefined
   onOpen: () => void
   onToggleSelect: () => void
   onTag: (tag: string) => void
 }) {
   const theme = categoryTheme(hubGroupOf(concept))
   const badges = metaBadges(concept)
+  const scope = concept.concern?.scope
+  const onBecause = profile ? whyOn(scope, profile) : ''
   return (
     // The whole card opens the concept for the mouse; the keyboard and
     // assistive technology reach it by its title, a real link (one tab stop).
@@ -133,7 +147,7 @@ function ConceptCard({
         <span className="hub-card-icon"><TypeIcon path={theme.iconPath} size={14} color={theme.fg} /></span>
         <a
           className="hub-card-name"
-          href={formatHubHash({ browse: true, concept: concept.id })}
+          href={formatHubHash({ browse: true, concept: concept.id, profile })}
           onClick={(e) => {
             e.stopPropagation()
             // A new tab or window gets the link itself; here the filters stay.
@@ -154,14 +168,17 @@ function ConceptCard({
         </button>
       </div>
       <p className="hub-card-desc">{concept.description}</p>
-      {(badges.length > 0 || concept.templateParams?.length || connections > 0) ? (
+      {scope && (onBecause
+        ? <p className="hub-card-when"><span>{scope.when ? 'On because' : 'On for'}</span> {onBecause}</p>
+        : <p className="hub-card-when"><span>{scope.when ? 'On when' : 'On for'}</span> {ruleInWords(scope)}</p>)}
+      {(badges.length > 0 || showGroup || connections > 0 || (concept.templateParams?.length && !concept.concern)) ? (
         <div className="hub-card-meta">
-          <span className="hub-badge hub-badge-cat">{theme.label}</span>
+          {(showGroup || !concept.concern) && <span className="hub-badge hub-badge-cat">{theme.label}</span>}
           {badges.map((b) => (
             <span className="hub-badge" key={b.label}><span className="hub-badge-k">{b.label}</span>{b.value}</span>
           ))}
           {connections > 0 && (
-            <span className="hub-badge" title={`${connections} related concept${connections === 1 ? '' : 's'}`}>
+            <span className="hub-badge" title={`${connections} related pack${connections === 1 ? '' : 's'}`}>
               🔗 {connections}
             </span>
           )}
@@ -252,6 +269,9 @@ function HubAppInner(): React.ReactElement {
   const [conceptId, setConceptId] = useState<string | undefined>(() => parseHubHash(window.location.hash).concept)
   // Landing page vs catalogue. Any concept / filter implies the catalogue.
   const [browsing, setBrowsing] = useState<boolean>(() => !!parseHubHash(window.location.hash).browse)
+  // The answers to the project profile's questions, kept in the page's link
+  // alone; undefined while nobody answered them.
+  const [linkProfile, setLinkProfile] = useState<ScopeAnswers | undefined>(() => parseHubHash(window.location.hash).profile)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem(LS_THEME) as 'dark' | 'light') || 'dark')
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
@@ -277,7 +297,36 @@ function HubAppInner(): React.ReactElement {
     if (r.sort) setSortBy(r.sort)
   }, [setCategory, setTags, setStatuses, setSortBy])
 
+  // The catalogue's questions; until it is here those it was built from, so
+  // that the first page has them from the start.
+  const profileQuestions = useMemo(() => concepts.find((c) => c.concern?.scope)?.concern?.scope?.questions ?? PROFILE, [concepts])
+  // An answer the questions do not have (an old link) is the default's. The
+  // same answers are the same object: the address read again (Back, Forward)
+  // opened the pack anew, on its page and with its answers gone.
+  const profileKey = linkProfile ? formatProfile(fullScopeAnswers(profileQuestions, linkProfile)) : ''
+  const profile = useMemo(() => parseProfile(profileKey), [profileKey])
+  const profileOr = useMemo(() => profile ?? fullScopeAnswers(profileQuestions, undefined), [profile, profileQuestions])
+  const packsOn = useMemo(() => concepts.filter((c) => c.concern && packIsOn({ concern: c.concern }, profileOr)).sort((a, b) => a.name.localeCompare(b.name)), [concepts, profileOr])
+
   const summary = useMemo(() => concepts.find((c) => c.id === conceptId), [concepts, conceptId])
+  // What the address named that the Hub no longer has, said over the catalogue.
+  const [gone, setGone] = useState('')
+  // Until the reader goes on (before the effect that says it, in one pass with it).
+  useEffect(() => { if (summary || activeCategory || !browsing) setGone('') }, [summary, activeCategory, browsing])
+  // An older pack's link opens the pack that took its place; one nothing
+  // took the place of, or an older group, shows the catalogue.
+  useEffect(() => {
+    if (!concepts.length) return
+    if (conceptId && !summary) {
+      const linked = linkedPacks([conceptId], concepts)
+      setConceptId(linked.found[0]?.id)
+      if (linked.gone.length) { setGone(goneFromHub(linked.gone)); setBrowsing(true) }
+    }
+    if (activeCategory && !HUB_GROUPS.includes(activeCategory) && !concepts.some((c) => hubGroupOf(c) === activeCategory)) {
+      setGone(goneFromHub([activeCategory.replace(/-/g, ' ')]))
+      setCategory(null)
+    }
+  }, [concepts, conceptId, summary, activeCategory, setCategory])
   const concept = conceptId ? loaded[conceptId] : undefined
   const related = useMemo(
     () => (concept?.hubRefs ?? []).map((id) => concepts.find((c) => c.id === id)).filter((c): c is HubConceptSummary => !!c),
@@ -291,9 +340,11 @@ function HubAppInner(): React.ReactElement {
   const [lastChange, setLastChange] = useState<{ added: number; removed: number } | null>(null)
   const litTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const questions = useMemo(() => (concept ? packQuestions(concept) : []), [concept])
+  // Its questions and what it rests on, beside the preview.
+  const hasAside = questions.length > 0 || !!concept?.sources?.length
   const answers = useMemo(
-    () => (!concept ? null : picked?.conceptId === concept.id ? picked.answers : questions.length ? defaultAnswers(concept) : null),
-    [concept, picked, questions],
+    () => (!concept ? null : picked?.conceptId === concept.id ? picked.answers : questions.length ? defaultAnswers(concept, profile) : null),
+    [concept, picked, questions, profile],
   )
   const setAnswers = useCallback((next: Record<string, string> | null) => {
     if (concept) setPicked({ conceptId: concept.id, answers: next })
@@ -323,7 +374,7 @@ function HubAppInner(): React.ReactElement {
   // Load the selected concept into the (sandboxed) diagram store.
   useEffect(() => {
     if (!concept) return
-    const opening = packQuestions(concept).length ? defaultAnswers(concept) : null
+    const opening = packQuestions(concept).length ? defaultAnswers(concept, profile) : null
     setPicked({ conceptId: concept.id, answers: opening })
     setLastChange(null)
     loadDiagram(conceptToDiagramData(concept, { answers: opening }))
@@ -338,7 +389,7 @@ function HubAppInner(): React.ReactElement {
     if (namedKind === 'canvas') loadDiagram(conceptToDiagramData(concept, { layoutFrom: named, answers: opening }))
     setActiveView(namedKind ? named! : viewIdForKind(kind))
     if (kind === 'canvas') return scheduleFit(fitAll)
-  }, [concept, loadDiagram, setActiveView, fitAll])
+  }, [concept, profile, loadDiagram, setActiveView, fitAll])
 
   // Keep the active card visible when the concept comes from a deep link.
   useEffect(() => {
@@ -349,15 +400,21 @@ function HubAppInner(): React.ReactElement {
 
   // Mirror state → URL. Landing ↔ catalogue transitions push a history entry
   // so the browser Back button returns to the landing page.
-  const prevBrowsing = useRef(browsing)
+  // A pack opened over the landing page is a step from it too.
+  const away = browsing || !!conceptId
+  // (An id the catalogue does not have, or a file that failed to load, is not
+  // on its way: the address falls back to the catalogue's.)
+  const onItsWay = !!conceptId && !concept && !conceptError && (concepts.length === 0 || !!summary)
+  const prevAway = useRef(away)
+  // The page has a step in the history for the pack opened over the landing
+  // page: closing it goes back that step, or Back would open the pack again.
+  const steppedOver = useRef(false)
   useEffect(() => {
     // A concept asked for by the address is still loading: the address is
     // ahead of the state, not behind it. Written back now it would lose the
     // concept (a link followed inside the Hub fires two events; the second
     // read the address this effect had rewritten to the catalogue's).
-    // (An id the catalogue does not have, or a file that failed to load,
-    // is not on its way: the address falls back to the catalogue's.)
-    if (conceptId && !concept && !conceptError && (concepts.length === 0 || summary)) return
+    if (onItsWay) return
     const hash = formatHubHash({
       browse: browsing,
       concept: concept?.id,
@@ -367,19 +424,22 @@ function HubAppInner(): React.ReactElement {
       tag: setToCsv(activeTags),
       status: setToCsv(activeStatuses),
       sort: sortBy !== 'name' ? sortBy : undefined,
+      profile,
     })
-    const changed = prevBrowsing.current !== browsing
-    prevBrowsing.current = browsing
+    const changed = prevAway.current !== away
+    prevAway.current = away
     if (window.location.hash === hash) return
     const url = hash || window.location.pathname
+    if (changed) steppedOver.current = !!conceptId && !browsing
     if (changed) history.pushState(null, '', url)
     else history.replaceState(null, '', url)
-  }, [browsing, conceptId, concept, conceptError, concepts.length, summary, viewKind, namedViewId, activeCategory, activeTags, activeStatuses, sortBy])
+  }, [away, browsing, conceptId, concept, onItsWay, viewKind, namedViewId, activeCategory, activeTags, activeStatuses, sortBy, profile])
 
   // URL → state (back/forward, pasted links).
   useEffect(() => {
     const onHash = () => {
       const r = parseHubHash(window.location.hash)
+      steppedOver.current = false
       setBrowsing(!!r.browse)
       if (r.concept !== conceptId) { pendingView.current = r.view; pendingNamedView.current = r.namedView; setConceptId(r.concept) }
       else if (r.view && (r.view !== viewKind || (r.namedView ?? null) !== namedViewId)) switchNamedViewRef.current(r.view, r.namedView ?? null)
@@ -387,6 +447,7 @@ function HubAppInner(): React.ReactElement {
       setTags(csvToSet(r.tag))
       setStatuses(csvToSet(r.status))
       setSortBy(r.sort ?? 'name')
+      setLinkProfile(r.profile)
     }
     window.addEventListener('hashchange', onHash)
     window.addEventListener('popstate', onHash)
@@ -409,6 +470,7 @@ function HubAppInner(): React.ReactElement {
   // what they added (the canvas marks it NEW, as a milestone's changes).
   const applyAnswers = useCallback((next: Record<string, string> | null) => {
     if (!concept) return
+    const quiet = answers === null
     const before = new Set(Object.keys(useDiagramStore.getState().c4Nodes))
     const viewId = useDiagramStore.getState().activeViewId
     const layoutFrom = viewId && !isSyntheticViewId(viewId) && kindForViewId(viewId, useDiagramStore.getState().views) === 'canvas' ? viewId : null
@@ -417,6 +479,8 @@ function HubAppInner(): React.ReactElement {
     setActiveView(viewId)
     const after = Object.keys(useDiagramStore.getState().c4Nodes)
     const added = after.filter((id) => !before.has(id))
+    // Out of every variant at once nothing was added: no answer changed.
+    if (quiet) return
     setLastChange({ added: added.length, removed: [...before].filter((id) => !after.includes(id)).length })
     clearTimeout(litTimer.current)
     useDiagramStore.setState({ showDiff: added.length > 0, diffHighlight: Object.fromEntries(added.map((id) => [id, 'new' as const])) })
@@ -424,8 +488,13 @@ function HubAppInner(): React.ReactElement {
       useDiagramStore.setState({ showDiff: false, diffHighlight: {} })
       setLastChange(null)
     }, 4000)
-  }, [concept, setAnswers, loadDiagram, setActiveView])
+  }, [concept, answers, setAnswers, loadDiagram, setActiveView])
   useEffect(() => () => clearTimeout(litTimer.current), [])
+  // The page reads one decision: every variant at once is the canvas's, the
+  // wiki's and the table's.
+  useEffect(() => {
+    if (concept && viewKind === 'read' && answers === null && questions.length) applyAnswers(defaultAnswers(concept, profile))
+  }, [concept, viewKind, answers, questions, profile, applyAnswers])
   // Any mode + optional named view; canvas goes through the reload above.
   const switchNamedView = useCallback((kind: HubViewKind, viewId: string | null) => {
     if (kind === 'canvas') return switchCanvasView(viewId)
@@ -440,10 +509,11 @@ function HubAppInner(): React.ReactElement {
     setSelectedIds((prev) => toggleInSet(prev, id))
   }, [])
 
-  const openInStudio = useCallback((ids: string[]) => {
+  const openInStudio = useCallback((ids: string[], answersOf?: ScopeAnswers) => {
     if (ids.length === 0) return
-    window.open(studioImportUrl(STUDIO_URL, ids), '_blank', 'noopener')
+    window.open(studioImportUrl(STUDIO_URL, ids, answersOf), '_blank', 'noopener')
   }, [])
+  const addProfilePacks = useCallback(() => openInStudio(packsOn.map((c) => c.id), profileOr), [openInStudio, packsOn, profileOr])
 
   const toggleGroup = useCallback((cat: string) => {
     setCollapsedGroups((prev) => toggleInSet(prev, cat))
@@ -452,28 +522,28 @@ function HubAppInner(): React.ReactElement {
   const openConcept = useCallback((id: string) => {
     pendingView.current = undefined
     setConceptId(id)
-    setBrowsing(true)
   }, [])
 
   const closeConcept = useCallback(() => {
     pendingView.current = undefined
+    if (steppedOver.current) { history.back(); return }
     setConceptId(undefined)
   }, [])
 
-  // The preview is modal: the catalogue under it is inert (out of the tab
+  // The preview is modal: what is under it, the catalogue or the landing page, is inert (out of the tab
   // order and out of reach of assistive technology), focus moves into the
   // preview when it opens and back to what opened it when it closes.
-  const catalogRef = useRef<HTMLElement>(null)
+  const underRef = useRef<HTMLElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const previewOpen = !!conceptId
   useEffect(() => {
-    const catalog = catalogRef.current
-    if (!previewOpen || !catalog) return
-    const opener = document.activeElement instanceof HTMLElement && catalog.contains(document.activeElement) ? document.activeElement : null
-    catalog.setAttribute('inert', '')
+    const under = underRef.current
+    if (!previewOpen || !under) return
+    const opener = document.activeElement instanceof HTMLElement && under.contains(document.activeElement) ? document.activeElement : null
+    under.setAttribute('inert', '')
     panelRef.current?.focus({ preventScroll: true })
     return () => {
-      catalog.removeAttribute('inert')
+      under.removeAttribute('inert')
       if (opener?.isConnected) opener.focus({ preventScroll: true })
     }
   }, [previewOpen, browsing])
@@ -504,7 +574,7 @@ function HubAppInner(): React.ReactElement {
     backdropCleanup.current = () => window.removeEventListener('mouseup', onUp, true)
   }, [closeConcept])
 
-  const goHome = useCallback(() => {
+  const goHomeKeeping = useCallback(() => {
     setConceptId(undefined)
     setCategory(null)
     setTags(new Set())
@@ -513,14 +583,18 @@ function HubAppInner(): React.ReactElement {
     setSearch('')
     setBrowsing(false)
   }, [setCategory, setTags, setStatuses, setSortBy, setSearch])
+  const goHome = useCallback(() => { setLinkProfile(undefined); goHomeKeeping() }, [goHomeKeeping])
 
   const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
 
   const counts = useMemo(() => {
     const m = new Map<string, number>()
-    for (const c of concepts) m.set(hubGroupOf(c), (m.get(hubGroupOf(c)) ?? 0) + 1)
+    for (const c of concepts) {
+      const group = hubGroupOf(c)
+      m.set(group, (m.get(group) ?? 0) + (conceptMatches(c, searchQuery) ? 1 : 0))
+    }
     return m
-  }, [concepts])
+  }, [concepts, searchQuery])
 
   // Everything below is derived from the filter/sort state, not from e.g.
   // theme or the concept popup being open/closed — memoized so those
@@ -538,11 +612,15 @@ function HubAppInner(): React.ReactElement {
     // Grouping by category only makes sense alongside a category-agnostic
     // sort — "Connections" sort promises a single top-to-bottom ranking, and
     // regrouping by category would hide that behind category order instead.
+    // With a project profile, the packs it leaves off come last, apart.
+    const on = profile ? list.filter((c) => !c.concern || packIsOn({ concern: c.concern }, profile)) : list
+    const off = profile ? list.filter((c) => !on.includes(c)) : []
+    const offGroup = off.length ? [{ category: OFF_GROUP, items: off }] : []
     if (activeCategory || sortBy === 'connections') {
-      return list.length === 0 ? [] : [{ category: activeCategory ?? 'all', items: list }]
+      return [...(on.length ? [{ category: activeCategory ?? 'all', items: on }] : []), ...offGroup]
     }
     const byCat = new Map<string, HubConceptSummary[]>()
-    for (const c of list) {
+    for (const c of on) {
       const group = hubGroupOf(c)
       if (!byCat.has(group)) byCat.set(group, [])
       byCat.get(group)!.push(c)
@@ -552,29 +630,166 @@ function HubAppInner(): React.ReactElement {
     // up instead of silently vanishing from the list).
     const known = HUB_GROUPS.filter((cat) => byCat.has(cat))
     const other = [...byCat.keys()].filter((cat) => !HUB_GROUPS.includes(cat))
-    return [...known, ...other].map((cat) => ({ category: cat, items: byCat.get(cat)! }))
-  }, [list, activeCategory, sortBy])
+    return [...[...known, ...other].map((cat) => ({ category: cat, items: byCat.get(cat)! })), ...offGroup]
+  }, [list, activeCategory, sortBy, profile])
+
+  const conceptTheme = concept ? categoryTheme(hubGroupOf(concept)) : null
+  // The open pack, over the catalogue or the landing page it was opened from.
+  const preview = conceptId ? (
+    <div className="hub-concept-overlay" onMouseDown={onBackdropMouseDown}>
+      <div
+        className={`hub-concept-panel${concept && hasAside ? ' has-answers' : ''}`}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={concept?.name ?? summary?.name ?? 'Pack preview'}
+        ref={panelRef}
+        tabIndex={-1}
+      >
+        {/* ── Viewer toolbar ────────────────────────────────────────────── */}
+        <div className="toolbar hub-toolbar">
+          {concept && conceptTheme ? (
+            <>
+              <span className="hub-toolbar-cat" style={{ background: conceptTheme.color, color: conceptTheme.fg }}>
+                <TypeIcon path={conceptTheme.iconPath} size={12} color={conceptTheme.fg} /> {conceptTheme.label}
+              </span>
+              <span className="hub-toolbar-title" title={concept.name}>{concept.name}</span>
+              <div className="toolbar-sep" />
+              <div className="toolbar-mode-switch">
+                {viewKindsOf(concept).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`toolbar-mode-btn${viewKind === k ? ' active' : ''}`}
+                    onClick={() => switchView(k)}
+                  >
+                    {VIEW_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+              {namedViews.length > 0 && (
+                <select
+                  className="hub-view-select"
+                  value={namedViewId ?? ''}
+                  onChange={(e) => switchNamedView(viewKind, e.target.value || null)}
+                  title="Named views of this pack"
+                >
+                  <option value="">All elements</option>
+                  {namedViews.map((v) => (
+                    <option key={v.id} value={v.id}>{v.name}</option>
+                  ))}
+                </select>
+              )}
+              <div style={{ flex: 1 }} />
+              <button type="button" className="toolbar-btn active" onClick={() => openInStudio([concept.id], profile)} title="Open Radical Studio with this pack ready to import">
+                <IconStudio /> Add to Studio
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="hub-toolbar-title muted">{summary ? summary.name : 'Loading…'}</span>
+              <div style={{ flex: 1 }} />
+            </>
+          )}
+          <button type="button" className="hub-concept-close" onClick={closeConcept} title="Close (Esc)" aria-label="Close">
+            ✕
+          </button>
+        </div>
+
+        {concept && hasAside && (
+          <AnswersPanel
+            concept={concept}
+            answers={answers}
+            shown={shown}
+            lastChange={lastChange}
+            onAnswer={(key, value) => applyAnswers({ ...(answers ?? defaultAnswers(concept, profile)), [key]: value })}
+            onDefaults={() => applyAnswers(defaultAnswers(concept, profile))}
+            onAll={viewKind === 'read' ? undefined : () => applyAnswers(null)}
+          />
+        )}
+
+        {/* ── Viewer ────────────────────────────────────────────────────── */}
+        {!concept ? (
+          <div className="canvas-area hub-empty">
+            <div className="hub-empty-inner">
+              {conceptError ? (
+                <p className="hub-list-err">⚠ {conceptError}</p>
+              ) : summary ? (
+                <p className="muted">Loading “{summary.name}”…</p>
+              ) : null}
+            </div>
+          </div>
+        ) : viewKind === 'read' ? (
+          <PackPage concept={concept} answers={answers} profile={profile} />
+        ) : viewKind === 'wiki' ? (
+          <WikiView />
+        ) : viewKind === 'table' ? (
+          <TableView />
+        ) : (
+          <Canvas smartLayoutNote="Exploration only — nothing is saved." />
+        )}
+
+        {concept && related.length > 0 && (
+          <div
+            className={`hub-related${viewKind === 'wiki' ? ' hub-related-inset' : ''}`}
+            role="navigation"
+            aria-label="Related packs"
+          >
+            <span className="hub-related-label">Related</span>
+            {related.map((r) => {
+              const t = categoryTheme(hubGroupOf(r))
+              return (
+                <button
+                  type="button"
+                  key={r.id}
+                  className="hub-related-chip"
+                  style={{ ['--cat-color' as string]: t.color }}
+                  title={`${t.label}: ${r.description}`}
+                  onClick={() => openConcept(r.id)}
+                >
+                  <TypeIcon path={t.iconPath} size={11} /> {r.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        <RightPanel readOnly />
+      </div>
+    </div>
+  ) : null
 
   if (!browsing) {
     return (
       <>
         <HubLanding
+          pageRef={underRef as React.RefObject<HTMLDivElement>}
           concepts={concepts}
           loading={loading}
+          error={error}
           studioUrl={STUDIO_URL}
           theme={theme}
           onToggleTheme={toggleTheme}
           onBrowse={() => setBrowsing(true)}
           onSearch={(q) => { setSearch(q); setBrowsing(true) }}
           onCategory={(cat) => { setCategory(cat); setBrowsing(true) }}
+          questions={profileQuestions}
+          profile={profile}
+          on={packsOn}
+          onProfile={setLinkProfile}
+          onListProfile={() => { setLinkProfile(profileOr); setBrowsing(true) }}
+          onAddProfile={addProfilePacks}
+          onOpen={openConcept}
         />
+        {preview && <div className="hub-over-landing">{preview}</div>}
         <NotificationHost />
       </>
     )
   }
 
-  const conceptTheme = concept ? categoryTheme(hubGroupOf(concept)) : null
   const visibleTags = tagsExpanded ? tagList : tagList.slice(0, TOP_TAGS_SHOWN)
+  const anyConnected = [...connectionCounts.values()].some((n) => n > 0)
   const hasFacetFilters = activeTags.size > 0 || activeStatuses.size > 0
 
   return (
@@ -582,11 +797,19 @@ function HubAppInner(): React.ReactElement {
     <SiteNav studioUrl={STUDIO_URL} theme={theme} onToggleTheme={toggleTheme} onHub={goHome} />
     <div className="hub-layout">
       {/* ── Catalogue ────────────────────────────────────────────────────────────── */}
-      <aside className="hub-catalog" ref={catalogRef}>
+      <aside className="hub-catalog" ref={underRef}>
+        {profile && (
+          <section className="hub-list-profile" aria-label="Your project">
+            <p><strong>{packsOn.length} of {concepts.length} packs are on for your project.</strong> {profileLine(profileQuestions, profile)}</p>
+            <button type="button" className="hub-link" onClick={goHomeKeeping}>Change the answers</button>
+            <button type="button" className="hub-link" onClick={() => setLinkProfile(undefined)}>Forget them</button>
+            <button type="button" className="toolbar-btn active" onClick={addProfilePacks}><IconStudio /> Add all {packsOn.length} to Studio</button>
+          </section>
+        )}
         <div className="hub-search">
           <input
             type="search"
-            placeholder="Search concepts…"
+            placeholder="Search packs…"
             value={searchQuery}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -598,12 +821,12 @@ function HubAppInner(): React.ReactElement {
             className={`hub-chip${activeCategory === null ? ' active' : ''}`}
             onClick={() => setCategory(null)}
           >
-            All <span className="hub-chip-count">{concepts.length}</span>
+            All <span className="hub-chip-count">{[...counts.values()].reduce((a, b) => a + b, 0)}</span>
           </button>
           {HUB_GROUPS.map((cat) => {
             const t = categoryTheme(cat)
-            const n = counts.get(cat) ?? 0
-            if (n === 0) return null
+            const n = counts.get(cat)
+            if (n === undefined) return null
             return (
               <button
                 type="button"
@@ -618,20 +841,22 @@ function HubAppInner(): React.ReactElement {
           })}
         </div>
 
-        <FacetGroup
-          label="Tags"
-          items={visibleTags.map(({ tag, count }) => ({ value: tag, count }))}
-          active={activeTags}
-          onToggle={toggleTag}
-          onClear={() => setTags(new Set())}
-          extra={tagList.length > TOP_TAGS_SHOWN && (
-            <button type="button" className="hub-link hub-facet-more" onClick={() => setTagsExpanded((v) => !v)}>
-              {tagsExpanded ? 'show less' : `+${tagList.length - TOP_TAGS_SHOWN} more`}
-            </button>
-          )}
-        />
+        {tagList.length > 0 && (
+          <FacetGroup
+            label="Tags"
+            items={visibleTags.map(({ tag, count }) => ({ value: tag, count }))}
+            active={activeTags}
+            onToggle={toggleTag}
+            onClear={() => setTags(new Set())}
+            extra={tagList.length > TOP_TAGS_SHOWN && (
+              <button type="button" className="hub-link hub-facet-more" onClick={() => setTagsExpanded((v) => !v)}>
+                {tagsExpanded ? 'show less' : `+${tagList.length - TOP_TAGS_SHOWN} more`}
+              </button>
+            )}
+          />
+        )}
 
-        {statusList.length > 0 && (
+        {statusList.length > 1 && (
           <FacetGroup
             label="Status"
             items={statusList.map(({ status, count }) => ({ value: status, count }))}
@@ -643,7 +868,7 @@ function HubAppInner(): React.ReactElement {
 
         <div className="hub-list-toolbar">
           <span className="hub-list-count">
-            {list.length === concepts.length ? `${list.length} concepts` : `${list.length} of ${concepts.length}`}
+            {list.length === concepts.length ? `${list.length} ${list.length === 1 ? 'pack' : 'packs'}` : `${list.length} of ${concepts.length}`}
             {hasFacetFilters && (
               <button type="button" className="hub-link" onClick={() => { setTags(new Set()); setStatuses(new Set()) }}>reset</button>
             )}
@@ -653,21 +878,22 @@ function HubAppInner(): React.ReactElement {
             <select value={sortBy} onChange={(e) => setSortBy(e.target.value as HubSortKey)}>
               <option value="name">{SORT_LABELS.name}</option>
               <option value="category">{SORT_LABELS.category}</option>
-              <option value="connections">{SORT_LABELS.connections}</option>
+              {anyConnected && <option value="connections">{SORT_LABELS.connections}</option>}
             </select>
           </label>
         </div>
 
         <div className="hub-list">
-          {loading && <div className="hub-list-msg">Loading concepts…</div>}
+          {gone && <div className="hub-list-msg" role="status">{gone} These are the packs it has.</div>}
+          {loading && <div className="hub-list-msg">Loading packs…</div>}
           {error && <div className="hub-list-msg hub-list-err">⚠ {error}</div>}
-          {!loading && !error && list.length === 0 && <div className="hub-list-msg">No concepts match your filters.</div>}
+          {!loading && !error && list.length === 0 && <div className="hub-list-msg">No packs match your search and filters.</div>}
           {groups.map(({ category, items }) => (
             <section className="hub-group" key={category}>
-              {groups.length > 1 && (
+              {(groups.length > 1 || category === OFF_GROUP) && (
                 <button type="button" className="hub-group-head" onClick={() => toggleGroup(category)}>
-                  <TypeIcon path={categoryTheme(category).iconPath} size={12} />
-                  {categoryTheme(category).plural}
+                  {category !== OFF_GROUP && <TypeIcon path={categoryTheme(category).iconPath} size={12} />}
+                  {category === OFF_GROUP ? 'Off for your project' : category === 'all' ? 'On for your project' : categoryTheme(category).plural}
                   <span className="hub-chip-count">{items.length}</span>
                   <span className={`hub-group-chevron${collapsedGroups.has(category) ? '' : ' open'}`}>▾</span>
                 </button>
@@ -676,7 +902,7 @@ function HubAppInner(): React.ReactElement {
                   toggle above is what set it) — with a single group there's no
                   header to re-expand it, so a stale collapsed id from a
                   previous "All" view must never hide the only group shown. */}
-              {(groups.length === 1 || !collapsedGroups.has(category)) && (
+              {((groups.length === 1 && category !== OFF_GROUP) || !collapsedGroups.has(category)) && (
                 <div className="hub-group-items">
                   {items.map((c) => (
                     <ConceptCard
@@ -685,6 +911,8 @@ function HubAppInner(): React.ReactElement {
                       active={c.id === conceptId}
                       selected={selectedIds.has(c.id)}
                       connections={connectionCounts.get(c.id) ?? 0}
+                      showGroup={category === OFF_GROUP || category === 'all'}
+                      profile={profile}
                       onOpen={() => openConcept(c.id)}
                       onToggleSelect={() => toggleSelect(c.id)}
                       onTag={(t) => toggleTag(t)}
@@ -700,135 +928,14 @@ function HubAppInner(): React.ReactElement {
           <div className="hub-basket">
             <span>{selectedIds.size} selected</span>
             <button type="button" className="hub-link" onClick={() => setSelectedIds(new Set())}>clear</button>
-            <button type="button" className="toolbar-btn active" onClick={() => openInStudio([...selectedIds])}>
+            <button type="button" className="toolbar-btn active" onClick={() => openInStudio([...selectedIds], profile)}>
               <IconStudio /> Add to Studio
             </button>
           </div>
         )}
       </aside>
 
-      {conceptId && (
-        <div className="hub-concept-overlay" onMouseDown={onBackdropMouseDown}>
-          <div
-            className={`hub-concept-panel${concept && questions.length ? ' has-answers' : ''}`}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={concept?.name ?? summary?.name ?? 'Concept preview'}
-            ref={panelRef}
-            tabIndex={-1}
-          >
-            {/* ── Viewer toolbar ────────────────────────────────────────────── */}
-            <div className="toolbar hub-toolbar">
-              {concept && conceptTheme ? (
-                <>
-                  <span className="hub-toolbar-cat" style={{ background: conceptTheme.color, color: conceptTheme.fg }}>
-                    <TypeIcon path={conceptTheme.iconPath} size={12} color={conceptTheme.fg} /> {conceptTheme.label}
-                  </span>
-                  <span className="hub-toolbar-title" title={concept.name}>{concept.name}</span>
-                  <div className="toolbar-sep" />
-                  <div className="toolbar-mode-switch">
-                    {(['canvas', 'wiki', 'table'] as HubViewKind[]).map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        className={`toolbar-mode-btn${viewKind === k ? ' active' : ''}`}
-                        onClick={() => switchView(k)}
-                      >
-                        {k === 'canvas' ? 'Canvas' : k === 'wiki' ? 'Wiki' : 'Table'}
-                      </button>
-                    ))}
-                  </div>
-                  {namedViews.length > 0 && (
-                    <select
-                      className="hub-view-select"
-                      value={namedViewId ?? ''}
-                      onChange={(e) => switchNamedView(viewKind, e.target.value || null)}
-                      title="Named views of this concept"
-                    >
-                      <option value="">All elements</option>
-                      {namedViews.map((v) => (
-                        <option key={v.id} value={v.id}>{v.name}</option>
-                      ))}
-                    </select>
-                  )}
-                  <div style={{ flex: 1 }} />
-                  <button type="button" className="toolbar-btn active" onClick={() => openInStudio([concept.id])} title="Open Radical Studio with this concept ready to import">
-                    <IconStudio /> Add to Studio
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span className="hub-toolbar-title muted">{summary ? summary.name : 'Loading…'}</span>
-                  <div style={{ flex: 1 }} />
-                </>
-              )}
-              <button type="button" className="hub-concept-close" onClick={closeConcept} title="Close (Esc)" aria-label="Close">
-                ✕
-              </button>
-            </div>
-
-            {concept && questions.length > 0 && (
-              <AnswersPanel
-                concept={concept}
-                answers={answers}
-                shown={shown}
-                lastChange={lastChange}
-                onAnswer={(key, value) => applyAnswers({ ...(answers ?? defaultAnswers(concept)), [key]: value })}
-                onDefaults={() => applyAnswers(defaultAnswers(concept))}
-                onAll={() => applyAnswers(null)}
-              />
-            )}
-
-            {/* ── Viewer ────────────────────────────────────────────────────── */}
-            {!concept ? (
-              <div className="canvas-area hub-empty">
-                <div className="hub-empty-inner">
-                  {conceptError ? (
-                    <p className="hub-list-err">⚠ {conceptError}</p>
-                  ) : summary ? (
-                    <p className="muted">Loading “{summary.name}”…</p>
-                  ) : null}
-                </div>
-              </div>
-            ) : viewKind === 'wiki' ? (
-              <WikiView />
-            ) : viewKind === 'table' ? (
-              <TableView />
-            ) : (
-              <Canvas smartLayoutNote="Exploration only — nothing is saved." />
-            )}
-
-            {concept && related.length > 0 && (
-              <div
-                className={`hub-related${viewKind === 'wiki' ? ' hub-related-inset' : ''}`}
-                role="navigation"
-                aria-label="Related concepts"
-              >
-                <span className="hub-related-label">Related</span>
-                {related.map((r) => {
-                  const t = categoryTheme(hubGroupOf(r))
-                  return (
-                    <button
-                      type="button"
-                      key={r.id}
-                      className="hub-related-chip"
-                      style={{ ['--cat-color' as string]: t.color }}
-                      title={`${t.label}: ${r.description}`}
-                      onClick={() => openConcept(r.id)}
-                    >
-                      <TypeIcon path={t.iconPath} size={11} /> {r.name}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            <RightPanel readOnly />
-          </div>
-        </div>
-      )}
+      {preview}
     </div>
     <NotificationHost />
     </div>

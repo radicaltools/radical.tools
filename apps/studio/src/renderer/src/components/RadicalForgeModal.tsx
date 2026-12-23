@@ -58,6 +58,7 @@ import {
   notNeededAdrOf,
   notNeededConcernsAdr,
   settledConcernsLine,
+  bringsProposed,
   planHubCheck,
   hubCheckFollows,
   buildHubCheckPrompt,
@@ -99,7 +100,7 @@ import {
 import { buildGherkinFiles } from '@radical/common/formats/exportGherkin'
 import { downloadGherkinFiles } from '../export/downloadGherkinFiles'
 import { useHubStore } from '@radical/ui/store/hubStore'
-import { answersProblem, concernPacks, type ConcernPack } from '@radical/common/concerns'
+import { alreadyProposed, answersProblem, concernPacks, coverWithDecision, decisionStatus, decisionText, type ConcernPack } from '@radical/common/concerns'
 import { keysOnTop } from '@radical/ui/components/keysHere'
 import { importConcernPackIntoDiagram } from '../hub/importConcept'
 import { askClarifyingQuestions, askHubCheck } from '../ai/forgeClarify'
@@ -116,7 +117,8 @@ import { AiNote, ElementPill, ForgeAlert, ForgeCard, ForgeCheckCard, ForgeSteppe
 import { MarkdownText } from '@radical/ui/components/MarkdownText'
 import { addedSince, currentModelIds, removeAdded, type ModelIds } from '../ai/forgeStageOutput'
 import { saveForgeBase } from '../persistence/branchChanges'
-import { forgeCheckNow, openConcern, saveForgeGate } from '../persistence/inspector'
+import { forgeCheckNow, openConcern, saveForgeGate, saveProjectProfile, useProjectProfile } from '../persistence/inspector'
+import { PROFILE_GROUP } from '@radical/common/concernScope'
 
 type ClarifyStatus = 'asking' | 'form' | 'done'
 
@@ -412,8 +414,11 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
    *  are decided, and those still unbound after C4 are bound where they
    *  apply (a ref, as runStage reads it right after it is set). */
   const decidedRef = useRef<DecidedConcern[]>([])
-  /** What the run's Hub checks settled: each group's scope answers, the packs decided. */
-  const [hubState, setHubState] = useState<HubCheckState>(emptyHubCheckState)
+  /** What the run's Hub checks settled: the project profile's answers, the
+   *  packs decided. A profile kept with the model stands over the run's. */
+  const [ownHubState, setHubState] = useState<HubCheckState>(emptyHubCheckState)
+  const profile = useProjectProfile()
+  const hubState = useMemo((): HubCheckState => (profile ? { ...ownHubState, scope: { ...ownHubState.scope, [PROFILE_GROUP]: profile } } : ownHubState), [ownHubState, profile])
   /** The Hub check before the C4 stage and after it, kept by the stage it follows. */
   const [hubByStage, setHubByStage] = useState<Partial<Record<ForgeStageId, HubStep>>>({})
   const [layingOut, setLayingOut] = useState(false)
@@ -449,7 +454,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
   const loadHubConcept = useHubStore((s) => s.loadConcept)
   // Whether the Hub's index is in: a stage that offers concern packs asks
   // only then, else it asked with no pack at all, the baseline ones too.
-  const hubSettled = useHubStore((s) => !s.loading && (s.lastFetched !== null || s.error !== null))
+  const hubSettled = useHubStore((s) => !s.loading && s.hub !== null)
   // Metamodels without the governance `need` type (plain C4, custom ones)
   // run Forge as before, without storing the description in the model.
   const hasNeedType = useDiagramStore((s) => !!s.metamodel?.nodeTypes.need)
@@ -846,15 +851,26 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
         const problem = answersProblem(pack, answers)
         if (problem) return { ok: false, resultText: `${SETTLE_CONCERN}: ${problem}.` }
         const nodes = diagram.getNodes()
+        const waiting = alreadyProposed(pack, nodes)
+        if (waiting) return { ok: false, resultText: `${SETTLE_CONCERN}: ${waiting}. Only the person can answer it: leave it to them when the description does not.` }
         const given = Array.isArray(args.bindTo) ? args.bindTo.filter((id): id is string => typeof id === 'string').map(ctx.resolveId) : []
         const missing = given.find((id) => !nodes[id])
         if (missing) return { ok: false, resultText: `${SETTLE_CONCERN}: the model has no element ${missing}.` }
         const bindTo = given.length ? given : concernBindTargets(pack, nodes, diagram.getRelations(), diagram.getMetamodel?.())
+        // Decided earlier in the run for other elements: that decision covers these too.
+        const decided = bindTo.length ? coverWithDecision(pack, bindTo, nodes, diagram.getRelations()) : null
+        if (decided) {
+          const before = new Set(Object.keys(diagram.getRelations()))
+          for (const r of decided.relations) diagram.addRelation(r)
+          for (const id of Object.keys(diagram.getRelations())) if (!before.has(id)) made.add(id)
+          settled++
+          return { ok: true, resultText: `The model has the decision of "${pack.name}" already ("${decided.adr.label}"): it and its checks now also cover ${bindTo.map((id) => nodes[id]?.label ?? id).join(', ')}.` }
+        }
         try {
-          const { insert } = importConcernPackIntoDiagram(await loadHubConcept(pack.id), { ...concernAnswersOf(pack, undefined, hubState.scope), ...answers }, bindTo, true, hubState.scope[pack.concern.scope?.group ?? ''])
+          const { insert } = importConcernPackIntoDiagram(await loadHubConcept(pack.id), { ...concernAnswersOf(pack, undefined, hubState.scope), ...answers }, bindTo)
           for (const id of [...Object.keys(insert.nodes), ...Object.keys(insert.relations ?? {})]) made.add(id)
           settled++
-          return { ok: true, resultText: `Settled "${pack.name}": its decision and checks came in${bindTo.length ? `, bound to ${bindTo.map((id) => nodes[id]?.label ?? id).join(', ')}` : ', bound to nothing yet'}.` }
+          return { ok: true, resultText: `${decisionStatus(pack.templateParams, answers) === 'proposed' ? `Brought in "${pack.name}" as proposed, for the person to answer` : `Settled "${pack.name}"`}: its decision and checks came in${bindTo.length ? `, bound to ${bindTo.map((id) => nodes[id]?.label ?? id).join(', ')}` : ', bound to nothing yet'}.` }
         } catch (err) {
           return { ok: false, resultText: `${SETTLE_CONCERN}: ${(err as Error).message || String(err)}` }
         }
@@ -876,7 +892,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       if (report) mergeReport(report, fix.report); else report = fix.report
     }
     // The open concerns first, in one call: those the description calls for
-    // or the groups' rules pick are settled there, and what their packs
+    // or the project profile switches on are settled there, and what their packs
     // bring is checked with the rest.
     if (check.toSettle.length) {
       took(await runAIPrompt({ ...options, prompt: buildCheckFixPrompt({ ...check, toFix: [] }, made, undefined, packs, hubState.scope), maxIterations: FORGE_CHECK_ITERATIONS, extraTools: [settle], guard, afterRound }))
@@ -1444,8 +1460,8 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     .filter((c) => !!c.pack), [packs])
 
   /** The Hub check after a stage (Continue →): the packs the model raises
-   *  by their triggers, and those the AI proposes, as each group's scope
-   *  rules pick them; a form when there is anything to decide, else on to
+   *  by their triggers, and those the AI proposes, as the project profile
+   *  switches them on; a form when there is anything to decide, else on to
    *  the next stage at once. */
   const startHubCheck = useCallback(async (stageId: ForgeStageId) => {
     if (busy) return
@@ -1488,15 +1504,14 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
     } }))
   }, [busy, packs, diagram, hubState, unavailableReason, description, aiSettings, goNext])
 
-  /** An answer in the Hub check's form; a scope answer re-checks its group's packs as its rules pick them. */
+  /** An answer in the Hub check's form; one of the project profile checks the packs it switches on and unchecks those it switches off. */
   const setHubAnswer = useCallback((stageId: ForgeStageId, questionId: string, value: string | string[]) => {
     setHubByStage((prev) => {
       const h = prev[stageId]
       if (!h) return prev
       let answers: ClarifyAnswers = { ...h.answers, [questionId]: value }
       if (questionId.startsWith(SCOPE_QUESTION_PREFIX)) {
-        const group = questionId.slice(SCOPE_QUESTION_PREFIX.length).split(':')[0]
-        answers = { ...answers, [CONCERNS_QUESTION_ID]: rescopedChoice(hubCandidatesOf(h), h.questions, answers, hubState, group) }
+        answers = { ...answers, [CONCERNS_QUESTION_ID]: rescopedChoice(hubCandidatesOf(h), h.questions, answers, h.answers, hubState) }
       }
       return { ...prev, [stageId]: { ...h, answers } }
     })
@@ -1516,26 +1531,50 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
    *  kept come in, bound where their trigger points or unbound until C4
    *  binds them, every later stage told they are decided; a woken pack left
    *  out is recorded as not needed, in the one ADR that holds them all. */
+  const confirming = useRef(false)
   const confirmHubCheck = useCallback(async (stageId: ForgeStageId, skip = false, override: ClarifyAnswers = {}) => {
     const h = hubByStage[stageId]
-    if (!h || busy) return
+    if (!h || busy || confirming.current) return
+    confirming.current = true
     const answers = { ...(skip ? h.defaults : h.answers), ...override }
     const candidates = hubCandidatesOf(h)
     const scope = scopeOfForm(h.questions, answers, candidates, hubState)
     const kept = keptConcernPacks(candidates.map((c) => c.pack), answers).map((p) => p.id)
-    const { bring, notNeeded, state } = decideHubCheck(candidates, kept, scope, hubState)
-    if (useDiagramStore.getState().appMode !== 'designer') useDiagramStore.getState().setAppMode('designer')
+    // Busy from the first wait on: a second click brought every pack in twice.
     setBusy(true)
     setError(null)
-    const settled: Array<{ name: string; boundTo: string[] }> = []
+    // The profile the person confirmed, kept with the model: a pack it
+    // switches off then needs no record of its own.
+    let profileKept = true
+    const answered = scope[PROFILE_GROUP]
+    if (answered && JSON.stringify(answered) !== JSON.stringify(profile)) {
+      try { await saveProjectProfile(answered) } catch { profileKept = false }
+    }
+    const { bring, notNeeded, state } = decideHubCheck(candidates, kept, scope, hubState, profileKept)
+    if (useDiagramStore.getState().appMode !== 'designer') useDiagramStore.getState().setAppMode('designer')
+    const settled: Array<{ name: string; boundTo: string[]; proposed?: boolean }> = []
+    const had: string[] = []
     try {
       for (const c of bring) {
         try {
+          const nodes = diagram.getNodes()
+          // Its decision is in the model, waiting for its answer: left as it is.
+          if (alreadyProposed(c.pack, nodes)) { had.push(c.pack.name); continue }
           const concept = await loadHubConcept(c.pack.id)
-          const bindTo = c.openFor.length ? concernBindTargets(c.pack, diagram.getNodes(), diagram.getRelations(), diagram.getMetamodel?.()) : []
-          const { insert } = importConcernPackIntoDiagram(concept, concernAnswersOf(c.pack, answers, scope), bindTo, true, scope[c.pack.concern.scope?.group ?? ''])
+          const bindTo = c.openFor.length ? concernBindTargets(c.pack, nodes, diagram.getRelations(), diagram.getMetamodel?.()) : []
+          const own = concernAnswersOf(c.pack, answers, scope)
+          // Accepted, it covers these elements too, unless the person changed an answer to another decision.
+          const changed = JSON.stringify(own) !== JSON.stringify(concernAnswersOf(c.pack, h.defaults, scope))
+          const again = coverWithDecision(c.pack, bindTo, nodes, diagram.getRelations(), changed ? decisionText(concept, own) : undefined)
+          if (again) {
+            for (const r of again.relations) diagram.addRelation(r)
+            if (!decidedRef.current.some((d) => d.packId === c.pack.id)) decidedRef.current = [...decidedRef.current, { packId: c.pack.id, name: c.pack.name, concern: c.pack.concern.id, adrIds: [again.adr.id], fitnessIds: again.rules }]
+            had.push(c.pack.name)
+            continue
+          }
+          const { insert } = importConcernPackIntoDiagram(concept, own, bindTo)
           decidedRef.current = [...decidedRef.current, decidedConcern(c.pack, insert)]
-          settled.push({ name: c.pack.name, boundTo: bindTo })
+          settled.push({ name: c.pack.name, boundTo: bindTo, proposed: bringsProposed(insert) })
         } catch (err) {
           setError(`${c.pack.name}: ${(err as Error).message || String(err)}`)
         }
@@ -1544,21 +1583,23 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
       setHubState(state)
       const note = [
         settledConcernsLine(settled, diagram.getNodes()),
+        had.length ? `Decided in the model already, and not brought in again: ${had.join(', ')}.` : '',
         notNeeded.length ? `Recorded as not needed: ${notNeeded.map((c) => c.pack.name).join(', ')}.` : '',
-        !settled.length && !notNeeded.length ? 'Hub: nothing brought in.' : '',
+        !settled.length && !notNeeded.length && !had.length ? 'Hub: nothing brought in.' : '',
       ].filter(Boolean).join(' ')
       setHubByStage((prev) => ({ ...prev, [stageId]: { ...h, answers, status: 'done', note } }))
     } finally {
+      confirming.current = false
       setBusy(false)
     }
     goNext()
-  }, [hubByStage, busy, hubCandidatesOf, hubState, loadHubConcept, diagram, goNext])
+  }, [hubByStage, busy, hubCandidatesOf, hubState, loadHubConcept, diagram, goNext, profile])
 
-  /** The pages of a Hub check's form: the scope questions and the packs
+  /** The pages of a Hub check's form: the project profile and the packs
    *  first, then the questions of each pack kept, one pack a page. */
   const hubPages = (h: HubStep): ClarifyPage[] => {
     const candidatePacks = hubCandidatesOf(h).map((c) => c.pack)
-    const all = shownHubQuestions(h.questions, hubCandidatesOf(h), h.answers, hubState)
+    const all = shownHubQuestions(h.questions, hubCandidatesOf(h), h.answers)
     const pages: ClarifyPage[] = [{ key: '', questions: all.filter((q) => !packOfQuestion(q.id)) }]
     for (const pack of keptConcernPacks(candidatePacks, h.answers)) {
       const questions = all.filter((q) => packOfQuestion(q.id) === pack.id)
@@ -2362,6 +2403,7 @@ export function RadicalForgeModal({ open, resume = false, onClose, onFinish = on
                         ))}
                       </div>
                       {q.fromDescription && <div className="forge-from-desc"><b>From your description:</b> <q className="forge-clarify-quote">{q.fromDescription}</q></div>}
+                      {q.guess && <div className="forge-from-desc forge-guess"><b>A guess, not in your description:</b> {q.guess}</div>}
                     </div>
                   )
                   const scopeQuestions = page.questions.filter((q) => q.id.startsWith(SCOPE_QUESTION_PREFIX))

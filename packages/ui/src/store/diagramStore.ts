@@ -3564,6 +3564,9 @@ interface DiagramStore {
    *  history stood then. For an action of the user whose parts arrive one
    *  after another (a Hub concept with its related concepts). */
   _mergeStepsSince: (mark: number) => void
+  /** Runs `action` as one undo step, whatever its parts push: an action
+   *  whose parts are made at once (several concern packs). */
+  _asOneStep: <T>(action: () => T) => T
   upsertNodeType: (def: NodeTypeDef) => void
   removeNodeType: (id: string, confirm?: (next: Metamodel) => boolean) => void
   upsertRelationType: (def: RelationTypeDef) => void
@@ -9012,6 +9015,7 @@ export const useDiagramStore = create<DiagramStore>()(
         set((state) => { state.metamodel = preset as any })
         get()._syncViewpoints()
       },
+      _asOneStep: (action) => _asOneStep(action),
       _historyMark() {
         return _undoStack.length
       },

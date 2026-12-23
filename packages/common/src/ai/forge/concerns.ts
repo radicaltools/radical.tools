@@ -4,13 +4,14 @@
 // concerns left out as not needed, where a pack is bound, and what every
 // later stage is told is decided. Which packs come in is the Hub check's
 // (./hubCheck.ts), before the C4 stage and after it: the packs the model raises and those
-// the AI proposes, as each group's scope rules pick them. A pack brought in
+// the AI proposes, as the project profile switches them on. A pack brought in
 // before the elements it is about exist comes in unbound; the C4 stage links
 // it, and what it leaves unbound is bound where the pack's trigger points.
 // Studio's wizard and the MCP server's forge_* tools share it. ADR Forge
-// settles concerns, C4 binds them; ADR Each concern group scopes its packs.
+// settles concerns, C4 binds them; ADR The Hub holds best practices, switched
+// on by a project profile.
 import type { C4Node, C4Relation } from '../../c4'
-import { askedParams, bindSuggestions, CONCERN_KEY, CONCERN_OUTCOME_KEY, concernsOf, suggestedCover, type ConcernPack } from '../../concerns'
+import { askLine, bindSuggestions, CONCERN_KEY, CONCERN_OUTCOME_KEY, concernsOf, suggestedCover, type ConcernPack } from '../../concerns'
 import type { ConceptInsert } from '../../hubImport'
 import type { Metamodel } from '../../metamodel'
 import type { ClarifyStageQuestion } from './clarify'
@@ -36,16 +37,15 @@ export interface ConcernProposal {
 
 /** The packs' questions, for the model to answer what the description
  *  settles (and, over MCP, to ask the rest): key, question, options. */
-export function concernQuestionLines(packs: ConcernPack[], scope?: Record<string, ScopeAnswers>): string[] {
-  if (!packs.length) return []
-  // With scope answers, only the questions they open (the second level).
-  const questionsOf = (p: ConcernPack) => (scope ? askedParams(p.templateParams, p.concern.scope?.questions, scope[p.concern.scope?.group ?? ''] ?? {}) : (p.templateParams ?? []))
+export function concernQuestionLines(packs: ConcernPack[]): string[] {
+  const asking = packs.filter((p) => p.templateParams?.length)
+  if (!asking.length) return []
   return [
     '',
     'The packs\' questions (key: question [value = answer; …], default):',
-    ...packs.flatMap((p) => [
+    ...asking.flatMap((p) => [
       `- ${p.id} (${p.name}):`,
-      ...questionsOf(p).map((q) => `  - ${q.key}: ${q.label}${q.options?.length ? ` [${q.options.map((o) => `${o.value} = ${o.label}`).join('; ')}]` : ''}${q.defaultValue ? ` (default ${q.defaultValue})` : ''}`),
+      ...p.templateParams!.map((q) => `  - ${askLine(q)}`),
     ]),
   ]
 }
@@ -99,7 +99,7 @@ export function notNeededConcernsAdr(entries: NotNeededConcern[], date: string, 
         context,
         decision: typeof old?.decision === 'string' && old.decision ? old.decision : `This system does not settle the concerns listed in the context with the Hub's packs: ${why}.`,
         consequences: 'Nothing of their packs is built or checked. Once the system changes so that one of them matters, settle it with its pack and take it off this decision.',
-        alternatives: 'Settle each of them with its Hub concern pack: its decision, requirements and fitness functions.',
+        alternatives: 'Settle each of them with its Hub concern pack: its decision and fitness functions.',
         [CONCERN_KEY]: [...before, ...fresh.map((e) => e.pack.concern.id)].join(', '),
         [CONCERN_OUTCOME_KEY]: 'not-needed',
       },
@@ -133,11 +133,16 @@ export function concernBindTargets(pack: ConcernPack, nodes: Record<string, C4No
   return suggestedCover(bindSuggestions(pack, nodes, relations, metamodel))
 }
 
-/** A line for what a Hub check brought in: each pack, where it was bound. */
-export function settledConcernsLine(settled: Array<{ name: string; boundTo: string[] }>, nodes: Record<string, C4Node>): string {
+/** Whether what a pack brought in waits for the person's answer. */
+export const bringsProposed = (insert: Pick<ConceptInsert, 'nodes'>): boolean =>
+  Object.values(insert.nodes).some((n) => n.type === 'adr' && (n as unknown as Record<string, unknown>).status === 'proposed')
+
+/** A line for what a Hub check brought in: each pack, where it was bound,
+ *  and those whose decision is still the person's to write. */
+export function settledConcernsLine(settled: Array<{ name: string; boundTo: string[]; proposed?: boolean }>, nodes: Record<string, C4Node>): string {
   if (!settled.length) return ''
   return `Brought in the concern packs the user confirmed, each bound where its concern applies: ${settled
-    .map((s) => `${s.name} (${s.boundTo.length ? s.boundTo.map((id) => `"${nodes[id]?.label ?? id}"`).join(', ') : 'unbound: nothing it applies to'})`).join(', ')}.`
+    .map((s) => `${s.name} (${s.boundTo.length ? s.boundTo.map((id) => `"${nodes[id]?.label ?? id}"`).join(', ') : 'unbound: nothing it applies to'})`).join(', ')}.${settled.some((s) => s.proposed) ? ` Proposed until you write the answer into the decision: ${settled.filter((s) => s.proposed).map((s) => s.name).join(', ')}.` : ''}`
 }
 
 /** Whether a value is a pack answer the model proposed. */
@@ -147,18 +152,19 @@ export function isConcernProposal(v: unknown): v is ConcernProposal {
     && (a.because === undefined || typeof a.because === 'string')
 }
 
-/** A picked pack's answers from the clarify form (option labels) as values
- *  by question key; a question left unanswered takes its default. */
+/** A picked pack's answers from the clarify form (option labels, or what is
+ *  typed in an empty place) as values by question key; a question left
+ *  unanswered takes its default. */
 export function concernAnswersOf(pack: ConcernPack, answers: Record<string, string | string[]> | undefined, scope?: Record<string, ScopeAnswers>): Record<string, string> {
-  // A question not answered takes what its group's scope answers propose, where the pack has a rule for it.
+  // A question not answered takes what the profile's answers propose, where the pack has a rule for it.
   const group = pack.concern.scope?.group
   const out: Record<string, string> = scope && group ? { ...scopeAnswersFor(pack.concern.scopeAnswers, pack.concern.scope?.questions, scope[group]) } : {}
-  const asked = scope && group ? askedParams(pack.templateParams, pack.concern.scope?.questions, scope[group] ?? {}) : (pack.templateParams ?? [])
-  for (const q of asked) {
+  for (const q of pack.templateParams ?? []) {
     const raw = answers?.[`${CONCERN_QUESTION_PREFIX}${pack.id}:${q.key}`]
     const label = Array.isArray(raw) ? raw[0] : raw
     const option = q.options?.find((o) => o.label === label || o.value === label)
     if (option) out[q.key] = option.value
+    else if (q.blank && label?.trim()) out[q.key] = label.trim()
   }
   return out
 }
@@ -170,12 +176,11 @@ export interface DecidedConcern {
   concern: string
   adrIds: string[]
   fitnessIds: string[]
-  requirementIds: string[]
 }
 
 export function decidedConcern(pack: ConcernPack, insert: ConceptInsert): DecidedConcern {
   const ids = (type: string) => Object.values(insert.nodes).filter((n) => n.type === type).map((n) => n.id)
-  return { packId: pack.id, name: pack.name, concern: pack.concern.id, adrIds: ids('adr'), fitnessIds: ids('fitness-fn'), requirementIds: ids('requirement') }
+  return { packId: pack.id, name: pack.name, concern: pack.concern.id, adrIds: ids('adr'), fitnessIds: ids('fitness-fn') }
 }
 
 /** What a stage's prompt says about the concerns the run settled: decided,
@@ -195,9 +200,8 @@ export function buildConcernsBlock(stageId: ForgeStageId, decided: DecidedConcer
       '',
       'Link each of them to the elements it is about as you create those (the ones people or other systems',
       'reach for authentication, the stores for personal data and backups, and so on): add_relation constrains',
-      'from the decision and from each of its fitness functions to the element, and satisfies from the element',
-      'to each of its requirements. A system covers what it contains.',
-      ...present.map((d) => `- ${d.name}: decision ${d.adrIds.join(', ')}; fitness functions ${d.fitnessIds.join(', ') || 'none'}; requirements ${d.requirementIds.join(', ') || 'none'}`),
+      'from the decision and from each of its fitness functions to the element. A system covers what it contains.',
+      ...present.map((d) => `- ${d.name}: decision ${d.adrIds.join(', ')}; fitness functions ${d.fitnessIds.join(', ') || 'none'}`),
     )
   }
   return lines.join('\n')
@@ -224,7 +228,6 @@ export function bindUnboundConcerns(
     }
     for (const el of where) {
       for (const id of [...adrs, ...d.fitnessIds.filter((f) => nodes[f])]) out.push({ sourceId: id, targetId: el, relationType: 'constrains' })
-      for (const id of d.requirementIds.filter((r) => nodes[r])) out.push({ sourceId: el, targetId: id, relationType: 'satisfies' })
     }
     lines.push(`${d.name}: the stage linked it to nothing, so it was bound to ${where.map((id) => `"${nodes[id].label}"`).join(', ')}, where its concern applies.`)
   }

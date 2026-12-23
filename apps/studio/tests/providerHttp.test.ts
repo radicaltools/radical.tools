@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HttpRequest, HttpResponse } from '@radical/host-bridge'
 import { getAdapter } from '../src/renderer/src/ai/registry'
-import { httpRequest } from '../src/main/http'
+import { httpRequest } from '@radical/host-bridge/http'
 import { DESKTOP_CSP } from '../src/main/csp'
 
 const g = globalThis as unknown as { electronAPI?: { httpRequest?: (req: HttpRequest) => Promise<HttpResponse> } }

@@ -29,10 +29,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { changeWork } from '@radical/common/branchChanges'
 import { testsRanAt, withBoundTests } from '@radical/common/check'
+import { hubNotRead } from './inspector/notChecked'
 import type { C4Node, C4Relation } from '@radical/common/c4'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import { showElement, toggleInspector, useInspectorNav, usePlaceHold, type InspectorTab } from '../navigation'
-import { useEvidenceRead, useInspectorStore } from '../persistence/inspector'
+import { refreshPacks, useEvidenceRead, useInspectorStore } from '../persistence/inspector'
 import { useBranchStore } from '../persistence/branchChanges'
 import { NoBase, ThisBranch } from './inspector/ThisChange'
 import { useDocumentsStore } from '../store/documentStore'
@@ -48,6 +49,7 @@ import { MeasurementsTab, measurementsBadge } from './inspector/MeasurementsTab'
 import { FreshnessChips } from './inspector/Freshness'
 import { modelChangedAt, waitingForMeasurement } from './inspector/attention'
 import { PathsTab } from './inspector/PathsTab'
+import { HubStatus } from './HubSource'
 import { openCheckSettings } from './inspector/checkSettingsOpen'
 
 type Tab = InspectorTab
@@ -127,6 +129,9 @@ export function InspectorMain(): React.ReactElement {
     }
   }, [])
 
+  // The packs the open decisions are of, as the Hub has them now.
+  useEffect(refreshPacks, [])
+
   // The verdict leads to what is to fix, on the Overview.
   const onVerdict = (): void => { setTrace(null); clearRuleFocus(); setTab('overview'); setAttention((n) => n + 1) }
   const toSettle = useMemo(() => check ? settleCount(toFix(check)) : 0, [check])
@@ -165,6 +170,7 @@ export function InspectorMain(): React.ReactElement {
         )}
         <div className="insp-main" hidden={tab === 'paths'}>
           <div id="insp-panel" role="tabpanel" aria-labelledby={`insp-tab-${tab}`} className="insp-tabpanel">
+            <HubStatus />
             {configError && <p className="insp-notice warn">{configError}. The default rule settings apply.</p>}
             {tab === 'overview' && <OverviewTab check={check} ctx={ctx} branchIds={branchIds} waiting={waiting} folder={folder} debt={debtCount(check)}
               onTab={setTab} onDebt={() => setTab('debt')} focus={attention} />}
@@ -223,6 +229,7 @@ function SideNav({ tab, onTab, check, branch, work }: {
   const tabs: Array<[Tab, React.ReactNode]> = [
     ['overview', !check ? null : toSettle ? <span key="b" className="insp-pill bad" title={settleTitle(toSettle, check.errors, waiting)}>✗ {toSettle} to fix</span>
       : waiting ? <span key="b" className="insp-pill warn" title={settleTitle(0, check.errors, waiting)}>◷ {waiting} not checked</span>
+      : hubNotRead(check) ? <span key="b" className="insp-pill warn" title={settleTitle(0, check.errors, 0, true)}>◷ not checked</span>
       : <span key="b" className="insp-pill ok">✓ nothing to fix</span>],
     ['model', model ? <TabBadge key="b" metrics={model} /> : null],
     ['implementation', !check ? null : check.evidence && impl ? <TabBadge key="b" metrics={impl} /> : <span key="b" className="insp-pill none">no results</span>],
@@ -282,8 +289,10 @@ function SideNav({ tab, onTab, check, branch, work }: {
 /** What a count of findings to settle stands for, with the count of
  *  errors radical check reports when that differs (a rule over its baseline
  *  counts every finding it has as an error), and how many scenarios and
- *  fitness functions nothing checked (`waiting`). */
-export function settleTitle(toSettle: number, errors: number, waiting = 0): string {
+ *  fitness functions nothing checked (`waiting`), or that the Hub was not
+ *  read (`noHub`). */
+export function settleTitle(toSettle: number, errors: number, waiting = 0, noHub = false): string {
+  if (!toSettle && !waiting && noHub) return 'Nothing to fix so far; open decisions were not checked: the Hub was not read'
   if (!toSettle) return waiting ? `Nothing to fix so far; not checked yet: ${waiting} of the scenarios and fitness functions` : 'Nothing to fix: the check passes'
   const settle = `${toSettle} to fix for the check to pass`
   return errors === toSettle ? settle : `${settle}; radical check counts ${errors} errors, every finding of a rule over its baseline among them`
@@ -293,9 +302,10 @@ export function settleTitle(toSettle: number, errors: number, waiting = 0): stri
  *  warnings: they are the Debt tab's. The tab's name is in the left panel's
  *  list, so the report has no head of its own. */
 function Verdict({ check, toSettle, waiting, onClick }: { check: NonNullable<ReturnType<typeof useInspectorStore.getState>['check']>; toSettle: number; waiting: number; onClick: () => void }): React.ReactElement {
+  const noHub = hubNotRead(check)
   return (
-    <button type="button" className={`insp-verdict ${toSettle ? 'bad' : waiting ? 'wait' : 'ok'}`} title={`${settleTitle(toSettle, check.errors, waiting)}. Show what is to ${toSettle || !waiting ? 'fix' : 'run'}`} onClick={onClick}>
-      {toSettle ? `✖ ${toSettle} to fix` : waiting ? `◷ ${waiting} not checked` : '✓ Nothing to fix'}
+    <button type="button" className={`insp-verdict ${toSettle ? 'bad' : waiting || noHub ? 'wait' : 'ok'}`} title={`${settleTitle(toSettle, check.errors, waiting, noHub)}. Show what is to ${toSettle || !waiting ? 'fix' : 'run'}`} onClick={onClick}>
+      {toSettle ? `✖ ${toSettle} to fix` : waiting ? `◷ ${waiting} not checked` : noHub ? '◷ Open decisions not checked' : '✓ Nothing to fix'}
     </button>
   )
 }

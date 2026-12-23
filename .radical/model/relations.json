@@ -137,6 +137,12 @@
     "targetId": "9bed44a4-ea04-45dd-aab7-46930b201dfe"
   },
   {
+    "id": "011913c6-a348-42ae-9f1d-33cc9b683cc3",
+    "relationType": "verifies",
+    "sourceId": "1d597a0b-6963-41de-ab0e-4c7767a496e9",
+    "targetId": "27345354-abb0-4532-8509-163eb769d255"
+  },
+  {
     "id": "011f1bc7-6aca-4552-a642-6334aefaa71d",
     "relationType": "constrains",
     "sourceId": "4dabc3ca-84ee-4081-8ded-6aea912acc88",
@@ -236,6 +242,12 @@
     "relationType": "implements",
     "sourceId": "e7e86af7-71d7-4c37-9e75-fb8cc0bd383d",
     "targetId": "9fb646d2-b550-45f2-b4b7-1b6dbb688919"
+  },
+  {
+    "id": "01c31442-2af0-477b-b2b8-2ce7b729ca4e",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
   },
   {
     "id": "01c3fe5f-2673-48a2-8488-2b1291282e6c",
@@ -440,6 +452,12 @@
     "targetId": "10e933f8-41da-413b-a0bc-a0e5295886db"
   },
   {
+    "id": "03ccae67-993d-4afb-8642-cd804ab21c32",
+    "relationType": "satisfies",
+    "sourceId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
+  },
+  {
     "id": "03e0b9eb-08bd-49c7-913f-e9f19a2a43cd",
     "quote": "fold a system away in one view while it stays open in another",
     "relationType": "derives",
@@ -451,6 +469,12 @@
     "relationType": "constrains",
     "sourceId": "43e82eec-94cf-4c90-951b-36d6132b97eb",
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
+  },
+  {
+    "id": "03e4b6bb-e921-42a5-8e1a-d6e7937f5859",
+    "relationType": "verifies",
+    "sourceId": "be444e47-88bb-4f48-919b-1bfcc5311287",
+    "targetId": "f2f858f3-b0f7-478f-be57-46234eb8c834"
   },
   {
     "id": "03edd9a4-6284-41e0-9746-618a2207f94e",
@@ -533,6 +557,12 @@
     "targetId": "04279c33-97b6-44a4-95a5-68b1f1623115"
   },
   {
+    "id": "0496d430-5424-4cbe-b1d2-85ecefb3a7ce",
+    "relationType": "satisfies",
+    "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
+    "targetId": "dc1f25ef-f657-48bf-9ef6-f72c8407b638"
+  },
+  {
     "id": "04af9e90-0e36-4d45-a942-159a010891f0",
     "relationType": "satisfies",
     "sourceId": "8c78dee7-eb8a-4d4f-bc18-187edbb4f172",
@@ -563,6 +593,12 @@
     "relationType": "satisfies",
     "sourceId": "15700a5d-75a0-4f03-be4f-78f596580088",
     "targetId": "269a9533-58fa-4f09-bbb3-b6180a9490e6"
+  },
+  {
+    "id": "04d86328-60bd-4f17-9de0-8cc6280c0d3b",
+    "relationType": "satisfies",
+    "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
+    "targetId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a"
   },
   {
     "id": "04dfb3e3-9262-4a0a-8161-c840dddc3f8b",
@@ -737,6 +773,12 @@
     "targetId": "491c9f6d-f241-4730-932a-64e72cbeec3e"
   },
   {
+    "id": "065e85d9-b98e-4d93-8a88-6ac0a58798df",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
+  },
+  {
     "id": "066ed991-4679-4d8f-b41f-eef496f6fcaf",
     "relationType": "verifies",
     "sourceId": "7e64cb6a-56bb-4258-9a62-a186c71b1ddf",
@@ -831,6 +873,12 @@
     "relationType": "verifies",
     "sourceId": "0947887b-9884-49ee-8f00-3e5a85aa5d52",
     "targetId": "f2ed2d8c-91aa-45fb-b28f-d7ba358f150e"
+  },
+  {
+    "id": "071b296e-3a37-4e83-9e43-b87026008ad5",
+    "relationType": "verifies",
+    "sourceId": "9a6b976c-f3d5-4445-a347-de95d10fc2ba",
+    "targetId": "6b345f2c-f84d-4130-934d-e24e93e0a6df"
   },
   {
     "id": "071b6ddc-ac60-49b5-a99d-879554310a0b",
@@ -1003,6 +1051,12 @@
     "targetId": "c85f288e-8e15-4419-97ab-00a55afb0804"
   },
   {
+    "id": "0809d098-f038-4cff-b011-6438c1a63347",
+    "relationType": "traces-to",
+    "sourceId": "f3190c2b-5608-40ce-8aa2-b65c4107fac1",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "0811873a-2d25-484e-8010-830499b052b8",
     "relationType": "verifies",
     "sourceId": "5c16ebdf-bb59-44ec-9712-789548cfc27a",
@@ -1131,6 +1185,12 @@
     "targetId": "1404f086-d7d1-4ec5-b078-58f6f74d740b"
   },
   {
+    "id": "095d1a27-63b8-4239-864e-264f13361e67",
+    "relationType": "traces-to",
+    "sourceId": "a62398ba-f14a-477c-bd17-07a5392dd0c2",
+    "targetId": "e9dee1c4-387c-467b-8c5f-a50f0e8e992b"
+  },
+  {
     "id": "0972d92c-0f66-4a78-9809-7717b6d9445a",
     "relationType": "verifies",
     "sourceId": "8cb4ceec-3fe8-4786-87a5-754d4d3bd117",
@@ -1154,6 +1214,12 @@
     "relationType": "derives",
     "sourceId": "13ea37eb-7a08-4f2d-b85f-91635bd4e172",
     "targetId": "224b849a-621f-456d-bee7-2b15f10fd82f"
+  },
+  {
+    "id": "09a8df16-5ad1-4d69-abf8-476065f14a2d",
+    "relationType": "traces-to",
+    "sourceId": "5db0bd70-46ac-4d53-8f4b-6e2bd6477ae0",
+    "targetId": "4cc20122-6aa8-431c-a2a8-7372ce7611f6"
   },
   {
     "id": "09da4b80-f163-4fb6-99af-154227d53ac5",
@@ -1515,6 +1581,12 @@
     "targetId": "a3bd4fa2-5d96-4bf3-b971-48350f0dc71c"
   },
   {
+    "id": "0cdf1d19-2de4-4462-801e-2e58b669401d",
+    "relationType": "verifies",
+    "sourceId": "909e629b-9827-4e20-a93c-9a1dc2f8229b",
+    "targetId": "c953566d-e55e-4ade-9d4f-bb1b60373a94"
+  },
+  {
     "id": "0cdf4f6f-8b7f-4288-8439-57500a0130bf",
     "relationType": "verifies",
     "sourceId": "43d1ed3a-c1e5-4f24-89dd-15b6aaa31ade",
@@ -1714,13 +1786,6 @@
     "targetId": "c61f6622-0ece-4ed6-83a3-d6b390b7b461"
   },
   {
-    "id": "0e5d3bce-12d5-42b7-861c-a7732e5c2935",
-    "quote": "Narrow the rules",
-    "relationType": "derives",
-    "sourceId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
-  },
-  {
     "id": "0e607003-4fad-4963-9592-321ed629c9e2",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -1731,6 +1796,12 @@
     "relationType": "verifies",
     "sourceId": "1a384bd3-beaf-48a2-a920-bc6a09ff34a7",
     "targetId": "bd2b27cc-e63b-4b88-b2ac-0cad26952ac0"
+  },
+  {
+    "id": "0e65bc5f-2215-4225-85a5-f2124f3e29bc",
+    "relationType": "satisfies",
+    "sourceId": "03d6d7e6-d633-43bb-a5bb-b1583813ece6",
+    "targetId": "a66b65d9-6720-42b0-b8aa-7edcffb172c6"
   },
   {
     "id": "0e7e3690-3a69-4faf-a203-9e41ecf6f89b",
@@ -1750,6 +1821,12 @@
     "relationType": "derives",
     "sourceId": "4b87993c-c099-4722-b8d3-a1cac104d19a",
     "targetId": "bdb7219d-d55e-42db-a00f-ea777de89780"
+  },
+  {
+    "id": "0efc0169-ad4f-4f96-86b5-60aa4f6fe07d",
+    "relationType": "verifies",
+    "sourceId": "75d98475-a2a1-40b1-9196-7796280da3f5",
+    "targetId": "eea18cf5-94b5-41e6-a846-b50ac7e5ce0a"
   },
   {
     "id": "0f10f242-6706-4e56-9989-454737a75162",
@@ -2017,6 +2094,12 @@
     "relationType": "derives",
     "sourceId": "d72f71fa-a388-4a7e-b5b0-1c681468857e",
     "targetId": "559faf51-415a-4d8e-b9ab-76e1f1bfe350"
+  },
+  {
+    "id": "10ffacbb-8487-44a9-923e-5abbca0703c0",
+    "relationType": "verifies",
+    "sourceId": "ac14f142-8340-41da-a42e-fc5a54564c30",
+    "targetId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf"
   },
   {
     "id": "1108195f-8665-4626-981b-6bc4c0166391",
@@ -2326,6 +2409,13 @@
     "relationType": "verifies",
     "sourceId": "8941a80f-9fe2-42a1-b42a-d36d1aa3ce2e",
     "targetId": "40f6c0ad-e841-4535-94a9-b039ccb174fc"
+  },
+  {
+    "id": "13adec75-a933-4a9d-8183-9869f64e90d2",
+    "quote": "The check, the import and Forge go by the same answers, given once",
+    "relationType": "derives",
+    "sourceId": "5c2711e5-0310-4b18-afab-d0738f1e37f8",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "13c13a4e-eb10-442c-8fa7-1e0fd68c2e2d",
@@ -2756,6 +2846,12 @@
     "targetId": "66f52b96-9f8d-4129-bd59-9bf173fee29d"
   },
   {
+    "id": "16edb96b-ca45-4d42-beda-f45aba5c4e7c",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
+  },
+  {
     "id": "16f361d2-bb80-438c-9b5c-360cdbf3dd8c",
     "label": "links to Home and Docs on",
     "relationType": "interacts",
@@ -2785,6 +2881,12 @@
     "relationType": "satisfies",
     "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
     "targetId": "e5518d03-7fee-43ec-b1e9-1f949997b0ff"
+  },
+  {
+    "id": "1744faa6-81b4-47ef-89dd-689b1028b54c",
+    "relationType": "satisfies",
+    "sourceId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
   },
   {
     "id": "174597c5-3db4-4af1-853f-0a91c63bd1bb",
@@ -2842,13 +2944,6 @@
     "targetId": "a8e61526-07f9-4b52-8fc3-ccc72a0af7db"
   },
   {
-    "id": "17d34391-c29c-4715-b4b9-4b1b461bb346",
-    "label": "ranks and imports concepts of the bundled copy of",
-    "relationType": "interacts",
-    "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
-    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
-  },
-  {
     "id": "17ea7c83-c67f-4d82-8d4c-018517577fbf",
     "label": "keeps the route and toolbar in step with",
     "relationType": "interacts",
@@ -2875,6 +2970,12 @@
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
+    "id": "1812cca7-8ab9-42b5-b1c5-0d94a70e8378",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "e9699a90-f4df-439f-86e9-aeb127f1218e"
+  },
+  {
     "id": "1831face-819e-4fa0-a52e-4fcb9b6642f9",
     "relationType": "verifies",
     "sourceId": "dd7fd20e-d250-47a9-954c-92f5f0d1167f",
@@ -2893,12 +2994,6 @@
     "relationType": "derives",
     "sourceId": "c7ed708c-9b95-42b1-90f9-4d42ad67c627",
     "targetId": "2bbc001a-9b51-43af-ab6a-b6d2ff18b256"
-  },
-  {
-    "id": "18442768-3971-4cb9-b3e3-4f3e518d408d",
-    "relationType": "traces-to",
-    "sourceId": "fd4bbc67-0b08-414b-b976-68b7728a1d12",
-    "targetId": "b531d13d-4e8d-4cfc-895e-b15f84f075af"
   },
   {
     "id": "184a46b1-72ff-4a10-83b4-80bc8c4fa08a",
@@ -2932,6 +3027,18 @@
     "relationType": "constrains",
     "sourceId": "4707ec98-b00b-4497-8eee-6ed84a3b9903",
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
+  },
+  {
+    "id": "18797406-b86e-4eef-a09e-7fc121aad511",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4"
+  },
+  {
+    "id": "187f873e-ab9a-4cba-971a-ae63b664edcc",
+    "relationType": "traces-to",
+    "sourceId": "9e09b3d9-9b21-487e-97de-2a692eb3f714",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "18933cda-ab36-446d-92ce-5cee6e79df3b",
@@ -2982,6 +3089,13 @@
     "relationType": "verifies",
     "sourceId": "b685575b-9faa-4411-9aa6-088aa2772f60",
     "targetId": "38273996-3980-485a-bcd3-f68be8d0faf0"
+  },
+  {
+    "id": "19397724-78c1-440c-81e2-847fd7c8e22c",
+    "quote": "The Hub says that a project gets only the practices it needs, so a person can answer the five questions there and see which those are, and take all of them to Studio.",
+    "relationType": "derives",
+    "sourceId": "a66b65d9-6720-42b0-b8aa-7edcffb172c6",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "193d6805-7252-4e03-9055-01439b5b0d1b",
@@ -3074,6 +3188,12 @@
     "targetId": "c59258ac-0233-4ab8-9a98-063a5a78a41e"
   },
   {
+    "id": "19d6c33e-ed19-43f9-b957-7e5b0ba7362d",
+    "relationType": "satisfies",
+    "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
+    "targetId": "e9699a90-f4df-439f-86e9-aeb127f1218e"
+  },
+  {
     "id": "19ea3015-bd80-4903-87ce-b3abec59d986",
     "relationType": "satisfies",
     "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
@@ -3154,6 +3274,12 @@
     "relationType": "constrains",
     "sourceId": "04279c33-97b6-44a4-95a5-68b1f1623115",
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
+  },
+  {
+    "id": "1a4ed090-52d8-4e3f-9a8d-b60028534d32",
+    "relationType": "implements",
+    "sourceId": "153f37ca-2b6e-4ed3-8a5a-1943ce1ab5ea",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "1a4edf53-dd06-40f3-83dd-288cb9cbef12",
@@ -3261,6 +3387,12 @@
     "targetId": "692ce224-9a23-4b9b-8aa8-31f6f817780c"
   },
   {
+    "id": "1b715389-0a21-428a-81f9-38fd7c91bffe",
+    "relationType": "traces-to",
+    "sourceId": "27345354-abb0-4532-8509-163eb769d255",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "1b7c1c14-fe21-4865-8c19-625bb38d499c",
     "quote": "sections, prefixes, find in the view, a table of the results, commands",
     "relationType": "derives",
@@ -3312,6 +3444,12 @@
     "relationType": "derives",
     "sourceId": "7eff976f-5f58-4211-a0e8-fa7d66309f3a",
     "targetId": "9d82c358-fb01-4cc3-a632-72500811e9f0"
+  },
+  {
+    "id": "1bc68b15-b972-4585-ab58-86008878d125",
+    "relationType": "verifies",
+    "sourceId": "ca4eea53-326d-49ea-9433-529c66970624",
+    "targetId": "a334e979-0ef6-4cd4-8a2a-18b9b0ffb7be"
   },
   {
     "id": "1bccfedd-5abf-4a41-85ab-0d59c425c493",
@@ -3491,6 +3629,12 @@
     "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
   },
   {
+    "id": "1d4b8f21-665e-419f-99e1-31a815461d07",
+    "relationType": "verifies",
+    "sourceId": "5ca598a7-589c-4d2b-8cd0-8335835b62d4",
+    "targetId": "6d4e75f8-a1ef-46f1-840a-92d8ff97115a"
+  },
+  {
     "id": "1d53a103-6042-48a3-be34-d3f2704836ca",
     "relationType": "traces-to",
     "sourceId": "462fb6fe-ebb3-4d97-bce7-fe19092d9f06",
@@ -3533,6 +3677,13 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "13268d7a-04d2-4293-817b-54193099f408"
+  },
+  {
+    "id": "1dc16a02-6fc9-4548-a0ad-28b122081039",
+    "quote": "there an answer that asks for more than the default stands without a quote, shown as a guess",
+    "relationType": "derives",
+    "sourceId": "6b345f2c-f84d-4130-934d-e24e93e0a6df",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "1dcd50dd-6204-4475-b791-d2ac111e2a27",
@@ -3661,12 +3812,6 @@
     "relationType": "traces-to",
     "sourceId": "49ebdea3-797d-4a0e-a36c-b40dd6f6f8e4",
     "targetId": "0b366741-baea-4a3f-b8e7-e65521a33784"
-  },
-  {
-    "id": "1ed6f1fa-a12d-45d5-ab07-77b9f98f5fde",
-    "relationType": "traces-to",
-    "sourceId": "9d945abc-1ed0-4581-968f-72b4874539f6",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
   },
   {
     "id": "1edb05a9-d160-4958-9f7b-2c3e1eef113b",
@@ -3817,6 +3962,12 @@
     "relationType": "derives",
     "sourceId": "6e373c10-1d13-411c-893d-0c6ee252fc11",
     "targetId": "2a496bde-c1cf-4a4a-b21f-c284328d0946"
+  },
+  {
+    "id": "20f4e583-7020-4ee4-b6e1-7bf75e823e2a",
+    "relationType": "traces-to",
+    "sourceId": "664c194d-68b9-4ed5-a495-2b00e9347116",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "21061cf9-78ee-4fd6-8d11-5f3852392174",
@@ -3990,6 +4141,12 @@
     "targetId": "c14edd18-a87d-41d2-9870-a407c7ce25e7"
   },
   {
+    "id": "22012b42-0b7a-4b60-809e-dae2e8320dc0",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "192e8f18-d487-424e-8950-69293afa3606"
+  },
+  {
     "id": "220e85dd-b7a5-441e-b612-031bccbb6173",
     "relationType": "implements",
     "sourceId": "54513b8e-ffe3-4af1-81c7-65eefa7481b7",
@@ -4082,6 +4239,12 @@
     "relationType": "interacts",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
     "targetId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05"
+  },
+  {
+    "id": "22e907ed-49fc-4094-b2ff-762c2fce498b",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4"
   },
   {
     "id": "231e9071-4187-46db-8a4c-226ed3c3321f",
@@ -4222,10 +4385,22 @@
     "targetId": "a9394a73-6e11-43a8-a8af-1fa1e42ba31f"
   },
   {
+    "id": "23fafcc2-6ee3-461f-97bf-bdfecd3fc128",
+    "relationType": "satisfies",
+    "sourceId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4",
+    "targetId": "a62398ba-f14a-477c-bd17-07a5392dd0c2"
+  },
+  {
     "id": "23fc0054-3455-4101-a46d-3309249e141d",
     "relationType": "verifies",
     "sourceId": "ade45cf0-eff5-42ac-b7ed-d2467265decc",
     "targetId": "5a8b3f0d-314d-4aad-995d-2c8ad7c85cac"
+  },
+  {
+    "id": "2400bb22-78d2-46d8-9a27-f68268103ab0",
+    "relationType": "verifies",
+    "sourceId": "1d597a0b-6963-41de-ab0e-4c7767a496e9",
+    "targetId": "cda13e7f-1703-4d3a-82f6-17b80acc2762"
   },
   {
     "id": "2425421a-3682-48e2-a4a7-e7db07a3cad1",
@@ -4251,6 +4426,13 @@
     "relationType": "satisfies",
     "sourceId": "d3ee2fc1-24f6-4646-af5f-7b98157ce4aa",
     "targetId": "58b63448-2aa5-4e8b-b45e-1e2135f48123"
+  },
+  {
+    "id": "243a059c-9448-46e2-aa40-a04aed4201ab",
+    "quote": "Opening a pack on the Hub shows its decision and its rules as text to read; the diagram, the wiki and the table are there for who wants them.",
+    "relationType": "derives",
+    "sourceId": "e3268ac9-2544-46b0-95d1-b84eed14f72f",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "2448faff-5379-4f32-9eb8-e81f46b7491b",
@@ -4401,6 +4583,12 @@
     "targetId": "21c84dc3-e1c2-4c3f-a624-05ea462175ac"
   },
   {
+    "id": "259f1f39-fe78-4c8e-93d3-0740d058e515",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "49045805-b978-41d6-8327-e5c11e30cbf1"
+  },
+  {
     "id": "259f8fe3-cc83-491b-8527-e5d9289e1b37",
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
@@ -4516,6 +4704,12 @@
     "relationType": "verifies",
     "sourceId": "92cae04e-99a6-49a5-b154-503c9e88daa1",
     "targetId": "567c28be-1de2-432d-b0d6-68d959205f96"
+  },
+  {
+    "id": "267d4ffb-e8e6-40f4-97cb-ab6fc0b22374",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "d26620a9-f5be-4b58-876e-1d7fa99c891e"
   },
   {
     "id": "267f7d57-752d-4173-ac44-7d642569c095",
@@ -4637,6 +4831,12 @@
     "targetId": "d25ab683-7f13-4123-8f21-a1da6ac081e4"
   },
   {
+    "id": "2745f0ba-63ae-471d-90ff-3a8eab5d5ed9",
+    "relationType": "traces-to",
+    "sourceId": "dc1f25ef-f657-48bf-9ef6-f72c8407b638",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "275f6965-7e4e-4ed6-88ae-6a70fa8f585b",
     "relationType": "verifies",
     "sourceId": "80569cee-16e8-484d-895f-558faa6d353f",
@@ -4647,12 +4847,6 @@
     "relationType": "verifies",
     "sourceId": "16e3e5a5-b111-42e7-a842-03a447a8c871",
     "targetId": "2aee06d7-4ddc-4023-bc97-0b0dfa792cee"
-  },
-  {
-    "id": "277a3be0-d2da-4fb9-8628-56e093829f3e",
-    "relationType": "traces-to",
-    "sourceId": "18fa822f-f101-4877-bb00-a8df6edeb776",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
   },
   {
     "id": "27a623c6-2d0c-4a52-8157-ba56d3e62445",
@@ -4667,10 +4861,22 @@
     "targetId": "55cd24b4-b12b-4508-994b-de05fd43ce69"
   },
   {
+    "id": "27b0aa68-0592-4480-afa6-db36ceb34950",
+    "relationType": "traces-to",
+    "sourceId": "7b4fefc1-6e9d-4a51-8879-b19c10a0b897",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "27b8dc2e-557e-46a4-8bf4-58c87295790d",
     "relationType": "constrains",
     "sourceId": "a8d85e43-4d58-4cae-b61a-4de9f457194a",
     "targetId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef"
+  },
+  {
+    "id": "27c1cef0-2201-4269-8441-817d0dddb3f9",
+    "relationType": "traces-to",
+    "sourceId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "27c283f3-e596-463b-af0f-6487f48d0f2c",
@@ -4725,6 +4931,12 @@
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
   },
   {
+    "id": "2844b8fa-9414-4b46-a1f0-d358e7545f0f",
+    "relationType": "verifies",
+    "sourceId": "598bab60-bb56-4965-a45a-0d4d723a624c",
+    "targetId": "f7db010b-e15a-4bf1-9f42-e85b0e930e56"
+  },
+  {
     "id": "284bb7bf-9bc6-4838-8ca5-f8a955902f21",
     "label": "reads, writes and polls Markdown folders",
     "relationType": "interacts",
@@ -4756,10 +4968,22 @@
     "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
   },
   {
+    "id": "28d212f2-2752-4f60-b94d-b88dcaddc8ce",
+    "relationType": "constrains",
+    "sourceId": "e9dee1c4-387c-467b-8c5f-a50f0e8e992b",
+    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
+  },
+  {
     "id": "290428ad-8d11-401b-bfef-75dd40e47465",
     "relationType": "satisfies",
     "sourceId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
     "targetId": "bf0b3a9c-e312-4eb5-9d9f-8b54b26bca0b"
+  },
+  {
+    "id": "291c1051-0e0e-4b83-b00f-432d44933619",
+    "relationType": "satisfies",
+    "sourceId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
   },
   {
     "id": "29234c27-b185-43a1-abf9-67c62f1e3c78",
@@ -4913,10 +5137,10 @@
     "targetId": "0d5c705a-f262-43c3-a585-e61e0a925ef8"
   },
   {
-    "id": "2a7aa9aa-09a4-4d02-9867-6b67881889fa",
+    "id": "2a6fa660-ae85-4d20-ad70-d00c7bd39657",
     "relationType": "satisfies",
     "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "e5244b38-b51b-4360-be87-a9c68a205885"
+    "targetId": "ca5dabd2-09bc-4d0d-abe0-f264674a1bce"
   },
   {
     "id": "2aa491b6-ce30-4741-a1f2-fee2b41cab4c",
@@ -5297,6 +5521,12 @@
     "targetId": "3ed3986b-5dbf-4d15-a063-ec63b2d38239"
   },
   {
+    "id": "2d37cd28-1dda-4365-b622-953cc80f3878",
+    "relationType": "verifies",
+    "sourceId": "fcfb7650-f885-40bb-bbff-c67aa0ebfdf8",
+    "targetId": "e9699a90-f4df-439f-86e9-aeb127f1218e"
+  },
+  {
     "id": "2d58d7bd-8f4d-4d6c-987c-b450d0cc1ced",
     "quote": "a history list that drops down from the toolbar\nthe selection is history too",
     "relationType": "derives",
@@ -5309,6 +5539,12 @@
     "relationType": "derives",
     "sourceId": "34a18c59-c6ae-4811-86f7-ba53339decc5",
     "targetId": "7e445183-ea24-4338-abca-b7934e94ccf0"
+  },
+  {
+    "id": "2d5bbc70-d2a9-4576-a51d-965a3a43049a",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "9617df9e-ab47-46c4-920c-4347b186eb0d"
   },
   {
     "id": "2d72712b-4430-474c-94c1-5af2d00a08e0",
@@ -5641,6 +5877,12 @@
     "targetId": "0f2bd2dc-9024-4a47-ab42-8acb021a3591"
   },
   {
+    "id": "30220533-a433-4bd1-b526-a13254f66907",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a"
+  },
+  {
     "id": "3028a7b3-10d2-4976-9511-3f66eea60257",
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
@@ -5871,6 +6113,13 @@
     "targetId": "33421548-8635-4917-8793-ba89753d6de0"
   },
   {
+    "id": "3248620b-b8c4-428c-83a8-91b1982113a6",
+    "quote": "The CI/CD practice says which checks the pipeline runs on every pull request: the linter, the dependency check, static code analysis and the others.",
+    "relationType": "derives",
+    "sourceId": "cda13e7f-1703-4d3a-82f6-17b80acc2762",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "324df655-c43f-4123-85b2-7ba3239b1d19",
     "quote": "a realistic sample to learn from",
     "relationType": "derives",
@@ -5962,13 +6211,6 @@
     "relationType": "verifies",
     "sourceId": "a1618356-817b-4069-9649-4bd09aee20f2",
     "targetId": "8d69e53f-cb91-455a-8813-8468711bb3c8"
-  },
-  {
-    "id": "32d42f42-dcb3-4ede-a347-feff53b9382f",
-    "label": "bundled into",
-    "relationType": "interacts",
-    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
     "id": "32d50c13-82a0-44c1-981f-52fc167e3c9d",
@@ -6164,6 +6406,12 @@
     "targetId": "1bf29152-a346-438f-8654-f5be50835edb"
   },
   {
+    "id": "34726ba3-0e02-461a-8c2c-8da84083704c",
+    "relationType": "traces-to",
+    "sourceId": "858481b8-0151-44d3-a445-e834dec12ad2",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "3472b7e1-aee8-4597-a4a2-64c60fb431a6",
     "label": "reads the branch claude-plugin of",
     "relationType": "interacts",
@@ -6230,6 +6478,12 @@
     "targetId": "8a0f9acb-2cb8-4383-b5fa-584026da9922"
   },
   {
+    "id": "34af0932-0659-45f3-a43d-0599c447d5a0",
+    "relationType": "traces-to",
+    "sourceId": "6b345f2c-f84d-4130-934d-e24e93e0a6df",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "34d77978-04e8-4920-b157-ea45815039ca",
     "relationType": "traces-to",
     "sourceId": "a3bd4fa2-5d96-4bf3-b971-48350f0dc71c",
@@ -6259,6 +6513,12 @@
     "relationType": "verifies",
     "sourceId": "0c921bba-215e-4295-8f76-95c7b194ff71",
     "targetId": "e79a125d-f05d-480f-a44c-2019aa81d9fa"
+  },
+  {
+    "id": "35193a0e-1268-4998-b56d-d7bd1712a13e",
+    "relationType": "constrains",
+    "sourceId": "4cc20122-6aa8-431c-a2a8-7372ce7611f6",
+    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
   },
   {
     "id": "35228d81-5075-4fa8-8325-d17c24d28fb6",
@@ -6445,6 +6705,12 @@
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
   },
   {
+    "id": "36650ccb-2d5a-40dc-b7a8-6e5897d9536a",
+    "relationType": "verifies",
+    "sourceId": "c3630604-cf19-4baf-a8d8-51968f079078",
+    "targetId": "c3523870-7f44-418e-a30e-72a0a59425d7"
+  },
+  {
     "id": "3679b297-a0cb-422f-8044-daba399b78aa",
     "relationType": "verifies",
     "sourceId": "c5ee2274-53df-4e77-b7ff-8bb12e343a85",
@@ -6455,6 +6721,12 @@
     "relationType": "performed-by",
     "sourceId": "4982156e-b54d-49d7-9b0e-0a68346bc9cb",
     "targetId": "45c95a3b-968d-4b77-8fc3-94af06de5087"
+  },
+  {
+    "id": "36c4bff4-e9b8-4731-884d-40502d165dc7",
+    "relationType": "satisfies",
+    "sourceId": "60fb9531-8072-4f6d-804d-4a00a373a6ba",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
   },
   {
     "id": "36e23665-34a5-474a-a49a-4b011615815e",
@@ -6473,6 +6745,12 @@
     "relationType": "verifies",
     "sourceId": "b5b042bf-52f5-4661-ba60-56bf78f88b79",
     "targetId": "bdcc2573-2424-464e-b160-508cfdc24124"
+  },
+  {
+    "id": "3700ffd4-4e41-4fd4-b050-4b022406fe2b",
+    "relationType": "derives",
+    "sourceId": "a62398ba-f14a-477c-bd17-07a5392dd0c2",
+    "targetId": "3d2a7812-8024-4ed8-8a99-6ff5f5cb53ab"
   },
   {
     "id": "3705796d-c70d-4d28-a65b-4ffa2c9f8dec",
@@ -6780,6 +7058,12 @@
     "targetId": "442358e5-c930-416a-aaec-b5e9b9dd8819"
   },
   {
+    "id": "39d75502-b2f2-48bf-8b69-f27f2cc66068",
+    "relationType": "verifies",
+    "sourceId": "1d597a0b-6963-41de-ab0e-4c7767a496e9",
+    "targetId": "858481b8-0151-44d3-a445-e834dec12ad2"
+  },
+  {
     "id": "39ddad63-f46d-4a1a-8b9d-26dd11e7f2ae",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -6934,6 +7218,12 @@
     "targetId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1"
   },
   {
+    "id": "3a94dc62-8bfd-4840-a269-36a55901aca9",
+    "relationType": "derives",
+    "sourceId": "eb08ed46-d5e2-4f85-a78f-93d38c6b7840",
+    "targetId": "41d3a313-104d-44d7-bd78-446157efc440"
+  },
+  {
     "id": "3a96c9da-0f50-45fe-8a0f-18b24f0b4a94",
     "quote": "we click + and its direct relations appear\nevery relation counts, in either direction and of any type\nevery expansion is the next level",
     "relationType": "derives",
@@ -6952,6 +7242,12 @@
     "relationType": "realises",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "60a37a79-3fb4-435d-82c9-87ec3582f2f8"
+  },
+  {
+    "id": "3aa8253c-cf05-43cf-89dd-f4ad19d01d84",
+    "relationType": "satisfies",
+    "sourceId": "c30ac05e-a63a-4deb-b024-b5f5d3577181",
+    "targetId": "c953566d-e55e-4ade-9d4f-bb1b60373a94"
   },
   {
     "id": "3ab14ea6-47cf-4a31-bada-1c23d3e7db9f",
@@ -6978,10 +7274,10 @@
     "targetId": "f6e3eb61-1cc0-4673-b989-ea195034df38"
   },
   {
-    "id": "3ac6c412-64ce-422c-affb-09bce5a50501",
+    "id": "3acdc3da-0eda-4e15-9a5f-7c6ab425dc3f",
     "relationType": "satisfies",
-    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "82456a4c-7789-4133-89c9-81a3f09eee41"
+    "sourceId": "811927c5-4edd-41c1-9f8d-c3e4aec08ba9",
+    "targetId": "e3268ac9-2544-46b0-95d1-b84eed14f72f"
   },
   {
     "id": "3ad3f2a4-d4ed-4085-9a3d-597252bebab3",
@@ -7167,6 +7463,12 @@
     "relationType": "verifies",
     "sourceId": "fe866c7e-f898-4079-b093-604cbbe4a509",
     "targetId": "80d49c76-ad53-4309-ae2f-fbf5faa449b8"
+  },
+  {
+    "id": "3c3790cb-4e96-4bad-bbe3-58966966d803",
+    "relationType": "verifies",
+    "sourceId": "379d34b3-5881-428d-84be-ab16b65dbab0",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
   },
   {
     "id": "3c3c07de-4286-4298-b261-9303ba502fc4",
@@ -7394,12 +7696,6 @@
     "relationType": "derives",
     "sourceId": "8a93c06a-1e5c-4360-b2c6-c16a367ffc97",
     "targetId": "b3833741-0a68-4714-9b2b-cd84c8de9331"
-  },
-  {
-    "id": "3e14fcd0-a6e4-4ab7-b1ad-deec1be9b239",
-    "relationType": "satisfies",
-    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "95058b84-577d-47ed-b8cb-65445f1c7aba"
   },
   {
     "description": "arranges the views of the model",
@@ -8091,6 +8387,12 @@
     "targetId": "552a8c1f-a9cf-44d1-b918-513fa212e106"
   },
   {
+    "id": "43080fd2-7cb3-46df-b264-19046910b414",
+    "relationType": "satisfies",
+    "sourceId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
+    "targetId": "eb08ed46-d5e2-4f85-a78f-93d38c6b7840"
+  },
+  {
     "id": "4310e472-b064-4179-b833-3dd02121d551",
     "relationType": "verifies",
     "sourceId": "ae65aad2-e11a-4c6e-a8c6-8cad714d817a",
@@ -8145,6 +8447,12 @@
     "relationType": "derives",
     "sourceId": "14e04b23-2a7f-40dd-9997-e2e061bd7e13",
     "targetId": "62fa73a6-2d7a-4671-813f-70dc8f45eff5"
+  },
+  {
+    "id": "438da845-b57b-43ab-934b-dc3b31112d7d",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "7bb78f80-d939-48aa-aeaf-6e398a413261"
   },
   {
     "id": "438dcc1b-8daf-4abd-9ec9-72dcdee05e01",
@@ -8240,13 +8548,6 @@
     "targetId": "95b99c2c-25b2-45a4-96b5-b2197f8dd151"
   },
   {
-    "id": "44532ae7-8e93-4b13-8ab7-93c38062004f",
-    "quote": "Frontend stack keeps the framework, rendering, browsers and the JS budget",
-    "relationType": "derives",
-    "sourceId": "95058b84-577d-47ed-b8cb-65445f1c7aba",
-    "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
-  },
-  {
     "id": "44581c5b-ee4c-48cd-be52-66baa190361f",
     "relationType": "satisfies",
     "sourceId": "917d9018-dff9-45b1-87dc-d01f8ac836bb",
@@ -8317,6 +8618,13 @@
     "targetId": "22418a18-7acd-45b7-a7de-790d90cda253"
   },
   {
+    "id": "454dff0e-8110-41cb-ae07-23559f90f5ae",
+    "quote": "The check, the import and Forge go by the same answers, given once.",
+    "relationType": "derives",
+    "sourceId": "dc1f25ef-f657-48bf-9ef6-f72c8407b638",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "455a8e5e-c7b6-4afe-9dc1-d029ce84aba3",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -8341,6 +8649,12 @@
     "relationType": "derives",
     "sourceId": "fd4bbc67-0b08-414b-b976-68b7728a1d12",
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
+    "id": "457cceea-5cc8-45a7-ba4e-4a4603dc14ef",
+    "relationType": "constrains",
+    "sourceId": "e9dee1c4-387c-467b-8c5f-a50f0e8e992b",
+    "targetId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4"
   },
   {
     "id": "4581d450-5ab6-4cbd-8813-56d874e7a840",
@@ -8662,6 +8976,12 @@
     "targetId": "adf2f053-6d47-4e04-83df-a7722b3e726b"
   },
   {
+    "id": "47c43a92-7dd5-4c15-ac5b-dc59f51a04ab",
+    "relationType": "verifies",
+    "sourceId": "9376262b-8fdf-4072-a508-03f8bcf1e8df",
+    "targetId": "dc1f25ef-f657-48bf-9ef6-f72c8407b638"
+  },
+  {
     "id": "47ca27fe-2d07-4b28-9197-621b435ed527",
     "relationType": "satisfies",
     "sourceId": "156f4473-a44b-424f-b5c1-62e044522faf",
@@ -8692,17 +9012,22 @@
     "targetId": "f6b9184c-e5cc-4c22-8d93-213f49104a12"
   },
   {
-    "id": "48035ef3-3ea4-459c-83de-1dc2f4276bd6",
-    "quote": "the same link\na separate concern in the Hub would help\nrefer to some standard\nUsability (navigation, links, forms, errors)",
-    "relationType": "derives",
-    "sourceId": "e5244b38-b51b-4360-be87-a9c68a205885",
-    "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
-  },
-  {
     "id": "480d2161-0879-4165-928a-c0ceea9ffb6b",
     "relationType": "satisfies",
     "sourceId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7",
     "targetId": "89fa4a8f-2c19-4f02-b39b-cd6b3bf96833"
+  },
+  {
+    "id": "481e0269-b4c2-4ccc-9c56-ebf904707f1b",
+    "relationType": "verifies",
+    "sourceId": "2b2b7b2a-8547-4e5b-adc0-b883460e2835",
+    "targetId": "37012cfb-9a01-4a1d-8b3f-2d79aaa4970d"
+  },
+  {
+    "id": "4824cde5-604d-4e88-8a05-1684887d6713",
+    "relationType": "traces-to",
+    "sourceId": "3f283c76-1814-493c-95f4-4afc32ac873c",
+    "targetId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25"
   },
   {
     "id": "483018d2-da41-4aa3-85ce-1c35d985635f",
@@ -8716,6 +9041,12 @@
     "relationType": "derives",
     "sourceId": "8d4fc219-9b40-49a5-b645-55c706129ea0",
     "targetId": "a2734db2-06ac-481e-ad00-9b5338a4420d"
+  },
+  {
+    "id": "484d746a-b07c-4c9b-9a0e-e43d0c22481f",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
   },
   {
     "id": "48572540-96ef-4be8-a780-259277bcc1c3",
@@ -8888,12 +9219,6 @@
     "relationType": "derives",
     "sourceId": "c758cb28-b8d1-4e68-b6db-e3fb4820916c",
     "targetId": "7f59b9b2-2fd3-448a-9b2f-415c9d1f7a8f"
-  },
-  {
-    "id": "49c961f5-87d2-4a0b-9e20-ba23efeeae4e",
-    "relationType": "traces-to",
-    "sourceId": "95058b84-577d-47ed-b8cb-65445f1c7aba",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
   },
   {
     "id": "49e6b48b-578f-461d-b2d3-867ee0819ecb",
@@ -9136,11 +9461,23 @@
     "targetId": "4b15f0b3-19e6-42ba-b36b-6be8c2630988"
   },
   {
+    "id": "4be963d1-2640-4c51-a9db-8d5fbd748950",
+    "relationType": "verifies",
+    "sourceId": "8ddde1e3-2b3a-4d04-bb78-50b950ed37ac",
+    "targetId": "ca5dabd2-09bc-4d0d-abe0-f264674a1bce"
+  },
+  {
     "id": "4be9971c-3121-47e4-8bf6-025c354c0bf2",
     "quote": "land on it, even if it sits in another view or inside a collapsed system",
     "relationType": "derives",
     "sourceId": "8276f09e-3606-4d74-ae94-0dc674ed6d4c",
     "targetId": "0d5c705a-f262-43c3-a585-e61e0a925ef8"
+  },
+  {
+    "id": "4bf31bca-0b60-46c7-852d-465e8f342979",
+    "relationType": "verifies",
+    "sourceId": "1b5722ed-2221-4925-b74e-20c5ec653571",
+    "targetId": "f7db010b-e15a-4bf1-9f42-e85b0e930e56"
   },
   {
     "id": "4c01ab18-c8eb-4bb9-9750-b19e9e2790eb",
@@ -9222,6 +9559,13 @@
     "targetId": "9f1013dd-241c-4880-a938-d18ef939fe2e"
   },
   {
+    "id": "4c5f3e66-da71-49b3-88fd-2b9e60abfe32",
+    "quote": "For each pack it is plain whether it is on for this project, and why.",
+    "relationType": "derives",
+    "sourceId": "eea18cf5-94b5-41e6-a846-b50ac7e5ce0a",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "4c9041a7-fb8e-46eb-a1a2-c8a4b0df0417",
     "quote": "I want my architecture model to live as plain files I own: one JSON file",
     "relationType": "derives",
@@ -9258,6 +9602,12 @@
     "relationType": "derives",
     "sourceId": "31be950d-eb79-46ca-8d2b-2c7adebeb4e4",
     "targetId": "372273e4-8af5-46b7-a608-30af64164053"
+  },
+  {
+    "id": "4cbd7593-497a-4d0d-af95-e6f51ed6871f",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e"
   },
   {
     "id": "4cbf069e-6b71-454a-8355-8e9db4367e98",
@@ -9830,6 +10180,12 @@
     "targetId": "845b36fd-6167-46a8-9d47-4081bf588b16"
   },
   {
+    "id": "517efd73-492d-466c-b102-09d2ce52fee7",
+    "relationType": "verifies",
+    "sourceId": "0b7ee18e-11a6-4700-98fd-4f97ed1868ad",
+    "targetId": "e3268ac9-2544-46b0-95d1-b84eed14f72f"
+  },
+  {
     "id": "51915d74-dfe3-4084-9c1c-0f2668bc8889",
     "relationType": "verifies",
     "sourceId": "78a3dcd3-5652-4666-953c-09fa91170054",
@@ -9872,6 +10228,12 @@
     "relationType": "derives",
     "sourceId": "7f88f753-6de7-4ff1-949d-04a3450f0825",
     "targetId": "334ca0e5-ba56-48a8-993c-0875043f11d7"
+  },
+  {
+    "id": "51cd1cfa-a2b6-45db-8bcb-e085e1e1e095",
+    "relationType": "traces-to",
+    "sourceId": "c953566d-e55e-4ade-9d4f-bb1b60373a94",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "51f21661-26c1-4cee-a7a1-7ac2582e1db2",
@@ -9929,6 +10291,12 @@
     "relationType": "verifies",
     "sourceId": "1da9874e-1735-4ace-aeb0-775c3ec9f55c",
     "targetId": "20415bf3-ca3b-4385-aad8-6f8f38380c2b"
+  },
+  {
+    "id": "522a4761-9d1c-4b31-91d9-29d51aa3d6d3",
+    "relationType": "traces-to",
+    "sourceId": "eb08ed46-d5e2-4f85-a78f-93d38c6b7840",
+    "targetId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25"
   },
   {
     "id": "522c4163-bdbf-435d-a2bc-526dd2eba7a4",
@@ -10140,6 +10508,12 @@
     "targetId": "cc8568e0-1c2e-42d6-9fcc-90c98e32f910"
   },
   {
+    "id": "53fe0d4a-df3e-493e-8b2c-9092759d0f74",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a"
+  },
+  {
     "id": "541ba305-6767-4a5d-93b7-3084691af153",
     "relationType": "verifies",
     "sourceId": "18420077-cbda-4459-b73b-a25a6e2a923e",
@@ -10227,12 +10601,6 @@
     "targetId": "13cb9717-6aee-4dbd-8f65-27fecf0fe0e1"
   },
   {
-    "id": "54d9a090-7650-4822-a4ac-36c7f9b4064b",
-    "relationType": "traces-to",
-    "sourceId": "f3190c2b-5608-40ce-8aa2-b65c4107fac1",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
-  },
-  {
     "id": "54e627b4-ab6b-4c8a-9ab0-699b568819b7",
     "quote": "on the desktop I want … a model file that reloads when it changes on disk",
     "relationType": "derives",
@@ -10305,6 +10673,12 @@
     "targetId": "67c60d95-774c-4f55-978a-9ad63e9f256a"
   },
   {
+    "id": "553fedeb-c61c-4529-bdf3-7b1046112102",
+    "relationType": "traces-to",
+    "sourceId": "d26620a9-f5be-4b58-876e-1d7fa99c891e",
+    "targetId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25"
+  },
+  {
     "id": "55597960-8472-4055-b2f1-7d4d355f4a30",
     "quote": "I need to freeze where we are",
     "relationType": "derives",
@@ -10343,12 +10717,6 @@
     "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
   },
   {
-    "id": "55a8ee7f-986c-48b2-9039-0e6e6496cab3",
-    "relationType": "verifies",
-    "sourceId": "6d41ab93-a6c7-4659-bbb7-66bdf62bfc6d",
-    "targetId": "28ee1b6c-9414-431a-971d-a78121727e5c"
-  },
-  {
     "id": "55aefb40-91d5-439d-aaba-65e461a3351d",
     "relationType": "constrains",
     "sourceId": "427cb7f5-d53b-4791-98e6-d2d753ae810f",
@@ -10366,6 +10734,13 @@
     "relationType": "derives",
     "sourceId": "22500ddb-c41a-4f6e-96d5-a574cfd33d5e",
     "targetId": "7ef5cf61-e50b-4455-b7be-80ee13afafc2"
+  },
+  {
+    "id": "55e2d680-6a45-4231-9001-d66914f45333",
+    "quote": "Linters, analysers and secret scanners write their findings in one format; a rule that needs their number works without a script of the project's own.",
+    "relationType": "derives",
+    "sourceId": "5db0bd70-46ac-4d53-8f4b-6e2bd6477ae0",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "55ef37ed-1e53-4df2-9227-9550a19b00df",
@@ -10399,6 +10774,12 @@
     "relationType": "verifies",
     "sourceId": "87e4b9b7-fbb8-49a5-930c-69a510b5e22e",
     "targetId": "5a04eaf0-1673-4faa-bf62-a6096ca1362f"
+  },
+  {
+    "id": "563009f5-49d1-4093-ba9e-8245d67479c9",
+    "relationType": "verifies",
+    "sourceId": "4c4ce6be-b9cd-4e03-a933-55befde33aff",
+    "targetId": "e9699a90-f4df-439f-86e9-aeb127f1218e"
   },
   {
     "id": "56495862-8598-4d1b-9f08-089e143dd959",
@@ -10498,6 +10879,13 @@
     "relationType": "satisfies",
     "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
     "targetId": "2655a61a-012f-4eaf-97ba-12a6880e1d73"
+  },
+  {
+    "id": "574c508b-d683-40b3-817c-cb8cfee13790",
+    "quote": "the same link\na separate concern in the Hub would help\nrefer to some standard\nUsability (navigation, links, forms, errors)",
+    "relationType": "derives",
+    "sourceId": "858481b8-0151-44d3-a445-e834dec12ad2",
+    "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
   },
   {
     "id": "576279bc-b492-4473-a4f4-3ce39aed3f8b",
@@ -10677,6 +11065,12 @@
     "targetId": "9d82c358-fb01-4cc3-a632-72500811e9f0"
   },
   {
+    "id": "58fbd1d3-2f81-41a9-a62d-be58d9652f16",
+    "relationType": "satisfies",
+    "sourceId": "03d6d7e6-d633-43bb-a5bb-b1583813ece6",
+    "targetId": "c953566d-e55e-4ade-9d4f-bb1b60373a94"
+  },
+  {
     "id": "5906bfce-bba0-4401-b6de-0a0425abc83f",
     "relationType": "satisfies",
     "sourceId": "6d563737-4cfb-4ccd-993e-2f1c5deaf753",
@@ -10693,6 +11087,12 @@
     "relationType": "satisfies",
     "sourceId": "d3ee2fc1-24f6-4646-af5f-7b98157ce4aa",
     "targetId": "60fea5d7-4a7f-43bd-a414-84a44901839e"
+  },
+  {
+    "id": "592fcd41-44c7-4d28-960d-523c199f4c21",
+    "relationType": "traces-to",
+    "sourceId": "e9699a90-f4df-439f-86e9-aeb127f1218e",
+    "targetId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25"
   },
   {
     "id": "593b0943-b814-4f82-9968-6844f3417d47",
@@ -10771,6 +11171,12 @@
     "targetId": "96567076-f331-4fb7-8ffa-1ada5567f9f3"
   },
   {
+    "id": "599bd131-f336-41ed-bc0c-bcf673dc9f2e",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf"
+  },
+  {
     "id": "599c79eb-ee6c-4e21-be7b-1d7ea4427038",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -10802,6 +11208,13 @@
     "targetId": "c14edd18-a87d-41d2-9870-a407c7ce25e7"
   },
   {
+    "id": "59c2e769-66f2-43d0-805a-aa7133ec3778",
+    "quote": "How a rule is measured depends on the project's environment, so a pack brings only the number that has to come out, and the project brings what measures it.",
+    "relationType": "derives",
+    "sourceId": "192e8f18-d487-424e-8950-69293afa3606",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "59d0158b-a7f5-4c62-a7d5-e050b9d25071",
     "quote": "the Fitness stage writes the sensor's name alone in measure",
     "relationType": "derives",
@@ -10827,6 +11240,12 @@
     "sourceId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7",
     "targetId": "fe8297c1-fd3c-43e0-80cd-6a5d6224bad0",
     "technology": "HTTPS"
+  },
+  {
+    "id": "59f07aa1-7faf-496a-8b2a-5ba0c4436e01",
+    "relationType": "verifies",
+    "sourceId": "9e072c50-0579-4c6b-8ed4-3f582edba368",
+    "targetId": "192e8f18-d487-424e-8950-69293afa3606"
   },
   {
     "id": "59f43608-fdd3-44c6-a673-ef2880641e92",
@@ -11050,12 +11469,6 @@
     "relationType": "satisfies",
     "sourceId": "eff2f9a4-1743-4db0-937d-2d94e6d7f68a",
     "targetId": "affc810e-69c8-4dc5-9dd4-97ccaa015ea3"
-  },
-  {
-    "id": "5bf04cb0-3d04-4a32-885b-adb0e887dc56",
-    "relationType": "satisfies",
-    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712"
   },
   {
     "id": "5c0463e5-3d29-45b8-8127-fea101ba773c",
@@ -11389,6 +11802,12 @@
     "targetId": "cc126186-6fbd-4fd3-b241-8f3333905236"
   },
   {
+    "id": "5eae62b7-abcb-4c3e-a231-5762f0839524",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "37012cfb-9a01-4a1d-8b3f-2d79aaa4970d"
+  },
+  {
     "id": "5ebce144-5bad-46af-9de1-9a00556dee4d",
     "relationType": "satisfies",
     "sourceId": "156f4473-a44b-424f-b5c1-62e044522faf",
@@ -11407,6 +11826,12 @@
     "sourceId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05",
     "targetId": "7f0b17a3-f89a-4ace-b540-3ad12e1d6f33",
     "technology": "GitHub Actions, vsce"
+  },
+  {
+    "id": "5ef85a83-06f5-493b-ac03-e4d76d1ec946",
+    "relationType": "traces-to",
+    "sourceId": "cda13e7f-1703-4d3a-82f6-17b80acc2762",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "5f07600c-ef6e-4797-b2cc-e522f42b65fb",
@@ -11598,17 +12023,10 @@
     "targetId": "ed9cf496-4559-4eed-bbac-8ba6d7d76300"
   },
   {
-    "id": "605490ac-90df-42da-909e-c2f1dd7e8f48",
-    "quote": "versioning, showing the version in the application",
+    "id": "6065e6d6-4a02-4706-a02f-a49ef5727c3a",
     "relationType": "derives",
-    "sourceId": "28ee1b6c-9414-431a-971d-a78121727e5c",
-    "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
-  },
-  {
-    "id": "6063ca95-9f48-462f-8516-d24bf6f78cfc",
-    "relationType": "traces-to",
-    "sourceId": "9e09b3d9-9b21-487e-97de-2a692eb3f714",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
+    "sourceId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335",
+    "targetId": "41d3a313-104d-44d7-bd78-446157efc440"
   },
   {
     "id": "6067f020-2caa-40a7-909c-c60da25cf066",
@@ -11724,6 +12142,12 @@
     "targetId": "6bac0ed5-1098-4e98-9d65-5d29819c56e5"
   },
   {
+    "id": "6103b9a5-4583-4c01-9bde-f1edb9fe1a37",
+    "relationType": "satisfies",
+    "sourceId": "811927c5-4edd-41c1-9f8d-c3e4aec08ba9",
+    "targetId": "a334e979-0ef6-4cd4-8a2a-18b9b0ffb7be"
+  },
+  {
     "id": "610b523a-92f1-4d92-a359-adbc77bcf608",
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
@@ -11748,12 +12172,6 @@
     "relationType": "derives",
     "sourceId": "3be3c4db-ccd3-44af-9646-a37a102a5533",
     "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
-  },
-  {
-    "id": "613f8d51-08dd-43e1-b2cd-73ab004180c8",
-    "relationType": "verifies",
-    "sourceId": "c15bdc9f-5d69-4545-8992-a42fa116d0be",
-    "targetId": "82456a4c-7789-4133-89c9-81a3f09eee41"
   },
   {
     "id": "615085e5-1249-42cb-b130-975958dca85d",
@@ -11821,6 +12239,12 @@
     "relationType": "traces-to",
     "sourceId": "23ffaa2e-1e6d-4cdf-b7c7-1aa294787bf7",
     "targetId": "0844cfc0-df6f-40b6-ac08-18c1327bf90a"
+  },
+  {
+    "id": "61ecf1fd-7049-4b78-96ff-1f3649366b61",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a"
   },
   {
     "id": "61f0228e-5f40-4237-8111-bddb754839e9",
@@ -11980,12 +12404,6 @@
     "relationType": "derives",
     "sourceId": "0d35fb32-107c-4429-8b48-51007268c0ba",
     "targetId": "559faf51-415a-4d8e-b9ab-76e1f1bfe350"
-  },
-  {
-    "id": "62e88c1a-37aa-4ee4-b682-793f8a0a62b8",
-    "relationType": "traces-to",
-    "sourceId": "28ee1b6c-9414-431a-971d-a78121727e5c",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
   },
   {
     "id": "62f722e8-c839-43b4-abff-97f1f1c0ba0d",
@@ -12188,16 +12606,16 @@
     "targetId": "526d3343-1e09-4ecf-bb18-a5a1fcdf1097"
   },
   {
-    "id": "647e7af0-629e-47ba-95ac-58349d28527b",
-    "relationType": "traces-to",
-    "sourceId": "e5244b38-b51b-4360-be87-a9c68a205885",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
-  },
-  {
     "id": "648213c4-41c0-47db-8503-a50bd576e417",
     "relationType": "constrains",
     "sourceId": "41d43d27-9948-4729-8a80-5fef3f720ac3",
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
+  },
+  {
+    "id": "6486ed19-da69-4863-a34a-f68b6d1d0d08",
+    "relationType": "verifies",
+    "sourceId": "feea8f19-50b6-4726-ad2e-fc333da9fb89",
+    "targetId": "50f8475d-7612-46db-9765-fba8a4b82cc3"
   },
   {
     "id": "64923562-9518-4fe1-ae91-61bbf6a11945",
@@ -12268,6 +12686,12 @@
     "relationType": "verifies",
     "sourceId": "c3ddd6d9-b198-4152-b1ae-19c371217541",
     "targetId": "dbd8b82b-93bc-4320-98b8-31c3ddbb0a0b"
+  },
+  {
+    "id": "6557dc36-11f5-4d0d-b518-f9a87e556125",
+    "relationType": "verifies",
+    "sourceId": "fb0007c7-d107-4551-bde1-c70f9196c531",
+    "targetId": "49045805-b978-41d6-8327-e5c11e30cbf1"
   },
   {
     "id": "6557f17b-4c67-47b8-8d48-933da07ffc2c",
@@ -12614,6 +13038,12 @@
     "targetId": "45fe7daf-be38-40b8-8d7e-4286c482eb6d"
   },
   {
+    "id": "682260dd-9a72-41b8-bf34-af74b0092d4a",
+    "relationType": "verifies",
+    "sourceId": "0ac4982c-f859-45e9-8c7d-bff72dd779fb",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
+  },
+  {
     "id": "683782eb-7cc6-4ef3-be3d-e58034ad1cd7",
     "relationType": "satisfies",
     "sourceId": "5440fe6d-8ae5-4c57-858d-41a4e1c087c9",
@@ -12677,6 +13107,12 @@
     "targetId": "1099eea0-6d6c-4baf-b60c-a1af3ad091c9"
   },
   {
+    "id": "68ec62c1-c4c1-4f4f-a135-708ff5b289ad",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f"
+  },
+  {
     "id": "690e1723-07ca-414b-9fcb-bb2263f4307d",
     "relationType": "traces-to",
     "sourceId": "aad5d2af-06e6-428e-bf64-96472564166b",
@@ -12706,12 +13142,6 @@
     "relationType": "verifies",
     "sourceId": "d6e2d195-7e07-4a76-b1b4-e9bd46f1d8d1",
     "targetId": "e1de6e31-29c1-446b-97a3-bf26ea3eafad"
-  },
-  {
-    "id": "695db716-249e-4a7b-8716-9cd281ae6841",
-    "relationType": "verifies",
-    "sourceId": "e7514bfa-6fc2-4430-aeea-970d747db9e2",
-    "targetId": "9d945abc-1ed0-4581-968f-72b4874539f6"
   },
   {
     "id": "697b0c51-fb10-4a2b-991b-e57dc6d2751c",
@@ -13150,6 +13580,13 @@
     "targetId": "1900526a-7b23-4ac7-b19d-4bc2c9ad8fff"
   },
   {
+    "id": "6c978e8d-8807-493e-a3c4-930272027c14",
+    "quote": "look at them … before I commit",
+    "relationType": "derives",
+    "sourceId": "50f8475d-7612-46db-9765-fba8a4b82cc3",
+    "targetId": "4b15f0b3-19e6-42ba-b36b-6be8c2630988"
+  },
+  {
     "id": "6cac335c-8b45-4bfc-8342-b1d186b49936",
     "relationType": "verifies",
     "sourceId": "dd45e96b-fd5f-46f2-ada0-1c8a626598ad",
@@ -13193,6 +13630,13 @@
     "relationType": "interacts",
     "sourceId": "d3ee2fc1-24f6-4646-af5f-7b98157ce4aa",
     "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
+  },
+  {
+    "id": "6d36e507-80d0-4b35-94f8-6af498d2aeb3",
+    "quote": "The check, the import and Forge go by the same answers, given once.",
+    "relationType": "derives",
+    "sourceId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "6d48eecd-4d98-456a-9ab5-42453d75b4f3",
@@ -13239,6 +13683,12 @@
     "relationType": "verifies",
     "sourceId": "d8b001e0-47ab-4397-a986-157a4e0601e9",
     "targetId": "18d7658e-a9dd-40c7-b571-ae6a25601c62"
+  },
+  {
+    "id": "6db09153-5486-4eaa-8de5-5332e64e66e2",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "6d4e75f8-a1ef-46f1-840a-92d8ff97115a"
   },
   {
     "id": "6db15f9d-adae-426d-83b4-ad485389c459",
@@ -13367,6 +13817,12 @@
     "targetId": "85daf72a-7014-48d9-bbbd-e240ac96e940"
   },
   {
+    "id": "6e7d383a-a46b-4263-ac4b-720df6c59f5f",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
+  },
+  {
     "id": "6e80875b-9286-4feb-84ee-e2e7a7e4aedb",
     "relationType": "verifies",
     "sourceId": "cd991253-396d-47be-ae07-a0e295ef5e5a",
@@ -13428,6 +13884,13 @@
     "targetId": "d4f7692d-6731-4516-ba02-d1e8ce033752"
   },
   {
+    "id": "6ed127ce-e4aa-4063-9589-c298a676dd6b",
+    "quote": "The check, the import and Forge go by the same answers, given once",
+    "relationType": "derives",
+    "sourceId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "6eeb9685-5dab-4e8a-ae66-e00bbf7181b3",
     "quote": "the first step gives the paths to the sensors",
     "relationType": "derives",
@@ -13439,6 +13902,13 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "0dea3492-0349-491f-a744-5ed676143d7e"
+  },
+  {
+    "id": "6f07116e-4a92-4c1f-9f15-13f2bf32c0a5",
+    "quote": "The technology stack is a decision too, but the Hub leaves an empty place for the choice rather than making one.\nIt asks for the frontend, the backend, the database, the communication, the infrastructure and anything else one by one.",
+    "relationType": "derives",
+    "sourceId": "ca5dabd2-09bc-4d0d-abe0-f264674a1bce",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "6f295f6e-966f-4906-b9b6-c66a66793c39",
@@ -13625,6 +14095,12 @@
     "targetId": "ccd1ab26-ff07-4a21-bb68-1d62c38fbdc3"
   },
   {
+    "id": "70ace220-60de-431d-8fb8-20846afa4e75",
+    "relationType": "satisfies",
+    "sourceId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a",
+    "targetId": "eea18cf5-94b5-41e6-a846-b50ac7e5ce0a"
+  },
+  {
     "id": "70aee9f0-e674-4fab-844d-4a95a645adea",
     "relationType": "satisfies",
     "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
@@ -13704,12 +14180,6 @@
     "relationType": "performed-by",
     "sourceId": "e5e813ae-8009-40ae-982e-362fdbc67db4",
     "targetId": "c1c3c2ce-497e-4ebb-806f-c5beb9fa9815"
-  },
-  {
-    "id": "71892bc8-63be-47b7-8255-094a5b98b8fe",
-    "relationType": "satisfies",
-    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "28ee1b6c-9414-431a-971d-a78121727e5c"
   },
   {
     "id": "71a83d2d-493d-4868-8135-080ccccf5010",
@@ -13811,6 +14281,12 @@
     "targetId": "565e5122-1760-436e-abc1-27ede4312bdc"
   },
   {
+    "id": "724ab785-7f54-40ad-ba6a-a97eb7a66f16",
+    "relationType": "traces-to",
+    "sourceId": "49045805-b978-41d6-8327-e5c11e30cbf1",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "724caad4-ae17-405c-a8b3-137b2e083d56",
     "relationType": "constrains",
     "sourceId": "a8d85e43-4d58-4cae-b61a-4de9f457194a",
@@ -13834,12 +14310,6 @@
     "relationType": "derives",
     "sourceId": "77e18ea3-eff8-4f86-b64c-f32b1a66ab80",
     "targetId": "fdd25640-6955-44fd-bb26-3440644f8614"
-  },
-  {
-    "id": "726784c8-b691-492d-99a0-fa16db7f60a6",
-    "relationType": "verifies",
-    "sourceId": "1d597a0b-6963-41de-ab0e-4c7767a496e9",
-    "targetId": "e5244b38-b51b-4360-be87-a9c68a205885"
   },
   {
     "id": "7269b0d5-46c6-4b6d-bb20-fbadc421a2bd",
@@ -13903,6 +14373,12 @@
     "relationType": "derives",
     "sourceId": "b64ef28c-1f81-49fc-ae67-0c6243d378fa",
     "targetId": "a6fb0b37-f3ed-4e0c-84a5-1e2b313bed12"
+  },
+  {
+    "id": "72e4350b-4d81-420e-b25b-64ab9f1d1de4",
+    "relationType": "satisfies",
+    "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
+    "targetId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf"
   },
   {
     "id": "72ee08d6-0ef2-48d2-a812-849c5931c6af",
@@ -14364,6 +14840,12 @@
     "targetId": "ef68b905-45d2-4f6c-bce7-a2d20802f7b5"
   },
   {
+    "id": "769c7a70-6fd4-4e69-986b-c56ae71c7650",
+    "relationType": "derives",
+    "sourceId": "37012cfb-9a01-4a1d-8b3f-2d79aaa4970d",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "76a196c9-2510-4686-8da3-6373fa794f8d",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -14413,6 +14895,12 @@
     "relationType": "derives",
     "sourceId": "1b4b50ca-d1e7-4160-9773-50aaa35cdb94",
     "targetId": "d8c06b7a-97f4-4e61-a9e5-5145b56c1e64"
+  },
+  {
+    "id": "76d650e0-fe99-433b-b974-c96bc515f263",
+    "relationType": "verifies",
+    "sourceId": "b0ae1d15-4204-4c0b-8036-d522cb3053ee",
+    "targetId": "dc11fe2f-4be4-4548-a60c-0f429f1db53d"
   },
   {
     "id": "76d7ab61-23ff-4390-953f-d59976c3bcb6",
@@ -14691,6 +15179,12 @@
     "targetId": "f7bf20b8-9baf-4c85-9da4-ddf93f457a98"
   },
   {
+    "id": "7854e1a6-7326-41c8-b215-d3f33548b213",
+    "relationType": "satisfies",
+    "sourceId": "c30ac05e-a63a-4deb-b024-b5f5d3577181",
+    "targetId": "a66b65d9-6720-42b0-b8aa-7edcffb172c6"
+  },
+  {
     "id": "7866af0f-da7c-430a-90ce-40f0aecb7dd9",
     "relationType": "traces-to",
     "sourceId": "a590d935-5ebb-42f7-a2ae-4606be15a0f1",
@@ -14819,13 +15313,6 @@
     "relationType": "verifies",
     "sourceId": "77d3b097-de63-442a-a465-7f28b2703927",
     "targetId": "6112cae6-1cc4-4f66-b80a-35936be0f64d"
-  },
-  {
-    "id": "79545cdd-0e15-4364-bed3-5bc2dcacd746",
-    "quote": "The questions in the packs are split into levels",
-    "relationType": "derives",
-    "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "79578a93-8e00-40ad-b8c3-156448c86ee3",
@@ -15204,6 +15691,12 @@
     "targetId": "0547a0d4-ee5c-4a35-a763-c3be86838039"
   },
   {
+    "id": "7bc77d47-b754-4387-856b-2cb526dc3012",
+    "relationType": "verifies",
+    "sourceId": "fb0007c7-d107-4551-bde1-c70f9196c531",
+    "targetId": "ca5dabd2-09bc-4d0d-abe0-f264674a1bce"
+  },
+  {
     "id": "7bd99e8d-3d67-48c2-ac5e-47b1f535bae7",
     "relationType": "verifies",
     "sourceId": "ba8fe9be-eac4-4f43-9b64-f70328007873",
@@ -15226,6 +15719,12 @@
     "relationType": "implements",
     "sourceId": "e7c8c7ff-8512-490c-aeda-9fb3a6367dab",
     "targetId": "ba0d2e93-b48a-49cd-bc41-4f6f522a70f7"
+  },
+  {
+    "id": "7c0ad75a-26de-4f85-9e64-db6baf3709e8",
+    "relationType": "satisfies",
+    "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
   },
   {
     "id": "7c0b204e-ae9d-4468-90c0-ffcd21f6d30b",
@@ -15262,6 +15761,12 @@
     "relationType": "satisfies",
     "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
     "targetId": "69f91d0f-63bc-4f76-8374-e65912b792f2"
+  },
+  {
+    "id": "7c82a0ce-f88a-46da-a8c0-aa6117576d08",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "6b345f2c-f84d-4130-934d-e24e93e0a6df"
   },
   {
     "id": "7cadc7ff-f852-43c1-a271-db6d739abff7",
@@ -15320,6 +15825,12 @@
     "relationType": "verifies",
     "sourceId": "bd08e9b1-6e67-4e9e-b547-d64f8f2c61ed",
     "targetId": "edeed462-51eb-4468-86e0-fdd29f88d70f"
+  },
+  {
+    "id": "7d19f0d0-e094-4835-b978-37329daf1774",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
   },
   {
     "id": "7d26746c-3f84-4530-bd84-71a8d30df1b7",
@@ -15601,6 +16112,12 @@
     "targetId": "66f52b96-9f8d-4129-bd59-9bf173fee29d"
   },
   {
+    "id": "7f5bc06b-f3d1-45ff-9819-6019a006e818",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "f7db010b-e15a-4bf1-9f42-e85b0e930e56"
+  },
+  {
     "id": "7f6251d2-a387-4db0-bb66-5588ea025ccf",
     "relationType": "verifies",
     "sourceId": "1480bdf5-1800-4854-8000-8ad63200a29c",
@@ -15631,10 +16148,22 @@
     "targetId": "9974cafc-2bf1-4734-a036-49ee9ace3642"
   },
   {
+    "id": "7fb016aa-a5bb-4f37-b4db-0c462623cc35",
+    "relationType": "verifies",
+    "sourceId": "2cc1b969-63e7-4a23-9ecf-2dcd5e84e41e",
+    "targetId": "e3268ac9-2544-46b0-95d1-b84eed14f72f"
+  },
+  {
     "id": "7fba9937-3e1d-46f0-9731-cb7ce5966f2b",
     "relationType": "traces-to",
     "sourceId": "9cf4dc15-4d62-46f1-8ccd-19019ad0af3c",
     "targetId": "0e7cbb1d-8c19-4928-a1d7-4fe97c2d6ad3"
+  },
+  {
+    "id": "7fc8bbce-40cc-4776-b2d9-bc7872014fec",
+    "relationType": "traces-to",
+    "sourceId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "7fcb010f-7807-4ea6-8a9f-337cecb8e249",
@@ -15735,6 +16264,12 @@
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
     "targetId": "070f6fa7-ac60-442d-97cd-d384e79ff734"
+  },
+  {
+    "id": "804faefd-29aa-4900-a78d-b011863a23b5",
+    "relationType": "traces-to",
+    "sourceId": "5c2711e5-0310-4b18-afab-d0738f1e37f8",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "809c3a85-0086-4257-b4f5-cdeb99368115",
@@ -15852,6 +16387,12 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "2c72f411-c7ac-4398-8dad-8651e0a14f18"
+  },
+  {
+    "id": "81d45667-09cf-4e5c-bf2d-13058016d069",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
   },
   {
     "id": "81daeb06-6f33-45b7-9bac-7d8ec6d8b2c3",
@@ -15980,6 +16521,12 @@
     "relationType": "satisfies",
     "sourceId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05",
     "targetId": "52675b0e-52f3-4804-b7cd-71d75ba26518"
+  },
+  {
+    "id": "82c934a5-1591-48cf-9551-85df060511ed",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "27345354-abb0-4532-8509-163eb769d255"
   },
   {
     "id": "82d86482-daed-4839-b554-a6c86db99e5c",
@@ -16237,6 +16784,13 @@
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
     "targetId": "9099ca76-445d-41b8-9565-cc7919a11477"
+  },
+  {
+    "id": "85be4833-69e6-405a-ad3f-9c43a50d7594",
+    "quote": "The Hub says that a project gets only the practices it needs, so a person can answer the five questions there and see which those are, and take all of them to Studio.",
+    "relationType": "derives",
+    "sourceId": "c953566d-e55e-4ade-9d4f-bb1b60373a94",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
   },
   {
     "id": "85c5defc-2e89-4d15-bdda-40a728160b08",
@@ -16504,6 +17058,12 @@
     "targetId": "320cca7d-ae05-48b4-9cdf-c7bc1d5a0d55"
   },
   {
+    "id": "876e4777-47f1-443a-a20d-213f730e37ad",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a"
+  },
+  {
     "id": "878a044f-5f7c-4082-953f-42f21eff4f87",
     "quote": "The fitness function has to be corrected after the key attributes of fitness functions",
     "relationType": "derives",
@@ -16568,6 +17128,12 @@
     "targetId": "1e7dacab-93d5-4418-b19a-03b316baf8c4"
   },
   {
+    "id": "87d7ad18-f994-4c45-aa5f-4f739482924f",
+    "relationType": "traces-to",
+    "sourceId": "a66b65d9-6720-42b0-b8aa-7edcffb172c6",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "87f1e2b8-5367-4cc2-85c8-a0fa5c25670c",
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
@@ -16612,6 +17178,12 @@
     "targetId": "0b8590ab-daf6-4b95-972e-67d03a743b74"
   },
   {
+    "id": "88373861-fb0d-4eb7-8449-da0f4a476bf5",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "7b4fefc1-6e9d-4a51-8879-b19c10a0b897"
+  },
+  {
     "id": "8851d77c-44ad-4496-9c02-c5b0d821fdba",
     "relationType": "interacts",
     "sourceId": "156f4473-a44b-424f-b5c1-62e044522faf",
@@ -16635,6 +17207,14 @@
     "relationType": "verifies",
     "sourceId": "43732a01-c185-4bf4-8484-ee82f74955c1",
     "targetId": "55aaeeca-7d93-4c88-b8f0-5050aca3d91a"
+  },
+  {
+    "id": "8896dd62-feaf-41e3-8276-d82e4a54f1f0",
+    "label": "reads the concern packs of (or the project's own Hub)",
+    "relationType": "interacts",
+    "sourceId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
+    "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a",
+    "technology": "HTTPS"
   },
   {
     "id": "889c8b54-e220-41be-b1af-139ad1ed75c1",
@@ -16735,6 +17315,12 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "92cc1d25-e7f4-434d-963e-7ece6b4c44d4"
+  },
+  {
+    "id": "892653fb-f83f-41c3-beb1-d9c6ab5fca26",
+    "relationType": "verifies",
+    "sourceId": "37792bcd-ff31-4883-a022-1a2b35027636",
+    "targetId": "7bb78f80-d939-48aa-aeaf-6e398a413261"
   },
   {
     "id": "8927f891-a661-4d9e-9ec7-c8a38ead4763",
@@ -16896,6 +17482,12 @@
     "relationType": "satisfies",
     "sourceId": "67072b4e-8c08-43f1-a10b-98fb314dccb5",
     "targetId": "7a906485-5df7-4650-a695-fb3bca2dd075"
+  },
+  {
+    "id": "8a6b44b1-71d9-4886-a08a-1229ba580440",
+    "relationType": "verifies",
+    "sourceId": "1e9cfa00-57b8-4aa1-9c49-57ebc3a95cbe",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
   },
   {
     "id": "8a76b1c8-4c16-40e0-b772-bb12e12e466e",
@@ -17129,6 +17721,19 @@
     "relationType": "derives",
     "sourceId": "5695b57f-3488-472f-ad04-ae53dd366ede",
     "targetId": "48604bc7-944d-4bea-bf39-ec39a7b329b0"
+  },
+  {
+    "id": "8c774be3-87f5-433c-91de-5045c803164e",
+    "quote": "One decision, at most two questions, and at most three rules that can be checked",
+    "relationType": "derives",
+    "sourceId": "7bb78f80-d939-48aa-aeaf-6e398a413261",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
+    "id": "8c7add9a-7429-4ece-b868-7de9e49230d7",
+    "relationType": "satisfies",
+    "sourceId": "811927c5-4edd-41c1-9f8d-c3e4aec08ba9",
+    "targetId": "49045805-b978-41d6-8327-e5c11e30cbf1"
   },
   {
     "id": "8c852c89-11a7-44d9-b7d7-73c72862b2e2",
@@ -17371,6 +17976,12 @@
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
+    "id": "8eb8d11e-4250-412f-b55d-af2d27657225",
+    "relationType": "satisfies",
+    "sourceId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a",
+    "targetId": "664c194d-68b9-4ed5-a495-2b00e9347116"
+  },
+  {
     "id": "8ebab652-66a6-41e1-ba1e-fb399fa8afd0",
     "quote": "every accepted decision of a model the system depends on binds it unless the system waives it\na standard neither applied nor waived … is an error by default",
     "relationType": "derives",
@@ -17401,6 +18012,12 @@
     "relationType": "verifies",
     "sourceId": "58502df3-d03b-40a1-9239-fb6d5956e66b",
     "targetId": "6994c3bf-c6c7-4cdd-ba2f-ed0b6b5a6179"
+  },
+  {
+    "id": "8ed43da6-602f-49ad-9422-abff54c01fc7",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "7b4fefc1-6e9d-4a51-8879-b19c10a0b897"
   },
   {
     "id": "8ed82414-b211-4fb4-978f-1bf89417de9d",
@@ -17680,6 +18297,12 @@
     "targetId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1"
   },
   {
+    "id": "91442473-6a84-4332-b2ce-af93207dc305",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "af32de4c-0d48-494c-8a41-a8d480a8c5ae"
+  },
+  {
     "id": "914e472a-ea7b-451b-b75c-69a57f602b20",
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
@@ -17774,6 +18397,12 @@
     "targetId": "c3e95346-db9e-4a56-a656-079ff1be764a"
   },
   {
+    "id": "9214c910-7089-4dfb-9208-b0796ba0c661",
+    "relationType": "satisfies",
+    "sourceId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
+  },
+  {
     "id": "921bb4d6-c97d-4b2e-a33c-1f6f78f10568",
     "relationType": "traces-to",
     "sourceId": "ed01c892-c440-4072-a41d-cb3ffdaee97e",
@@ -17790,6 +18419,12 @@
     "relationType": "verifies",
     "sourceId": "4cf7fd00-52c2-4db5-8400-117aff7f3d3c",
     "targetId": "86ed19b4-4ff0-4fc3-a24c-612527247841"
+  },
+  {
+    "id": "92358d48-0258-4ada-8338-20b2f04b6451",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "f7db010b-e15a-4bf1-9f42-e85b0e930e56"
   },
   {
     "id": "923ac395-85f0-49a8-a2ea-2325c1b15d4c",
@@ -17975,12 +18610,6 @@
     "targetId": "ee4640ad-5252-4acf-8467-9bee0bf2e1e6"
   },
   {
-    "id": "93d756b4-57b0-45fc-bc39-79836733d7fa",
-    "relationType": "satisfies",
-    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
-    "targetId": "82456a4c-7789-4133-89c9-81a3f09eee41"
-  },
-  {
     "id": "93e155ea-b961-4222-80e2-f341122257e6",
     "relationType": "traces-to",
     "sourceId": "7622ecf5-5747-498f-b04f-91564c72028a",
@@ -17994,7 +18623,7 @@
   },
   {
     "id": "93e9e8b4-3e0e-45d5-a809-a3eaa207ed1e",
-    "quote": "Mobile & perceived performance (takes Web Vitals lab and field separately for mobile and desktop, Reflow 320 px, touch targets, screenshots on phones)\nthe look in mobile mode\ndata from real users stays with one's own RUM",
+    "quote": "Mobile & perceived performance (takes Web Vitals lab and field separately for mobile and desktop\nthe look in mobile mode\ndata from real users stays with one's own RUM",
     "relationType": "derives",
     "sourceId": "9e09b3d9-9b21-487e-97de-2a692eb3f714",
     "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
@@ -18004,6 +18633,12 @@
     "relationType": "verifies",
     "sourceId": "3b520b58-110b-4bc4-8ad1-002d6156912e",
     "targetId": "aa224feb-7fcb-4df0-9a3b-a98655d2bf22"
+  },
+  {
+    "id": "93efbe49-4a99-4fb2-9f8a-a8bf85d34897",
+    "relationType": "verifies",
+    "sourceId": "e66be393-ba51-4056-a315-49d26aeaa283",
+    "targetId": "a62398ba-f14a-477c-bd17-07a5392dd0c2"
   },
   {
     "id": "9410d3a8-ac48-4b34-aede-03d3c429e807",
@@ -18142,6 +18777,12 @@
     "relationType": "verifies",
     "sourceId": "6da94bdb-e378-48e4-a45e-3ebb1e5df427",
     "targetId": "e1dd7654-02cb-4ee5-961a-c6520f58c890"
+  },
+  {
+    "id": "950fda67-7ac5-4dd3-a179-f741f7d2b129",
+    "relationType": "verifies",
+    "sourceId": "9e01fd80-d9db-4306-b08d-f1374b4d47e6",
+    "targetId": "d26620a9-f5be-4b58-876e-1d7fa99c891e"
   },
   {
     "id": "9515d9ea-40a2-4db2-8edc-d0a64341b33f",
@@ -18324,6 +18965,12 @@
     "targetId": "4707ec98-b00b-4497-8eee-6ed84a3b9903"
   },
   {
+    "id": "96b309ef-1a7f-49a9-916b-8f92337a5310",
+    "relationType": "traces-to",
+    "sourceId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335",
+    "targetId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25"
+  },
+  {
     "id": "96b61018-2bea-4ded-b90b-3cf37d51fa5c",
     "relationType": "satisfies",
     "sourceId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
@@ -18447,10 +19094,22 @@
     "targetId": "b31b7010-9549-4e4e-ba5d-dd09f0b9d373"
   },
   {
+    "id": "98117bde-22f4-4cbb-a297-ffe11e23a1a6",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
+  },
+  {
     "id": "9819ca27-9940-41bf-9022-0427c75c3576",
     "relationType": "satisfies",
     "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
     "targetId": "92687db2-c9c0-4cb5-b380-ff60239dd8d7"
+  },
+  {
+    "id": "981d13f9-4ec1-4cc0-807c-4483189bd7f0",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
   },
   {
     "id": "982c13dc-16b9-44e2-9b7f-262a63dad2eb",
@@ -18482,6 +19141,12 @@
     "relationType": "derives",
     "sourceId": "2aee06d7-4ddc-4023-bc97-0b0dfa792cee",
     "targetId": "dfaa8330-1048-4b9c-9be5-627d54a4ca9f"
+  },
+  {
+    "id": "987e1317-0e8c-4c6d-8231-8697dd24a96c",
+    "relationType": "verifies",
+    "sourceId": "5add6edb-8dd5-4987-b64c-88159d7f2030",
+    "targetId": "eb08ed46-d5e2-4f85-a78f-93d38c6b7840"
   },
   {
     "id": "9887ecac-e981-4e84-8116-1d4a7671b57f",
@@ -18719,6 +19384,12 @@
     "targetId": "fd4bbc67-0b08-414b-b976-68b7728a1d12"
   },
   {
+    "id": "9a3bc0e5-819d-48b9-93cf-e258d3604adb",
+    "relationType": "verifies",
+    "sourceId": "44e442a7-298d-4e83-aa65-4fdbcd449970",
+    "targetId": "dc11fe2f-4be4-4548-a60c-0f429f1db53d"
+  },
+  {
     "id": "9a5be939-e18d-4f04-9270-255747f5baf0",
     "relationType": "satisfies",
     "sourceId": "3027b577-5042-4975-a7cf-0aad08adb14f",
@@ -18869,6 +19540,12 @@
     "targetId": "7e445183-ea24-4338-abca-b7934e94ccf0"
   },
   {
+    "id": "9b5e0e7f-1d89-40a3-ab36-7a45950bc3c3",
+    "relationType": "satisfies",
+    "sourceId": "af32de4c-0d48-494c-8a41-a8d480a8c5ae",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
+  },
+  {
     "id": "9b8dd06b-ea2e-4f37-a80e-fa6c44528f7a",
     "relationType": "verifies",
     "sourceId": "7be3ecd9-836e-4e49-a8f9-40f8ab1a993e",
@@ -18899,6 +19576,12 @@
     "relationType": "verifies",
     "sourceId": "50ad9060-b3dc-46cd-a2bf-59ff43b96040",
     "targetId": "abc94683-5baa-4f3b-8ec1-a1e1b5fd1502"
+  },
+  {
+    "id": "9bdc9bd1-82c6-4706-9fd9-dbdf01097f0d",
+    "relationType": "verifies",
+    "sourceId": "c33d45e4-2260-4798-a6d2-44e1c502e3c5",
+    "targetId": "c953566d-e55e-4ade-9d4f-bb1b60373a94"
   },
   {
     "id": "9be37c16-9e9a-406c-a043-3b5b155b4f17",
@@ -18999,12 +19682,6 @@
     "relationType": "verifies",
     "sourceId": "78feb6b6-5cc2-4817-8e1c-06c9362bbdc6",
     "targetId": "f4a4601d-ce18-4b94-930e-a186e72a32d5"
-  },
-  {
-    "id": "9cc8b7f0-6e4f-476c-bfd2-ff894c8b9db4",
-    "relationType": "implements",
-    "sourceId": "153f37ca-2b6e-4ed3-8a5a-1943ce1ab5ea",
-    "targetId": "b531d13d-4e8d-4cfc-895e-b15f84f075af"
   },
   {
     "id": "9cc969cf-27d2-4f23-af23-85a4a0fea9e3",
@@ -19161,6 +19838,12 @@
     "targetId": "1eeeb6b0-e565-4d36-9bd5-fec8c18437e3"
   },
   {
+    "id": "9dff13a3-042d-4f8a-8fad-564b3573af91",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
+  },
+  {
     "id": "9e04957d-c8c6-4e2e-8161-aba2d8034809",
     "label": "uses",
     "relationType": "interacts",
@@ -19297,6 +19980,13 @@
     "targetId": "85dd5d84-52ae-4df0-bd02-458d008f60aa"
   },
   {
+    "id": "9f3c9c9e-09e8-49af-b9bc-9606fab28025",
+    "quote": "Tests are one of the practices: a gate that asks for green tests is green for a project that has none.",
+    "relationType": "derives",
+    "sourceId": "27345354-abb0-4532-8509-163eb769d255",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "9f3ec88f-8e00-40f5-92d0-0c0a39af4ef7",
     "relationType": "satisfies",
     "sourceId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7",
@@ -19341,6 +20031,12 @@
     "relationType": "satisfies",
     "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
     "targetId": "80d49c76-ad53-4309-ae2f-fbf5faa449b8"
+  },
+  {
+    "id": "9f67ead8-bc4e-4ae3-9be9-186ea3578b8e",
+    "relationType": "implements",
+    "sourceId": "c2a42b90-f513-47b0-8e23-77944c51b288",
+    "targetId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25"
   },
   {
     "id": "9f76bc3f-8c67-4e0b-a988-0a9d41678ca7",
@@ -19394,6 +20090,13 @@
     "targetId": "853f424e-8a83-46f1-9c4a-8d24992506bf"
   },
   {
+    "id": "9fa77250-194b-482e-879f-b2358a8aadfd",
+    "quote": "For each pack it is plain whether it is on for this project, and why",
+    "relationType": "derives",
+    "sourceId": "664c194d-68b9-4ed5-a495-2b00e9347116",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "9fab6d43-c173-4955-91d1-0c01f096598d",
     "quote": "It has to play by the same rules as the editor",
     "relationType": "derives",
@@ -19423,6 +20126,12 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "4d80ae8c-7d44-44f4-a547-14c023a8c0e0"
+  },
+  {
+    "id": "9fec2512-6ef4-4239-862b-bdd1da8f3edc",
+    "relationType": "implements",
+    "sourceId": "45518545-1bd8-482e-9afd-92a36a6cf25d",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "9fec2c18-6225-4b45-af7c-b2a0bf636539",
@@ -19460,6 +20169,12 @@
     "relationType": "constrains",
     "sourceId": "41d43d27-9948-4729-8a80-5fef3f720ac3",
     "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
+  },
+  {
+    "id": "a03eb387-90ce-4cf9-9f0a-5fe7b6779371",
+    "relationType": "satisfies",
+    "sourceId": "811927c5-4edd-41c1-9f8d-c3e4aec08ba9",
+    "targetId": "50f8475d-7612-46db-9765-fba8a4b82cc3"
   },
   {
     "id": "a0407132-37f5-4f25-a220-9f4293b73875",
@@ -19508,6 +20223,12 @@
     "targetId": "72ab7d8a-0466-44d3-a97b-8a5675f2dbed"
   },
   {
+    "id": "a08204be-7b47-4681-8d1e-c36e9f2a363d",
+    "relationType": "verifies",
+    "sourceId": "d8572131-dc06-44cf-9a4b-f5248e8c5553",
+    "targetId": "2c2626f4-fa4c-46e2-84c8-6e4fb62ea0ea"
+  },
+  {
     "id": "a0828ef3-d642-4271-8d4a-6e5c38a6b818",
     "quote": "its edits should show up in Studio while I watch",
     "relationType": "derives",
@@ -19552,6 +20273,12 @@
     "relationType": "derives",
     "sourceId": "d5d6e07b-14a8-4ca0-a721-2dd5f049965a",
     "targetId": "44b516df-9522-43ca-8ff1-a499846ddeb3"
+  },
+  {
+    "id": "a108e56b-8c55-4617-853a-5120e7537846",
+    "relationType": "traces-to",
+    "sourceId": "37012cfb-9a01-4a1d-8b3f-2d79aaa4970d",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "a121a818-bfac-4a85-9e2a-28c6fff56e77",
@@ -19778,6 +20505,19 @@
     "targetId": "8cdfd6a8-d8fb-4a60-a617-0fa57407f9d9"
   },
   {
+    "id": "a3058bb1-602d-401e-bd11-526dbcfdbfe6",
+    "relationType": "verifies",
+    "sourceId": "2045117e-5142-4ba6-974d-7fc611384bc1",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
+  },
+  {
+    "id": "a313a760-bab4-4fc0-a433-315b08ce946b",
+    "quote": "The check, the import and Forge go by the same answers, given once",
+    "relationType": "derives",
+    "sourceId": "6d4e75f8-a1ef-46f1-840a-92d8ff97115a",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "a31f4ff8-3802-4935-ae5b-7b592679cd31",
     "relationType": "traces-to",
     "sourceId": "87e6d2f7-94a1-42b0-ba96-3386998e04da",
@@ -19987,6 +20727,12 @@
     "targetId": "15abbc5b-e254-4559-aee5-8f9dd6ddbd9e"
   },
   {
+    "id": "a4c6e9f3-34d3-4bc6-821a-fca867fc14c4",
+    "relationType": "verifies",
+    "sourceId": "89746332-0ac8-49f3-86e8-4e82013a6771",
+    "targetId": "a66b65d9-6720-42b0-b8aa-7edcffb172c6"
+  },
+  {
     "id": "a4c6f1c6-712f-48d8-b046-f0a341ddfbe9",
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
@@ -20004,6 +20750,12 @@
     "relationType": "verifies",
     "sourceId": "dfe84e22-af14-4e49-b515-a42908eb0bb0",
     "targetId": "e9a01e31-3456-46d7-a5c2-593cf4a14b84"
+  },
+  {
+    "id": "a4e2deba-4253-4a5f-8d75-6fc535be94b1",
+    "relationType": "traces-to",
+    "sourceId": "6d4e75f8-a1ef-46f1-840a-92d8ff97115a",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "a4e41947-0f7f-4dd3-93ae-271964b83bdf",
@@ -20060,12 +20812,6 @@
     "relationType": "supersedes",
     "sourceId": "9be1c7c9-ff37-4f31-a4a6-e1db78d9c540",
     "targetId": "0630be73-ab59-4a6e-a5c8-e993f5b34a60"
-  },
-  {
-    "id": "a5333de6-d665-40f6-b054-ebc059b42ae4",
-    "relationType": "satisfies",
-    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
-    "targetId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712"
   },
   {
     "id": "a5488f08-02e0-4508-b0f1-3f55310941ea",
@@ -20334,6 +21080,13 @@
     "targetId": "a13661f2-cd94-4f81-89a1-6f2e7b1cfd19"
   },
   {
+    "id": "a7c50c27-d8eb-4e21-bdd9-9fed58c44bb2",
+    "quote": "The technology stack is a decision too, but the Hub leaves an empty place for the choice rather than making one.",
+    "relationType": "derives",
+    "sourceId": "49045805-b978-41d6-8327-e5c11e30cbf1",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "a7d04b2a-1b15-47c0-a605-a2d64ecb1162",
     "relationType": "satisfies",
     "sourceId": "32793ee9-a939-498b-a71e-77831ce7ef4c",
@@ -20428,6 +21181,12 @@
     "relationType": "satisfies",
     "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
     "targetId": "fd880aed-6430-4737-bb41-ba2b52192a87"
+  },
+  {
+    "id": "a89ac779-147b-4202-adbf-d5bd8018d854",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
   },
   {
     "id": "a8a2911b-c3ca-45b4-997c-cae9fc4fa65f",
@@ -20637,6 +21396,12 @@
     "targetId": "42faa514-97a7-401c-b02d-7a477e53dc7b"
   },
   {
+    "id": "a9e4eb2b-6792-4dc8-9065-09f590a2f845",
+    "relationType": "satisfies",
+    "sourceId": "85565274-ba9a-4907-bd77-8df441930b28",
+    "targetId": "5db0bd70-46ac-4d53-8f4b-6e2bd6477ae0"
+  },
+  {
     "id": "a9fa5fe4-4f3d-4636-95db-66381c463b83",
     "relationType": "verifies",
     "sourceId": "0f558e53-7bb9-4b48-ab58-517320695c27",
@@ -20814,7 +21579,7 @@
   },
   {
     "id": "ab3fdecf-1184-4ff2-a58f-62236fb52308",
-    "label": "bundled into",
+    "label": "its checks of packs, for radical hub build, bundled into",
     "relationType": "interacts",
     "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
     "targetId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef"
@@ -20862,6 +21627,12 @@
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
     "targetId": "e538d61e-ea51-4a1e-aa9a-ae25eb484f6a"
+  },
+  {
+    "id": "abe1d10e-6e0c-44b5-a873-0619aa0eeeb5",
+    "relationType": "satisfies",
+    "sourceId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4",
+    "targetId": "d26620a9-f5be-4b58-876e-1d7fa99c891e"
   },
   {
     "id": "abe872ff-6669-44eb-9e89-d650f7e748bb",
@@ -21003,13 +21774,6 @@
     "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
   },
   {
-    "id": "ad337018-f002-4179-9cbb-b741aea65dc5",
-    "label": "falls back to the copy served beside the page of",
-    "relationType": "interacts",
-    "sourceId": "08e414ea-974c-4a75-8bef-9fd30d3cfaf4",
-    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
-  },
-  {
     "id": "ad472ad3-447b-495b-a2ad-00bf6b0d7b7c",
     "relationType": "verifies",
     "sourceId": "74d7617f-0f07-4134-8084-dafe3b7dd703",
@@ -21026,12 +21790,6 @@
     "relationType": "performed-by",
     "sourceId": "9f7bdbaa-17ab-4bed-a20e-670e6d26709f",
     "targetId": "f2d51835-1d89-4283-a8b9-6f3b3e060f05"
-  },
-  {
-    "id": "ad704e43-a2ca-4b6e-ae5e-1724a0901d77",
-    "relationType": "traces-to",
-    "sourceId": "cda13e7f-1703-4d3a-82f6-17b80acc2762",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
   },
   {
     "id": "ad72656e-67d8-47db-9935-cf0b47bac793",
@@ -21225,6 +21983,12 @@
     "relationType": "satisfies",
     "sourceId": "f53d7ad3-d926-404d-9341-9cb61722979d",
     "targetId": "ec90073b-5762-4fcf-9372-12fa99aa7fdb"
+  },
+  {
+    "id": "aebab9b3-33e8-49d0-b8b4-cdb2e04d2400",
+    "relationType": "satisfies",
+    "sourceId": "811927c5-4edd-41c1-9f8d-c3e4aec08ba9",
+    "targetId": "c953566d-e55e-4ade-9d4f-bb1b60373a94"
   },
   {
     "id": "aec8d8cd-5da6-4317-9821-e0c7b0f85205",
@@ -21607,6 +22371,12 @@
     "targetId": "2e313773-2434-4fae-bc5c-8f6ed3dbcbe9"
   },
   {
+    "id": "b1b703d1-dffe-4d89-95f8-cf64f35795ff",
+    "relationType": "verifies",
+    "sourceId": "585291d2-01f8-40b7-a96d-bb2793529bcd",
+    "targetId": "664c194d-68b9-4ed5-a495-2b00e9347116"
+  },
+  {
     "id": "b1c4cbbf-7f15-40e8-a20c-ebe2fee135c4",
     "relationType": "satisfies",
     "sourceId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4",
@@ -21617,6 +22387,12 @@
     "relationType": "verifies",
     "sourceId": "0219177d-c0dd-4025-a263-2be129721e78",
     "targetId": "817ad0b0-d295-4699-b1d1-fec791bb4048"
+  },
+  {
+    "id": "b2104a14-4d5d-45e8-96c2-bb00d4e4fb90",
+    "relationType": "verifies",
+    "sourceId": "f46b454d-41f0-4b0e-8986-a99db58ff921",
+    "targetId": "7b4fefc1-6e9d-4a51-8879-b19c10a0b897"
   },
   {
     "description": "a run writes its output through the model's tools",
@@ -21772,10 +22548,22 @@
     "targetId": "14b16244-47d2-4b41-b74d-1997d20f743d"
   },
   {
+    "id": "b30fe9c3-49d3-4b2b-b7fe-00cf1d255def",
+    "relationType": "verifies",
+    "sourceId": "f44681a1-5213-4676-9f75-3a4e2b26fdb1",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
+  },
+  {
     "id": "b3165629-4b21-4eff-a662-6e4b6ea33b0b",
     "relationType": "constrains",
     "sourceId": "26a481d4-ba85-49ed-af88-135116a2ed58",
     "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
+  },
+  {
+    "id": "b3176643-dec5-430a-ad0a-8986ed785d50",
+    "relationType": "derives",
+    "sourceId": "3f283c76-1814-493c-95f4-4afc32ac873c",
+    "targetId": "41d3a313-104d-44d7-bd78-446157efc440"
   },
   {
     "id": "b31e57e9-875d-4c2b-9c63-6bff3d591f2d",
@@ -21948,6 +22736,12 @@
     "relationType": "satisfies",
     "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
     "targetId": "047d8115-3091-49c5-8a2a-44954a73b303"
+  },
+  {
+    "id": "b437c9cc-0f66-430a-89b5-b105cc2cb969",
+    "relationType": "traces-to",
+    "sourceId": "7bb78f80-d939-48aa-aeaf-6e398a413261",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "b43ab249-2cbd-4b90-8a18-3ea24bd81302",
@@ -22297,6 +23091,12 @@
     "targetId": "d77d54b5-7c84-4c51-acd3-c63696271146"
   },
   {
+    "id": "b6a79066-1e19-4ea8-bbd5-2332c3fddf05",
+    "relationType": "satisfies",
+    "sourceId": "af32de4c-0d48-494c-8a41-a8d480a8c5ae",
+    "targetId": "eb08ed46-d5e2-4f85-a78f-93d38c6b7840"
+  },
+  {
     "id": "b6dc443c-ae9e-47ae-bf16-ea74adc34789",
     "quote": "every stage must refine the whole model\ncreating the processes may find gaps in the whole model\nadd the gaps within the brief right away",
     "relationType": "derives",
@@ -22346,6 +23146,12 @@
     "relationType": "satisfies",
     "sourceId": "45c95a3b-968d-4b77-8fc3-94af06de5087",
     "targetId": "9768f8de-c0bc-4b4a-8599-a97c1a96c41d"
+  },
+  {
+    "id": "b763fb76-b931-4e0d-b2b2-722c0ba1ab9b",
+    "relationType": "traces-to",
+    "sourceId": "36f14e9b-2f90-4401-a71a-5fd283b137e1",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "b775c3bd-2c4b-470e-80b8-ab8fa4752e0a",
@@ -22523,6 +23329,12 @@
     "targetId": "b88cec32-1d57-464a-ae51-a1d5399b08bd"
   },
   {
+    "id": "b98929f1-c62a-4630-b42e-e6ecbb00bb17",
+    "relationType": "implements",
+    "sourceId": "78112b3d-6dad-4408-891d-c26cb55a372f",
+    "targetId": "e9dee1c4-387c-467b-8c5f-a50f0e8e992b"
+  },
+  {
     "id": "b98e4770-a4fc-407c-be35-7306bbfa3b98",
     "relationType": "verifies",
     "sourceId": "18e4ac7d-892c-4e47-a4b5-b1ba6010e182",
@@ -22539,6 +23351,12 @@
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
     "targetId": "c50054d8-2ca1-447d-bb06-fa3936cace38"
+  },
+  {
+    "id": "b9d2de96-ed18-4556-9b53-450c658c50df",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "eb08ed46-d5e2-4f85-a78f-93d38c6b7840"
   },
   {
     "id": "b9d606c4-4268-412b-bcdc-d02e6f5fe46b",
@@ -22560,10 +23378,22 @@
     "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
+    "id": "b9f5cdd4-a313-460c-9817-83d24b661773",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1"
+  },
+  {
     "id": "b9f7288c-0fb8-4a35-9f59-2abe954ac4b5",
     "relationType": "satisfies",
     "sourceId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e",
     "targetId": "edeed462-51eb-4468-86e0-fdd29f88d70f"
+  },
+  {
+    "id": "b9f9ac2e-1e15-4dc2-bc94-99e66cdffa7e",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "7bb78f80-d939-48aa-aeaf-6e398a413261"
   },
   {
     "id": "b9fc9366-53d6-448d-8529-a1d55db723d1",
@@ -22633,6 +23463,12 @@
     "relationType": "verifies",
     "sourceId": "b8844ea0-f1b5-4e82-8e6d-7926a1de82ec",
     "targetId": "abc94683-5baa-4f3b-8ec1-a1e1b5fd1502"
+  },
+  {
+    "id": "ba86b7b9-f04e-442b-9edb-387f62d4f931",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1"
   },
   {
     "id": "ba878551-4e8c-4fa0-8603-200f3ff77ca8",
@@ -22876,6 +23712,12 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "5af5eb12-a22c-45fa-bc72-2e71819d269f"
+  },
+  {
+    "id": "bc6b6092-0394-4b3c-94a1-5461811d6eb4",
+    "relationType": "implements",
+    "sourceId": "ad3b30c0-0b82-4d82-8415-dd54a0922f68",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "bc70a117-8bae-4733-8cbb-654cfeb97aea",
@@ -23132,6 +23974,12 @@
     "targetId": "e02c1714-a9d7-43de-9afc-13e44525b9bf"
   },
   {
+    "id": "be73f4b5-16fa-432a-9900-96ba3f46939e",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "e9699a90-f4df-439f-86e9-aeb127f1218e"
+  },
+  {
     "id": "be8d3b20-8101-4ec5-8ef8-d919ca349ede",
     "quote": "People open this front end on their own phones and computers, over networks they do not choose, some zoomed in, most with a thumb. A page that paints late, jumps while it loads, answers a tap slowly, scrolls sideways or has targets too small to hit loses them, however it looks on a developer's laptop. The budget it is held to and the rules for small screens must be written down, measured on every change and, once it is live, from real visits, and judged in one place. The checks assume the main pages are listed in the tests (/, /search and /checkout in the snippets), a preview server on http://localhost:4173 (npm run preview), and, with real-user monitoring, a table rum_events(name, value, device, page_group, received_at) that the page's beacons fill.",
     "relationType": "derives",
@@ -23205,6 +24053,12 @@
     "relationType": "satisfies",
     "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
     "targetId": "640e1d91-fdf4-458b-9013-3571820a00a7"
+  },
+  {
+    "id": "bf3ed425-13fe-4225-b13f-0a7a087e068a",
+    "relationType": "constrains",
+    "sourceId": "f7166847-4c76-446a-90aa-375d90964545",
+    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
   },
   {
     "id": "bf456f5a-ad04-42e2-bd36-b3e4064a0b3e",
@@ -23291,6 +24145,12 @@
     "relationType": "interacts",
     "sourceId": "55cd24b4-b12b-4508-994b-de05fd43ce69",
     "targetId": "eff2f9a4-1743-4db0-937d-2d94e6d7f68a"
+  },
+  {
+    "id": "c03a428c-f4eb-4e21-9120-4a803902ed5b",
+    "relationType": "verifies",
+    "sourceId": "57bd4640-66c0-4e7f-ace0-4ebe877e177c",
+    "targetId": "b471b5b9-bdc2-450c-a6e7-baf31062c6c2"
   },
   {
     "id": "c03de603-a6d6-44f0-a2d3-4cde6fbc9473",
@@ -23428,6 +24288,12 @@
     "relationType": "derives",
     "sourceId": "fea9d667-e424-4573-8c7e-f716e49ae6d3",
     "targetId": "83ee4096-d1a1-4876-948b-2cc58afc28db"
+  },
+  {
+    "id": "c161328a-5008-4a91-8d0b-f0aa078ef25a",
+    "relationType": "satisfies",
+    "sourceId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a",
+    "targetId": "a66b65d9-6720-42b0-b8aa-7edcffb172c6"
   },
   {
     "id": "c16ee8b3-1e4f-4bde-8f10-4a811b90527c",
@@ -23660,6 +24526,12 @@
     "relationType": "satisfies",
     "sourceId": "76f6dad3-9f4d-4942-b9e4-4b6cb46b14fd",
     "targetId": "346891e2-5bc3-44c8-8520-8d7142b412a6"
+  },
+  {
+    "id": "c316e684-b708-4137-9cb7-b07c6c09c0ec",
+    "relationType": "traces-to",
+    "sourceId": "ca5dabd2-09bc-4d0d-abe0-f264674a1bce",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "c31d28e2-7f76-4f43-bbd0-6ebda9c744bf",
@@ -23947,6 +24819,12 @@
     "relationType": "derives",
     "sourceId": "b7216ca7-f9f9-4c54-a308-20e61f79be4e",
     "targetId": "7ef5cf61-e50b-4455-b7be-80ee13afafc2"
+  },
+  {
+    "id": "c5872968-efcb-45e6-b8c4-3236a2af3bf3",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
   },
   {
     "id": "c5917208-d5e1-4d57-afc9-b85dcee07a58",
@@ -24311,6 +25189,12 @@
     "targetId": "eb4239bc-10bb-4747-a679-7142b5112e9e"
   },
   {
+    "id": "c83a6267-a791-4bdc-b534-a4d32a140e07",
+    "relationType": "verifies",
+    "sourceId": "d9be3705-eee8-4068-adfc-a8b60843811a",
+    "targetId": "49045805-b978-41d6-8327-e5c11e30cbf1"
+  },
+  {
     "id": "c84148c2-0841-4426-8eae-3da3d066b441",
     "relationType": "satisfies",
     "sourceId": "55cd24b4-b12b-4508-994b-de05fd43ce69",
@@ -24444,17 +25328,18 @@
     "targetId": "08568211-0d9b-45e1-b8ed-578527507ae1"
   },
   {
+    "id": "c921c399-7500-4691-9691-74d90079e3e5",
+    "quote": "Which packs are on depends on what the project is and how complex it is: a prototype gets a few, a large system with sensitive data gets all of them",
+    "relationType": "derives",
+    "sourceId": "7b4fefc1-6e9d-4a51-8879-b19c10a0b897",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "c93b84a4-044e-431f-94d0-320c4f0523a5",
     "quote": "a minimum standard for every pack … the catalogue refuses a pack below it\nquestions with options that say when to pick them\nfitness functions with a named tool and a snippet to copy",
     "relationType": "derives",
     "sourceId": "18fa822f-f101-4877-bb00-a8df6edeb776",
     "targetId": "a8911311-26c3-491f-8c32-55e940bb7c99"
-  },
-  {
-    "id": "c93fccc7-c4c8-40fa-8359-73383b307c4c",
-    "relationType": "traces-to",
-    "sourceId": "36f14e9b-2f90-4401-a71a-5fd283b137e1",
-    "targetId": "b531d13d-4e8d-4cfc-895e-b15f84f075af"
   },
   {
     "id": "c9412188-5156-4101-8623-c737f791ba98",
@@ -24627,6 +25512,18 @@
     "relationType": "satisfies",
     "sourceId": "32793ee9-a939-498b-a71e-77831ce7ef4c",
     "targetId": "85479b13-52cc-4281-bab4-944f8e113d61"
+  },
+  {
+    "id": "ca63dd71-0713-41cc-a97c-ea15b98c4e19",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "d3f5a3c4-2f9b-41fd-8e38-b16c76f5863e"
+  },
+  {
+    "id": "ca71195d-1f34-4de3-bd4e-f39240f3292d",
+    "relationType": "constrains",
+    "sourceId": "e9dee1c4-387c-467b-8c5f-a50f0e8e992b",
+    "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
   },
   {
     "id": "ca725903-2829-4114-9d6d-2f707a1d38eb",
@@ -24875,6 +25772,12 @@
     "targetId": "d3ee2fc1-24f6-4646-af5f-7b98157ce4aa"
   },
   {
+    "id": "ccbc2b14-95c9-4051-848c-1bbde5751132",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "858481b8-0151-44d3-a445-e834dec12ad2"
+  },
+  {
     "id": "ccdd751f-6ae5-4a93-92e0-e0892c9df056",
     "relationType": "verifies",
     "sourceId": "18215d54-09dd-4c1f-8573-071cb7c2a3e4",
@@ -24936,10 +25839,22 @@
     "targetId": "61a77806-33f2-4564-b46e-143a9ff5977a"
   },
   {
+    "id": "cd317d84-5066-4567-b17f-05982af9c5e5",
+    "relationType": "satisfies",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf"
+  },
+  {
     "id": "cd39c86d-5b4f-414a-9561-c41ad6cb1ee9",
     "relationType": "verifies",
     "sourceId": "ab262cae-5ed5-4915-bb2f-dff10fd7571e",
     "targetId": "0cdaedf8-e2f6-41ae-82a0-07ca0ea34f73"
+  },
+  {
+    "id": "cd3e9a71-ab29-432c-a946-ae4a97c5a858",
+    "relationType": "supersedes",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "b531d13d-4e8d-4cfc-895e-b15f84f075af"
   },
   {
     "id": "cd473fe3-244c-459a-8fa8-b136aae839ec",
@@ -24977,6 +25892,12 @@
     "relationType": "constrains",
     "sourceId": "d517e522-37fe-40d1-bd4b-3754a1d75366",
     "targetId": "ff9c535a-4924-4b30-b055-0a329c542dea"
+  },
+  {
+    "id": "cd7da74b-96e7-4306-84c9-b99a2ea09094",
+    "relationType": "traces-to",
+    "sourceId": "fd4bbc67-0b08-414b-b976-68b7728a1d12",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "cd7f8878-8cca-4092-8957-2a8bf19086e1",
@@ -25505,6 +26426,12 @@
     "targetId": "bf78c97e-ef63-4a75-815c-a2cfee30f0aa"
   },
   {
+    "id": "d10ed340-18e6-4d0a-9ef2-fa6ad97178df",
+    "relationType": "verifies",
+    "sourceId": "2d386851-efef-4fb7-b596-313b8301a6f1",
+    "targetId": "d26620a9-f5be-4b58-876e-1d7fa99c891e"
+  },
+  {
     "id": "d16c654f-344a-47d3-b0f3-194bd26becd1",
     "quote": "drop elements from a palette",
     "relationType": "derives",
@@ -25640,6 +26567,12 @@
     "relationType": "derives",
     "sourceId": "e8e3ef62-9713-4ea4-adff-0f71d352cd9a",
     "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
+    "id": "d283de47-7f9a-43ae-ad4c-e7eeed250063",
+    "relationType": "satisfies",
+    "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
+    "targetId": "6b345f2c-f84d-4130-934d-e24e93e0a6df"
   },
   {
     "id": "d28d8b75-eb14-45bb-b2fa-9c31cafab08a",
@@ -26014,12 +26947,6 @@
     "targetId": "49fa95f2-b9ea-4884-9372-581264580278"
   },
   {
-    "id": "d4cb834e-e7dc-4bd3-85b0-0b5a4f4b227c",
-    "relationType": "implements",
-    "sourceId": "ad3b30c0-0b82-4d82-8415-dd54a0922f68",
-    "targetId": "b531d13d-4e8d-4cfc-895e-b15f84f075af"
-  },
-  {
     "id": "d4ce2fe0-fed8-47d6-bc6e-798e2c15406b",
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
@@ -26076,12 +27003,6 @@
     "relationType": "satisfies",
     "sourceId": "5881ca2f-97e7-49c8-9a8c-4407cb94fc28",
     "targetId": "6171112d-0724-4242-935a-e703d64abc6b"
-  },
-  {
-    "id": "d563d028-3d23-4d2f-974c-2b6a4efcd476",
-    "relationType": "implements",
-    "sourceId": "45518545-1bd8-482e-9afd-92a36a6cf25d",
-    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
   },
   {
     "id": "d580b11e-ac09-4143-b0c3-d8c898891a6c",
@@ -26206,12 +27127,6 @@
     "relationType": "traces-to",
     "sourceId": "27a0f3c8-055a-4a39-9040-656a0d192177",
     "targetId": "20ed3ed2-94d2-4a4e-bf76-7fbfcd6931bf"
-  },
-  {
-    "id": "d6651a40-8dc8-4dec-800b-6dee86af4d69",
-    "relationType": "verifies",
-    "sourceId": "e7514bfa-6fc2-4430-aeea-970d747db9e2",
-    "targetId": "9e09b3d9-9b21-487e-97de-2a692eb3f714"
   },
   {
     "id": "d665d146-9a84-4c88-a1eb-b5afba3ae5e0",
@@ -26438,6 +27353,12 @@
     "targetId": "c3523870-7f44-418e-a30e-72a0a59425d7"
   },
   {
+    "id": "d7ff9dcd-27dd-431e-8ae7-2980b8ea1ea9",
+    "relationType": "derives",
+    "sourceId": "e9699a90-f4df-439f-86e9-aeb127f1218e",
+    "targetId": "41d3a313-104d-44d7-bd78-446157efc440"
+  },
+  {
     "id": "d8038bdc-9961-4142-949e-464091a8b68c",
     "relationType": "constrains",
     "sourceId": "16286b31-2fef-4d1a-8212-471cc68039b8",
@@ -26455,6 +27376,12 @@
     "relationType": "derives",
     "sourceId": "cb9b43e5-de2b-413a-9e5e-b1475b973491",
     "targetId": "7e46e612-a47d-493b-ad85-989e27a80379"
+  },
+  {
+    "id": "d827db48-9c99-4f2a-bd07-267869cec536",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "853414ec-a38b-443b-ad7c-bc0abe5b48cf"
   },
   {
     "id": "d82b748b-3b75-42f3-9cdd-8d831944cbc7",
@@ -26567,13 +27494,6 @@
     "relationType": "derives",
     "sourceId": "a1e29d79-9c35-4495-915f-28c9e4551d5c",
     "targetId": "7f59b9b2-2fd3-448a-9b2f-415c9d1f7a8f"
-  },
-  {
-    "id": "d92732c5-fc63-4ac3-b678-0beedc9d8542",
-    "quote": "each category in the Hub ... has a dedicated series of questions",
-    "relationType": "derives",
-    "sourceId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "d9326f7d-91e0-483b-9946-02078a0c7283",
@@ -26714,6 +27634,12 @@
     "targetId": "3fc618ce-c9ba-40a2-aa02-c02317439b4f"
   },
   {
+    "id": "dac19bf1-4e84-4891-b216-4f5ee13fa453",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f"
+  },
+  {
     "id": "dac4f839-9586-4f3f-a5d5-2a0ead37d951",
     "relationType": "verifies",
     "sourceId": "68c03b21-3bb8-4317-b771-07f0c9330714",
@@ -26724,6 +27650,12 @@
     "relationType": "satisfies",
     "sourceId": "6d563737-4cfb-4ccd-993e-2f1c5deaf753",
     "targetId": "ba5fdafe-5f7e-4fe0-8f4c-19a5881ea99a"
+  },
+  {
+    "id": "dacd4d26-5818-4972-9880-7accb76cd196",
+    "relationType": "traces-to",
+    "sourceId": "9d945abc-1ed0-4581-968f-72b4874539f6",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "dad11eb0-9bf0-4f9b-a17b-d700d9a76c04",
@@ -27034,6 +27966,12 @@
     "targetId": "140911f0-ddb3-4ecf-a05a-55c64e299e7a"
   },
   {
+    "id": "dd30aa65-1fec-460d-a4e8-eb67cb3e1bd0",
+    "relationType": "satisfies",
+    "sourceId": "9617df9e-ab47-46c4-920c-4347b186eb0d",
+    "targetId": "bbea0f30-0aba-49ac-93a3-fd55adbf4335"
+  },
+  {
     "id": "dd361b3c-5e9b-41d2-a745-cb2ac9712505",
     "relationType": "traces-to",
     "sourceId": "db6e3c8d-599f-47ba-b58c-15d6006354c6",
@@ -27084,6 +28022,12 @@
     "targetId": "22cdc4c2-842e-445e-a736-5fe055b53897"
   },
   {
+    "id": "dd95f0f3-0b81-470b-83fa-d74870e017df",
+    "relationType": "traces-to",
+    "sourceId": "18fa822f-f101-4877-bb00-a8df6edeb776",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
+  },
+  {
     "id": "ddb481e7-29e8-4448-b3df-c4bfc922010f",
     "relationType": "satisfies",
     "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
@@ -27132,6 +28076,12 @@
     "relationType": "verifies",
     "sourceId": "a25e105e-01ca-4b65-8d0f-cb48ca5882cb",
     "targetId": "e60c3ae2-4597-4345-97cd-f9be77f7d03c"
+  },
+  {
+    "id": "ddfe2e95-408c-4d7a-895b-4973abddd73f",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "3f283c76-1814-493c-95f4-4afc32ac873c"
   },
   {
     "id": "de0fd4e7-f737-47c4-a7f9-8798d167bbcd",
@@ -27266,6 +28216,12 @@
     "relationType": "satisfies",
     "sourceId": "49fa95f2-b9ea-4884-9372-581264580278",
     "targetId": "e02ad18c-bbbc-4a2f-95f5-909b661ce105"
+  },
+  {
+    "id": "df0c31b2-4d46-45d3-9533-7e9034a9c5df",
+    "relationType": "verifies",
+    "sourceId": "2dc27820-0390-44a2-a992-f6a925cd0e12",
+    "targetId": "5c2711e5-0310-4b18-afab-d0738f1e37f8"
   },
   {
     "id": "df197915-c735-4a89-bae1-17b9e04d6cd3",
@@ -27712,6 +28668,12 @@
     "targetId": "1d76bc57-df23-4d1c-9f53-8407ec2ff575"
   },
   {
+    "id": "e2efe2a7-a3ab-469a-90c4-fa2fcdab5a69",
+    "relationType": "derives",
+    "sourceId": "d26620a9-f5be-4b58-876e-1d7fa99c891e",
+    "targetId": "41d3a313-104d-44d7-bd78-446157efc440"
+  },
+  {
     "id": "e2fba569-a1de-45c5-93b7-685f2672e86d",
     "label": "runs @radicaltools/cli and @radicaltools/mcp",
     "relationType": "interacts",
@@ -27763,13 +28725,6 @@
     "relationType": "satisfies",
     "sourceId": "08c445dd-e14d-47dd-b4b1-1776a539dcbc",
     "targetId": "65a85fe1-4737-4e69-9ecd-ce9a900caed8"
-  },
-  {
-    "id": "e3535db4-13bb-4039-a9b4-218a2ba9de0d",
-    "quote": "The questions in the packs are split into levels",
-    "relationType": "derives",
-    "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "e368b78e-50a7-459f-8492-b4bd1fd0d107",
@@ -27953,6 +28908,13 @@
     "targetId": "03d5327a-8a72-49c8-a35a-8193bea8cb71"
   },
   {
+    "id": "e54daed3-2b52-43c9-8fe9-aa06d408964b",
+    "quote": "a Forge whose model stays in proportion to the system described",
+    "relationType": "derives",
+    "sourceId": "f7db010b-e15a-4bf1-9f42-e85b0e930e56",
+    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
+  },
+  {
     "id": "e56948b7-45d4-44f5-8743-7f81d1b5e57e",
     "relationType": "satisfies",
     "sourceId": "15700a5d-75a0-4f03-be4f-78f596580088",
@@ -28019,6 +28981,13 @@
     "targetId": "62993f8e-93a7-4b61-8a98-e7a661c8a07d"
   },
   {
+    "id": "e5c04d6c-9e59-43ba-bd77-47f71f48a002",
+    "label": "reads the packs' rules for the judging model from",
+    "relationType": "interacts",
+    "sourceId": "fc8ca3f9-74c2-42df-ab7c-3a11fcbf2e8b",
+    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
+  },
+  {
     "id": "e5cdda7d-1f77-4fd3-b5f2-ec7c9b1848e9",
     "relationType": "constrains",
     "sourceId": "89100b5b-964b-42b7-ac74-f20a84cee6cc",
@@ -28074,6 +29043,12 @@
     "relationType": "derives",
     "sourceId": "2e699d1c-077b-43c0-ad14-38fc74b322ae",
     "targetId": "2a496bde-c1cf-4a4a-b21f-c284328d0946"
+  },
+  {
+    "id": "e642268a-3cb7-4c5b-a717-507c2354e049",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "67e8199c-9c68-4ca4-9cbe-28b449acf5a4"
   },
   {
     "id": "e64277f9-6a62-4cca-970b-7cdba721ddde",
@@ -28150,6 +29125,12 @@
     "targetId": "7ab5d665-387a-42c1-9aa6-55815b1f55f7"
   },
   {
+    "id": "e6b7da7e-3e7c-4b0d-b389-f3e3f12a201e",
+    "relationType": "verifies",
+    "sourceId": "c828e12a-b139-4acd-8a14-c7b01425af93",
+    "targetId": "8d9f10ad-cafb-4bcf-9010-35417aa17a7a"
+  },
+  {
     "id": "e6b98853-da2e-417b-b762-59bfe86b6417",
     "relationType": "part-of",
     "sourceId": "4d0eb572-e91d-4ec6-b538-8e4b4261f8e8",
@@ -28221,12 +29202,6 @@
     "relationType": "satisfies",
     "sourceId": "cb6a98d3-c5bf-4dab-a8c3-ef9072d77086",
     "targetId": "dad2535d-c7d6-4564-a9c2-6c65cc5e1032"
-  },
-  {
-    "id": "e7120fd7-daf1-4803-90c7-0fc176a9bc6f",
-    "relationType": "verifies",
-    "sourceId": "c1b488fe-11ad-40aa-aacf-1f340a226423",
-    "targetId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712"
   },
   {
     "id": "e71a4834-c444-436a-b0c6-f82c705e85db",
@@ -28433,6 +29408,12 @@
     "targetId": "90b77abc-b145-4e7c-8d38-cb65887a7192"
   },
   {
+    "id": "e8b8db25-1ce8-421a-9f40-359bfd5a9b75",
+    "relationType": "satisfies",
+    "sourceId": "03d6d7e6-d633-43bb-a5bb-b1583813ece6",
+    "targetId": "eea18cf5-94b5-41e6-a846-b50ac7e5ce0a"
+  },
+  {
     "id": "e8c8ca6c-e9d4-4601-be3e-7ac2cf0c4eb8",
     "relationType": "verifies",
     "sourceId": "32a13804-26ba-45d8-af34-0066aee4f10b",
@@ -28525,6 +29506,12 @@
     "targetId": "de0350a3-84b0-48d4-b255-0718049b181e"
   },
   {
+    "id": "ea007c48-d938-4c3e-b757-6f0fd8af480c",
+    "relationType": "verifies",
+    "sourceId": "d61dc306-d8d6-402f-8996-b2bc8320dbf1",
+    "targetId": "6b345f2c-f84d-4130-934d-e24e93e0a6df"
+  },
+  {
     "id": "ea0e5d73-57a4-4d1d-b0e8-57e0ef042a4b",
     "relationType": "verifies",
     "sourceId": "9e05bdd3-a2b0-453e-beb6-86cadd911627",
@@ -28579,6 +29566,12 @@
     "relationType": "verifies",
     "sourceId": "86dda253-3f72-474b-8b1a-4dd50b913aaa",
     "targetId": "8c833842-103b-45a3-9efc-83e5fd49a832"
+  },
+  {
+    "id": "ea8818a8-1ce8-4535-b224-482b9242072f",
+    "relationType": "traces-to",
+    "sourceId": "192e8f18-d487-424e-8950-69293afa3606",
+    "targetId": "4cc20122-6aa8-431c-a2a8-7372ce7611f6"
   },
   {
     "id": "ea8ff144-b17d-47f8-9c50-6612e049323c",
@@ -28656,6 +29649,12 @@
     "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
   },
   {
+    "id": "eb716bbd-be33-4b47-8a6f-ce2656c393b2",
+    "relationType": "derives",
+    "sourceId": "76636336-1659-45df-860b-f65623f218aa",
+    "targetId": "507e1625-5b36-4328-8dd1-227d64ebe14d"
+  },
+  {
     "id": "eb794517-7dcd-4636-bc7b-709ab5b0142e",
     "relationType": "satisfies",
     "sourceId": "bdcfe019-e771-4c56-ba74-0ea611571502",
@@ -28723,6 +29722,12 @@
     "relationType": "realises",
     "sourceId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef",
     "targetId": "c588f90b-630c-4c0a-9118-c880208cee3e"
+  },
+  {
+    "id": "ec0b5800-95e5-49fc-8689-ea23fc87be69",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "e9699a90-f4df-439f-86e9-aeb127f1218e"
   },
   {
     "id": "ec0c43be-1c36-4a44-8fb5-21093d78bcdf",
@@ -28842,6 +29847,12 @@
     "targetId": "0b9c2915-363e-42dd-bb9f-59a64357412c"
   },
   {
+    "id": "ecd771eb-7a5a-49eb-987a-b51744dca66a",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
+  },
+  {
     "id": "ecd9de12-b120-4775-b654-dfe6c9c1e2ce",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -28871,6 +29882,13 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "a08a857e-3478-45eb-ad23-408b52a37169"
+  },
+  {
+    "id": "ed23510c-8770-41ef-ba89-3642a5f97729",
+    "quote": "refer to some standard",
+    "relationType": "derives",
+    "sourceId": "a334e979-0ef6-4cd4-8a2a-18b9b0ffb7be",
+    "targetId": "9ed63781-cf41-4f95-8654-329c75f5e763"
   },
   {
     "id": "ed369dfa-f4a6-465b-a387-a880135b4eaa",
@@ -29162,13 +30180,6 @@
     "targetId": "68e6db69-61b2-4a9f-8780-e07dd4a715df"
   },
   {
-    "id": "efe5af54-6464-490a-a842-ed5218a7211a",
-    "quote": "Slim the packs from the answers",
-    "relationType": "derives",
-    "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
-  },
-  {
     "id": "efe9febd-34f1-4650-8855-e7a0a886209f",
     "label": "reads the manual on",
     "relationType": "interacts",
@@ -29345,6 +30356,12 @@
     "targetId": "48604bc7-944d-4bea-bf39-ec39a7b329b0"
   },
   {
+    "id": "f1896b4b-f63c-4421-a249-73cdf6e9ff1a",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "d26620a9-f5be-4b58-876e-1d7fa99c891e"
+  },
+  {
     "id": "f189c20d-cb88-43e2-9286-2ec13426ab96",
     "relationType": "satisfies",
     "sourceId": "45c95a3b-968d-4b77-8fc3-94af06de5087",
@@ -29467,6 +30484,12 @@
     "relationType": "satisfies",
     "sourceId": "44fbd164-6749-44bd-9c78-c4661649dd23",
     "targetId": "c64bf701-cd48-45c4-a7f9-4988d10610f1"
+  },
+  {
+    "id": "f29fd919-0584-421b-90a1-c514208d7de0",
+    "relationType": "traces-to",
+    "sourceId": "eea18cf5-94b5-41e6-a846-b50ac7e5ce0a",
+    "targetId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968"
   },
   {
     "id": "f2a44904-632f-468e-9b91-80483b6b5a06",
@@ -29607,6 +30630,18 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "87cfffd7-06c9-4c36-9cdb-03bdfff5b04e"
+  },
+  {
+    "id": "f390db41-a87a-4171-bace-c56bd261baa9",
+    "relationType": "satisfies",
+    "sourceId": "811927c5-4edd-41c1-9f8d-c3e4aec08ba9",
+    "targetId": "eea18cf5-94b5-41e6-a846-b50ac7e5ce0a"
+  },
+  {
+    "id": "f398b02f-2fb4-49b4-bada-81949e78482d",
+    "relationType": "verifies",
+    "sourceId": "7674b61f-6a1f-46b8-b4e4-6617c1424557",
+    "targetId": "5db0bd70-46ac-4d53-8f4b-6e2bd6477ae0"
   },
   {
     "id": "f39e6e92-c0c7-4a62-807b-c735e2da58ca",
@@ -29774,13 +30809,6 @@
     "targetId": "2a496bde-c1cf-4a4a-b21f-c284328d0946"
   },
   {
-    "id": "f4f72a4e-0d8a-4a83-a99e-dfb8f0863abc",
-    "quote": "one level up, at the level of categories",
-    "relationType": "derives",
-    "sourceId": "0b516372-e5e7-4c23-b1ac-b8f666a9f712",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
-  },
-  {
     "id": "f4f9a87f-c834-46ca-8070-dcf07e2d5b95",
     "quote": "I want to be able to show the report in Studio in a visual way",
     "relationType": "derives",
@@ -29792,6 +30820,12 @@
     "relationType": "verifies",
     "sourceId": "e26e3e08-ee90-4ab7-b7fa-0b2820aa87a8",
     "targetId": "2d08e48f-1365-49a7-8b04-b7dfac073e28"
+  },
+  {
+    "id": "f5312867-e68f-45c3-bda8-59b0db3ee153",
+    "relationType": "implements",
+    "sourceId": "f7166847-4c76-446a-90aa-375d90964545",
+    "targetId": "4cc20122-6aa8-431c-a2a8-7372ce7611f6"
   },
   {
     "id": "f53307ce-158c-468b-bf94-0daad69ff957",
@@ -29892,6 +30926,12 @@
     "relationType": "verifies",
     "sourceId": "51af54db-6541-4a73-bbec-0aeb9893e78d",
     "targetId": "33298550-a87e-43b0-8116-33a625cac6cd"
+  },
+  {
+    "id": "f5ee6acc-1a61-4a19-a8d1-e1b0cb2744df",
+    "relationType": "satisfies",
+    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
+    "targetId": "a62398ba-f14a-477c-bd17-07a5392dd0c2"
   },
   {
     "id": "f5f3140f-e0d4-4d45-ad2f-83894fd3311d",
@@ -30267,6 +31307,12 @@
     "targetId": "5a8b3f0d-314d-4aad-995d-2c8ad7c85cac"
   },
   {
+    "id": "f8b67eaf-7be6-4bb5-a283-63e7866e6798",
+    "relationType": "satisfies",
+    "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
+    "targetId": "d26620a9-f5be-4b58-876e-1d7fa99c891e"
+  },
+  {
     "id": "f8b821c5-8dec-4e7c-9959-d288daa92cdc",
     "relationType": "traces-to",
     "sourceId": "827d041a-94b9-4875-a336-90aab022a628",
@@ -30318,6 +31364,12 @@
     "targetId": "047fda95-597e-4bcc-8b3c-8d285f3a47c5"
   },
   {
+    "id": "f9073439-453c-4e3d-944f-e165489be714",
+    "relationType": "verifies",
+    "sourceId": "5bac4984-f18e-4f51-805e-0aeda7f33dc4",
+    "targetId": "5b7eedf4-c138-45d6-94c9-cd968c2bea5b"
+  },
+  {
     "id": "f9143c34-bd49-466e-9349-c8ce577a0ba0",
     "relationType": "satisfies",
     "sourceId": "cb6a98d3-c5bf-4dab-a8c3-ef9072d77086",
@@ -30366,6 +31418,12 @@
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
     "targetId": "5601c84d-7de5-4b04-a771-dfdb6a6abc7c"
+  },
+  {
+    "id": "f95b6783-68b3-4787-940c-cf1592b6f7fe",
+    "relationType": "constrains",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea"
   },
   {
     "id": "f96b8c3a-ef47-46bc-a0af-98eba7338c54",
@@ -30486,6 +31544,12 @@
     "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a"
   },
   {
+    "id": "fa47fd26-9f33-4eb4-ad0d-f07d9908c67e",
+    "relationType": "constrains",
+    "sourceId": "e13c7c2a-0c01-42fe-91aa-9fad6b98ce25",
+    "targetId": "43a5a0b6-073d-4a5d-be64-9ff5cd99303a"
+  },
+  {
     "id": "fa5f1de0-31c3-4e8e-8be8-898314c13108",
     "relationType": "verifies",
     "sourceId": "220648e9-eb44-445b-b85f-3f988ac247b8",
@@ -30576,6 +31640,14 @@
     "relationType": "verifies",
     "sourceId": "6c9bc471-0eb1-499a-86e1-93e207cfcb7f",
     "targetId": "827d041a-94b9-4875-a336-90aab022a628"
+  },
+  {
+    "id": "fb14d395-c78d-498a-ab81-d36e700f2bc5",
+    "label": "reads the concern packs of (or the project's own Hub)",
+    "relationType": "interacts",
+    "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
+    "targetId": "7a893e48-dc84-4f06-a189-e507c7427e3a",
+    "technology": "HTTPS"
   },
   {
     "id": "fb19f889-b409-47a8-baca-0c064f7c9218",
@@ -30727,13 +31799,6 @@
     "targetId": "4f1aef15-3d1c-4ea2-80ec-1baa46724531"
   },
   {
-    "id": "fc40812a-8303-4298-982d-4e0b04be6285",
-    "label": "bundled into",
-    "relationType": "interacts",
-    "sourceId": "6a9e1c2b-cb04-4d65-93d7-758ba97867ea",
-    "targetId": "c681fcc0-29ea-49b4-827a-2b2db809a513"
-  },
-  {
     "id": "fc527c57-92fe-4bf6-a542-6409737da310",
     "relationType": "satisfies",
     "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
@@ -30801,6 +31866,12 @@
     "targetId": "d025a7f8-ed40-469c-b92b-324bfda399c4"
   },
   {
+    "id": "fcd99edf-e3b1-4167-9604-6ef3f2e161f6",
+    "relationType": "supersedes",
+    "sourceId": "7b20fe4b-20f7-46bd-a55c-2e3e6adcd968",
+    "targetId": "000b9208-5963-41bd-8ddd-e69e571b5b36"
+  },
+  {
     "id": "fce5c92a-81ac-4610-aa8e-cf8362c60fd3",
     "label": "uses",
     "relationType": "interacts",
@@ -30845,12 +31916,6 @@
     "targetId": "8eb99c23-dc21-4c58-8ad2-e9bd66f877ec"
   },
   {
-    "id": "fd4eef6e-bb4e-410f-8516-5f7110a93b6d",
-    "relationType": "verifies",
-    "sourceId": "e7514bfa-6fc2-4430-aeea-970d747db9e2",
-    "targetId": "95058b84-577d-47ed-b8cb-65445f1c7aba"
-  },
-  {
     "id": "fd64b31d-7c64-46c4-a8ed-381b0c68f6eb",
     "relationType": "satisfies",
     "sourceId": "0af45fb7-1a0a-48d6-a284-1d8af52a44a1",
@@ -30861,13 +31926,6 @@
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
     "targetId": "99af51ad-0e04-4bef-8ab1-45e61d867f57"
-  },
-  {
-    "id": "fd87e97a-8207-461d-968a-1678099ab2b7",
-    "quote": "The elements depend only on the answers to the pack's questions, which already choose them\nthe separate condition on the elements goes",
-    "relationType": "derives",
-    "sourceId": "82456a4c-7789-4133-89c9-81a3f09eee41",
-    "targetId": "47934057-f7af-4796-8091-478da5cdd2fe"
   },
   {
     "id": "fdab6c20-9f01-4b89-930b-8836944c1e7c",

@@ -11,13 +11,13 @@
 // Review stage; over MCP the agent gets it from forge_complete_stage of
 // Review and forge_finish, to fix the same way. An open concern of the Hub's
 // packs is asked about in the Review stage (concerns.ts); one still open
-// after it is settled here when it is of the security or operability group
-// or the description calls for it (settle_concern takes the words of the
+// after it is settled here when the project profile switches its pack on or
+// the description calls for it (settle_concern takes the words of the
 // description that ask for it, and refuses words the description does not
 // have); the others are the person's to decide (Settle → or Not needed on
 // the card) and do not fail the run.
 
-import { CHECK_DIMENSIONS, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, ADOPT_RULE, checkModel, strictCheckConfig, type CheckConfig, type CheckFinding, type CheckOptions, type CheckResult } from '../../check'
+import { CHECK_DIMENSIONS, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, HUB_RULE, ADOPT_RULE, checkModel, onlyProfile, strictCheckConfig, type CheckConfig, type CheckFinding, type CheckOptions, type CheckResult } from '../../check'
 import type { DiagramData } from '../../c4'
 import type { ToolDef } from '../tools'
 import type { ConcernPack } from '../../concerns'
@@ -82,6 +82,8 @@ export interface ForgeCheck {
   /** Whether the model passes its check, the implementation and the open
    *  concerns (the person's to decide) left out. */
   passes: boolean
+  /** The project's Hub was not read, so open decisions were not checked: why. */
+  hubNotRead?: string
 }
 
 /** What the model fails of its check, the implementation left out. */
@@ -90,30 +92,32 @@ export function forgeCheckOf(result: CheckResult, gate: ForgeCheck['gate']): For
   const failing = result.findings.filter((f) => f.severity === 'error' && isModelFinding(f))
   const toSettle = failing.filter((f) => FORGE_CHECK_PERSON_SETTLES.has(f.rule))
   const toFix = failing.filter((f) => !FORGE_CHECK_PERSON_SETTLES.has(f.rule))
-  return { gate, toFix, found, toSettle, passes: toFix.length === 0 }
+  const hubNotRead = result.findings.find((f) => f.rule === HUB_RULE.id)?.message
+  return { gate, toFix, found, toSettle, passes: toFix.length === 0, ...(hubNotRead ? { hubNotRead } : {}) }
 }
 
-/** Checks `data` with `config` (null: the model has no check.json, so the
- *  strict gate) for a Forge run. Test results and measurements are not
+/** Checks `data` with `config` (null, or one with a project profile alone:
+ *  the model has no gate yet, so the strict one) for a Forge run. Test results and measurements are not
  *  given: they are the implementation's. */
 export function forgeModelCheck(
   data: DiagramData,
   config: CheckConfig | null,
-  options: Pick<CheckOptions, 'concerns' | 'repository' | 'baseNodes'> = {},
+  options: Pick<CheckOptions, 'concerns' | 'hub' | 'repository' | 'baseNodes'> = {},
 ): ForgeCheck {
-  return forgeCheckOf(checkModel(data, config ?? strictCheckConfig(), options), config ? 'check.json' : 'strict')
+  const none = !config || onlyProfile(config)
+  return forgeCheckOf(checkModel(data, none ? { ...strictCheckConfig(), ...config } : config, options), none ? 'strict' : 'check.json')
 }
 
 /** The tool a round of the check settles a concern with, in Studio. */
 export const SETTLE_CONCERN = 'settle_concern'
 export const SETTLE_CONCERN_TOOL: ToolDef = {
   name: SETTLE_CONCERN,
-  description: 'Settle an open concern of a Hub concern pack (a concern-unaddressed finding): imports the pack whole, its decision and fitness functions with the answers given, bound to the elements given (by default those the concern applies to). A concern of the security or operability group is settled as it is; any other only when the description asks for what it covers, quoting its words. Answer each question from the description; where it says nothing, leave the question out and its default is taken.',
+  description: 'Settle an open concern of a Hub concern pack (a concern-unaddressed finding): imports the pack whole, its decision and fitness functions with the answers given, bound to the elements given (by default those the concern applies to). A concern whose pack the project profile switches on is settled as it is; any other only when the description asks for what it covers, quoting its words. Answer each question from the description; where it says nothing, leave the question out and its default is taken. A question without a default is the person\'s own choice: never answer it with one of yours.',
   inputSchema: {
     type: 'object',
     properties: {
       packId: { type: 'string', description: 'The pack\'s id (the code of the finding, concern-…)' },
-      quote: { type: 'string', description: 'The words of the description, as written, that call for this concern (not needed for one of the security or operability group)' },
+      quote: { type: 'string', description: 'The words of the description, as written, that call for this concern (not needed for a pack the project profile switches on)' },
       answers: { type: 'object', additionalProperties: { type: 'string' }, description: 'By question key, the value of the option picked' },
       bindTo: { type: 'array', items: { type: 'string' }, description: 'The elements the decision constrains; by default those the concern applies to' },
     },
@@ -155,7 +159,7 @@ export function buildCheckFixPrompt(check: ForgeCheck, made: ReadonlySet<string>
     ...lines,
     ...(check.toSettle.length ? [
       '',
-      `Open concerns of the Hub's packs (${check.toSettle.length}). Settle with ${SETTLE_CONCERN} those their groups' scope rules pick for this system: ${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}; and any other only when the description calls for what it covers (with the quote of the description's words that ask for it): the pack's id, its answers taken from the description (leave out a question it says nothing about: its default is taken) and bindTo the elements the finding names. Leave the others alone: they are the person's to decide.`,
+      `Open concerns of the Hub's packs (${check.toSettle.length}). Settle with ${SETTLE_CONCERN} those the project profile switches on: ${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}; and any other only when the description calls for what it covers (with the quote of the description's words that ask for it): the pack's id, its answers taken from the description (leave out a question it says nothing about: its default is taken) and bindTo the elements the finding names. Leave the others alone: they are the person's to decide.`,
       ...check.toSettle.slice(0, limit).map((f) => `- ${formatForgeFinding(f)}`),
       ...concernQuestionLines(open),
     ] : []),
@@ -167,18 +171,19 @@ export function buildCheckFixPrompt(check: ForgeCheck, made: ReadonlySet<string>
 /** What a report says of the check: whether the model passes, and what
  *  still fails (MCP's forge_complete_stage of Review and forge_finish). */
 export function formatForgeCheck(check: ForgeCheck, limit = FORGE_CHECK_LIMIT, packs: ConcernPack[] = [], scope: Record<string, ScopeAnswers> = {}): string[] {
+  const notRead = check.hubNotRead ? [`${check.hubNotRead} Tell the person.`] : []
   const fitting = packs.filter((p) => check.toSettle.some((f) => f.code === p.id) && packInScope(p, scope))
   const concerns = (): string[] => check.toSettle.length ? [
-    `${check.toSettle.length} open concern${check.toSettle.length === 1 ? '' : 's'} of the Hub's packs: ask the person about them as in the Review stage, checked those the description calls for and those their groups' scope rules pick (${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}); settle each one kept with forge_import_hub_concept (its conceptId, the answers given or proposed, the defaults where nothing says, and bindTo the elements the finding names) and record those left out as not needed, all in the one accepted ADR labelled "${NOT_NEEDED_LABEL}" (concern: their concern ids, comma-separated; concern_outcome "not-needed"; constraining those elements; added to it when the model has it already); they do not fail the run:`,
+    `${check.toSettle.length} open concern${check.toSettle.length === 1 ? '' : 's'} of the Hub's packs: ask the person about them as in the Review stage, checked those the description calls for and those the project profile switches on (${fitting.length ? fitting.map((p) => p.id).join(', ') : 'none'}); settle each one kept with forge_import_hub_concept (its conceptId, the answers given or proposed, the defaults where nothing says, and bindTo the elements the finding names) and record those left out as not needed, all in the one accepted ADR labelled "${NOT_NEEDED_LABEL}" (concern: their concern ids, comma-separated; concern_outcome "not-needed"; constraining those elements; added to it when the model has it already); they do not fail the run:`,
     ...check.toSettle.slice(0, limit).map((f) => `- ${formatForgeFinding(f)}`),
   ] : []
-  if (check.passes) return [`The model passes ${gateName(check.gate)} (radical check, the implementation left out${check.toSettle.length ? ', the open concerns the person\'s to decide' : ''}).`, ...concerns()]
+  if (check.passes) return [`The model passes ${gateName(check.gate)} (radical check, the implementation left out${check.toSettle.length ? ', the open concerns the person\'s to decide' : ''}).`, ...notRead, ...concerns()]
   const lines: string[] = [`The model does not pass ${gateName(check.gate)} yet (radical check, the implementation left out):`]
   if (check.toFix.length) {
     lines.push(`${check.toFix.length} finding${check.toFix.length === 1 ? '' : 's'} to fix:`, ...check.toFix.slice(0, limit).map((f) => `- ${formatForgeFinding(f)}`))
     if (check.toFix.length > limit) lines.push(`- … and ${check.toFix.length - limit} more`)
   }
-  lines.push(...concerns())
+  lines.push(...notRead, ...concerns())
   lines.push('Fix every finding, call get_issues, then forge_finish again: the run ends with a model that passes its check.')
   return lines
 }

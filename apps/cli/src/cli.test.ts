@@ -168,7 +168,7 @@ describe('radical check', () => {
     // Several packs apply to a web app people use; authentication is one.
     const auth = found.find((f) => f.code === 'concern-authentication')
     expect(auth).toMatchObject({ nodeId: 'web' })
-    expect(auth?.details?.[0]).toMatch(/^How do people sign in\? \(idp: /)
+    expect(auth?.details?.[0]).toMatch(/^How do people sign in\? \(provider: /)
     expect(found.length).toBeGreaterThan(1)
     // A warning by default: it does not fail the check.
     expect(code).toBe(0)

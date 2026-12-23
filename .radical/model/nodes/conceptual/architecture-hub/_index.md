@@ -5,4 +5,4 @@ label: "Architecture Hub"
 kind: "supporting"
 ---
 
-The catalogue of concern packs a model imports from: each settles one concern (authentication, personal data, secrets, …) as a connected slice of requirements, a decision, its fitness functions and scenarios, picked by the answers to its questions, with the trigger that tells when it applies. As a critic it finds the concerns a model must decide and has not.
+The catalogue of concern packs a model imports from. Each pack is one best practice (authentication, secrets, CI/CD, …): one decision and at most three rules, a fitness function each. Five questions about the project, its profile, say which packs it needs, and a trigger finds the elements a pack is about. As a critic it finds the concerns a model must decide and has not.

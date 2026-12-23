@@ -209,14 +209,17 @@
       "apps/mcp/src/forge.test.ts › forge_import_hub_concept › refuses to bind a concern pack to an element that cannot satisfy requirements, and imports it unbound without one"
     ] },
     { "element": "206b85a7-a2ab-4dbf-94ad-07721b919d78", "name": "Answer changes the preview", "tests": [
-      "apps/e2e/tests/hub/hub.spec.ts › the answers panel previews what an answer brings in"
+      "apps/e2e/tests/hub/hub.spec.ts › the answers panel previews what an answer brings in",
+      "apps/e2e/tests/hub/hub.spec.ts › a question that asks for a number is answered by typing it, and an empty field is the default again (Answer changes the preview)",
+      "apps/hub/tests/hubViewer.test.ts › a concern pack's answers › counts and draws an element that comes in two forms once, under one id"
     ] },
     { "element": "06b33ae1-6aa9-472f-ace7-a5f63581fca2", "name": "Bound pack passes check", "tests": [
-      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack has a trigger that parses, questions and a connected slice",
-      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack imported and bound passes radical check"
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack imported and bound passes radical check",
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack has a trigger that parses, one decision and its rules"
     ] },
     { "element": "9991fb44-61a0-432d-9a13-ba54cbd69dc8", "name": "Browse category and search", "tests": [
-      "apps/e2e/tests/hub/hub.spec.ts › browse a category and search"
+      "apps/e2e/tests/hub/hub.spec.ts › browse a category and search",
+      "apps/hub/tests/search.test.ts › the search › finds a pack by the words people use for it, those the landing page suggests among them (Browse category and search)"
     ] },
     { "element": "e0f20562-f82a-4084-bb98-b0ffacdea6fb", "name": "Catalogue meets the standard", "tests": [
       "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack meets the standard, and every group has packs",
@@ -235,12 +238,12 @@
       "apps/e2e/tests/hub/hub.spec.ts › concept wiki view"
     ] },
     { "element": "015a7d4e-8dee-4b3d-8998-a297515d319c", "name": "Every pack function classified", "tests": [
-      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › specProblems: every fitness function states its characteristic, scope, cadence and invocation"
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every fitness function states its characteristic, scope, cadence and invocation"
     ] },
     { "element": "8320a191-e2ad-47f0-ae18-dcd0e5cb9f7d", "name": "Flawed pack refused", "tests": [
       "packages/common/tests/concernPacks.test.ts › concernPackProblems › names what is wrong in the texts and across the answers",
       "packages/common/tests/concernPacks.test.ts › concernPackProblems › passes a pack that meets the standard",
-      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › specProblems: every requirement is checked by a fitness function imported with it, or says why not"
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › specProblems: names a rule whose cadence, sensor or conditions a pack cannot hold"
     ] },
     { "element": "6a6cac6f-ff32-41ad-a921-37decf968ca9", "name": "Hub landing shows categories", "tests": [
       "apps/e2e/tests/hub/hub.spec.ts › landing page"
@@ -269,11 +272,12 @@
     { "element": "802e66fd-e758-467d-a730-4e206666325e", "name": "Packs browsed by group", "tests": [
       "apps/e2e/tests/hub/hub.spec.ts › browse a category and search",
       "apps/e2e/tests/hub/hub.spec.ts › a concern pack shows its group",
-      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog filters concern packs by group, counts them and keeps its size"
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog filters concern packs by group, counts them and keeps its size",
+      "apps/e2e/tests/hub/catalogue.spec.ts › a pack says on its card for which project profiles it is on (Packs browsed by group)"
     ] },
-    { "element": "17c00a8e-997a-4898-a732-2ddbd9b84661", "name": "Template defaults bracketed", "tests": [
+    { "element": "17c00a8e-997a-4898-a732-2ddbd9b84661", "name": "Template defaults read as text", "tests": [
       "apps/hub/tests/hubViewer.test.ts › substituteTemplateDefaults",
-      "apps/hub/tests/hubViewer.test.ts › conceptToDiagramData › substitutes template defaults but keeps them bracketed, and leaves unresolved keys visible"
+      "apps/hub/tests/hubViewer.test.ts › conceptToDiagramData › fills in template defaults as plain text, and leaves unresolved keys visible"
     ] },
     { "element": "95ce80d3-7126-4173-bdc7-4d2570e21b05", "name": "Template value changed after edits", "tests": [
       "packages/ui/tests/hubTemplateApply.test.ts › Apply on what was edited since the import",
@@ -287,8 +291,11 @@
       "packages/common/tests/hubImport.test.ts › a Hub concept file opened as a model",
       "packages/common/tests/hubImport.test.ts › a concept imported twice"
     ] },
-    { "element": "c654cbb0-9875-4bc6-8a6a-ae0e1799961a", "name": "Two packs from a Hub link", "tests": [
-      "apps/e2e/tests/studio/hub-import.spec.ts › several concern packs from a Hub link open their wizards one after another, each with its view"
+    { "element": "c654cbb0-9875-4bc6-8a6a-ae0e1799961a", "name": "Packs from a Hub link added at once", "tests": [
+      "apps/e2e/tests/studio/hub-import.spec.ts › several packs of a Hub link are chosen on one list and come in as one step, each with its view (Packs from a Hub link added at once)",
+      "apps/studio/tests/hubPacksAtOnce.test.ts › adds them as one undo step, each in its own view and none in the view open",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the packs that are on for the project are added from the import dialog together, those the model has decided on left out",
+      "apps/e2e/tests/studio/hub-import.spec.ts › several packs for a model whose metamodel holds no decisions: said once, nothing to add"
     ] },
     { "element": "4e70122a-84a8-49dc-887d-3ecc81756b94", "name": "Unknown concept link", "tests": [
       "apps/e2e/tests/hub/hub.spec.ts › an unknown concept link falls back to the catalogue"
@@ -2892,9 +2899,9 @@
       "apps/cli/src/setup.test.ts › radical setup › moves a repository laid out the old way into .radical"
     ] },
     { "element": "45518545-1bd8-482e-9afd-92a36a6cf25d", "name": "Packs meet the standard", "tests": [
-      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack has a trigger that parses, questions and a connected slice",
       "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack meets the standard, and every group has packs",
-      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › specProblems: every requirement is checked by a fitness function imported with it, or says why not"
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every pack has a trigger that parses, one decision and its rules",
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › specProblems: names a rule whose cadence, sensor or conditions a pack cannot hold"
     ] },
     { "element": "e4088b00-070d-436d-a233-cb6220aac3fe", "name": "Perspective and undo tests", "tests": [
       "packages/ui/tests/perspectiveMilestones.test.ts",
@@ -3678,7 +3685,8 @@
     ] },
     { "element": "e0d32b4d-46f1-422a-9667-9460bfdbff75", "name": "A Hub link waits for a model", "tests": [
       "apps/e2e/tests/studio/hub-import.spec.ts › a Hub link with no model open waits on the Welcome screen, and its import opens over the model picked",
-      "apps/e2e/tests/studio/hub-import.spec.ts › a Hub link waits across a reload of the Welcome screen until its import opens, and after that a reload asks nothing"
+      "apps/e2e/tests/studio/hub-import.spec.ts › a Hub link waits across a reload of the Welcome screen until its import opens, and after that a reload asks nothing",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the Welcome screen says how many packs wait when a Hub link brings a whole project's (A Hub link waits for a model)"
     ] },
     { "element": "73a10d21-ba23-42ef-92f0-08ca353e6867", "name": "One run panel at a time", "tests": [
       "apps/e2e/tests/studio/folders.spec.ts › the Forge and Assay buttons show their own run panel, one at a time, and closing it leaves none open"
@@ -3919,19 +3927,12 @@
       "apps/cli/src/adopt.test.ts",
       "apps/cli/src/setup.test.ts"
     ] },
-    { "element": "1d597a0b-6963-41de-ab0e-4c7767a496e9", "name": "UX group holds three packs", "tests": [
-      "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › UX & Accessibility group › holds Usability, Accessibility and Mobile and perceived performance, each meeting the pack standard",
-      "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › UX & Accessibility group › decides the same link repeated on a page, WCAG 2.2 AA and Reflow at 320 px",
-      "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › UX & Accessibility group › measures the lab Web Vitals with the lighthouse sensor, the total blocking time scaled to the machine"
+    { "element": "1d597a0b-6963-41de-ab0e-4c7767a496e9", "name": "Practices of delivery, speed and use", "tests": [
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › CI/CD names the checks of every pull request, Performance holds the API and the Web Vitals to limits, Accessibility holds WCAG 2.2 AA, Usability holds one navigation and a trial with new people (Practices of delivery, speed and use)",
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › old violations may stay up to the number there are today, and every number a pack asks for is checked by a rule (Practices of delivery, speed and use)"
     ] },
-    { "element": "e7514bfa-6fc2-4430-aeea-970d747db9e2", "name": "Web Vitals have one owner", "tests": [
-      "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › Web Vitals and accessibility have one owner › the Frontend stack pack, with any answers, measures no Web Vital and runs no axe-core or keyboard check"
-    ] },
-    { "element": "26212cbf-1206-43bc-853f-2c0e42d2f131", "name": "CI/CD pipeline pack imported", "tests": [
-      "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › CI/CD pipeline pack › brings the pipeline as code, required checks, building once and OIDC, measured by the github-actions sensor"
-    ] },
-    { "element": "6d41ab93-a6c7-4659-bbb7-66bdf62bfc6d", "name": "Deployed version shown", "tests": [
-      "packages/hub-catalogue/tests/uxPipelinePacks.test.ts › Release and versioning: the version the running element shows › checks after each deployment that the interface shows the version and commit deployed"
+    { "element": "26212cbf-1206-43bc-853f-2c0e42d2f131", "name": "CI/CD pack imported", "tests": [
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › CI/CD is measured by the github-actions sensor on GitHub and by the team elsewhere, and asks for an approval only where a second person can give one (CI/CD pack imported)"
     ] },
     { "element": "77d7edd0-9856-4c59-acc0-2af80cfdc16e", "name": "Regression refused", "tests": [
       "apps/cli/src/labRegression.test.ts › Regression refused › fails the LCP condition when a main page is 25% slower than the steady 3800 ms of the earlier nights",
@@ -4255,20 +4256,16 @@
     { "element": "9bd013b1-5279-400a-8f3b-bd44d4a5955a", "name": "View kind kept during a stage", "tests": [
       "packages/common/tests/forgeProposals.test.ts › Forge proposals › refinementGuard refuses writes to earlier stages and lets the stage write its own"
     ] },
-    { "element": "153f37ca-2b6e-4ed3-8a5a-1943ce1ab5ea", "name": "Every concern pack has its group's scope rule", "tests": [
-      "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › every group has a scope with a rule for each of its packs, and no rule names a pack it does not have",
-      "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › every pack in the catalogue carries its group's questions and its rule",
-      "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › a bookshop with one shop gets what such a system plainly needs, group by group"
+    { "element": "153f37ca-2b6e-4ed3-8a5a-1943ce1ab5ea", "name": "Every pack has its profile rule", "tests": [
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › every pack carries the five questions and its own rule on their answers (Every pack has its profile rule)",
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › gives a prototype, an internal tool, a small shop and a large system the packs each needs (Packs fitted to four projects)",
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › a larger answer never switches a pack off, but for sign-in and access on a public site that keeps nothing about people"
     ] },
     { "element": "2537f4b4-6b89-4b8d-bdea-92cd868f95a0", "name": "Pack proposed before C4", "tests": [
       "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
     ] },
     { "element": "880ab4b7-4c22-4d03-aa40-2d7a72ba1845", "name": "Concerns left out in one ADR", "tests": [
       "packages/common/tests/forgeModelCheck.test.ts › a Forge run and the model's check.json (Forge fixes what the check finds) › the concerns left out are recorded as not needed in one ADR that settles each, and a concern left out later joins it (Concerns left out in one ADR)"
-    ] },
-    { "element": "c1b488fe-11ad-40aa-aacf-1f340a226423", "name": "Packs fitted to a bookshop", "tests": [
-      "packages/hub-catalogue/tests/scopes.test.ts",
-      "packages/common/tests/concernScope.test.ts"
     ] },
     { "element": "cd074891-77a3-446a-b8db-fdd98d197855", "name": "Agent's Forge binds the pack", "tests": [
       "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
@@ -4278,15 +4275,15 @@
       "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
     ] },
     { "element": "a25e105e-01ca-4b65-8d0f-cb48ca5882cb", "name": "Concern questions in the Hub check", "tests": [
-      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)",
-      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › the Hub check's call reads the AI's scope answers, proposed packs and pack answers, drops an answer that quotes no words of the description, and proposes nothing from an answer it cannot read"
+      "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › the Hub check's call reads the AI's scope answers, proposed packs and pack answers, drops an answer that quotes no words of the description, and proposes nothing from an answer it cannot read",
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the project profile checks the packs, the AI's proposals included, and a changed answer switches only the packs it is about (Hub check picks by the project profile)"
     ] },
     { "element": "375cd06b-6dd2-400b-a82f-bed4dc68509e", "name": "Forge asks about sign-in", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
     ] },
     { "element": "3dcb3ced-03f4-4f1f-b456-fd85218bc33e", "name": "Forge proposes sign-in answer", "tests": [
-      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)",
-      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
+      "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)",
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the project profile checks the packs, the AI's proposals included, and a changed answer switches only the packs it is about (Hub check picks by the project profile)"
     ] },
     { "element": "a132d346-b412-4766-999c-83c342c0952d", "name": "Pack questions one pack a page", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)"
@@ -4301,13 +4298,10 @@
     { "element": "5ca97c0f-f23a-4107-aa70-dfa56578d6e1", "name": "Pack questions on request", "tests": [
       "apps/mcp/src/forge.test.ts › concern packs in a Forge run › checks the Hub before the C4 stage, not after the stages that model what the system does: a pack the agent proposes there comes in unbound, its group asked first, and the C4 stage binds it (Pack proposed before C4)"
     ] },
-    { "element": "d413b123-6d1b-4eda-883a-646c865ce6e8", "name": "Hub check picks by the groups' rules", "tests": [
-      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › after C4 the Hub check asks the scope questions of the groups the model raises, picks by their rules, and records the raised ones left out in one ADR (Hub check picks by the groups' rules)",
-      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the groups' rules check the packs for the scope answers, the AI's proposals included, and a changed answer re-checks its group (Hub check picks by the groups' rules)",
-      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check before and after C4)"
-    ] },
-    { "element": "c15bdc9f-5d69-4545-8992-a42fa116d0be", "name": "Pack questions in two levels", "tests": [
-      "packages/common/tests/concernScopeImport.test.ts"
+    { "element": "d413b123-6d1b-4eda-883a-646c865ce6e8", "name": "Hub check picks by the project profile", "tests": [
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › after C4 the Hub check asks the project profile, lists what it switches on, saves it, and records only the ones that are on and left out in one ADR (Hub check picks by the project profile)",
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the project profile checks the packs, the AI's proposals included, and a changed answer switches only the packs it is about (Hub check picks by the project profile)",
+      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the project profile, checks what it switches on, checks a pack again when its answer changes, and records what is on and left out in one ADR (Hub check before and after C4)"
     ] },
     { "element": "e99b1ef0-117f-4e4a-bdad-e914b7e706c9", "name": "Hub check answers rest on the description", "tests": [
       "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › an AI answer other than the default stands only on the description's own words, never on the model's size (Hub check answers rest on the description)",
@@ -4317,7 +4311,7 @@
       "apps/bench/tests/forgeLive.test.ts › a live Forge run is judged without a model, but for the judging model › weighs what the brief asked for against what the Hub's packs brought, and the judge sees the two apart (Hub weight judged apart)"
     ] },
     { "element": "ad3b30c0-0b82-4d82-8415-dd54a0922f68", "name": "Hub weight of a small system held", "tests": [
-      "packages/hub-catalogue/tests/scopes.test.ts › each concern group scopes its packs › the bookshop's answers bring in no more than they do now: 17 packs, 192 elements, 53 requirements (Hub weight for a small system)"
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › a small shop gets at most 18 packs, 65 elements and no requirement (Hub weight of a small system held)"
     ] },
     { "element": "8bd026f3-dd0f-49a6-9872-f084ef1b68a1", "name": "One action bar through a run", "tests": [
       "apps/e2e/tests/studio/forge.spec.ts › the Forge panel has one action bar: one row at every step, the main action at its right end, each button saying what it does, the rare actions in the ⋯ menu, and what Forge asks on top (One action bar, Buttons say what happens, Asks stand first)"
@@ -4325,9 +4319,9 @@
     { "element": "e9b98d8b-a696-4659-aeb4-db5f309c5e8d", "name": "Hub check before and after C4", "tests": [
       "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › the packs whose trigger finds elements wake, the rest the AI may propose, and a decided pack is not asked again (Hub check before and after C4)",
       "apps/e2e/tests/studio/forge.spec.ts › the Hub check before C4 brings in a pack the AI proposes, with its answers from the description, unbound; the stages before it are not checked, and C4 builds on it and binds it (Hub check before and after C4)",
-      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check before and after C4)",
       "apps/studio/tests/forgeClarify.test.ts › askClarifyingQuestions › asks no concern pack: the clarify prompt is the stage's own, and the Hub check before and after C4 brings the packs in (Hub check before and after C4)",
-      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › follows the last stage run before C4 and C4 itself, not the stages that model what the system does (Hub check before and after C4)"
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › follows the last stage run before C4 and C4 itself, not the stages that model what the system does (Hub check before and after C4)",
+      "apps/e2e/tests/studio/forge.spec.ts › after the C4 stage the Hub check asks the project profile, checks what it switches on, checks a pack again when its answer changes, and records what is on and left out in one ADR (Hub check before and after C4)"
     ] },
     { "element": "c0517f36-7d94-4f6e-9454-529bbbf4993a", "name": "Dimension score counts the findings to fix", "tests": [
       "apps/studio/tests/inspectorOverview.test.ts › a dimension's score beside its findings to fix › is never 100% with findings to fix: a rule no metric counts lowers it by the share of its elements it finds something on (Dimension score counts the findings to fix)"
@@ -4683,7 +4677,8 @@
     { "element": "d222910a-9cdd-4ba2-a75f-9bb74f2aa5d4", "name": "Find a pack to import", "tests": [
       "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog filters concern packs by group, counts them and keeps its size",
       "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog marks the packs made for another metamodel",
-      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog marks a pack added in this session, and no pack made for the model's own metamodel"
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog marks no pack made for the model's own metamodel",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the packs that are on for the project are added from the import dialog together, those the model has decided on left out"
     ] },
     { "element": "40c1471c-490c-4b28-9efd-222e926076c4", "name": "Narrow by tag and status", "tests": [
       "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › a chosen tag leaves only the concepts that carry it, and a second tag adds those that carry the other",
@@ -4692,7 +4687,8 @@
       "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › each chip has the number of concepts of the whole catalogue that carry its value, the most used first",
       "packages/ui/tests/hubCatalogue.test.ts › tag and status chips › a catalogue where no concept has a status has no status chip",
       "apps/hub/tests/hubViewer.test.ts › hub route › round-trips multi-value tag/status facets and a sort key",
-      "apps/e2e/tests/hub/catalogue.spec.ts › tag and status chips filter the catalogue with the category and the search, show their counts, and are kept in the page link"
+      "apps/e2e/tests/hub/catalogue.spec.ts › tag and status chips filter the catalogue with the category and the search, show their counts, and are kept in the page link",
+      "apps/e2e/tests/hub/hub.spec.ts › the published catalogue offers no filter by status and no sort by connections, which its packs do not have, and a card repeats no numbers"
     ] },
     { "element": "64e72307-ba1b-492e-9402-1e6307f9c83e", "name": "Explore a concept unsaved", "tests": [
       "apps/hub/tests/viewerSavesNothing.test.ts › the Hub page › declares the viewer profile in a plain script before its module",
@@ -4710,7 +4706,8 @@
       "packages/ui/tests/hubCatalogue.test.ts › the Sort list › a sort orders what the chips left",
       "apps/hub/tests/hubViewer.test.ts › hub route › round-trips multi-value tag/status facets and a sort key",
       "apps/hub/tests/hubViewer.test.ts › hub route › ignores an unknown sort key",
-      "apps/e2e/tests/hub/catalogue.spec.ts › the Sort list orders the catalogue by Name, Category or Connections, Connections as one ranked list, and a sort other than Name is kept in the page link"
+      "apps/e2e/tests/hub/catalogue.spec.ts › the Sort list orders the catalogue by Name, Category or Connections, Connections as one ranked list, and a sort other than Name is kept in the page link",
+      "apps/e2e/tests/hub/hub.spec.ts › the published catalogue offers no filter by status and no sort by connections, which its packs do not have, and a card repeats no numbers"
     ] },
     { "element": "6dc8ed65-88f5-4910-91db-f0b218584efc", "name": "Provider switch clears chat", "tests": [
       "apps/e2e/tests/studio/ai-assistant.spec.ts › making another provider the active one clears the conversation and the last answer, and the next prompt starts a new conversation"
@@ -4887,7 +4884,7 @@
       "apps/e2e/tests/site/fonts.spec.ts › home: text at once, Inter when it arrives, nothing moved, nothing from another server",
       "apps/e2e/tests/site/fonts.spec.ts › manual: text at once, Inter when it arrives, nothing moved, nothing from another server",
       "apps/e2e/tests/site/fonts.spec.ts › hub: text at once, Inter when it arrives, nothing moved, nothing from another server",
-      "packages/ui/tests/hubOwnCatalogue.test.ts › the catalogue a build reads › is the one beside it in the Hub, and the Hub's in Studio"
+      "packages/ui/tests/hubOwnCatalogue.test.ts › where the packs come from › the Hub's own site reads the catalogue beside it, and nothing else"
     ] },
     { "element": "cc5b71f4-23a2-41cb-a256-61026f2c202c", "name": "Fonts from our own address", "tests": [
       "tools/fonts.test.mjs"
@@ -4909,6 +4906,180 @@
     ] },
     { "element": "4b1df56a-63d1-4bb8-9706-94273958b35c", "name": "Go tests among the facts", "tests": [
       "packages/assay/tests/domain.test.ts › radical assay: Go tests, reported by package › finds the file and the line of each test by its package, in each module, and leaves out one no file declares"
+    ] },
+    { "element": "f46b454d-41f0-4b0e-8986-a99db58ff921", "name": "Packs fitted to four projects", "tests": [
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › gives a prototype, an internal tool, a small shop and a large system the packs each needs (Packs fitted to four projects)"
+    ] },
+    { "element": "ac14f142-8340-41da-a42e-fc5a54564c30", "name": "Pack that is off is not reported", "tests": [
+      "packages/common/tests/check.test.ts › radical check: concerns › goes by the project profile of check.json: a pack that is off is not reported, without a profile every pack is (Pack that is off is not reported)"
+    ] },
+    { "element": "5ca598a7-589c-4d2b-8cd0-8335835b62d4", "name": "Older mark settles the new practice", "tests": [
+      "packages/common/tests/check.test.ts › radical check: concerns › counts an ADR marked with the concern of an older pack this one took the place of (Older mark settles the new practice)"
+    ] },
+    { "element": "37792bcd-ff31-4883-a022-1a2b35027636", "name": "Oversized pack refused", "tests": [
+      "packages/common/tests/concernPacks.test.ts › concernPackProblems › refuses a pack with more than three rules for any answers, and one with none (Oversized pack refused)",
+      "packages/common/tests/concernPacks.test.ts › concernPackProblems › names each way a pack falls below the standard"
+    ] },
+    { "element": "585291d2-01f8-40b7-a96d-bb2793529bcd", "name": "Answer switches a pack on", "tests": [
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog asks the project profile once, keeps it with the model and lists the packs it switches on apart from the others (Profile answered once)",
+      "packages/common/tests/concernScope.test.ts › the project profile › says in words what switches a pack on, and which answers are none of the profile's (Answer switches a pack on)"
+    ] },
+    { "element": "2045117e-5142-4ba6-974d-7fc611384bc1", "name": "Profile answered once", "tests": [
+      "apps/mcp/src/folderModel.test.ts › get_issues › asks for the project profile while the model has none, keeps the answers in check.json and lists only what they switch on (Profile answered once)",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the import dialog asks the project profile once, keeps it with the model and lists the packs it switches on apart from the others (Profile answered once)"
+    ] },
+    { "element": "ca4eea53-326d-49ea-9433-529c66970624", "name": "Pack names its sources", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › a pack lists what it rests on beside it, as links that open in a new tab (Pack names its sources)"
+    ] },
+    { "element": "feea8f19-50b6-4726-ad2e-fc333da9fb89", "name": "Pack opened on a phone", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › on a phone › an open pack fits the screen in every view and can be closed (Pack opened on a phone)"
+    ] },
+    { "element": "fb0007c7-d107-4551-bde1-c70f9196c531", "name": "Stack left open, then written", "tests": [
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › Technology stack names no technology and settles nothing until the team has written its stack and the reason (Stack left open, then written)",
+      "apps/mcp/src/forge.test.ts › forge_import_hub_concept › brings an unanswered stack in as proposed, says what to ask, and does not bring it in twice (Stack left open, then written)",
+      "apps/e2e/tests/studio/hub-import.spec.ts › the technology stack left empty comes in as proposed, and with what was typed as accepted (Stack left open, then written)"
+    ] },
+    { "element": "8ddde1e3-2b3a-4d04-bb78-50b950ed37ac", "name": "Stack asked in Forge", "tests": [
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › an empty place is a text field: the description's words to begin with, or empty, and what is typed is the answer (Stack asked in Forge)"
+    ] },
+    { "element": "d9be3705-eee8-4068-adfc-a8b60843811a", "name": "Stack typed on the Hub", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › the technology stack is an empty place: proposed until it is typed, accepted then (Stack typed on the Hub)",
+      "apps/hub/tests/hubViewer.test.ts › a concern pack's answers › an empty place reads as not answered and the decision as proposed, until it is typed (Stack typed on the Hub)"
+    ] },
+    { "element": "f7166847-4c76-446a-90aa-375d90964545", "name": "Pack rules carry conditions", "tests": [
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › every rule brings its condition, its review or says that a test checks it, and a metric means one thing in all packs (Pack rules carry conditions)"
+    ] },
+    { "element": "9e072c50-0579-4c6b-8ed4-3f582edba368", "name": "Counted rule judged by any sensor", "tests": [
+      "packages/hub-catalogue/tests/concernPacks.test.ts › concern packs › a counted rule is judged by the number any sensor of the repository writes (Counted rule judged by any sensor)",
+      "apps/mcp/src/forge.test.ts › forge_import_hub_concept › says what is left so that each rule is checked: a number to measure, a test to bind, a review to make (Counted rule judged by any sensor)"
+    ] },
+    { "element": "2cc1b969-63e7-4a23-9ecf-2dcd5e84e41e", "name": "Pack read on its page", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › the page of a pack reads with the answers: the decision, each rule, its condition and who checks it (Pack read on its page)",
+      "apps/hub/tests/hubViewer.test.ts › a concern pack's answers › reads as one page: the decision, why, what it costs, and each rule with its condition and who checks it (Pack read on its page)",
+      "apps/e2e/tests/hub/hub.spec.ts › concept read view"
+    ] },
+    { "element": "909e629b-9827-4e20-a93c-9a1dc2f8229b", "name": "Packs of a project found on the Hub", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › five answers on the first page say which packs a project needs, and the list and its link keep to them (Packs of a project found on the Hub)",
+      "apps/hub/tests/hubViewer.test.ts › hub route › keeps the answers about the project in the link of the first page and of the catalogue, and hands them to Studio (Packs of a project found on the Hub)",
+      "apps/hub/tests/hubViewer.test.ts › a concern pack's answers › opens on the answers the project profile proposes, the rest at their defaults"
+    ] },
+    { "element": "89746332-0ac8-49f3-86e8-4e82013a6771", "name": "Profile handed from the Hub to Studio", "tests": [
+      "apps/e2e/tests/studio/hub-import.spec.ts › a Hub link brings the project profile with its packs to a model with none (Profile handed from the Hub to Studio)",
+      "apps/e2e/tests/studio/hub-import.spec.ts › a Hub link brings the project profile with its packs to a model with one of its own (Profile handed from the Hub to Studio)"
+    ] },
+    { "element": "7674b61f-6a1f-46b8-b4e4-6617c1424557", "name": "Linter errors counted without a script", "tests": [
+      "apps/cli/src/sensors/sarif.test.ts › radical sense sarif › gives a count over every tool the name a rule of a pack asks for (Linter errors counted without a script)"
+    ] },
+    { "element": "2b2b7b2a-8547-4e5b-adc0-b883460e2835", "name": "Personal data in every profile", "tests": [
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › data about people switches on what protects it, whatever else the profile says (Personal data in every profile)"
+    ] },
+    { "element": "b0ae1d15-4204-4c0b-8036-d522cb3053ee", "name": "Hub first page holds still", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › the first page has its questions from the start and moves nothing when the catalogue arrives, on a desktop (Hub first page holds still)",
+      "apps/e2e/tests/hub/hub.spec.ts › the first page has its questions from the start and moves nothing when the catalogue arrives, on a phone (Hub first page holds still)",
+      "apps/e2e/tests/site/fonts.spec.ts › hub: text at once, Inter when it arrives, nothing moved, nothing from another server"
+    ] },
+    { "element": "44e442a7-298d-4e83-aa65-4fdbcd449970", "name": "Pack closed where it was opened", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › a pack opened from the first page closes back to it, where the reader was (Pack closed where it was opened)"
+    ] },
+    { "element": "0b7ee18e-11a6-4700-98fd-4f97ed1868ad", "name": "Every variant kept off the page", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › the page of a pack shows one set of answers, never every variant at once (Every variant kept off the page)"
+    ] },
+    { "element": "d61dc306-d8d6-402f-8996-b2bc8320dbf1", "name": "Personal data guessed, not quoted", "tests": [
+      "packages/common/tests/forgeHubCheck.test.ts › the Hub check after a stage › an answer about people that asks for more than the default stands as a guess; the size does not, nor one that asks for less (Personal data guessed, not quoted)"
+    ] },
+    { "element": "598bab60-bb56-4965-a45a-0d4d723a624c", "name": "Decision covers a new element", "tests": [
+      "packages/common/tests/concernPacks.test.ts › coverWithDecision › a decision the model has covers an element made later, its rules with it (Decision covers a new element)"
+    ] },
+    { "element": "2dc27820-0390-44a2-a992-f6a925cd0e12", "name": "Profile moves with the model", "tests": [
+      "apps/studio/tests/projectProfile.test.ts › the project profile kept with a model › goes into the folder a model of the browser is saved in, and back with it (Profile moves with the model)"
+    ] },
+    { "element": "0ac4982c-f859-45e9-8c7d-bff72dd779fb", "name": "Two answers given at once", "tests": [
+      "apps/studio/tests/projectProfile.test.ts › the project profile kept with a model › keeps both of two answers given before the first is written (Two answers given at once)"
+    ] },
+    { "element": "f44681a1-5213-4676-9f75-3a4e2b26fdb1", "name": "Profile that cannot be kept", "tests": [
+      "apps/studio/tests/projectProfile.test.ts › the project profile kept with a model › says when the browser takes no more, and keeps the answers it had (Profile that cannot be kept)"
+    ] },
+    { "element": "9376262b-8fdf-4072-a508-03f8bcf1e8df", "name": "Packs kept without a profile", "tests": [
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › a list of packs with no profile answered brings those in, saves no profile, and records the others raised as not needed; a pack decided before covers the new elements (Packs kept without a profile)"
+    ] },
+    { "element": "c828e12a-b139-4acd-8a14-c7b01425af93", "name": "Misspelt profile answer", "tests": [
+      "packages/common/tests/check.test.ts › radical check: concerns › goes by the project profile of check.json: a pack that is off is not reported, without a profile every pack is (Pack that is off is not reported)",
+      "apps/mcp/src/folderModel.test.ts › get_issues › asks for the project profile while the model has none, keeps the answers in check.json and lists only what they switch on (Profile answered once)"
+    ] },
+    { "element": "be444e47-88bb-4f48-919b-1bfcc5311287", "name": "Hub packs refused by a GitHub model", "tests": [
+      "apps/e2e/tests/studio/github-model.spec.ts › packs and a profile from a Hub link are refused by a model read from GitHub, which says why (Hub packs refused by a GitHub model)"
+    ] },
+    { "element": "9a6b976c-f3d5-4445-a347-de95d10fc2ba", "name": "A guess never switches a pack off", "tests": [
+      "packages/hub-catalogue/tests/profile.test.ts › the project profile › a guess that would switch off a pack on without it is dropped, unless another guess keeps the pack on (A guess never switches a pack off)"
+    ] },
+    { "element": "c3630604-cf19-4baf-a8d8-51968f079078", "name": "Not needed before, asked again", "tests": [
+      "packages/common/tests/check.test.ts › radical check: concerns › an ADR that says an older pack was not needed settles nothing of the practice that took its place; one that decided it does (Not needed before, asked again)"
+    ] },
+    { "element": "1b5722ed-2221-4925-b74e-20c5ec653571", "name": "Pack asked for twice over MCP", "tests": [
+      "apps/mcp/src/forge.test.ts › forge_import_hub_concept › has the decision the model holds cover another element instead of bringing the pack in again, unless the answers differ (Pack asked for twice over MCP)",
+      "apps/mcp/src/forge.test.ts › concern packs in a Forge run › a list of packs with no profile answered brings those in, saves no profile, and records the others raised as not needed; a pack decided before covers the new elements (Packs kept without a profile)"
+    ] },
+    { "element": "5bac4984-f18e-4f51-805e-0aeda7f33dc4", "name": "A number with its unit refused", "tests": [
+      "packages/common/tests/concernPacks.test.ts › coverWithDecision › a question for a number takes a plain number, its unit in the text (A number with its unit refused)"
+    ] },
+    { "element": "57bd4640-66c0-4e7f-ace0-4ebe877e177c", "name": "Profile kept on adopting", "tests": [
+      "apps/cli/src/adopt.test.ts › radical check --adopt › starts from the gate for existing code where check.json holds the project profile alone, and keeps it (Profile kept on adopting)"
+    ] },
+    { "element": "75d98475-a2a1-40b1-9196-7796280da3f5", "name": "Old pack link followed", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › a link to an older pack opens the one that took its place, and one nothing took the place of is named over the catalogue (Old pack link followed)",
+      "apps/e2e/tests/studio/hub-import.spec.ts › a Hub link with older packs offers those that took their place, each once, and names what the Hub no longer has (Old pack link followed)"
+    ] },
+    { "element": "c33d45e4-2260-4798-a6d2-44e1c502e3c5", "name": "Back leaves an open pack as it is", "tests": [
+      "apps/e2e/tests/hub/hub.spec.ts › the same address reported again leaves an open pack in its mode, with its answers (Back leaves an open pack as it is)"
+    ] },
+    { "element": "d8572131-dc06-44cf-9a4b-f5248e8c5553", "name": "Several packs added in a milestone", "tests": [
+      "apps/e2e/tests/studio/hub-import.spec.ts › several packs added in a milestone say that their views wait for it to reach the model"
+    ] },
+    { "element": "78112b3d-6dad-4408-891d-c26cb55a372f", "name": "The deploy writes one catalogue version", "tests": [
+      "tools/ci/hubCatalogue.test.mjs › The deploy writes one catalogue version"
+    ] },
+    { "element": "e66be393-ba51-4056-a315-49d26aeaa283", "name": "A new catalogue beside the old one", "tests": [
+      "tools/ci/hubCatalogue.test.mjs › The deploy writes one catalogue version › the catalogue goes to the address of this version, and nothing an older app reads is written or deleted",
+      "packages/hub-catalogue/tests/address.test.ts › the catalogue's address › names a version, and a build holds the catalogue there and nowhere else",
+      "packages/ui/tests/hubOwnCatalogue.test.ts › where the packs come from › the Hub's own site reads the catalogue beside it, and nothing else",
+      "apps/e2e/tests/studio/hub-address.spec.ts › an address that is no Hub's is refused, naming the file, and corrected in Studio"
+    ] },
+    { "element": "2d386851-efef-4fb7-b596-313b8301a6f1", "name": "A company's Hub used by every tool", "tests": [
+      "apps/e2e/tests/studio/hub-address.spec.ts › a company's Hub named by the repository is read once accepted, and gives the Inspector and the import its pack alone",
+      "apps/e2e/tests/studio/hub-address.spec.ts › a model kept in the browser takes the Hub of Studio's settings",
+      "apps/cli/src/hub.test.ts › radical check and the Hub › reads a Hub nobody accepted only after radical hub trust, and in CI at once",
+      "apps/mcp/src/projectHub.test.ts › the MCP server and the project's Hub › names the company's pack and none of ours, brings it in, and uses what it kept when the Hub is away"
+    ] },
+    { "element": "9e01fd80-d9db-4306-b08d-f1374b4d47e6", "name": "An address that is no Hub's", "tests": [
+      "apps/e2e/tests/studio/hub-address.spec.ts › an address that is no Hub's is refused, naming the file, and corrected in Studio",
+      "apps/cli/src/hub.test.ts › radical hub › writes the address into radical.json, accepts it, and refuses one that is no Hub's",
+      "packages/common/tests/hubReader.test.ts › the address of a Hub › of radical.json is refused when it is no Hub's, naming the file, and written back as it was"
+    ] },
+    { "element": "379d34b3-5881-428d-84be-ab16b65dbab0", "name": "A new pack without a release", "tests": [
+      "apps/cli/src/hub.test.ts › radical check and the Hub › finds a pack added to the Hub the next time it runs",
+      "packages/common/tests/hubReader.test.ts › reading a Hub › reads the list and its packs, and asks again after five minutes"
+    ] },
+    { "element": "fcfb7650-f885-40bb-bbff-c67aa0ebfdf8", "name": "The Hub away, its packs kept", "tests": [
+      "apps/e2e/tests/studio/hub-address.spec.ts › a Hub that is away: said with nothing kept, and its kept packs used, with their time, once it was read",
+      "apps/cli/src/hub.test.ts › radical check and the Hub › uses the packs it read last when the Hub is away, and says from when",
+      "packages/common/tests/hubReader.test.ts › reading a Hub › uses what was kept when the Hub is away, with its time, in another program too"
+    ] },
+    { "element": "4c4ce6be-b9cd-4e03-a933-55befde33aff", "name": "The Hub away, nothing kept", "tests": [
+      "apps/e2e/tests/studio/hub-address.spec.ts › a Hub that is away: said with nothing kept, and its kept packs used, with their time, once it was read",
+      "apps/cli/src/hub.test.ts › radical check and the Hub › says open decisions were not checked with nothing kept: an error where they are one, and no baseline lowered",
+      "apps/mcp/src/projectHub.test.ts › the MCP server and the project's Hub › says open decisions were not checked when the Hub was never read, and Forge goes on"
+    ] },
+    { "element": "1e9cfa00-57b8-4aa1-9c49-57ebc3a95cbe", "name": "A stranger's Hub in a cloned repository", "tests": [
+      "apps/e2e/tests/studio/hub-address.spec.ts › a company's Hub named by the repository is read once accepted, and gives the Inspector and the import its pack alone",
+      "apps/cli/src/hub.test.ts › radical check and the Hub › reads a Hub nobody accepted only after radical hub trust, and in CI at once",
+      "apps/mcp/src/projectHub.test.ts › the MCP server and the project's Hub › reads a Hub nobody accepted on this computer only once it is accepted",
+      "packages/common/tests/hubReader.test.ts › reading a Hub › fetches nothing from a Hub nobody accepted, and never asks about ours"
+    ] },
+    { "element": "5add6edb-8dd5-4987-b64c-88159d7f2030", "name": "A Hub made from a folder", "tests": [
+      "apps/cli/src/hub.test.ts › radical hub › copies the packs of a Hub, builds a folder into one, and names a pack with a mistake"
+    ] },
+    { "element": "c2a42b90-f513-47b0-8e23-77944c51b288", "name": "One reader of the Hub", "tests": [
+      "tools/ci/oneHub.test.mjs"
     ] }
   ]
 }

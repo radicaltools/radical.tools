@@ -1,0 +1,321 @@
+{
+  "hub": {
+    "id": "concern-performance",
+    "category": "concern",
+    "name": "Performance",
+    "description": "We keep a speed limit for the API and the pages, by their Web Vitals, and notice when it is broken. 95 of 100 API responses take at most 300 ms.",
+    "tags": [],
+    "keywords": [
+      "speed",
+      "response time",
+      "latency",
+      "Web Vitals",
+      "LCP",
+      "INP",
+      "CLS",
+      "Lighthouse",
+      "load test"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "performance",
+      "formerly": [
+        "mobile-performance",
+        "capacity"
+      ],
+      "trigger": "LIST RELATIONS WHERE (source.type = \"person\" OR source.external = true) AND target.external != true AND (target.type = \"system\" OR target.type = \"container\" OR target.type = \"webapp\" OR target.type = \"component\")",
+      "applyTo": "target",
+      "why": "people or other systems wait for its answers, so how fast is fast enough has to be decided.",
+      "group": "operations",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SIZE": [
+              "small",
+              "team",
+              "teams"
+            ],
+            "USERS": [
+              "public"
+            ]
+          },
+          {
+            "SIZE": [
+              "small",
+              "team",
+              "teams"
+            ],
+            "API": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "title": "Web Vitals",
+        "url": "https://web.dev/articles/vitals"
+      },
+      {
+        "title": "Google SRE Workbook: Implementing SLOs",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "API_MS",
+        "title": "API",
+        "label": "Within how many milliseconds does the API answer?",
+        "defaultValue": "300",
+        "type": "number"
+      },
+      {
+        "key": "PAGES",
+        "title": "Pages",
+        "label": "What has a speed limit?",
+        "defaultValue": "yes",
+        "options": [
+          {
+            "value": "yes",
+            "label": "the API and the pages, by their Web Vitals",
+            "description": "People open its pages: a website or a web application."
+          },
+          {
+            "value": "no",
+            "label": "the API alone",
+            "description": "Programs call it; nobody opens a page of it."
+          }
+        ]
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Performance",
+      "x": 0,
+      "y": 0,
+      "concern": "performance",
+      "status": "accepted",
+      "date": "",
+      "context": "People leave slow pages. Speed is lost a little with every change, and nobody notices until it is gone.",
+      "decision": "We keep a speed limit for {{PAGES}}, and notice when it is broken. 95 of 100 API responses take at most {{API_MS}} ms.",
+      "consequences": "Some features have to wait for a faster way to build them."
+    },
+    {
+      "id": "api",
+      "type": "fitness-fn",
+      "label": "The API answers in time",
+      "x": 300,
+      "y": 0,
+      "characteristic": "performance-efficiency",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "api.response-time.p95 <= {{API_MS}} ms",
+      "description": "95 of 100 requests are answered within {{API_MS}} ms, counted over a day of real traffic.\n\nMeasured by: Read the 95th percentile of the response time from the entry point. Before there is traffic, from a load test at the usual load."
+    },
+    {
+      "id": "web-vitals",
+      "type": "fitness-fn",
+      "label": "Good Web Vitals",
+      "x": 300,
+      "y": 130,
+      "characteristic": "performance-efficiency",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "web.field.lcp.p75 <= 2.5 s\nweb.field.inp.p75 <= 200 ms\nweb.field.cls.p75 <= 0.1",
+      "description": "For 75 of 100 visits the main content shows within 2.5 s (LCP), a tap is answered within 200 ms (INP), and the page shifts by at most 0.1 (CLS).\n\nMeasured by: Collect the three from real visits, for example with the web-vitals library, phones and computers apart.",
+      "hubWhen": {
+        "PAGES": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "id": "not-slower",
+      "type": "fitness-fn",
+      "label": "Fast before the merge",
+      "x": 300,
+      "y": 260,
+      "characteristic": "performance-efficiency",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "measure": "lighthouse",
+      "metrics": "web.lab.lcp.max{device=mobile} <= 2.5 s\nweb.lab.cls.max{device=mobile} <= 0.1",
+      "description": "In the lab, on a phone, the main content of every main page shows within 2.5 s, and the page shifts by at most 0.1.\n\nMeasured by: Run Lighthouse as a phone, three times on each main page, on every pull request.",
+      "hubWhen": {
+        "PAGES": [
+          "yes"
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "api--implements--adr",
+      "sourceId": "api",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "web-vitals--implements--adr",
+      "sourceId": "web-vitals",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "not-slower--implements--adr",
+      "sourceId": "not-slower",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

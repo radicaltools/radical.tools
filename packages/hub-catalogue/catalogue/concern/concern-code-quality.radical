@@ -1,0 +1,264 @@
+{
+  "hub": {
+    "id": "concern-code-quality",
+    "category": "concern",
+    "name": "Code quality",
+    "description": "A tool, not a reviewer, decides whether code is clean. What breaks the rules today may stay for now, but the limit is today's number, and it only goes down.",
+    "tags": [],
+    "keywords": [
+      "lint",
+      "linter",
+      "static analysis",
+      "complexity",
+      "clean code",
+      "technical debt",
+      "code style"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "code-quality",
+      "formerly": [
+        "code-quality-gate",
+        "code-style",
+        "technical-debt"
+      ],
+      "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
+      "why": "this code will be read and changed for years, so what counts as clean has to be decided.",
+      "group": "delivery",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SIZE": [
+              "small",
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "title": "Google Engineering Practices: Code Review",
+        "url": "https://google.github.io/eng-practices/review/"
+      },
+      {
+        "title": "ISO/IEC 25010, Maintainability",
+        "url": "https://iso25000.com/index.php/en/iso-25000-standards/iso-25010"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "ERRORS",
+        "title": "Linter errors",
+        "label": "How many linter errors are there today? 0 in a new project",
+        "defaultValue": "0",
+        "type": "number"
+      },
+      {
+        "key": "COMPLEX",
+        "title": "Complexity",
+        "label": "How many functions are over the complexity limit today?",
+        "defaultValue": "0",
+        "type": "number"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Code quality",
+      "x": 0,
+      "y": 0,
+      "concern": "code-quality",
+      "status": "accepted",
+      "date": "",
+      "context": "People argue about style and tire of repeating it. A tool says the same thing every time, before anyone reads the code.",
+      "decision": "A tool, not a reviewer, decides whether code is clean. What breaks the rules today may stay for now, but the limit is today's number, and it only goes down.",
+      "consequences": "The rules have to be agreed once, and a rule nobody believes in has to go."
+    },
+    {
+      "id": "lint",
+      "type": "fitness-fn",
+      "label": "No new linter error",
+      "x": 300,
+      "y": 0,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "metrics": "code.linter-errors <= {{ERRORS}}",
+      "description": "There are at most {{ERRORS}} linter errors. The limit is lowered as they are repaired.\n\nMeasured by: Count the errors of the language's usual linter, with the rules kept in the repository. Without a script, where the linter writes SARIF: radical sense sarif <file> --metric code.linter-errors=errors."
+    },
+    {
+      "id": "complexity",
+      "type": "fitness-fn",
+      "label": "Functions stay small",
+      "x": 300,
+      "y": 130,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "metrics": "code.complex-functions <= {{COMPLEX}}",
+      "description": "At most {{COMPLEX}} functions have a cyclomatic complexity over 15. The limit is lowered as they are split.\n\nMeasured by: Count the functions over 15 with the linter or a complexity tool. Without a script, where the linter writes SARIF: radical sense sarif <file> --metric code.complex-functions=rule:<its rule's id>."
+    }
+  ],
+  "relations": [
+    {
+      "id": "lint--implements--adr",
+      "sourceId": "lint",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "complexity--implements--adr",
+      "sourceId": "complexity",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

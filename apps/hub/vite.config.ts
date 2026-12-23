@@ -2,8 +2,7 @@
  * Radical Hub (hub.radical.tools): the concept catalogue plus the read-only
  * viewer, built on the canvas and panels in @radical/ui.
  *
- * Output: out/index.html + out/assets/** + out/hub/{index.json,<category>/<id>.radical}
- * + out/hub-data.json (legacy single-file catalogue for older desktop builds).
+ * Output: out/index.html + out/assets/** + out/hub/v2/{index.json,<category>/<id>.radical}
  */
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'

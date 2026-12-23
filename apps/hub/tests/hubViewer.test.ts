@@ -9,6 +9,7 @@
  *   - parseHubHash / formatHubHash round-trip
  */
 import { describe, it, expect } from 'vitest'
+import { summarize } from '@radical/common/hubFormat'
 import {
   answerDelta,
   answeredConcept,
@@ -19,7 +20,10 @@ import {
   substituteTemplateDefaults,
   HUB_WIKI_VIEW_ID,
   HUB_TABLE_VIEW_ID,
+  HUB_READ_VIEW_ID,
+  viewKindsOf,
 } from '../src/conceptToDiagram'
+import { packPage } from '../src/pageText'
 import { parseHubHash, formatHubHash, studioImportUrl } from '../src/hubRoute'
 import type { HubConcept } from '@radical/common/hubFormat'
 import { conceptViewsToDiagram } from '@radical/ui/viewer'
@@ -74,12 +78,12 @@ describe('conceptToDiagramData', () => {
     expect(wiki.wikiFocusId).toBe('req-1')
   })
 
-  it('substitutes template defaults but keeps them bracketed, and leaves unresolved keys visible', () => {
+  it('fills in template defaults as plain text, and leaves unresolved keys visible', () => {
     const data = conceptToDiagramData(requirement)
     const n = data.nodes[0] as unknown as Record<string, unknown>
-    expect(n.label).toBe('Latency of {{/orders}}')
-    expect(n.trigger).toBe('a request hits {{/orders}}')
-    expect(n.action).toBe('respond within {{250}} ms (owner: {{OWNER}})')
+    expect(n.label).toBe('Latency of /orders')
+    expect(n.trigger).toBe('a request hits /orders')
+    expect(n.action).toBe('respond within 250 ms (owner: {{OWNER}})')
     expect(n.ears_type).toBe('event-driven')
     expect('templateParams' in n).toBe(false)
   })
@@ -103,6 +107,10 @@ describe('defaultViewKind', () => {
     expect(defaultViewKind(requirement)).toBe('wiki')
     expect(defaultViewKind(pattern)).toBe('canvas')
     expect(defaultViewKind({ ...requirement, category: 'blueprint' })).toBe('canvas')
+    expect(defaultViewKind({ ...pattern, category: 'concern' })).toBe('read')
+    // Only a pack has a page.
+    expect(viewKindsOf(pattern)).toEqual(['canvas', 'wiki', 'table'])
+    expect(kindForViewId(HUB_READ_VIEW_ID)).toBe('read')
   })
 })
 
@@ -112,14 +120,14 @@ describe('substituteTemplateDefaults', () => {
     expect(substituteTemplateDefaults('{{A}}', [])).toBe('{{A}}')
   })
 
-  it('keeps the {{…}} wrapper around a substituted default so it stays visually distinct from fixed prose', () => {
+  it('fills in a default as plain text, without the braces', () => {
     const params = [{ key: 'A', label: 'A', defaultValue: '42' }]
-    expect(substituteTemplateDefaults('cap at {{A}} items', params)).toBe('cap at {{42}} items')
+    expect(substituteTemplateDefaults('cap at {{A}} items', params)).toBe('cap at 42 items')
   })
 
-  it('falls back to the hint when there is no defaultValue, still bracketed', () => {
+  it('falls back to the hint when there is no defaultValue', () => {
     const params = [{ key: 'A', label: 'A', hint: 'e.g. 42' }]
-    expect(substituteTemplateDefaults('cap at {{A}} items', params)).toBe('cap at {{e.g. 42}} items')
+    expect(substituteTemplateDefaults('cap at {{A}} items', params)).toBe('cap at e.g. 42 items')
   })
 
   it('leaves a key with neither default nor hint as the raw token', () => {
@@ -129,7 +137,7 @@ describe('substituteTemplateDefaults', () => {
 
   it('substitutes an explicit empty-string default instead of treating it as absent', () => {
     const params = [{ key: 'A', label: 'A', defaultValue: '' }]
-    expect(substituteTemplateDefaults('suffix: {{A}}', params)).toBe('suffix: {{}}')
+    expect(substituteTemplateDefaults('suffix: {{A}}', params)).toBe('suffix: ')
   })
 })
 
@@ -173,6 +181,16 @@ describe('hub route', () => {
     const hash = formatHubHash(r)
     expect(hash).toBe('#/cat/requirement/tag/security%2Cperformance/status/draft%2Cproposed/sort/connections')
     expect(parseHubHash(hash)).toEqual(r)
+  })
+
+  it('keeps the answers about the project in the link of the first page and of the catalogue, and hands them to Studio (Packs of a project found on the Hub)', () => {
+    const profile = { SIZE: 'team', USERS: 'public' }
+    expect(formatHubHash({ profile })).toBe('#/for/SIZE%3Ateam%2CUSERS%3Apublic')
+    expect(parseHubHash('#/for/SIZE%3Ateam%2CUSERS%3Apublic')).toEqual({ profile })
+    for (const r of [{ browse: true, profile }, { browse: true, category: 'data', profile }, { browse: true, concept: 'c', view: 'read' as const, profile }]) expect(parseHubHash(formatHubHash(r))).toEqual(r)
+    expect(formatHubHash({ browse: true, profile })).toBe('#/browse/for/SIZE%3Ateam%2CUSERS%3Apublic')
+    expect(parseHubHash('#/browse/for/nonsense')).toEqual({ browse: true })
+    expect(studioImportUrl('https://studio.radical.tools', ['a'], profile)).toBe('https://studio.radical.tools?hub=a&profile=SIZE%3Ateam%2CUSERS%3Apublic')
   })
 
   it('ignores an unknown sort key', () => {
@@ -235,18 +253,76 @@ describe('a concern pack\'s answers', () => {
   } as unknown as HubConcept
 
   it('opens on the defaults and keeps only what the answers pick, texts filled with them', () => {
-    expect(defaultAnswers(pack)).toEqual({ MODE: 'a' })
+    expect(defaultAnswers(pack)).toEqual({ MODE: 'a', LIMIT: '5' })
     const data = conceptToDiagramData(pack, { answers: { MODE: 'b' } })
     expect(data.nodes.map((n) => n.id).sort()).toEqual(['adr-b', 'ff-b', 'need'])
-    expect(data.nodes.find((n) => n.id === 'adr-b')!.label).toBe('Use {{mode B}} within {{5}}')
+    expect(data.nodes.find((n) => n.id === 'adr-b')!.label).toBe('Use mode B within 5')
     expect(data.relations).toHaveLength(1)
     expect(answeredConcept(pack, { MODE: 'a' }).nodes.map((n) => n.id)).toEqual(['need', 'adr-a'])
+    // A typed answer fills the texts too.
+    expect(conceptToDiagramData(pack, { answers: { MODE: 'b', LIMIT: '9' } }).nodes.find((n) => n.id === 'adr-b')!.label).toBe('Use mode B within 9')
+  })
+
+  it('an empty place reads as not answered and the decision as proposed, until it is typed (Stack typed on the Hub)', () => {
+    const open = { ...pack, templateParams: [{ key: 'STACK', label: 'Built on?', hint: 'Yours', blank: 'not chosen yet' }], nodes: [{ id: 'adr', type: 'adr', label: 'Stack', status: 'proposed', decision: 'Built on: {{STACK}}.' }], relations: [] } as unknown as HubConcept
+    const adr = (answers?: Record<string, string>) => conceptToDiagramData(open, answers ? { answers } : {}).nodes[0]
+    expect(defaultAnswers(open)).toEqual({ STACK: '' })
+    expect(adr()).toMatchObject({ status: 'proposed', decision: 'Built on: not chosen yet.' })
+    expect(adr(defaultAnswers(open))).toMatchObject({ status: 'proposed', decision: 'Built on: not chosen yet.' })
+    expect(adr({ STACK: 'our stack' })).toMatchObject({ status: 'accepted', decision: 'Built on: our stack.' })
+  })
+
+  it('counts and draws an element that comes in two forms once, under one id', () => {
+    const twins = { ...pack, nodes: [...pack.nodes, { id: 'ff-a', type: 'fitness-fn', label: 'Check B', hubWhen: { MODE: ['a'] } }], relations: [...pack.relations!, { id: 'r2', sourceId: 'ff-a', targetId: 'adr-a', relationType: 'implements' }] } as unknown as HubConcept
+    expect(conceptToDiagramData(twins).nodes.map((n) => n.id)).toEqual(['need', 'adr-a', 'adr-b', 'ff-b'])
+    expect(conceptToDiagramData(twins, { answers: { MODE: 'a' } }).nodes.map((n) => n.id)).toEqual(['need', 'adr-a', 'ff-b'])
+    expect(conceptToDiagramData(twins, { answers: { MODE: 'a' } }).relations).toMatchObject([{ sourceId: 'ff-b', targetId: 'adr-a' }])
+    expect(answerDelta(twins, { MODE: 'a' }, 'MODE', 'b')).toEqual({ added: 1, removed: 1 })
+    expect(summarize({ hub: twins, nodes: twins.nodes }).nodeCount).toBe(4)
   })
 
   it('shows every variant without answers, and counts what another answer changes', () => {
-    expect(conceptToDiagramData(pack).nodes).toHaveLength(4)
+    const every = conceptToDiagramData(pack).nodes
+    expect(every).toHaveLength(4)
+    // The default's words, not its key: "a" would read as part of the text.
+    expect(every.find((n) => n.id === 'adr-a')!.label).toBe('Use mode A')
     expect(answerDelta(pack, { MODE: 'a' }, 'MODE', 'b')).toEqual({ added: 2, removed: 1 })
     expect(answerDelta(pack, { MODE: 'a' }, 'MODE', 'a')).toEqual({ added: 0, removed: 0 })
+  })
+
+  it('reads as one page: the decision, why, what it costs, and each rule with its condition and who checks it (Pack read on its page)', () => {
+    const rule = (id: string, more: Record<string, unknown>) => ({ id, type: 'fitness-fn', label: id, description: `Rule ${id}, {{LIMIT}} at most.\n\nMeasured by: Count ${id}.`, cadence: 'triggered', trigger: 'nightly', ...more })
+    const whole = { ...pack, relations: [], nodes: [
+      { id: 'adr', type: 'adr', label: 'X', status: 'accepted', context: 'Because.', decision: 'We do {{MODE}}.', consequences: 'Work.' },
+      rule('script', { metrics: 'x.count <= {{LIMIT}}' }),
+      rule('sensor', { metrics: 'ci.checks >= 1\nreview(sensor) passed', measure: 'github-actions', max_age: '90d' }),
+      rule('person', { metrics: 'review(person) passed', invocation: 'manual', every: '30d', trigger: undefined }),
+      rule('test', { trigger: 'pull-request' }),
+      rule('tool', { metrics: 'y == 0', description: 'No y.\n\nMeasured by: radical sense sarif <file> --metric y=findings.' }),
+    ] } as unknown as HubConcept
+    const page = packPage(whole, { MODE: 'b', LIMIT: '9' })
+    expect(page).toMatchObject({ decision: 'We do mode B.', because: 'Because.', costs: 'Work.', proposed: false })
+    expect(page.rules[0]).toEqual({ id: 'script', label: 'script', rule: 'Rule script, 9 at most.', conditions: ['x.count <= 9'], also: '', measured: 'Count script.', checkedBy: 'Your script, every night' })
+    // A person's word is said in words, not as a condition to read.
+    expect(page.rules.slice(1).map((r) => [r.conditions.join(), r.also])).toEqual([
+      ['ci.checks >= 1', 'and a person has confirmed it in the last 90 days'],
+      ['', 'a person has confirmed it in the last 30 days'],
+      ['', 'the test bound to it passes'],
+      ['y == 0', ''],
+    ])
+    expect(page.rules.slice(1).map((r) => r.checkedBy)).toEqual([
+      "Radical's github-actions sensor, every night; and a person, every 90 days",
+      'A person, every 30 days',
+      'A test you write, on every pull request',
+      'A tool that writes SARIF, or your script, every night',
+    ])
+  })
+
+  it('opens on the answers the project profile proposes, the rest at their defaults', () => {
+    const scoped = { ...pack, concern: { id: 'x', trigger: '', why: '', scope: { group: 'project', questions: [{ key: 'SIZE', label: 'Size?', default: 'small', options: [{ value: 'small', label: 's', description: 's' }, { value: 'team', label: 't', description: 't' }] }] }, scopeAnswers: [{ when: { SIZE: ['team'] }, answers: { MODE: 'b' } }] } } as unknown as HubConcept
+    expect(defaultAnswers(scoped, { SIZE: 'team' })).toEqual({ MODE: 'b', LIMIT: '5' })
+    expect(defaultAnswers(scoped, { SIZE: 'small' })).toEqual({ MODE: 'a', LIMIT: '5' })
+    expect(defaultAnswers(scoped)).toEqual({ MODE: 'a', LIMIT: '5' })
   })
 
   // F-0137: an answer threw the wiki back to the pack's first page, also one

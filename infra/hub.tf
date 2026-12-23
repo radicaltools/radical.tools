@@ -138,7 +138,8 @@ resource "aws_cloudfront_distribution" "hub" {
 
   # Concept data: always revalidate so concept updates are immediate.
   # CORS enabled so studio.radical.tools can fetch this cross-origin.
-  # /hub/* = index.json + <category>/<id>.radical; /hub-data.json = legacy bundle.
+  # /hub/v2/* = index.json + <category>/<id>.radical. The older desktop apps read the
+  # catalogue of 0.7.2 at /hub/index.json and /hub-data.json; no deploy writes those.
   ordered_cache_behavior {
     path_pattern           = "/hub/*"
     target_origin_id       = "s3-${aws_s3_bucket.hub[0].id}"

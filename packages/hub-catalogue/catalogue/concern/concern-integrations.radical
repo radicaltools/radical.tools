@@ -1,0 +1,274 @@
+{
+  "hub": {
+    "id": "concern-integrations",
+    "category": "concern",
+    "name": "Resilient integrations",
+    "description": "A call to another system waits at most 5 seconds, may be repeated without doing the work twice, and does not take us down when it fails.",
+    "tags": [],
+    "keywords": [
+      "timeout",
+      "retry",
+      "circuit breaker",
+      "idempotency",
+      "third party",
+      "external systems",
+      "resilience"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "integrations",
+      "formerly": [
+        "integration-resilience",
+        "api-idempotency"
+      ],
+      "trigger": "LIST RELATIONS WHERE source.external != true AND target.external = true AND (source.type = \"system\" OR source.type = \"container\" OR source.type = \"webapp\" OR source.type = \"component\")",
+      "applyTo": "source",
+      "why": "it calls systems you do not run, so what happens when they fail has to be decided.",
+      "group": "operations",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SIZE": [
+              "small",
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "title": "Release It!, Michael T. Nygard",
+        "url": "https://pragprog.com/titles/mnee2/release-it-second-edition/"
+      },
+      {
+        "title": "AWS Builders' Library: Timeouts, retries and backoff with jitter",
+        "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "SECONDS",
+        "title": "Patience",
+        "label": "How many seconds may a call wait?",
+        "defaultValue": "5",
+        "type": "number"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Resilient integrations",
+      "x": 0,
+      "y": 0,
+      "concern": "integrations",
+      "status": "accepted",
+      "date": "",
+      "context": "Systems you do not run will be slow and will fail. Without a limit, their outage becomes yours.",
+      "decision": "A call to another system waits at most {{SECONDS}} seconds, may be repeated without doing the work twice, and does not take us down when it fails.",
+      "consequences": "For every such system you have to decide what people see while it is away."
+    },
+    {
+      "id": "time-limit",
+      "type": "fitness-fn",
+      "label": "Every call has a limit",
+      "x": 300,
+      "y": 0,
+      "characteristic": "reliability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "0 calls to other systems can wait longer than {{SECONDS}} seconds.\n\nMeasured by: A test puts a stand-in that never answers in the place of each system, and times the call."
+    },
+    {
+      "id": "their-outage",
+      "type": "fitness-fn",
+      "label": "Their outage is not ours",
+      "x": 300,
+      "y": 130,
+      "characteristic": "reliability",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "While another system is down, everything that does not need it still works, and the rest says what is wrong.\n\nMeasured by: A test runs the main journeys with each of those systems switched off."
+    },
+    {
+      "id": "once",
+      "type": "fitness-fn",
+      "label": "Repeating is safe",
+      "x": 300,
+      "y": 260,
+      "characteristic": "reliability",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "A call repeated after a lost answer has its effect once: 1 payment, 1 order, 1 message.\n\nMeasured by: A test loses the first answer, lets the call be repeated, and counts the effects on the other side."
+    }
+  ],
+  "relations": [
+    {
+      "id": "time-limit--implements--adr",
+      "sourceId": "time-limit",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "their-outage--implements--adr",
+      "sourceId": "their-outage",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "once--implements--adr",
+      "sourceId": "once",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

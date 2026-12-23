@@ -4,8 +4,8 @@
 // nodes + relations, openable in the studio as-is) with one extra top-level
 // `hub` block carrying the catalogue metadata. The catalogue lives in the
 // @radical/hub-catalogue package (catalogue/<category>/<id>.radical) and is served
-// verbatim under hub/;
-// `hub/index.json` (generated at build time, see @radical/hub-catalogue) lists
+// verbatim under hub/v2/ (HUB_DIR);
+// `hub/v2/index.json` (generated at build time, see @radical/hub-catalogue) lists
 // lightweight summaries so the UI can browse without downloading every file.
 //
 // This module is imported by both the renderer and the node-side build
@@ -22,6 +22,13 @@ export interface TemplateParam {
   hint?: string
   type?: 'text' | 'number'
   defaultValue?: string
+  /** An empty place for the project's own answer, instead of a default: what
+   *  the texts read until it is given. A concern pack's decision then comes
+   *  in as proposed, which settles nothing (concerns.ts `unanswered`). The
+   *  hint says what belongs there. */
+  blank?: string
+  /** An empty place that may stay empty: the decision is made without it. */
+  optional?: boolean
   /** The answers to choose from (a concern pack's questions): the value
    *  picks the elements whose hubWhen names it, the label fills {{KEY}} and
    *  is what the user reads, the description says what the answer means.
@@ -29,11 +36,6 @@ export interface TemplateParam {
   options?: Array<{ value: string; label: string; description?: string }>
   /** A question's name in a word or two, for the step of a wizard. */
   title?: string
-  /** A concern pack's question of the second level: asked only when its
-   *  group's scope answers (the first level, concernScope.ts) hold this
-   *  condition, every key matching. Not asked, it has no answer, and the
-   *  elements whose hubWhen names it stay out. */
-  scopeWhen?: Record<string, string[]>
 }
 
 /** What makes a concept a concern pack (category `concern`): when the
@@ -42,6 +44,9 @@ export interface TemplateParam {
 export interface ConcernMeta {
   /** The concern's id, which an ADR that settles it holds in `concern`. */
   id: string
+  /** The concerns of older packs this one took the place of: an ADR marked
+   *  with one settles this too. */
+  formerly?: string[]
   /** A LIST NODES or LIST RELATIONS query in the model query language
    *  (ai/queryLanguage.ts): the elements it lists, or for relations the
    *  `applyTo` end of each, are the ones the concern applies to. */
@@ -52,10 +57,10 @@ export interface ConcernMeta {
   /** The group it belongs to (CONCERN_GROUPS in concerns.ts): the area of
    *  the architecture where its decision is made. */
   group: string
-  /** Its group's scope questions and the group's rule for this pack
-   *  (concernScope.ts): whether a system needs to consider it at all. */
+  /** The project profile's questions and this pack's rule on their answers
+   *  (concernScope.ts): whether it is on for the project. */
   scope?: ConcernScope
-  /** Answers to its own questions the group's scope answers propose. */
+  /** Answers to its own questions the profile's answers propose. */
   scopeAnswers?: ScopeAnswerRule[]
 }
 
@@ -72,6 +77,8 @@ export interface HubConceptMeta {
   name: string
   description: string
   tags: string[]
+  /** Words people search for when they mean it; read by the search, never shown. */
+  keywords?: string[]
   requiredMetamodel?: string
   /** Parameters the user must fill in before import; values are substituted
    *  into node fields using {{KEY}} syntax. */
@@ -84,11 +91,11 @@ export interface HubConceptMeta {
   hubRefs?: string[]
   /** Set on a concern pack (category `concern`). */
   concern?: ConcernMeta
-  /** What a concern pack rests on, at least two. */
+  /** What a concern pack rests on. */
   sources?: HubSource[]
 }
 
-/** On-disk shape of `hub/<category>/<id>.radical`. */
+/** On-disk shape of `hub/v2/<category>/<id>.radical`. */
 export interface HubRadicalDoc {
   hub: HubConceptMeta
   nodes: Array<Record<string, unknown>>
@@ -109,11 +116,12 @@ export interface HubConcept extends HubConceptMeta {
   views?: Array<Record<string, unknown>>
 }
 
-/** One entry of `hub/index.json`. Enough to render cards and decide drop
+/** One entry of `hub/v2/index.json`. Enough to render cards and decide drop
  *  targets without fetching the concept file. */
 export interface HubConceptSummary extends HubConceptMeta {
   /** Path of the concept file, relative to the hub root (`<category>/<id>.radical`). */
   file: string
+  /** Its elements, one that comes in two forms for other answers counted once. */
   nodeCount: number
   relationCount: number
   /** Types of root nodes (no parentId) — used to check import containment. */
@@ -160,6 +168,14 @@ export interface HubImportRecord {
 
 export const HUB_INDEX_FILE = 'index.json'
 
+/** Where the catalogue is served, with its version (ADR The Hub's catalogue
+ *  has its version in its address). The desktop app reads it live, however
+ *  old the app is: the number goes up when an installed app would misread
+ *  the new packs, and what lies at the earlier addresses stays as it was.
+ *  `hub/` itself holds the catalogue of 0.7.2, which no build makes any more.
+ *  deploy.yml names the same address (tools/ci/hubCatalogue.test.mjs). */
+export const HUB_DIR = 'hub/v2'
+
 const PREVIEW_KEYS = ['ears_type', 'priority', 'status', 'characteristic', 'trigger'] as const
 
 /** Node fields that say what a concept is about, for searchText. */
@@ -176,6 +192,28 @@ function searchTextOf(nodes: Array<Record<string, unknown>>): string {
   }
   const text = [...new Set(parts)].join(' · ')
   return text.length > SEARCH_TEXT_MAX ? `${text.slice(0, SEARCH_TEXT_MAX).replace(/\s+\S*$/, '')}…` : text
+}
+
+/** The elements that say the same as an earlier one and only come for other
+ *  answers (a rule with a built-in sensor on one host, without it on
+ *  another), each with the id of the first. */
+export function twinIds(nodes: Array<Record<string, unknown>>): Map<string, string> {
+  const first = new Map<string, string>()
+  const twins = new Map<string, string>()
+  for (const n of nodes) {
+    if (!n.hubWhen) continue
+    const key = `${String(n.type)}\n${String(n.label)}`
+    const id = first.get(key)
+    if (id) twins.set(String(n.id), id); else first.set(key, String(n.id))
+  }
+  return twins
+}
+
+/** Whether a concept holds every word of a search, in any order: in its
+ *  name, description, tags, search words or sources. */
+export function conceptMatches(concept: HubConceptMeta, query: string): boolean {
+  const text = [concept.name, concept.description, ...concept.tags, ...(concept.keywords ?? []), ...(concept.sources ?? []).map((s) => s.title)].join('\n').toLowerCase()
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every((word) => text.includes(word))
 }
 
 export function conceptFile(meta: Pick<HubConceptMeta, 'id' | 'category'>): string {
@@ -208,16 +246,10 @@ export function summarize(doc: HubRadicalDoc, file: string = conceptFile(doc.hub
   return {
     ...doc.hub,
     file,
-    nodeCount: doc.nodes.length,
+    nodeCount: doc.nodes.length - twinIds(doc.nodes).size,
     relationCount: doc.relations?.length ?? 0,
     rootTypes: doc.nodes.filter((n) => !n.parentId).map((n) => (n.type as string) ?? 'component'),
     preview,
     searchText: searchTextOf(doc.nodes),
   }
-}
-
-/** Legacy single-file catalogue (`hub-data.json`) — still emitted so older
- *  desktop builds keep working. */
-export function toLegacyCatalogue(docs: HubRadicalDoc[]): HubConcept[] {
-  return docs.map(docToConcept)
 }

@@ -5,11 +5,19 @@ import { designerEditModel, editAsDesigner } from '@radical/ui/store/designerEdi
 import { useInspectorNav } from '../navigation'
 import { editsModel, useDiagramStore } from '@radical/ui/store/diagramStore'
 import { useDialogFocus } from './dialogKeys'
-import { bindProblem, bindSuggestions, CONCERN_GROUPS, isConcernPack, metamodelProblem, type BindSuggestion } from '@radical/common/concerns'
+import { conceptMatches } from '@radical/common/hubFormat'
+import { CONCERN_GROUPS, decisionMade, goneFromHub, isConcernPack, linkedPacks, metamodelProblem, packIsOn } from '@radical/common/concerns'
+import type { ScopeAnswers } from '@radical/common/concernScope'
 import { categoryTheme, hubGroupOf } from '@radical/ui/types/hubTheme'
 import { NODE_COLORS, NODE_FG, TYPE_ICON_PATHS } from '@radical/common/c4'
 import { ConcernWizard } from './ConcernWizard'
-import { importConcernPackIntoDiagram } from '../hub/importConcept'
+import { HubPackList } from './HubPackList'
+import { HubPackRow } from './HubPackRow'
+import { HubName, HubStatus } from './HubSource'
+import { ProjectProfile } from './ProjectProfile'
+import { adoptProfile, saveProjectProfile, useProjectProfile } from '../persistence/inspector'
+import { isReadOnlyDocument, READ_ONLY_NOTICE } from '../persistence/readOnly'
+import { importConcernPackIntoDiagram, importConcernPacksIntoDiagram, placesFor, type PackToAdd } from '../hub/importConcept'
 import { keysOnTop } from '@radical/ui/components/keysHere'
 
 // ─── Props ──────────────────────────────────────────────────────────────────
@@ -22,11 +30,14 @@ interface Props {
   /** The element a concern pack is bound to by default (the Inspector's
    *  concern finding opens the modal with it). */
   bindTo?: string
+  /** The project profile a Hub link brought with its packs: kept with a
+   *  model that has none (adoptProfile). */
+  linkProfile?: ScopeAnswers
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
-export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props): React.ReactElement | null {
+export function HubImportModal({ open, onClose, preselectedIds, bindTo, linkProfile }: Props): React.ReactElement | null {
   const {
     loading,
     error,
@@ -42,18 +53,31 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
 
   // Fetch on open (respects cache).
   useEffect(() => {
-    if (open) fetchConcepts()
+    if (open) void fetchConcepts()
   }, [open, fetchConcepts])
 
-  // Esc to close.
+  // The packs being chosen from one list (HubPackList), asked for here; a
+  // Hub link with several opens on it.
+  const [adding, setAdding] = useState<HubConceptSummary[] | null>(null)
+  const allConcepts = useHubStore((s) => s.concepts)
+  // An older pack's link is the pack that took its place; one nothing took
+  // the place of is said, and alone it shows the catalogue.
+  const { found: linked, gone } = useMemo(() => linkedPacks(preselectedIds ?? [], allConcepts.filter(isConcernPack)), [preselectedIds, allConcepts])
+  const asked = !!preselectedIds?.length && (!allConcepts.length || linked.length > 0)
+  const goneNote = allConcepts.length ? goneFromHub(gone) : ''
+  // While the catalogue is on its way, how many of the link's packs it has is not known.
+  const linkList = (preselectedIds?.length ?? 0) > 1 && !error && (linked.length > 1 || !allConcepts.length)
+  const listing = adding ?? (linkList ? linked : null)
+
+  // Esc to close; the list of several packs has its own.
   useEffect(() => {
-    if (!open) return
+    if (!open || listing) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && keysOnTop(dialogRef.current, e)) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open, onClose, listing])
 
   // Reset filters when opening.
   useEffect(() => {
@@ -63,37 +87,26 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
   const concepts = useMemo(() => {
     if (!open) return []
     const all = filteredConcepts()
-    if (!preselectedIds || preselectedIds.length === 0) return all
-    const idSet = new Set(preselectedIds)
-    return all.filter((c) => idSet.has(c.id))
-  }, [open, loading, filteredConcepts, activeCategory, searchQuery, preselectedIds])
+    return asked ? all.filter((c) => linked.some((l) => l.id === c.id)) : all
+  }, [open, loading, filteredConcepts, activeCategory, searchQuery, asked, linked])
 
   // How many packs each group holds for the search typed (the side list's
   // counts): the store's search, every group.
   const groupCounts = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim()
-    const idSet = preselectedIds?.length ? new Set(preselectedIds) : null
+    const idSet = asked ? new Set(linked.map((c) => c.id)) : null
     const counts: Record<string, number> = { all: 0 }
     for (const c of useHubStore.getState().concepts) {
       if (idSet && !idSet.has(c.id)) continue
-      if (q && !`${c.name} ${c.description} ${c.tags.join(' ')}`.toLowerCase().includes(q)) continue
+      if (!conceptMatches(c, searchQuery)) continue
       counts.all++
       const g = hubGroupOf(c)
       counts[g] = (counts[g] ?? 0) + 1
     }
     return counts
-  }, [open, loading, searchQuery, preselectedIds])
+  }, [open, loading, searchQuery, asked, linked])
 
   // A concern pack being answered (ConcernWizard).
   const [concernConcept, setConcernConcept] = useState<HubConcept | null>(null)
-
-  // Track which concepts have already been imported in this session.
-  const [importedIds, setImportedIds] = useState<Set<string>>(new Set())
-
-  // Reset importedIds when the modal is opened fresh.
-  useEffect(() => {
-    if (open) setImportedIds(new Set())
-  }, [open])
 
   // Reset any in-flight picker/dialog state when the modal is opened fresh —
   // otherwise closing mid-flow (Esc, backdrop click) and reopening for an
@@ -101,13 +114,43 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
   useEffect(() => {
     if (!open) return
     setConcernConcept(null)
+    setAdding(null)
   }, [open])
-
-  // The catalogue's summaries: the Inspector opens the dialog on one by id.
-  const allConcepts = useHubStore((s) => s.concepts)
 
   // Concept ids whose .radical file is being fetched ("Add to Model" in flight).
   const [fetchingIds, setFetchingIds] = useState<Set<string>>(new Set())
+
+  // The project profile: what switches each pack on or off. A Hub link names
+  // its packs itself, so it asks nothing.
+  const profile = useProjectProfile()
+  const questions = useMemo(() => allConcepts.find((c) => c.concern?.scope)?.concern?.scope?.questions ?? [], [allConcepts])
+  const asksProfile = !asked && questions.length > 0
+  const saveProfile = useCallback((next: ScopeAnswers) => {
+    saveProjectProfile(next, questions).catch((error: unknown) => {
+      useDiagramStore.getState().pushNotification(`The project profile could not be saved: ${(error as Error).message}`, 'error')
+    })
+  }, [questions])
+
+  // Said on the list of the link's packs, where a message in the corner
+  // would lie over its buttons; beside a single pack's wizard, in a message.
+  const [note, setNote] = useState('')
+  const onList = !!listing
+  const adopted = useRef(false)
+  useEffect(() => {
+    if (!open) { adopted.current = false; setNote('') }
+    if (!open || !linkProfile || !questions.length || adopted.current || isReadOnlyDocument()) return
+    adopted.current = true
+    const { pushNotification } = useDiagramStore.getState()
+    adoptProfile(linkProfile, questions).then(
+      (kept) => {
+        if (!kept) return
+        const said = "The Hub's answers about the project are kept with this model as its project profile."
+        if (onList) setNote(said)
+        else pushNotification(said, 'info')
+      },
+      (error: unknown) => pushNotification(`The project profile could not be saved: ${(error as Error).message}`, 'error'),
+    )
+  }, [open, linkProfile, questions, onList])
 
   const activeMetamodelId = useDiagramStore((s) => s.metamodel?.id)
   const metamodel       = useDiagramStore((s) => s.metamodel)
@@ -130,7 +173,7 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
   }, [open])
 
   const dialogRef = useRef<HTMLDivElement>(null)
-  useDialogFocus(dialogRef, open)
+  useDialogFocus(dialogRef, open && !listing)
 
   // Clicking "Add to Model": fetch the pack's file and open its wizard.
   const handleImportClick = useCallback(
@@ -153,43 +196,98 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
     [loadConcept],
   )
 
-  // Opened for concern packs (a Hub link of the user's selection, or the
-  // Inspector's concern finding with its element): straight to the first
-  // one's wizard once the catalogue is in, then each next one's after an
-  // import (the queue, in the link's order).
+  // Beside the wizard of the link's one pack, too, in a message.
+  const saidGone = useRef(false)
+  useEffect(() => {
+    if (!open) { saidGone.current = false; return }
+    if (!goneNote || linked.length !== 1 || saidGone.current) return
+    saidGone.current = true
+    useDiagramStore.getState().pushNotification(goneNote, 'info')
+  }, [open, goneNote, linked])
+
+  // Opened for one concern pack (a Hub link, or the Inspector's concern
+  // finding with its element): straight to its wizard once the catalogue is in.
   const autoOpened = useRef(false)
   useEffect(() => { if (!open) autoOpened.current = false }, [open])
-  const queue = useMemo(
-    () => (preselectedIds ?? []).map((id) => allConcepts.find((c) => c.id === id)).filter((c): c is HubConceptSummary => !!c && isConcernPack(c)),
-    [preselectedIds, allConcepts],
-  )
   useEffect(() => {
-    if (!open || !queue.length || autoOpened.current) return
+    if (!open || linked.length !== 1 || autoOpened.current) return
     autoOpened.current = true
-    void handleImportClick(queue[0])
-  }, [open, queue, handleImportClick])
-  const queuePlace = concernConcept && queue.length > 1 ? queue.findIndex((c) => c.id === concernConcept.id) : -1
+    void handleImportClick(linked[0])
+  }, [open, linked, handleImportClick])
 
-  // Where a concern pack can be bound, best first (bindSuggestions), with
-  // the selected element after them when it is none of them.
   const c4Relations = useDiagramStore((s) => designerEditModel(s).relations)
-  const concernChoices = useMemo((): { suggestions: BindSuggestion[]; others: string[] } => {
-    if (!concernConcept || !isConcernPack(concernConcept)) return { suggestions: [], others: [] }
-    const suggestions = bindSuggestions(concernConcept, c4Nodes, c4Relations, metamodel)
-    // Every other element the pack can be bound to, the selected one first.
-    const offered = new Set(suggestions.map((c) => c.id))
-    const others = Object.values(c4Nodes)
-      .filter((n) => !offered.has(n.id) && !bindProblem(n, metamodel))
-      .sort((a, b) => Number(b.id === selectedNodeId) - Number(a.id === selectedNodeId) || a.label.localeCompare(b.label))
-      .map((n) => n.id)
-    return { suggestions, others }
-  }, [concernConcept, c4Nodes, c4Relations, metamodel, selectedNodeId])
+  const places = useMemo(
+    () => (concernConcept ? placesFor(concernConcept, c4Nodes, c4Relations, metamodel, selectedNodeId) : null),
+    [concernConcept, c4Nodes, c4Relations, metamodel, selectedNodeId],
+  )
+
+  // From Viewer or Presenter Studio stays in Designer: on the pack's view,
+  // the one that lists it.
+  const showView = (id: string | undefined): void => {
+    const s = useDiagramStore.getState()
+    if (!fromInspector.current && s.appMode === 'designer' && id && s.views[id]) s.setActiveView(id)
+  }
+
+  /** A model that is only read (from GitHub) takes nothing: the packs were
+   *  drawn, said to be in the model, and gone after a reload. */
+  const refusedReadOnly = (): boolean => {
+    if (!isReadOnlyDocument()) return false
+    useDiagramStore.getState().pushNotification(READ_ONLY_NOTICE, 'error')
+    return true
+  }
+
+  const addSeveral = (packs: PackToAdd[]): void => {
+    if (refusedReadOnly()) return
+    const { pushNotification } = useDiagramStore.getState()
+    try {
+      const inserts = editAsDesigner(() => importConcernPacksIntoDiagram(packs))
+      if (!inserts) return
+      showView(inserts[0]?.views[0]?.id)
+      // In a milestone their views wait for it to reach the model.
+      const { activeSnapshotId, liveBackup, views } = useDiagramStore.getState()
+      const waits = !!activeSnapshotId && !!liveBackup && !views[inserts[0]?.views[0]?.id]
+      if (waits) pushNotification(`${packs.length === 1 ? `${packs[0].concept.name} is` : `${packs.length} packs are`} in this milestone. ${packs.length === 1 ? 'Its view comes' : 'Their views come'} into the folder Concerns when you propagate the milestone to the model.`, 'info')
+      else pushNotification(packs.length === 1
+        ? `${packs[0].concept.name} is in the model, with its view in the folder Concerns.`
+        : `${packs.length} packs are in the model, each with its view in the folder Concerns.`, 'info')
+      onClose()
+    } catch (error) {
+      pushNotification((error as Error).message, 'error')
+    }
+  }
 
   if (!open) return null
 
+  if (listing) {
+    return createPortal(
+      <div className="nw-backdrop hi-backdrop">
+        <HubPackList
+          packs={listing}
+          profile={profile ?? linkProfile}
+          note={[note, goneNote].filter(Boolean).join(' ')}
+          nodes={c4Nodes}
+          relations={c4Relations}
+          metamodel={metamodel}
+          selectedNodeId={selectedNodeId}
+          onAdd={addSeveral}
+          onClose={() => { if (adding) setAdding(null); else onClose() }}
+        />
+      </div>,
+      document.body,
+    )
+  }
+
   const group = CONCERN_GROUPS.find((g) => g.id === activeCategory)
-  const preselected = !!preselectedIds?.length
-  const addedCount = concepts.filter((c) => importedIds.has(c.id)).length
+  const preselected = asked
+  const on = concepts.filter((c) => !isConcernPack(c) || packIsOn(c, profile))
+  const made = (c: HubConceptSummary) => (isConcernPack(c) ? decisionMade(c, c4Nodes) : undefined)
+  const toAdd = on.filter((c) => !made(c))
+  const sections = asksProfile && profile
+    ? [
+        { id: 'on', title: 'On for this project', packs: on },
+        { id: 'off', title: 'Off for this project', packs: concepts.filter((c) => !on.includes(c)) },
+      ].filter((s) => s.packs.length)
+    : [{ id: 'all', title: '', packs: concepts }]
 
   return createPortal(
     <div
@@ -255,12 +353,12 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
           <header className="nw-head">
             <div className="nw-eyebrow">
               {preselected
-                ? `From the Hub link · ${addedCount} of ${concepts.length} added`
-                : `${concepts.length} concern pack${concepts.length === 1 ? '' : 's'}`}
+                ? 'From the Hub link'
+                : `${concepts.length} concern pack${concepts.length === 1 ? '' : 's'}`}<HubName />
             </div>
             <h2 className="nw-heading">{group ? group.label : 'All concern packs'}</h2>
             <p className="nw-help">
-              {group ? group.description : 'Each pack asks a few questions, then adds a decision with the requirements, scenarios and fitness functions that hold it.'}
+              {group ? group.description : 'Each pack is one best practice: a decision, and a fitness function for each of its rules.'}
             </p>
             <button type="button" className="nw-close" aria-label="Close" title="Close (Esc)" onClick={onClose}>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -282,67 +380,48 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
           </header>
 
           <div className="nw-body hi-body">
-            {loading && <div className="nw-empty">Loading the Hub…</div>}
-            {error && <div className="nw-empty hi-error">{error}</div>}
+            {goneNote && <p className="hi-pick-note" role="status">{goneNote}{linked.length ? '' : ' These are the packs it has.'}</p>}
+            {asksProfile && <ProjectProfile questions={questions} profile={profile} onSave={saveProfile} />}
+            {loading && !allConcepts.length && !error && <div className="nw-empty">Loading the Hub…</div>}
+            <HubStatus />
             {!loading && !error && concepts.length === 0 && (
               <div className="nw-empty">No concern pack matches{searchQuery.trim() ? ` “${searchQuery.trim()}”` : ''}{group ? ` in ${group.label}` : ''}.</div>
             )}
 
-            {concepts.length > 0 && (
-              <ul className="hi-list">
-                {concepts.map((c) => {
-                  const metamodelMismatch =
-                    c.requiredMetamodel && activeMetamodelId && c.requiredMetamodel !== activeMetamodelId
-                  const alreadyImported = importedIds.has(c.id)
-                  const fetching = fetchingIds.has(c.id)
-                  const theme = categoryTheme(hubGroupOf(c))
-                  const asks = (c.templateParams ?? []).filter((p) => p.options?.length).map((p) => p.title ?? p.label)
-                  return (
-                    <li key={c.id} className={`hi-pack${alreadyImported ? ' done' : ''}`}>
-                      <div className="hi-pack-text">
-                        <h4 className="hi-pack-name">{c.name}</h4>
-                        <p className="hi-pack-desc">{c.description}</p>
-                        <div className="hi-pack-meta">
-                          <span className="hi-pack-group" style={{ color: theme.color }}>
-                            <span className="hi-dot" style={{ background: theme.color }} aria-hidden="true" />
-                            {theme.label}
-                          </span>
-                          {asks.length > 0 && <span title={asks.join(' · ')}>Asks: {asks.join(' · ')}</span>}
-                          {metamodelMismatch && (
-                            <span className="hi-warn" title={`Made for the metamodel ${c.requiredMetamodel}`}>Other metamodel</span>
-                          )}
-                        </div>
-                      </div>
-                      {alreadyImported
-                        ? <span className="hi-added">
-                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                            Added
-                          </span>
-                        : <button
-                            type="button"
-                            className="nw-btn hi-add"
-                            disabled={fetching}
-                            onClick={() => void handleImportClick(c)}
-                          >
-                            {fetching ? 'Loading…' : 'Add to Model'}
-                          </button>
-                      }
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+            {concepts.length > 0 && sections.map((s) => (
+                <section key={s.id} className="hi-section" aria-label={s.title || undefined}>
+                  {s.title && (
+                    <div className="hi-section-head">
+                      <h3>{s.title} <span>{s.packs.length}</span></h3>
+                      {s.id === 'on' && toAdd.length > 1 && (
+                        <button type="button" className="nw-btn hi-add" onClick={() => setAdding(toAdd)}>Add all {toAdd.length}…</button>
+                      )}
+                    </div>
+                  )}
+                  <ul className="hi-list">{s.packs.map((c) => (
+                    <HubPackRow
+                      key={c.id}
+                      pack={c}
+                      profile={asksProfile ? profile : undefined}
+                      metamodelId={activeMetamodelId}
+                      made={made(c)}
+                      fetching={fetchingIds.has(c.id)}
+                      onAdd={() => void handleImportClick(c)}
+                    />
+                  ))}</ul>
+                </section>
+            ))}
           </div>
         </section>
 
         {/* ── Concern pack: a wizard over the dialog ───────────────────── */}
-        {concernConcept && (
+        {concernConcept && places && (
           <ConcernWizard
             concept={concernConcept}
-            suggestions={concernChoices.suggestions}
-            others={concernChoices.others}
+            suggestions={places.suggestions}
+            others={places.others}
             nodes={c4Nodes}
-            position={queuePlace >= 0 ? `${queuePlace + 1} of ${queue.length}` : undefined}
+            profile={profile ?? linkProfile}
             problem={metamodelProblem(concernConcept, metamodel)}
             onCancel={() => {
               // Opened from the Inspector for this pack: back there, not to a list of one.
@@ -350,6 +429,7 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
               else setConcernConcept(null)
             }}
             onImport={(answers, elementIds) => {
+              if (refusedReadOnly()) return
               // Viewer, Presenter and the Inspector show a model that is
               // never saved: the import is Designer's edit. From the
               // Inspector, which opened it, the user stays to see the
@@ -358,22 +438,13 @@ export function HubImportModal({ open, onClose, preselectedIds, bindTo }: Props)
               try {
                 const imported = editAsDesigner(() => importConcernPackIntoDiagram(concernConcept, answers, elementIds, intoOpenView))
                 if (!imported) return
-                // From Viewer or Presenter Studio stays in Designer: on the
-                // pack's view, the one that lists it.
-                const s = useDiagramStore.getState()
-                const view = imported.insert.views[0]
-                if (!intoOpenView && !fromInspector.current && s.appMode === 'designer' && view && s.views[view.id]) s.setActiveView(view.id)
+                if (!intoOpenView) showView(imported.insert.views[0]?.id)
               } catch (error) {
                 useDiagramStore.getState().pushNotification((error as Error).message, 'error')
                 return
               }
-              // The next pack of the queue not imported yet, or done.
-              const imported = new Set(importedIds).add(concernConcept.id)
-              setImportedIds(imported)
               setConcernConcept(null)
-              const next = queue.find((c) => !imported.has(c.id))
-              if (next && !bindTo) void handleImportClick(next)
-              else onClose()
+              onClose()
             }}
           />
         )}

@@ -1,6 +1,8 @@
 import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { HUB_PORT } from '../playwright.config'
+import { serveHub } from './hub'
 import { layoutViolations, type Box } from './geometry'
 
 /** Id of the seeded localStorage document (`radical-doc:<id>` in Studio). */
@@ -308,6 +310,7 @@ export async function isolatedStudio(browser: Browser): Promise<{ studio: Studio
   await skipSetup(page)
   await openCardSections(page)
   const problems = await guard(page)
+  await serveHub(page, HUB_PORT)
   return { studio: new Studio(page), problems, close: () => context.close() }
 }
 
@@ -338,7 +341,7 @@ export async function openCardSections(page: Page): Promise<void> {
   })
 }
 
-export const test = base.extend<{ studio: Studio; guard: void; firstStart: boolean; cardSections: 'open' | 'folded'; setup: void }>({
+export const test = base.extend<{ studio: Studio; guard: void; firstStart: boolean; cardSections: 'open' | 'folded'; setup: void; hub: void }>({
   /** Leave the browser as on Studio's first start: the Setup wizard opens. */
   firstStart: [false, { option: true }],
   /** The card's Verification, Tests and Views: open, or folded as Studio starts with them. */
@@ -346,6 +349,12 @@ export const test = base.extend<{ studio: Studio; guard: void; firstStart: boole
   setup: [async ({ page, firstStart, cardSections }, use) => {
     if (!firstStart) await skipSetup(page)
     if (cardSections === 'open') await openCardSections(page)
+    await use()
+  }, { auto: true }],
+
+  // After `guard`, whose route stops every address but localhost.
+  hub: [async ({ page, guard: _guard }, use) => {
+    await serveHub(page, HUB_PORT)
     await use()
   }, { auto: true }],
 

@@ -32,5 +32,9 @@ for (const file of recordings) {
     const check = forgeModelCheck(data, null)
     expect(check.toFix.map((f) => `${f.rule}: ${f.message}`)).toEqual([])
     expect(data.nodes.filter((n) => n.type === 'requirement').length).toBeGreaterThan(0)
+    // Each concern is decided once: settled again for elements made later, its decision covers them, no second copy comes in.
+    const concerns = data.nodes.flatMap((n) => { const c = (n as unknown as { concern?: string }).concern; return n.type === 'adr' && c ? [c] : [] })
+    expect(concerns.length).toBeGreaterThan(0)
+    expect(concerns.filter((c, i) => concerns.indexOf(c) !== i)).toEqual([])
   })
 }

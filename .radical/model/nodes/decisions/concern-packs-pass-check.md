@@ -11,4 +11,4 @@ trigger: "pull-request"
 
 packages/hub-catalogue/tests/concernPacks.test.ts imports every concern pack of the catalogue into a small model that its trigger fires on, binds it to an element the trigger finds, and runs runCheck from @radical/common/check with the packs.
 
-Threshold: For every concern pack: its trigger finds at least one element of the test model; after the bound import, concern-unaddressed no longer reports the pack's concern, and no rule other than scenario-without-metrics and fitness-fn-without-metrics reports anything the import brought in.
+Threshold: For every concern pack: its trigger finds at least one element of the test model; after the bound import, concern-unaddressed no longer reports the pack's concern, and no rule other than fitness-fn-without-metrics and metric-not-measured reports anything the import brought in.

@@ -17,7 +17,7 @@ import { modelBelow, noModelIn } from '@radical/common/modelFolders'
 import { MD_MANIFEST_FILE } from '@radical/common/formats/mdFolder'
 import { DiscussionConflict, type DiscussionAction } from '@radical/common/discussions'
 import type { HttpRequest } from '@radical/host-bridge'
-import { httpRequest } from './http'
+import { httpRequest } from '@radical/host-bridge/http'
 import { DESKTOP_CSP } from './csp'
 
 const discussionFolders = new Map<string, DiskDiscussions>()

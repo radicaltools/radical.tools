@@ -799,11 +799,6 @@
       "count": 1
     }
   },
-  "packages/common/src/concerns.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "packages/common/src/discussions.ts": {
     "complexity": {
       "count": 3
@@ -957,32 +952,7 @@
       "count": 1
     }
   },
-  "packages/hub-catalogue/packs/architecture/concern-communication-style.ts": {
-    "no-useless-escape": {
-      "count": 1
-    }
-  },
-  "packages/hub-catalogue/packs/sdlc/concern-release-versioning.ts": {
-    "no-useless-escape": {
-      "count": 1
-    }
-  },
-  "packages/hub-catalogue/packs/ux/concern-accessibility.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "packages/hub-catalogue/src/catalogue.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "packages/hub-catalogue/src/packCheck.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "packages/hub-catalogue/src/packSpec.ts": {
     "complexity": {
       "count": 1
     }

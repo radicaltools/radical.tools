@@ -9,4 +9,6 @@ scope: "atomic"
 trigger: "pull-request"
 ---
 
-packages/hub-catalogue/tests/scopes.test.ts: the one-shop bookshop's scope answers bring in no more than 17 packs, 192 elements and 53 requirements, computed without a model from the catalogue. A ceiling, lowered as packs bring less to a small system, never raised to let one grow: the brief itself yields 7 to 9 requirements.
+packages/hub-catalogue/tests/profile.test.ts: what the profile of a small shop brings in, computed from the catalogue without a model. A ceiling, lowered as packs bring less and raised only with a practice added to the Hub, never to let a pack grow.
+
+Threshold: at most 18 packs, 65 elements and 0 requirements

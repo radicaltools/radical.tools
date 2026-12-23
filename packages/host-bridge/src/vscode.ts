@@ -9,17 +9,20 @@
 // The extension passes boot data (the file being edited) through a global set
 // by an inline script; vscodeBootScript renders it.
 
-import type { FileChange, HostBridge } from './index'
+import type { FileChange, HostBridge, HttpRequest, HttpResponse } from './index'
 
 /** Webview → extension. */
 export type WebviewMessage =
   | { type: 'readFile'; id: string; filePath: string }
   | { type: 'writeFile'; filePath: string; content: string }
+  | { type: 'httpRequest'; id: string; request: HttpRequest }
 
 /** Extension → webview. */
 export type ExtensionMessage =
   | { type: 'readFile:response'; id: string; success: true; content: string }
   | { type: 'readFile:response'; id: string; success: false; error: string }
+  | { type: 'httpRequest:response'; id: string; response: HttpResponse }
+  | { type: 'httpRequest:response'; id: string; error: string }
   | ({ type: 'file:external-change' } & FileChange)
 
 export interface VsCodeBoot {
@@ -49,6 +52,7 @@ export interface MessageTarget {
 export function createVsCodeWebviewHost(api: VsCodeApi, boot: VsCodeBoot, target: MessageTarget): HostBridge {
   const listeners: Array<(change: FileChange) => void> = []
   const pending = new Map<string, (result: { success: boolean; content?: string; error?: string }) => void>()
+  const asked = new Map<string, { resolve: (res: HttpResponse) => void; reject: (error: Error) => void }>()
   let seq = 0
 
   target.addEventListener('message', (event) => {
@@ -61,6 +65,11 @@ export function createVsCodeWebviewHost(api: VsCodeApi, boot: VsCodeBoot, target
       if (!resolve) return
       pending.delete(msg.id)
       resolve(msg.success ? { success: true, content: msg.content } : { success: false, error: msg.error || 'readFile failed' })
+    } else if (msg.type === 'httpRequest:response') {
+      const request = asked.get(msg.id)
+      if (!request) return
+      asked.delete(msg.id)
+      if ('response' in msg) request.resolve(msg.response); else request.reject(new Error(msg.error))
     }
   })
 
@@ -72,6 +81,11 @@ export function createVsCodeWebviewHost(api: VsCodeApi, boot: VsCodeBoot, target
       const id = String(++seq)
       pending.set(id, resolve)
       api.postMessage({ type: 'readFile', id, filePath })
+    }),
+    httpRequest: (request) => new Promise((resolve, reject) => {
+      const id = String(++seq)
+      asked.set(id, { resolve, reject })
+      api.postMessage({ type: 'httpRequest', id, request })
     }),
     // The extension applies the write asynchronously and does not report back.
     writeFile: (filePath, content) => {

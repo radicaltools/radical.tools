@@ -2,15 +2,15 @@ import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, realpath, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { CHECK_CONFIG_FILE, CHECK_METRICS, CI_FETCH_FILE, serializeCiFetch, type CiFetch, CHECK_RULES, FOLDER_RULES, GOAL_RULE, NOT_RUN_RULE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE, formatCheckGithub, formatAge, formatCheckText, formatTrace, mergeMeasurements, parseCheckConfig, parseBaselineStore, parseMeasurementStore, parseMetricsFile, parseReviewsFile, parseTestReport, parseTestResults, plainRuleText, adoptBaselines, existingCodeCheckConfig, ratchetConfig, reviewMeasurements, runCheck, serializeCheckConfig, serializeMeasurementStore, serializeTestResults, splitTestId, testsRanAt, traceOf, withBoundTests, withEarlierResults, type CheckConfig, type CiSource, type KeptCases, type Measurement, type RepositoryMapping, type TestCase } from '@radical/common/check'
+import { CHECK_CONFIG_FILE, CHECK_METRICS, CI_FETCH_FILE, serializeCiFetch, type CiFetch, CHECK_RULES, FOLDER_RULES, GOAL_RULE, HUB_RULE, readsHub, NOT_RUN_RULE, MEASUREMENTS_FILE, REVIEWS_FILE, TEST_RESULTS_FILE, formatCheckGithub, formatAge, formatCheckText, formatTrace, mergeMeasurements, parseCheckConfig, parseBaselineStore, parseMeasurementStore, parseMetricsFile, parseReviewsFile, parseTestReport, parseTestResults, plainRuleText, adoptBaselines, existingCodeCheckConfig, onlyProfile, ratchetConfig, reviewMeasurements, runCheck, serializeCheckConfig, serializeMeasurementStore, serializeTestResults, splitTestId, testsRanAt, traceOf, withBoundTests, withEarlierResults, type CheckConfig, type CiSource, type KeptCases, type Measurement, type RepositoryMapping, type TestCase } from '@radical/common/check'
 import { MdFolderSession } from '@radical/common/formats/mdFolderSync'
 import { DEPS_FILE } from '@radical/common/federation'
 import { STATE_DIR, SELECTION_GITIGNORE_CONTENT } from '@radical/common/formats/canvasSelection'
 import { diskFolderStorage } from '@radical/node-files/diskFolderStorage'
 import { readEditorStateFile } from '@radical/node-files/selectionFile'
-import { CATALOGUE_DIR, concernPacksOf, readCatalogue } from '@radical/hub-catalogue'
+import { checkedHub } from '@radical/common/hubReader'
+import { ProjectHub } from '@radical/node-files/projectHub'
 import { CiError, downloadCiReports, downloadLatestMeasurements, findCiRuns, ghCli, headOf, readLater, sameRuns, withFetchLock, type Gh } from './ciResults'
 import { composeFolder, describeDeps, federationOthers } from './federation'
 import { repositorySensors } from './repositorySensors'
@@ -18,6 +18,7 @@ import { REVIEWS_FILE as REPOSITORY_REVIEWS, mappingRoot, missingCodePaths, read
 import { readSuiteSpecs } from '@radical/node-files/crucibleFiles'
 import { modelFolderArg } from './modelFolder'
 import { deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
+import { documentMetamodel } from '@radical/common/model'
 import { readModelAtCommit, resolveGitBase } from '@radical/node-files/gitModel'
 
 export const CHECK_USAGE = `Usage: radical check [folder] [options]
@@ -193,7 +194,7 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   const { values, positionals } = parsed
   if (values.help) { io.out(CHECK_USAGE); return 0 }
   if (values['list-rules']) {
-    for (const rule of [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE]) io.out(`${rule.id.padEnd(30)} ${((rule as { off?: true }).off ? 'off' : rule.severity).padEnd(8)} ${plainRuleText(rule.description)}`)
+    for (const rule of [...FOLDER_RULES, ...CHECK_RULES, HUB_RULE, NOT_RUN_RULE, GOAL_RULE]) io.out(`${rule.id.padEnd(30)} ${((rule as { off?: true }).off ? 'off' : rule.severity).padEnd(8)} ${plainRuleText(rule.description)}`)
     io.out('\nMetrics for goals (in percent):')
     for (const metric of CHECK_METRICS) io.out(`${metric.id.padEnd(30)} ${(metric.tests ? 'evidence' : '').padEnd(8)} ${metric.description}`)
     return 0
@@ -257,6 +258,8 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
     // A model without check.json adopts the gate for existing code.
     if (values.adopt) config = existingCodeCheckConfig()
   }
+  // So does one that holds the project profile alone, which it keeps.
+  if (values.adopt && onlyProfile(config)) config = { ...existingCodeCheckConfig(), ...config }
 
   // Where the repository builds the model's elements, and which of those
   // paths it does not have.
@@ -484,7 +487,20 @@ export async function checkCommand(args: string[], io: Io): Promise<number> {
   const testSources = repository?.verifies?.length ? await boundTestSources(mappedFrom, repository.verifies) : undefined
   // The model at the base (where the branch left the default branch), for need-answer-changed.
   const baseNodes = await baseModelNodes(root)
-  const checkOptions = { modelOnly, sensors, repository, missingPaths, ...(testSources ? { testSources } : {}), ...(baseNodes ? { baseNodes } : {}), ...(tests ? { tests } : {}), ...(testsReadAt ? { testsReadAt } : {}), ...(measurements ? { measurements } : {}), ...(baseline ? { baseline } : {}), ...(values.trigger ? { trigger: values.trigger } : {}), concerns: concernPacks(), ...(others ? { others } : {}) }
+  // The concern packs of the project's Hub, read now, where the model has decisions they are about.
+  let asksHub = false
+  try {
+    const { data } = deserializeFromMdFolder(files)
+    asksHub = readsHub(documentMetamodel(data.metamodel, data.nodes), config)
+  } catch { /* the folder's own rules say what is wrong with it */ }
+  let packs: Partial<ReturnType<typeof checkedHub>> = {}
+  try {
+    if (asksHub) packs = checkedHub(await new ProjectHub(root, { env: io.env, keep: keepBeside }).read())
+  } catch (error) {
+    io.err((error as Error).message)
+    return 2
+  }
+  const checkOptions = { modelOnly, sensors, repository, missingPaths, ...(testSources ? { testSources } : {}), ...(baseNodes ? { baseNodes } : {}), ...(tests ? { tests } : {}), ...(testsReadAt ? { testsReadAt } : {}), ...(measurements ? { measurements } : {}), ...(baseline ? { baseline } : {}), ...(values.trigger ? { trigger: values.trigger } : {}), ...packs, ...(others ? { others } : {}) }
   let result = runCheck(files, config, checkOptions)
   if (values.adopt) {
     let adopted
@@ -575,14 +591,6 @@ export async function writeBeside(path: string, content: string): Promise<void> 
   const partial = join(dir, `.${basename(path)}.${process.pid}.tmp`)
   await writeFile(partial, content)
   await rename(partial, path)
-}
-
-/** The Hub's concern packs, for concern-unaddressed: from the copy the build
- *  puts beside the bundle (tsup.config.ts), or from source where
- *  @radical/hub-catalogue keeps them. */
-function concernPacks() {
-  const bundled = join(dirname(fileURLToPath(import.meta.url)), 'hub-catalogue')
-  return concernPacksOf(readCatalogue(existsSync(bundled) ? bundled : CATALOGUE_DIR))
 }
 
 /** The tests of `ids` whose file no path of the repository is or ends with

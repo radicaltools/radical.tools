@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
+import { serveHub } from '@radical/hub-catalogue/serve.mjs'
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const manifest = JSON.parse(await readFile(join(workspace, 'package.json'), 'utf8'))
@@ -18,7 +19,9 @@ const output = args.length ? resolve(args[1]) : undefined
 const temporary = await mkdtemp(join(tmpdir(), 'radical-mcp-package-'))
 const project = join(temporary, 'consumer')
 const folder = join(temporary, 'model')
-const env = { ...process.env }
+// The project's Hub: this repository's catalogue, served here.
+const hub = await serveHub()
+const env = { ...process.env, RADICAL_HUB: hub.address }
 delete env.NODE_PATH
 
 function npm(args, cwd) {
@@ -58,7 +61,7 @@ try {
   assert(paths.includes('dist/index.js'))
   assert(paths.includes('README.md'))
   assert(paths.includes('LICENSE'))
-  assert(paths.includes('dist/hub-catalogue/concern/concern-authentication.radical'))
+  assert(!paths.some(p => p.endsWith('.radical')), 'The packs come from the project\'s Hub, not with the package')
   assert(paths.every(p => p.startsWith('dist/') || ['package.json', 'README.md', 'LICENSE'].includes(p)), 'Unexpected file in npm package')
   assert(Object.keys(manifest.dependencies).every(name => !name.startsWith('@radical/')), 'Private workspaces must be bundled, not runtime dependencies')
 
@@ -85,7 +88,7 @@ try {
     // The Hub check lists the catalogue's packs; it runs before the C4 stage, so the stages before it are left out.
     await call(client, 'forge_skip_stage', { stages: ['requirements', 'domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups'], reason: 'the package test reads the Hub catalogue only' })
     const catalogue = await call(client, 'forge_hub_check')
-    assert(catalogue.includes('concern-authentication'), 'Installed server must read its bundled Hub catalogue')
+    assert(catalogue.includes('concern-authentication'), `Installed server must read the project's Hub: ${catalogue.slice(0, 400)}`)
     await call(client, 'get_issues')
   } finally { await client.close() }
 
@@ -111,5 +114,6 @@ try {
   console.log(`Package verified: ${manifest.name}@${manifest.version} (${packed.files.length} files, ${packed.size} bytes).`)
   console.log('Clean install, executable, MCP handshake, disk writes, restart, Smart Layout, Hub catalogue and Assay\'s syntax trees passed.')
 } finally {
+  await hub.close()
   await rm(temporary, { recursive: true, force: true })
 }

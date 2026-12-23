@@ -37,7 +37,7 @@ const JOURNEYS: Journey[] = [
     front: 'apps/hub', name: 'Hub', url: `${HUB}/`,
     steps: [
       { role: 'button', name: 'Browse the catalogue', key: 'Enter', then: async (page) => { await expect(page).toHaveURL(/#\/browse/) } },
-      { role: 'searchbox', name: 'Search concepts…', type: 'authentication', then: shows((page) => page.getByText('Authentication', { exact: true })) },
+      { role: 'searchbox', name: 'Search packs…', type: 'authentication', then: shows((page) => page.getByText('Authentication', { exact: true })) },
       { role: 'link', name: 'Authentication', key: 'Enter', then: async (page) => { await expect(page).toHaveURL(/#\/c\/concern-authentication/) } },
     ],
   },

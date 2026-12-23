@@ -2,7 +2,7 @@
 id: "9d945abc-1ed0-4581-968f-72b4874539f6"
 type: "requirement"
 label: "Accessibility pack"
-action: "offer in the UX & Accessibility group an Accessibility pack held to WCAG 2.2 AA (EN 301 549, the European Accessibility Act) that takes the axe-core and keyboard checks over from the Frontend stack pack"
+action: "offer an Accessibility pack held to WCAG 2.2 AA with three rules: no critical or serious violation an automated check finds, the main journeys done with the keyboard alone, and a review by a person at a set interval"
 ears_type: "ubiquitous"
-rationale: "Accessibility is a legal duty in the EU since the European Accessibility Act, and its standard is not the frontend stack's: it belongs with the people who answer for the user's experience. EN 301 549 is the model's decision: the European standard the Act points to, which takes WCAG 2.2 AA over for the web. ADR Concern groups and pack standard."
+rationale: "Accessibility is a legal duty in the EU since the European Accessibility Act. The three rules are the model's decision: automated checks find only part of the problems."
 ---

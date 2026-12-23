@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { hubEnv } from '@radical/hub-catalogue/testHub'
 import { mkdir, mkdtemp, readdir, realpath, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -25,7 +26,7 @@ async function repository(): Promise<string> {
 
 async function connected(cwd: string, env: Record<string, string>, run: (client: Client) => Promise<void>): Promise<void> {
   const client = new Client({ name: 'radical-test', version: '1.0.0' })
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER], cwd, env: { PATH: process.env.PATH ?? '', ...env } }))
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER], cwd, env: { ...hubEnv(), PATH: process.env.PATH ?? '', ...env } }))
   try { await run(client) } finally { await client.close() }
 }
 

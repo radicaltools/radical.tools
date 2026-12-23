@@ -9,7 +9,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { SensorAdapter, SensorValue } from './types'
 
-interface Rule { id?: unknown; properties?: { tags?: unknown; 'security-severity'?: unknown } }
+interface Rule { id?: unknown; defaultConfiguration?: { level?: unknown }; properties?: { tags?: unknown; 'security-severity'?: unknown } }
 interface Component { name?: unknown; rules?: Rule[] }
 interface Suppression { kind?: unknown; status?: unknown; justification?: unknown }
 interface Result {
@@ -17,6 +17,7 @@ interface Result {
   ruleIndex?: unknown
   rule?: { id?: unknown; index?: unknown; toolComponent?: { index?: unknown } }
   kind?: unknown
+  level?: unknown
   baselineState?: unknown
   suppressions?: Suppression[]
   properties?: { 'security-severity'?: unknown }
@@ -98,6 +99,39 @@ async function readRuns(inputs: string[], cwd: string): Promise<Run[]> {
   return out
 }
 
+const ruleIdOf = (run: Run, r: Result): string => String(r.ruleId ?? r.rule?.id ?? ruleOf(run, r)?.id ?? 'unnamed')
+
+/** The counts that can be given a name of the caller's, over every tool. */
+const COUNTS = new Map<string, (run: Run, r: Result) => boolean>(Object.entries({
+  findings: () => true,
+  // SARIF: a result without a level has its rule's, and a rule without one, warning.
+  errors: (run: Run, r: Result) => (r.level ?? ruleOf(run, r)?.defaultConfiguration?.level ?? 'warning') === 'error',
+  security: (run: Run, r: Result) => securityOf(run, r) !== null,
+}))
+
+/** `<metric>=<count>`: a rule of a Hub pack names one metric in every
+ *  repository, whichever tool writes the file. */
+function parseNamed(text: string): { metric: string; counts: (run: Run, r: Result) => boolean } {
+  const m = /^([A-Za-z_][\w.:/-]*)=(.+)$/.exec(text)
+  if (!m) throw new Error(`--metric ${text} is not <metric>=<count>`)
+  const [, metric, count] = m
+  if (count.startsWith('rule:')) {
+    const ids = count.slice('rule:'.length).split(',').map((id) => id.trim()).filter(Boolean)
+    if (!ids.length) throw new Error(`--metric ${text} names no rule`)
+    return { metric, counts: (run, r) => ids.includes(ruleIdOf(run, r)) }
+  }
+  const counts = COUNTS.get(count)
+  if (!counts) throw new Error(`--metric ${text}: "${count}" is no count; it is one of ${[...COUNTS.keys()].join(', ')} or rule:<id>[,<id>]`)
+  return { metric, counts }
+}
+
+/** The open findings each name asks for, over all the runs. */
+const namedValues = (runs: Run[], named: string[]): SensorValue[] =>
+  named.map(parseNamed).map(({ metric, counts }) => ({
+    metric,
+    value: runs.reduce((n, run) => n + run.results!.filter((r) => isFinding(r) && !holding(r).length && counts(run, r)).length, 0),
+  }))
+
 /** The counts of each tool over its runs. */
 function sarifValues(runs: Run[]): SensorValue[] {
   const tools = new Map<string, Run[]>()
@@ -128,7 +162,7 @@ function sarifValues(runs: Run[]): SensorValue[] {
         open++
         const severity = securityOf(run, r)
         if (severity) { security++; bySeverity[severity]++ }
-        const id = String(r.ruleId ?? r.rule?.id ?? ruleOf(run, r)?.id ?? 'unnamed')
+        const id = ruleIdOf(run, r)
         byRule.set(id, (byRule.get(id) ?? 0) + 1)
       }
     }
@@ -154,7 +188,7 @@ const at = (uri: string, startLine: number) => [{ physicalLocation: { artifactLo
 export const sarifAdapter: SensorAdapter = {
   name: 'sarif',
   description: 'reads SARIF files of static analysers (CodeQL, ESLint, Semgrep, …) as counts of open and suppressed findings per tool',
-  usage: `radical sense sarif <file>|<dir>…
+  usage: `radical sense sarif <file>|<dir>… [--metric <name>=<count>]…
 
   Reads SARIF 2.1.0 from the files named, or every *.sarif of the directories
   named, and counts over all of them, for each tool (the label tool, the name
@@ -173,11 +207,20 @@ export const sarifAdapter: SensorAdapter = {
     sarif.rules                rules the tool lists
   so a condition states the limit:
     sarif.security{tool=CodeQL} == 0
+  --metric   one count over all the files also under a name of your own, as the
+             rules of the Hub's packs name it: findings, errors (the open ones
+             of level error), security, or rule:<id>[,<id>], e.g.
+             --metric code.linter-errors=errors
+             A rule the tool does not run counts 0: see that it is switched on
   A file without runs, or whose tool says its analysis failed, measures
   nothing: no findings in a broken analysis is no clean code.`,
-  async measure({ args, cwd }) {
+  options: { metric: { type: 'string', multiple: true } },
+  async measure({ args, options, cwd }) {
     if (!args.length) throw new Error('name the SARIF files, or a directory of them')
-    return sarifValues(await readRuns(args, cwd))
+    const named = (options.metric as string[] | undefined) ?? []
+    named.forEach(parseNamed)
+    const runs = await readRuns(args, cwd)
+    return [...sarifValues(runs), ...namedValues(runs, named)]
   },
   fixture: {
     // What CodeQL 2.27 and ESLint write, cut down: three security findings

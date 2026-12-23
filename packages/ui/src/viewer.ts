@@ -9,6 +9,7 @@
 export { Canvas } from './components/Canvas'
 export { WikiView } from './components/WikiView'
 export { TableView } from './components/TableView'
+export { MarkdownText } from './components/MarkdownText'
 export { RightPanel } from './components/RightPanel'
 export { NotificationHost } from './components/NotificationHost'
 export { SmartLayoutButton } from './components/SmartLayoutButton'

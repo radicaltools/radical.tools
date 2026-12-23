@@ -5,6 +5,7 @@
 // diff, an error as a card that says what to do. The panel (RadicalForgeModal)
 // and the agent's run (AgentForgeModal) share the step bar.
 
+import { HubStatus } from './HubSource'
 import React from 'react'
 import { MarkdownText } from '@radical/ui/components/MarkdownText'
 import { QuotedText } from '@radical/ui/components/FindingText'
@@ -361,6 +362,7 @@ export function ForgeCheckCard({ check, onFix, onSettle, onDecline, busy, now }:
           {check.toFix.length > CHECK_LIST_LIMIT && <span className="forge-hint">and {check.toFix.length - CHECK_LIST_LIMIT} more, in the Inspector</span>}
         </>
       )}
+      <HubStatus />
       {check.toSettle.length > 0 && (
         <>
           <span className="forge-hint">Open concerns, yours to decide: Answer its questions → opens one and brings in its pack; Not needed records that this system does not need it.</span>

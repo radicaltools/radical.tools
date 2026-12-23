@@ -1,20 +1,22 @@
 import { create } from 'zustand'
 import {
-  HUB_INDEX_FILE,
+  conceptMatches,
   docToConcept,
   type HubConcept,
   type HubConceptSummary,
   type HubRadicalDoc,
 } from '@radical/common/hubFormat'
-import { isViewerProfile } from '../runtime'
+import { HubReader, checkedHub, hubGet, hubKnown, hubNote, type CheckedHub, type HubReading } from '@radical/common/hubReader'
 import { HUB_GROUPS, hubGroupOf } from '../types/hubTheme'
 
 export type { HubConcept, HubConceptMeta, HubConceptSummary, HubCategory, HubImportRecord, TemplateParam } from '@radical/common/hubFormat'
 
 // ─── Hub catalogue ───────────────────────────────────────────────────────────
 //
-// `hub/index.json` lists concept summaries; each concept is a Radical Studio
-// document at `hub/<category>/<id>.radical` fetched on demand (see hubFormat.ts).
+// The concern packs of a Hub, read with the reader every tool shares
+// (@radical/common/hubReader): the list, and each pack on demand. The Hub's
+// own site reads the catalogue served beside it; Studio says which Hub the
+// project uses (setHubSource, in its hub/projectHub.ts).
 
 // ─── Store types ────────────────────────────────────────────────────────────
 
@@ -25,8 +27,10 @@ interface HubState {
   /** Raw catalogue documents keyed by id (exact file contents, for download / copy). */
   docs: Record<string, HubRadicalDoc>
   loading: boolean
+  /** Why there are no packs to show; null while there are. */
   error: string | null
-  lastFetched: number | null
+  /** The Hub they are of, and whether it was reached; null until it is asked. */
+  hub: CheckedHub | null
 
   // Filters
   activeCategory: string | null
@@ -41,7 +45,9 @@ interface HubState {
   sortBy: HubSortKey
 
   // Actions
-  fetchConcepts: () => Promise<void>
+  /** Asks the Hub for its packs: within five minutes of the last time it
+   *  answers from memory, unless `again`. */
+  fetchConcepts: (again?: boolean) => Promise<void>
   /** Fetch a concept file (cached). Throws on network / parse errors. */
   loadConcept: (id: string) => Promise<HubConcept>
   loadConcepts: (ids: string[]) => Promise<HubConcept[]>
@@ -64,45 +70,40 @@ export type HubSortKey = 'name' | 'category' | 'connections'
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-const REMOTE_BASE = 'https://hub.radical.tools/hub/'
-const LOCAL_BASE = '/hub/'
+/** Where the packs come from: the reader, and the address it reads now. */
+export interface HubSource {
+  reader: HubReader
+  /** Rejects when it cannot tell, saying why. */
+  address(): Promise<string>
+}
 
-/** The concepts of the catalogue this build bundles, read from the app
- *  itself (never the network): what the check's critic compares a model
- *  against, the same version as the code that reads it. [] when the build
- *  bundles none. */
-export async function loadBundledConcepts(): Promise<HubConceptSummary[]> {
+const own = async (): Promise<string> => (globalThis as { location?: { origin?: string } }).location?.origin ?? ''
+
+/** The Hub's own site (the viewer): the catalogue it was built with. */
+let source: HubSource = { reader: new HubReader({ get: hubGet((...args) => fetch(...args)), accepted: () => true }), address: own }
+
+export function setHubSource(next: HubSource): void { source = next }
+
+async function readSource(again: boolean): Promise<HubReading> {
   try {
-    const res = await fetch(LOCAL_BASE + HUB_INDEX_FILE)
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return []
-    return (await res.json()) as HubConceptSummary[]
-  } catch {
-    return []
+    let address = await source.address()
+    for (;;) {
+      const reading = await source.reader.read(address, again)
+      // Another model, or another address, came in while the Hub answered.
+      const now = await source.address()
+      if (now === address) return reading
+      address = now
+      again = false
+    }
+  } catch (error) {
+    return { hub: '', state: 'no-address', concepts: [], problem: (error as Error).message }
   }
 }
-/** The Hub itself (the viewer) reads the catalogue served beside it, as does
- *  a development build; Studio reads the Hub's. The other is the fallback. */
-const OWN_CATALOGUE = import.meta.env.DEV || isViewerProfile()
-const HUB_BASE = OWN_CATALOGUE ? LOCAL_BASE : REMOTE_BASE
-const FALLBACK_BASE = OWN_CATALOGUE ? REMOTE_BASE : LOCAL_BASE
-const CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
-async function fetchJson<T>(path: string): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(HUB_BASE + path)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  } catch {
-    res = await fetch(FALLBACK_BASE + path)
-    if (!res.ok) throw new Error(`Fallback fetch failed: HTTP ${res.status}`)
-  }
-  // Guard against HTML error pages being returned instead of JSON
-  const ct = res.headers.get('content-type') ?? ''
-  if (!ct.includes('json')) {
-    throw new Error('Hub returned non-JSON response. CORS or network issue.')
-  }
-  return (await res.json()) as T
-}
+/** When the list each loaded pack belongs to was read: a pack corrected in
+ *  the Hub since is asked for again. */
+const loadedOf = new Map<string, string | undefined>()
+let asking: Promise<void> | null = null
 
 const inflight = new Map<string, Promise<HubConcept>>()
 
@@ -114,7 +115,7 @@ export const useHubStore = create<HubState>()((set, get) => ({
   docs: {},
   loading: false,
   error: null,
-  lastFetched: null,
+  hub: null,
 
   activeCategory: null,
   searchQuery: '',
@@ -122,33 +123,36 @@ export const useHubStore = create<HubState>()((set, get) => ({
   activeStatuses: new Set(),
   sortBy: 'name',
 
-  async fetchConcepts() {
-    const { lastFetched, loading } = get()
-    if (loading) return
-    if (lastFetched && Date.now() - lastFetched < CACHE_TTL_MS) return
-
-    set({ loading: true, error: null })
-    try {
-      const data = await fetchJson<HubConceptSummary[]>(HUB_INDEX_FILE)
-      set({ concepts: data, lastFetched: Date.now(), loading: false })
-    } catch (err) {
+  async fetchConcepts(again = false) {
+    if (asking && !again) return asking
+    const ask = (async () => {
+      set({ loading: true })
+      const reading = await readSource(again)
+      const { hub } = checkedHub(reading)
+      const before = get()
+      const same = before.hub?.hub === hub.hub && before.hub.readAt === hub.readAt
       set({
-        error: err instanceof Error ? err.message : 'Failed to fetch hub data',
-        loading: false,
+        hub, loading: false,
+        error: hubKnown(hub) ? null : hubNote(hub),
+        ...(same ? {} : { concepts: reading.concepts }),
+        ...(before.hub && before.hub.hub !== hub.hub ? { loaded: {}, docs: {} } : {}),
       })
-    }
+    })().finally(() => { if (asking === ask) asking = null })
+    asking = ask
+    return ask
   },
 
   loadConcept(id) {
+    const { hub, concepts } = get()
     const cached = get().loaded[id]
-    if (cached) return Promise.resolve(cached)
+    if (cached && loadedOf.get(id) === hub?.readAt) return Promise.resolve(cached)
     const pending = inflight.get(id)
     if (pending) return pending
-    const summary = get().concepts.find((c) => c.id === id)
-    if (!summary) return Promise.reject(new Error(`Unknown hub concept "${id}"`))
-    const p = fetchJson<HubRadicalDoc>(summary.file)
+    if (!concepts.some((c) => c.id === id)) return Promise.reject(new Error(`Unknown hub concept "${id}"`))
+    const p = (hub ? Promise.resolve(hub.hub) : source.address()).then((address) => source.reader.pack(address, id))
       .then((doc) => {
         const concept = docToConcept(doc)
+        loadedOf.set(id, hub?.readAt)
         set((s) => ({ loaded: { ...s.loaded, [id]: concept }, docs: { ...s.docs, [id]: doc } }))
         return concept
       })
@@ -188,7 +192,6 @@ export const useHubStore = create<HubState>()((set, get) => ({
 
   filteredConcepts() {
     const { concepts, activeCategory, searchQuery, activeTags, activeStatuses, sortBy } = get()
-    const q = searchQuery.toLowerCase().trim()
     const filtered = concepts.filter((c) => {
       // The category filter picks a concern pack's group (or a category).
       if (activeCategory && hubGroupOf(c) !== activeCategory) return false
@@ -196,11 +199,7 @@ export const useHubStore = create<HubState>()((set, get) => ({
       // combined with everything else via AND (narrows).
       if (activeTags.size > 0 && !c.tags.some((t) => activeTags.has(t))) return false
       if (activeStatuses.size > 0 && !activeStatuses.has(c.preview.status ?? '')) return false
-      if (q) {
-        const haystack = `${c.name} ${c.description} ${c.tags.join(' ')}`.toLowerCase()
-        if (!haystack.includes(q)) return false
-      }
-      return true
+      return conceptMatches(c, searchQuery)
     })
     // One comparator per sort key (built once, not one `[...].sort()` branch
     // per key) — and connections is looked up from a map built once, not
@@ -227,8 +226,10 @@ export const useHubStore = create<HubState>()((set, get) => ({
   allStatuses() {
     const counts = new Map<string, number>()
     for (const c of get().concepts) {
+      // A pack that is a form to fill in is proposed until somebody does: no
+      // status of a practice to pick by.
       const status = c.preview.status
-      if (status) counts.set(status, (counts.get(status) ?? 0) + 1)
+      if (status && !c.templateParams?.some((p) => p.blank && !p.optional)) counts.set(status, (counts.get(status) ?? 0) + 1)
     }
     return [...counts.entries()]
       .map(([status, count]) => ({ status, count }))

@@ -14,8 +14,11 @@ The contract between Studio's renderer and the host it runs in.
 - `@radical/host-bridge/vscode`: the webview ↔ extension message protocol
   (`WebviewMessage`, `ExtensionMessage`), the webview-side host, and
   `vscodeBootScript`, which the extension uses to pass the edited file to the page.
+- `@radical/host-bridge/http`: the HTTP request a page may not make itself (to an
+  AI provider or a Hub without CORS headers), run by the desktop app's main
+  process and by the extension. Node only.
 
 Studio reaches its host only through `host()` in
 `apps/studio/src/renderer/src/platform/host.ts`.
 
-No DOM or Node dependencies, so both the renderer and the extension can import it.
+Apart from `./http`, no DOM or Node dependencies, so both the renderer and the extension can import it.

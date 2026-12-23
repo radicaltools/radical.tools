@@ -17,6 +17,7 @@ import { setLeftCollapsed, toggleLeftPanel } from '../leftPanelFold'
 import { closePresentations, openPresentations, switchPerspective, usePresentationsFrom, usePresentationsOpen } from '../presentationsPlace'
 import { FORGE_WRITING_NOTICE, forgeRunning, useLocalForgeStore } from '../ai/forgeRun'
 import { INSPECTOR_KEYS, settleTitle } from './Inspector'
+import { hubNotRead } from './inspector/notChecked'
 import { debtCount, settleCount, toFix } from './inspector/toFix'
 import { openCheckSettings } from './inspector/checkSettingsOpen'
 import { dropPendingMode, placeGone, useShownMode } from '../route'
@@ -25,8 +26,10 @@ import { goBack, goForward } from '../navHistory'
 import { DocumentManagerModal } from './DocumentManager'
 import { AISettingsModal } from './AISettingsModal'
 import { AboutDialog } from './AboutDialog'
+import { HubDialog } from './HubSource'
+import { openHubDialog } from '../hub/hubDialog'
 import { HubImportModal } from './HubImportModal'
-import { OPEN_HUB_EVENT } from '../persistence/inspector'
+import { OPEN_HUB_EVENT, type OpenHubDetail } from '../persistence/inspector'
 import { RadicalForgeModal } from './RadicalForgeModal'
 import { AgentForgeModal } from './AgentForgeModal'
 import { AgentAssayModal } from './AgentAssayModal'
@@ -305,9 +308,9 @@ function InspectorRailButton(): React.ReactElement | null {
   if (metamodel) return null
   const title = !enabled
     ? 'Inspector — no check report or measurements beside this model yet. Run radical check <model folder> --report <test reports>, or radical sense, to make one; Studio picks it up by itself.'
-    : `Inspector — what radical check says about the model${check ? `: ${settleTitle(toSettle, check.errors, waiting)}; ${debtCount(check)} in Debt` : ''} (${INSPECTOR_KEYS})`
+    : `Inspector — what radical check says about the model${check ? `: ${settleTitle(toSettle, check.errors, waiting, hubNotRead(check))}; ${debtCount(check)} in Debt` : ''} (${INSPECTOR_KEYS})`
   const count = !enabled || !check ? null : toSettle || waiting
-  const tone = !enabled || !check ? 'none' : toSettle ? 'e' : waiting ? 'w' : 'ok'
+  const tone = !enabled || !check ? 'none' : toSettle ? 'e' : waiting || hubNotRead(check) ? 'w' : 'ok'
   const short = (n: number): string => n > 999 ? `${Math.floor(n / 100) / 10}k` : String(n)
   return (
     <button type="button" className={`lp-rail-tab rail-inspector ${tone}${open ? ' active' : ''}`} disabled={!enabled}
@@ -600,6 +603,15 @@ function AppMenu({
             >
               <span className="app-menu-icon"><IconInspect /></span>
               <span className="app-menu-text">Inspector settings…{checkUnsaved && <span className="insp-pill warn app-menu-pill">unsaved</span>}</span>
+            </button>
+            <button
+              className="app-menu-item"
+              role="menuitem"
+              onClick={run(openHubDialog)}
+              title="The Hub this model takes its concern packs from: hub.radical.tools, or one your company serves"
+            >
+              <span className="app-menu-icon"><IconHub /></span>
+              <span className="app-menu-text">Radical Hub…</span>
             </button>
           </div>
           <div className="app-menu-divider" />
@@ -931,24 +943,28 @@ export function Toolbar(): React.ReactElement {
   const [hubOpen, setHubOpen] = useState(false)
   const [hubPreselectedIds, setHubPreselectedIds] = useState<string[] | undefined>(undefined)
   const [hubBindTo, setHubBindTo] = useState<string | undefined>(undefined)
+  const [hubProfile, setHubProfile] = useState<OpenHubDetail['profile']>(undefined)
   const handleOpenHub = useCallback(() => {
     setHubPreselectedIds(undefined)
     setHubBindTo(undefined)
+    setHubProfile(undefined)
     setHubOpen(true)
   }, [])
   const handleCloseHub = useCallback(() => {
     setHubOpen(false)
     setHubPreselectedIds(undefined)
     setHubBindTo(undefined)
+    setHubProfile(undefined)
   }, [])
   // The Inspector's concern finding opens the modal on its pack, bound to
   // the element the concern applies to (persistence/inspector.ts, openConcern),
   // and a Hub link (?hub=id1,id2) on its packs once a model is open (App).
   useEffect(() => {
     const onOpen = (e: Event): void => {
-      const { ids, bindTo } = (e as CustomEvent<{ ids: string[]; bindTo?: string }>).detail
+      const { ids, bindTo, profile } = (e as CustomEvent<OpenHubDetail>).detail
       setHubPreselectedIds(ids)
       setHubBindTo(bindTo)
+      setHubProfile(profile)
       setHubOpen(true)
     }
     window.addEventListener(OPEN_HUB_EVENT, onOpen)
@@ -1011,6 +1027,7 @@ export function Toolbar(): React.ReactElement {
       { id: 'panel.inspector', title: useInspectorNav.getState().open ? 'Inspector: hide the panel' : 'Inspector: show the panel (model quality and changes)', group: 'Panels', keys: INSPECTOR_KEYS,
         run: () => toggleInspector(), when: () => state().appMode !== 'metamodel' && (useInspectorNav.getState().open || inspectorAvailable()) },
       { id: 'check.settings', title: 'Inspector settings… (check.json: goals and rules)', group: 'Settings', run: openCheckSettings },
+      { id: 'hub.address', title: 'Radical Hub… (where the concern packs come from)', group: 'Settings', run: openHubDialog },
       { id: 'model.github-again', title: 'Read the model again from GitHub', group: 'Models', run: () => void readAgainFromGitHub(), when: () => activeDoc?.source === 'gh' },
       { id: 'edit.undo', title: 'Undo', group: 'Edit', keys: '⌘Z', run: () => state().undo(), when: () => state().appMode === 'designer' && state().canUndo },
       { id: 'edit.redo', title: 'Redo', group: 'Edit', keys: '⌘⇧Z', run: () => state().redo(), when: () => state().appMode === 'designer' && state().canRedo },
@@ -1036,8 +1053,9 @@ export function Toolbar(): React.ReactElement {
   return (
     <div className={`toolbar${compact ? ' compact' : ''}`} ref={bar}>
       <AISettingsModal open={aiSettingsOpen} onClose={handleCloseAISettings} />
+      <HubDialog />
       <AboutDialog open={aboutOpen} onClose={handleCloseAbout} />
-      <HubImportModal open={hubOpen} onClose={handleCloseHub} preselectedIds={hubPreselectedIds} bindTo={hubBindTo} />
+      <HubImportModal open={hubOpen} onClose={handleCloseHub} preselectedIds={hubPreselectedIds} bindTo={hubBindTo} linkProfile={hubProfile} />
       <RadicalForgeModal open={runPanel === 'forge'} resume={forgeAside} onClose={handleCloseForge} onFinish={handleFinishForge} />
       <AgentForgeModal open={runPanel === 'agent-forge'} onClose={closeAgentForge} />
       <AgentAssayModal open={runPanel === 'agent-assay'} onClose={closeAgentAssay} />

@@ -28,6 +28,7 @@
     "./markdown": "./src/markdown.ts",
     "./check": "./src/check/index.ts",
     "./hubFormat": "./src/hubFormat.ts",
+    "./hubReader": "./src/hubReader.ts",
     "./hubViews": "./src/hubViews.ts",
     "./hubImport": "./src/hubImport.ts",
     "./concerns": "./src/concerns.ts",

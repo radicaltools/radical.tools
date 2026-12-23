@@ -18,9 +18,9 @@ import type { C4Node, C4Relation, DiagramView } from './c4'
 import { uniqueName } from './hubViews'
 import { runModelQuery } from './ai/queryLanguage'
 import type { ConcernMeta, HubConcept, HubConceptMeta, HubRadicalDoc, TemplateParam } from './hubFormat'
-import { buildConceptInsert, resolveParamValues, type ConceptInsert, type ConceptInsertOptions } from './hubImport'
+import { applyTemplateParams, buildConceptInsert, resolveParamValues, type ConceptInsert, type ConceptInsertOptions } from './hubImport'
 import type { Metamodel } from './metamodel'
-import { fullScopeAnswers, scopeProblems, type ScopeAnswers, type ScopeQuestion } from './concernScope'
+import { fullScopeAnswers, inScope, scopeProblems, whyOff, type ScopeAnswers } from './concernScope'
 import { RADICAL_METAMODEL_NAME } from './metamodel/presets/governance'
 
 /** What the check and the dialogs need of a pack: its hub block. */
@@ -29,19 +29,15 @@ export type ConcernPack = Pick<HubConceptMeta, 'id' | 'name' | 'description' | '
   templateParams?: TemplateParam[]
 }
 
-/** The groups of concern packs, by the standard a decision belongs to and
- *  the role that keeps it, each with the ISO/IEC 25010 characteristics it
- *  serves. ADR Concern groups and pack standard. */
+/** The groups of concern packs, each with the ISO/IEC 25010 characteristics
+ *  it serves. ADR The Hub holds best practices, switched on by a project
+ *  profile. */
 export const CONCERN_GROUPS = [
-  { id: 'security', label: 'Secure by Design', description: 'Who calls, what they may do, and how the system is kept safe from abuse, leaks and tampering, held to OWASP.', iso: ['Security'] },
-  { id: 'api', label: 'API Guidelines', description: 'How the APIs that others call are shaped, versioned and evolved, held to a published guideline.', iso: ['Compatibility', 'Maintainability'] },
-  { id: 'architecture', label: 'Architecture', description: 'How the system is structured and divided, and how its parts talk to each other and stay consistent.', iso: ['Maintainability', 'Compatibility', 'Flexibility', 'Reliability'] },
-  { id: 'coding', label: 'Coding Standards', description: 'How the code is written: errors and logs, dependencies, documentation and technical debt.', iso: ['Maintainability'] },
-  { id: 'sdlc', label: 'SDLC Standard', description: 'How a change travels from a branch to production: review, quality gates, tests and deployment.', iso: ['Maintainability', 'Reliability'] },
-  { id: 'technology', label: 'Tech Radar', description: 'What it is built on and why: the stacks, the data stores and the infrastructure.', iso: ['Maintainability', 'Flexibility'] },
-  { id: 'compliance', label: 'Compliance', description: 'What law and regulation require of the data and the system, such as the GDPR for personal data.', iso: ['Security'] },
-  { id: 'operability', label: 'Operability & Reliability', description: 'How it is run, watched and kept available under failure and load.', iso: ['Reliability', 'Performance efficiency'] },
-  { id: 'ux', label: 'UX & Accessibility', description: 'How people use it: usability held to ISO 9241-110, accessibility held to WCAG 2.2 AA, and the experience on phones.', iso: ['Interaction capability', 'Performance efficiency'] },
+  { id: 'delivery', label: 'Code & Delivery', description: 'How a change is written, checked and brought to the people who use it.', iso: ['Maintainability', 'Reliability'] },
+  { id: 'security', label: 'Security', description: 'Who may do what, and how the system is kept safe from leaks and abuse.', iso: ['Security'] },
+  { id: 'data', label: 'Data', description: 'What is kept, for how long, who touched it, and how it is brought back.', iso: ['Security', 'Reliability'] },
+  { id: 'operations', label: 'Operations', description: 'How it keeps running, answers fast and tells you when it does not.', iso: ['Reliability', 'Performance efficiency'] },
+  { id: 'interface', label: 'API & Interface', description: 'What others build on and what people use: the API contract, and pages that are easy to use and open to everyone.', iso: ['Compatibility', 'Interaction capability'] },
 ] as const
 
 export type ConcernGroupId = typeof CONCERN_GROUPS[number]['id']
@@ -80,6 +76,30 @@ export function questionLine(param: TemplateParam): string {
   return `${param.label}${choices}`
 }
 
+/** A pack's question as an agent reads it: key, question, answers, default. */
+export function askLine(q: TemplateParam): string {
+  const options = q.options?.length ? ` [${q.options.map((o) => `${o.value} = ${o.label}`).join('; ')}]` : ''
+  const start = q.defaultValue ? ` (default ${q.defaultValue})` : q.optional ? ' (the user\'s own words, never yours; may be left out)' : q.blank ? ' (the user\'s own words, never yours: propose nothing they did not say; left out, the decision comes in as proposed and the concern stays open)' : ''
+  return `${q.key}: ${q.label}${options}${start}`
+}
+
+/** The questions with no default (`blank`) that the answers leave empty,
+ *  those that may stay so (`optional`) aside: while there is one, the decision is not made. */
+export const unanswered = (params: TemplateParam[] | undefined, answers: Record<string, string>): TemplateParam[] =>
+  (params ?? []).filter((p) => p.blank && !p.optional && ['', p.blank].includes((answers[p.key] ?? '').trim()))
+
+/** The status a pack's decision comes in with: accepted once every question is answered. */
+export const decisionStatus = (params: TemplateParam[] | undefined, answers: Record<string, string>): 'accepted' | 'proposed' =>
+  unanswered(params, answers).length ? 'proposed' : 'accepted'
+
+/** Why a pack is not brought in again, or null: its decision is in the
+ *  model already, proposed, and waits for its answer. */
+export function alreadyProposed(pack: Pick<ConcernPack, 'name' | 'concern' | 'templateParams'>, nodes: Record<string, C4Node>): string | null {
+  if (!pack.templateParams?.some((p) => p.blank)) return null
+  const adr = Object.values(nodes).find((n) => n.type === 'adr' && prop(n, 'status') === 'proposed' && concernsOf(n).includes(pack.concern.id))
+  return adr ? `the model has the decision of ${pack.name} already, proposed: ADR "${adr.label}" (${adr.id}). Write the person's answer into it and set its status to accepted, instead of importing the pack again` : null
+}
+
 /** The ids of the elements the pack's trigger finds, by label. */
 export function concernTargets(pack: ConcernPack, nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, asked?: Map<string, Array<Record<string, unknown>>>): string[] {
   // In the model's order: they are put in order here. Many packs ask the
@@ -110,39 +130,128 @@ export interface ConcernStatus {
   pending: C4Node[]
 }
 
-/** Where the model stands on each pack whose trigger finds something. */
-export function concernStatuses(packs: ConcernPack[], nodes: Record<string, C4Node>, relations: Record<string, C4Relation>): ConcernStatus[] {
+/** Whether a pack is on for the project's profile (check.json's `profile`):
+ *  its rule on the answers, those not given at their defaults. Without a
+ *  profile every pack is. */
+export const packIsOn = (pack: Pick<ConcernPack, 'concern'>, profile: ScopeAnswers | undefined): boolean =>
+  !profile || inScope(pack.concern.scope, profile)
+
+/** The project profile in words, for an agent: its answers with the packs
+ *  they switch off and what would switch those on, or without a profile its
+ *  questions (`ask`: only when a concern is open, else there is nothing to
+ *  ask them for). */
+export function profileLines(packs: ConcernPack[], profile: ScopeAnswers | undefined, ask: boolean): string[] {
+  const questions = packs.find((p) => p.concern.scope)?.concern.scope?.questions ?? []
+  if (!questions.length) return []
+  if (!profile) {
+    return ask ? [
+      `The model has no project profile (check.json), so every pack whose trigger finds something is listed below, also those a project of this kind does not need. Ask the user these questions and save the answers with set_project_profile:`,
+      ...questions.map((q) => `- ${q.key}: ${q.label} [${q.options.map((o) => `${o.value} = ${o.label}`).join('; ')}] (default ${q.default})`),
+    ] : []
+  }
+  const full = fullScopeAnswers(questions, profile)
+  const off = packs.filter((p) => !packIsOn(p, full))
+  return [
+    `Project profile: ${questions.map((q) => `${q.key} = ${full[q.key]} (${q.options.find((o) => o.value === full[q.key])!.label})`).join(', ')}. ${packs.length - off.length} of the Hub's ${packs.length} packs are on: ${packs.filter((p) => !off.includes(p)).map((p) => p.name).join(', ')}.`,
+    ...(off.length ? ['Off, and when each would be on:', ...off.map((p) => `- ${p.name}: ${whyOff(p.concern.scope, full)}`)] : []),
+  ]
+}
+
+/** Adds `value` to the list `key` has in `map`. */
+function addTo<T>(map: Map<string, T[]>, key: string, value: T): void {
+  const list = map.get(key)
+  if (list) list.push(value); else map.set(key, [value])
+}
+
+/** The ADRs by the concern they are marked with. */
+function adrsByConcern(nodes: Record<string, C4Node>): Map<string, C4Node[]> {
+  const out = new Map<string, C4Node[]>()
+  for (const n of Object.values(nodes)) if (n.type === 'adr') for (const concern of concernsOf(n)) addTo(out, concern, n)
+  return out
+}
+
+/** The concerns whose mark on an ADR counts for the pack: its own and those
+ *  of the packs it took the place of. */
+const marksOf = (pack: Pick<ConcernPack, 'concern'>): string[] => [pack.concern.id, ...(pack.concern.formerly ?? [])]
+
+/** Whether an ADR's mark counts for the pack. One that records concerns as
+ *  not needed speaks of those it names: that an older pack was not needed
+ *  says nothing of the practice that took its place. */
+export const marksPack = (adr: C4Node, pack: Pick<ConcernPack, 'concern'>): boolean => {
+  const marks = prop(adr, CONCERN_OUTCOME_KEY) === 'not-needed' ? [pack.concern.id] : marksOf(pack)
+  return concernsOf(adr).some((c) => marks.includes(c))
+}
+
+/** The packs the ids of a link name, each once: an id the Hub no longer has
+ *  is the pack that took its place, and one nothing took the place of is
+ *  `gone`, in words ("eu dora"). */
+export function linkedPacks<T extends Pick<HubConceptMeta, 'id' | 'concern'>>(ids: string[], packs: T[]): { found: T[]; gone: string[] } {
+  const found = new Set<T>()
+  const gone = new Set<string>()
+  for (const id of ids) {
+    const old = id.replace(/^concern-/, '')
+    const pack = packs.find((p) => p.id === id) ?? packs.find((p) => p.concern?.formerly?.includes(old))
+    if (pack) found.add(pack); else gone.add(old.replace(/-/g, ' '))
+  }
+  return { found: [...found], gone: [...gone] }
+}
+
+/** What a link named that the Hub no longer has, as a sentence. */
+export const goneFromHub = (gone: string[]): string =>
+  gone.length ? `The Hub no longer has ${gone.map((g) => `“${g}”`).join(', ')}.` : ''
+
+/** The pack's decision, where the model has one already: an ADR marked with
+ *  its concern that is accepted, else one still proposed. */
+export function decisionMade(pack: Pick<ConcernPack, 'concern'>, nodes: Record<string, C4Node>): C4Node | undefined {
+  const marked = Object.values(nodes).filter((n) => n.type === 'adr' && marksPack(n, pack))
+  return ['accepted', 'proposed'].map((status) => marked.find((n) => prop(n, 'status') === status)).find(Boolean)
+}
+
+/** The relations that make an accepted decision of the pack, already in the
+ *  model, cover `elements` too: from the ADR and the fitness functions that
+ *  implement it to each it does not constrain yet. Null when the model has no
+ *  such decision, and for an ADR that settles several concerns at once or
+ *  records them as not needed ("Concerns not needed"). Brought in again instead, the pack stood in the
+ *  model twice, its rules with it. `wanted`, the decision the person's own
+ *  answers make (decisionText), asks for one that says the same: null when
+ *  the model decided otherwise, for other elements. */
+export function coverWithDecision(pack: Pick<ConcernPack, 'concern'>, elements: string[], nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, wanted?: string): { adr: C4Node; rules: string[]; relations: Array<Omit<C4Relation, 'id'>> } | null {
+  const adr = Object.values(nodes).find((n) => (wanted === undefined || prop(n, 'decision') === wanted) && n.type === 'adr' && prop(n, 'status') === 'accepted' && prop(n, CONCERN_OUTCOME_KEY) !== 'not-needed' && concernsOf(n).join() === pack.concern.id)
+  if (!adr) return null
+  const all = Object.values(relations)
+  const rules = all.filter((r) => r.relationType === 'implements' && r.targetId === adr.id && nodes[r.sourceId]?.type === 'fitness-fn').map((r) => r.sourceId)
+  const there = new Set(all.filter((r) => r.relationType === 'constrains').map((r) => `${r.sourceId} ${r.targetId}`))
+  return {
+    adr,
+    rules,
+    relations: [adr.id, ...rules].flatMap((sourceId) => elements.filter((el) => !there.has(`${sourceId} ${el}`)).map((targetId) => ({ sourceId, targetId, relationType: 'constrains' }))),
+  }
+}
+
+/** Whether `id`, or an element that contains it, is in `settled`. */
+function within(id: string, settled: Set<string>, nodes: Record<string, C4Node>): boolean {
+  for (let cur: string | undefined = id; cur; cur = nodes[cur]?.parentId) if (settled.has(cur)) return true
+  return false
+}
+
+/** Where the model stands on each pack that is on for the project's profile
+ *  and whose trigger finds something. */
+export function concernStatuses(packs: ConcernPack[], nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, profile?: ScopeAnswers): ConcernStatus[] {
   const out: ConcernStatus[] = []
-  // The ADRs by the concern they are marked with, and what each constrains:
-  // once for all the packs, not for each.
-  const adrsBy = new Map<string, C4Node[]>()
-  for (const n of Object.values(nodes)) {
-    if (n.type !== 'adr') continue
-    for (const concern of concernsOf(n)) {
-      const list = adrsBy.get(concern)
-      if (list) list.push(n); else adrsBy.set(concern, [n])
-    }
-  }
+  // The ADRs by concern, and what each constrains: once for all the packs,
+  // not for each.
+  const adrsBy = adrsByConcern(nodes)
   const constrained = new Map<string, string[]>()
-  for (const r of Object.values(relations)) {
-    if (r.relationType !== 'constrains') continue
-    const list = constrained.get(r.sourceId)
-    if (list) list.push(r.targetId); else constrained.set(r.sourceId, [r.targetId])
-  }
+  for (const r of Object.values(relations)) if (r.relationType === 'constrains') addTo(constrained, r.sourceId, r.targetId)
   const asked = new Map<string, Array<Record<string, unknown>>>()
   for (const pack of packs) {
+    if (!packIsOn(pack, profile)) continue
     const targets = concernTargets(pack, nodes, relations, asked)
     if (!targets.length) continue
-    const marked = adrsBy.get(pack.concern.id) ?? []
-    const settled = new Set<string>()
-    for (const n of marked) {
-      if (prop(n, 'status') === 'accepted') for (const id of constrained.get(n.id) ?? []) settled.add(id)
-    }
-    const covered = (id: string): boolean => {
-      for (let cur: string | undefined = id; cur; cur = nodes[cur]?.parentId) if (settled.has(cur)) return true
-      return false
-    }
-    out.push({ pack, targets, open: targets.filter((id) => !covered(id)), pending: marked.filter((n) => prop(n, 'status') === 'proposed') })
+    // An ADR of a pack this one took the place of settles it too.
+    const marked = [...new Set(marksOf(pack).flatMap((id) => adrsBy.get(id) ?? []))].filter((n) => marksPack(n, pack))
+    const settled = new Set(marked.filter((n) => prop(n, 'status') === 'accepted').flatMap((n) => constrained.get(n.id) ?? []))
+    out.push({ pack, targets, open: targets.filter((id) => !within(id, settled, nodes)), pending: marked.filter((n) => prop(n, 'status') === 'proposed') })
   }
   return out
 }
@@ -152,9 +261,9 @@ export function concernStatuses(packs: ConcernPack[], nodes: Record<string, C4No
  *  constrains. What the check's concern-unaddressed reports, and what
  *  Forge's Review stage asks about. None while the metamodel gives an ADR
  *  no concern to mark. */
-export function openConcerns(packs: ConcernPack[], nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, metamodel: Metamodel | undefined): ConcernStatus[] {
+export function openConcerns(packs: ConcernPack[], nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, metamodel: Metamodel | undefined, profile?: ScopeAnswers): ConcernStatus[] {
   if (!holdsConcerns(metamodel)) return []
-  return concernStatuses(packs, nodes, relations).filter((s) => s.open.length)
+  return concernStatuses(packs, nodes, relations, profile).filter((s) => s.open.length)
 }
 
 const prop = (node: C4Node, key: string): string => {
@@ -191,7 +300,7 @@ export function unboundDecisions(packs: ConcernPack[], nodes: Record<string, C4N
     .filter((n) => n.type === 'adr' && prop(n, CONCERN_KEY) && prop(n, 'status') === 'accepted' && !constraining.has(n.id))
     .map((adr) => {
       const marked = concernsOf(adr)
-      const pack = marked.length === 1 ? packs.find((p) => p.concern.id === marked[0]) : undefined
+      const pack = marked.length === 1 ? packs.find((p) => p.concern.id === marked[0] || p.concern.formerly?.includes(marked[0])) : undefined
       return {
         adr,
         concern: prop(adr, CONCERN_KEY),
@@ -212,6 +321,8 @@ export function answersProblem(pack: Pick<ConcernPack, 'templateParams'>, answer
     if (param.options?.length && value.trim() !== '' && !param.options.some((o) => o.value === value)) {
       return `"${value}" is not an answer to ${key}; it is one of ${param.options.map((o) => o.value).join(', ')}`
     }
+    // The unit stands in the pack's texts: "80%" came in as "80%%".
+    if (param.type === 'number' && value.trim() !== '' && !/^\d+(\.\d+)?$/.test(value.trim())) return `"${value}" is not a plain number, which ${key} asks for (its unit stands in the text): such as ${param.defaultValue || '10'}`
   }
   return null
 }
@@ -224,20 +335,8 @@ function picked(node: Record<string, unknown>, values: Record<string, string>): 
   return Object.entries(when).every(([key, wanted]) => wanted.includes(values[key] ?? ''))
 }
 
-/** The pack's questions asked for its group's scope answers: those of the
- *  second level whose scopeWhen the answers hold (the scope's defaults
- *  where unanswered), and every one without a condition. Without scope
- *  answers (the Hub's own wizard), every question. */
-export function askedParams(params: TemplateParam[] | undefined, questions: ScopeQuestion[] | undefined, scope: ScopeAnswers | undefined): TemplateParam[] {
-  if (!params) return []
-  if (!scope) return params
-  const full = fullScopeAnswers(questions ?? [], scope)
-  return params.filter((p) => !p.scopeWhen || Object.entries(p.scopeWhen).every(([key, wanted]) => wanted.includes(full[key] ?? '')))
-}
-
 /** The pack with only the elements the answers pick, and the relations
- *  between them; hubWhen removed. A question not asked (askedParams) has
- *  no value, so the elements it picks stay out. */
+ *  between them; hubWhen removed. */
 export function pickVariant(concept: HubConcept, values: Record<string, string>): HubConcept {
   const nodes = concept.nodes.filter((n) => picked(n, values)).map((n) => {
     const { [HUB_WHEN_KEY]: _when, ...rest } = n
@@ -256,7 +355,7 @@ export function pickVariant(concept: HubConcept, values: Record<string, string>)
 export function metamodelProblem(concept: Pick<HubConcept, 'nodes' | 'relations'>, metamodel: Metamodel | undefined): string | null {
   if (!metamodel) return null
   const nodeTypes = [...new Set(concept.nodes.map((n) => String(n.type)))].filter((t) => !metamodel.nodeTypes[t])
-  const relationTypes = [...new Set([...(concept.relations ?? []).map((r) => String(r.relationType)), 'constrains', 'satisfies'])]
+  const relationTypes = [...new Set([...(concept.relations ?? []).map((r) => String(r.relationType)), 'constrains'])]
     .filter((t) => !metamodel.relationTypes[t])
   const lacks = [
     ...(nodeTypes.length ? [`type ${nodeTypes.join(', ')}`] : []),
@@ -269,7 +368,8 @@ export function metamodelProblem(concept: Pick<HubConcept, 'nodes' | 'relations'
 }
 
 /** Why `element` cannot carry the pack, or null: the pack's ADR and fitness
- *  function constrain it and it satisfies the pack's requirements. */
+ *  functions constrain it, and it is something built (what can satisfy a
+ *  requirement), not an entity or a requirement itself. */
 export function bindProblem(element: C4Node | undefined, metamodel: Metamodel | undefined): string | null {
   if (!element) return 'no such element'
   const allows = (type: string, from: string, to: string): boolean =>
@@ -348,9 +448,6 @@ export interface ConcernInsertOptions extends Omit<ConceptInsertOptions, 'paramV
   /** The model's elements, to place the bound elements' outermost
    *  containers in the pack's view. */
   nodes?: Record<string, C4Node>
-  /** The pack's group's scope answers: its questions of the second level
-   *  they do not open are not asked (askedParams). */
-  scope?: ScopeAnswers
 }
 
 /** The folder of the views concern packs bring. */
@@ -359,8 +456,9 @@ const VIEW_COLUMN_GAP = 60
 const VIEW_ROW_GAP = 40
 
 /** The part of a concern pack the answers pick, its texts filled, bound to
- *  `elements`: the ADR (accepted, dated today) and the fitness functions
- *  constrain each and each satisfies the requirements. No template record:
+ *  `elements`: the ADR (dated today; accepted, or proposed while a question
+ *  with no default is unanswered) and the fitness functions
+ *  constrain each. No template record:
  *  the answers also chose the elements, which a later change of value would
  *  not. Throws when the metamodel cannot hold the pack, or the answers or
  *  an element do not fit. */
@@ -368,24 +466,19 @@ export function buildConcernInsert(concept: HubConcept, options: ConcernInsertOp
   const problem = metamodelProblem(concept, options.metamodel) ?? answersProblem(concept, options.answers)
     ?? options.elements.map((e) => bindProblem(e, options.metamodel)).find(Boolean) ?? null
   if (problem) throw new Error(problem)
-  // A question of the second level its group's scope answers do not open is
-  // not asked: no answer, no default, so the elements it picks stay out.
-  const asked = askedParams(concept.templateParams, concept.concern?.scope?.questions, options.scope)
-  const askedKeys = new Set(asked.map((p) => p.key))
-  const values = resolveParamValues(asked, Object.fromEntries(Object.entries(options.answers).filter(([k]) => askedKeys.has(k) || !concept.templateParams?.some((p) => p.key === k))))
+  const values = resolveParamValues(concept.templateParams, options.answers)
   const insert = buildConceptInsert({ ...pickVariant(concept, values), templateParams: undefined }, {
     ...options,
-    paramValues: answerTexts(asked, values),
+    paramValues: answerTexts(concept.templateParams, values),
   })
   const bind = (relationType: string, sourceId: string, targetId: string): void => {
     const id = options.newId()
     insert.relations[id] = { id, sourceId, targetId, relationType }
   }
   for (const node of Object.values(insert.nodes)) {
-    if (node.type === 'adr') Object.assign(node, { status: 'accepted', ...(prop(node, 'date') ? {} : { date: options.today }) })
+    if (node.type === 'adr') Object.assign(node, { status: decisionStatus(concept.templateParams, values), ...(prop(node, 'date') ? {} : { date: options.today }) })
     for (const { id: elementId } of options.elements) {
       if (node.type === 'adr' || node.type === 'fitness-fn') bind('constrains', node.id, elementId)
-      else if (node.type === 'requirement') bind('satisfies', elementId, node.id)
     }
   }
   insert.views.push(concernView(concept.name, insert, options))
@@ -393,8 +486,8 @@ export function buildConcernInsert(concept: HubConcept, options: ConcernInsertOp
 }
 
 /** The canvas view a pack brings, in the folder Concerns: its elements as
- *  the pack lays them out (need, requirements, scenarios, decisions,
- *  fitness functions in columns), and the elements it is bound to, inside
+ *  the pack lays them out (the decision, its fitness functions beside it),
+ *  and the elements it is bound to, inside
  *  what holds them, in a column on their left: the outermost containers
  *  there, each element below them where the model has it (relative to its
  *  parent). It lists and places every element it draws: one it listed
@@ -433,14 +526,25 @@ function concernView(name: string, insert: ConceptInsert, options: ConcernInsert
   }
 }
 
-/** The requirements the answers bring, by label: what the import dialog
- *  shows before the import. */
-export function requirementsFor(concept: HubConcept, answers: Record<string, string>): string[] {
-  const values = resolveParamValues(concept.templateParams, answers)
-  const texts = answerTexts(concept.templateParams, values)
-  return pickVariant(concept, values).nodes
-    .filter((n) => n.type === 'requirement')
-    .map((n) => String(n.label ?? '').replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, k: string) => texts[k] ?? ''))
+/** What is left to do so that each rule a pack brought in is checked, for
+ *  the agent or person who imported it: the numbers the repository has to
+ *  measure, the tests to bind, the reviews a person makes. */
+export function leftToCheck(nodes: Record<string, C4Node>): string[] {
+  const rules = Object.values(nodes).filter((n) => n.type === 'fitness-fn')
+  const conditions = (n: C4Node): string => prop(n, 'metrics').split('\n').filter((line) => !line.startsWith('review(')).join(' and ')
+  const list = (of: C4Node[], line: (n: C4Node) => string): string[] => of.map((n) => `  - ${line(n)}`)
+  const measured = rules.filter((n) => prop(n, 'metrics') && prop(n, 'measure'))
+  const reviewed = rules.filter((n) => /^review\(/m.test(prop(n, 'metrics')))
+  const counted = rules.filter((n) => prop(n, 'metrics') && !measured.includes(n) && prop(n, 'invocation') !== 'manual')
+  const tested = rules.filter((n) => !prop(n, 'metrics'))
+  return [
+    ...(measured.length ? ['Measured by a built-in sensor, once radical sense runs:', ...list(measured, (n) => `${n.label}: ${prop(n, 'measure')}`)] : []),
+    ...(counted.length ? [
+      'To measure. Where the rule\'s description gives a radical sense sarif command, no script is needed: name it in .radical/sensors/sensors.json ({ "sensors": { "<name>": { "adapter": "sarif", "args": ["<file>", "--metric", "…"] } } }) and in the rule\'s measure. Else each with a script of the repository that counts what the rule\'s description says and writes the number under the name below. Name the script in .radical/sensors/sensors.json ({ "sensors": { "<name>": { "command": "…" } } }) and in the rule\'s measure; it writes to the metricsOut of its --context: { "format": "radical-metrics", "version": 1, "source": "<name>", "at": "<ISO time>", "measurements": [{ "metric": "…", "value": 0, "unit": "…" }] }. Try it once on something that breaks the rule. Or change the condition to the metric of a sensor the repository has:',
+      ...list(counted, (n) => `${n.label}: ${conditions(n)}`)] : []),
+    ...(tested.length ? ['To test: write the test the rule describes and bind it with set_verification:', ...list(tested, (n) => `${n.label} (${n.id})`)] : []),
+    ...(reviewed.length ? ['For a person, who records it with radical sense review "<name>" --passed --by <who>:', ...list(reviewed, (n) => `${n.label}: every ${prop(n, 'every') || prop(n, 'max_age')}`)] : []),
+  ]
 }
 
 /** What each answer reads as in the pack's texts: a chosen option's label,
@@ -452,72 +556,133 @@ export function answerTexts(params: TemplateParam[] | undefined, values: Record<
   }))
 }
 
+/** The decision a pack comes in with for these answers. */
+export function decisionText(concept: HubConcept, answers: Record<string, string>): string {
+  const values = resolveParamValues(concept.templateParams, answers)
+  const filled = applyTemplateParams(pickVariant(concept, values), answerTexts(concept.templateParams, values))
+  const adr = filled.nodes.find((n) => n.type === 'adr')
+  return typeof adr?.decision === 'string' ? adr.decision.trim() : ''
+}
+
 // ─── Validation of a pack in the catalogue ───────────────────────────────────
 
-/** What is wrong with a concern pack's file: a trigger that does not run, no
- *  question, answers its elements name that no question offers, and a slice
- *  that is not connected (each requirement derives from the need and is
- *  verified by a scenario, each fitness function implements an ADR marked
- *  with the concern). */
+/** The upper limits of a pack: what one screen holds. Never raised to let
+ *  a pack grow. A question is one to weigh; an empty place (`blank`), where
+ *  the team only writes down what it has, counts apart. ADR The Hub holds best practices, switched on by a project
+ *  profile. */
+export const PACK_LIMITS = { questions: 2, blanks: 7, decisions: 1, rules: 3, label: 28, decision: 320, rule: 260, measured: 420 } as const
+
+/** What starts the paragraph of a rule's description that says how it is measured. */
+export const MEASURED_BY = 'Measured by: '
+
+type PackNode = HubRadicalDoc['nodes'][number]
+/** The answers an element of a pack is imported for (hubWhen). */
+const whenOf = (n: PackNode): Record<string, string[]> => (n[HUB_WHEN_KEY] as Record<string, string[]> | undefined) ?? {}
+
+/** What is wrong with a concern pack's file: no group, profile rule or
+ *  source, a trigger that does not run, texts that name no question, a rule
+ *  that does not say how it is measured, and anything over the limits
+ *  (PACK_LIMITS). */
 export function concernPackProblems(doc: HubRadicalDoc): string[] {
-  const meta = doc.hub
-  const errors: string[] = []
-  const concern = meta.concern
+  const concern = doc.hub.concern
   if (!concern?.id || !concern.trigger || !concern.why) return ['hub.concern needs id, trigger and why']
-  if (!/^\s*LIST\s+(NODES|RELATIONS)\b/i.test(concern.trigger)) errors.push('hub.concern.trigger must be a LIST NODES or LIST RELATIONS query')
-  try { runModelQuery(concern.trigger, { nodes: {}, relations: {} }) } catch (error) {
+  return [
+    ...triggerProblems(concern.trigger),
+    ...scopeProblems(concern.scope, concern.scopeAnswers, doc.hub.templateParams),
+    ...(CONCERN_GROUPS.some((g) => g.id === concern.group) ? [] : [`hub.concern.group must be one of ${CONCERN_GROUPS.map((g) => g.id).join(', ')}`]),
+    ...questionProblems(doc.hub.templateParams ?? []),
+    ...sourceProblems(doc.hub.sources ?? []),
+    ...doc.nodes.flatMap((n) => elementProblems(n, doc.hub.templateParams ?? [])),
+    ...decisionProblems(doc, concern.id),
+    ...ruleProblems(doc),
+    ...uncheckedNumbers(doc),
+    ...textProblems(doc),
+  ]
+}
+
+function triggerProblems(trigger: string): string[] {
+  const errors = /^\s*LIST\s+(NODES|RELATIONS)\b/i.test(trigger) ? [] : ['hub.concern.trigger must be a LIST NODES or LIST RELATIONS query']
+  try { runModelQuery(trigger, { nodes: {}, relations: {} }) } catch (error) {
     errors.push(`hub.concern.trigger does not run: ${(error as Error).message}`)
   }
-  errors.push(...scopeProblems(concern.scope, concern.scopeAnswers, meta.templateParams))
-  for (const p of meta.templateParams ?? []) {
-    for (const [key, values] of Object.entries(p.scopeWhen ?? {})) {
-      const q = concern.scope?.questions.find((x) => x.key === key)
-      if (!q) { errors.push(`question ${p.key}: scopeWhen names ${key}, which is no scope question of the group`); continue }
-      for (const v of values) if (!q.options.some((o) => o.value === v)) errors.push(`question ${p.key}: scopeWhen ${key} = "${v}" is none of its answers`)
-    }
-  }
-  if (!CONCERN_GROUPS.some((g) => g.id === concern.group)) errors.push(`hub.concern.group must be one of ${CONCERN_GROUPS.map((g) => g.id).join(', ')}`)
-  const params = meta.templateParams ?? []
-  const questions = params.filter((p) => p.options?.length)
-  if (questions.length < 3) errors.push(`a concern pack asks at least three questions with options (it asks ${questions.length})`)
-  for (const q of questions) {
-    for (const o of q.options!) if (!o.description?.trim()) errors.push(`question ${q.key}: option "${o.value}" does not say what it means and when to pick it`)
-  }
-  const sources = meta.sources ?? []
-  if (sources.length < 2) errors.push(`a concern pack names at least two sources (it names ${sources.length})`)
-  for (const src of sources) if (!src.title?.trim() || !/^https?:\/\//.test(src.url ?? '')) errors.push(`source "${src.title ?? ''}" needs a title and an http(s) link`)
-  const nodes = doc.nodes
-  for (const n of nodes) {
-    for (const [key, values] of Object.entries((n[HUB_WHEN_KEY] as Record<string, string[]> | undefined) ?? {})) {
-      const param = params.find((p) => p.key === key)
-      if (!param?.options) { errors.push(`node "${n.id}": hubWhen names ${key}, which is no question with options`); continue }
-      for (const v of values) if (!param.options.some((o) => o.value === v)) errors.push(`node "${n.id}": hubWhen ${key} = "${v}" is none of its options`)
-    }
-  }
-  const rels = doc.relations ?? []
-  const has = (type: string, from: string, to?: string): boolean =>
-    rels.some((r) => r.relationType === type && r.sourceId === from && (to === undefined || r.targetId === to))
-  const into = (type: string, to: string): boolean => rels.some((r) => r.relationType === type && r.targetId === to)
-  const ofType = (type: string) => nodes.filter((n) => n.type === type)
-  const needs = ofType('need')
-  if (needs.length !== 1) errors.push('a concern pack holds exactly one need')
-  const adrs = ofType('adr')
-  if (!adrs.length) errors.push('a concern pack holds an ADR')
-  for (const a of adrs) if (a[CONCERN_KEY] !== concern.id) errors.push(`ADR "${a.id}" is not marked with the concern "${concern.id}"`)
-  for (const r of ofType('requirement')) {
-    if (!needs.some((need) => has('derives', r.id as string, need.id as string))) errors.push(`requirement "${r.id}" derives from no need of the pack`)
-    if (!into('verifies', r.id as string)) errors.push(`requirement "${r.id}" is verified by no scenario`)
-  }
-  for (const f of ofType('fitness-fn')) {
-    if (!adrs.some((a) => has('implements', f.id as string, a.id as string))) errors.push(`fitness function "${f.id}" implements no ADR of the pack`)
-    const text = String(f.description ?? '')
-    if (!/^Tool: \S/m.test(text)) errors.push(`fitness function "${f.id}" names no tool (a "Tool: …" line in its description)`)
-    if (!/```[\s\S]+?```/.test(text)) errors.push(`fitness function "${f.id}" carries no snippet to copy (a fenced block in its description)`)
-  }
-  for (const s of ofType('scenario')) if (!has('verifies', s.id as string)) errors.push(`scenario "${s.id}" verifies nothing`)
-  errors.push(...textProblems(doc))
-  errors.push(...variantProblems(doc))
   return errors
+}
+
+/** What a question starts at: a default, or an empty place that says what belongs there. */
+function startProblems(q: TemplateParam): string[] {
+  if (!q.blank) return q.defaultValue ? [] : [`question ${q.key} has neither a default nor what its empty place reads (blank)`]
+  return [
+    ...(q.defaultValue || q.options?.length ? [`question ${q.key}: an empty place (blank) has no default and no options`] : []),
+    ...(q.hint?.trim() ? [] : [`question ${q.key}: an empty place (blank) says in its hint what belongs there`]),
+  ]
+}
+
+function questionProblems(params: TemplateParam[]): string[] {
+  const blanks = params.filter((p) => p.blank).length
+  const asked = params.length - blanks
+  const errors = [
+    ...(asked > PACK_LIMITS.questions ? [`a concern pack asks at most ${PACK_LIMITS.questions} questions (it asks ${asked})`] : []),
+    ...(blanks > PACK_LIMITS.blanks ? [`a concern pack has at most ${PACK_LIMITS.blanks} empty places (it has ${blanks})`] : []),
+  ]
+  for (const q of params) errors.push(...startProblems(q))
+  for (const q of params) for (const o of q.options ?? []) {
+    if (!o.description?.trim()) errors.push(`question ${q.key}: option "${o.value}" does not say what it means and when to pick it`)
+  }
+  return errors
+}
+
+function sourceProblems(sources: NonNullable<HubRadicalDoc['hub']['sources']>): string[] {
+  if (!sources.length) return ['a concern pack names a source']
+  return sources.filter((src) => !src.title?.trim() || !/^https?:\/\//.test(src.url ?? '')).map((src) => `source "${src.title ?? ''}" needs a title and an http(s) link`)
+}
+
+/** An element of a type a pack does not hold, or imported for answers no question has. */
+function elementProblems(n: PackNode, params: TemplateParam[]): string[] {
+  const errors = n.type === 'adr' || n.type === 'fitness-fn' ? [] : [`node "${n.id}" is a ${String(n.type)}: a pack holds a decision and the fitness functions that check it`]
+  const label = String(n.label ?? '')
+  if (label.length > PACK_LIMITS.label) errors.push(`node "${n.id}": the label has ${label.length} characters, over ${PACK_LIMITS.label}, and is cut off on the canvas`)
+  for (const [key, values] of Object.entries(whenOf(n))) {
+    const options = params.find((p) => p.key === key)?.options
+    if (!options) { errors.push(`node "${n.id}": hubWhen names ${key}, which is no question with options`); continue }
+    for (const v of values) if (!options.some((o) => o.value === v)) errors.push(`node "${n.id}": hubWhen ${key} = "${v}" is none of its options`)
+  }
+  return errors
+}
+
+function decisionProblems(doc: HubRadicalDoc, concern: string): string[] {
+  const adrs = doc.nodes.filter((n) => n.type === 'adr')
+  const errors = adrs.length === PACK_LIMITS.decisions ? [] : [`a concern pack holds one decision (it holds ${adrs.length})`]
+  for (const a of adrs) {
+    if (a[CONCERN_KEY] !== concern) errors.push(`ADR "${a.id}" is not marked with the concern "${concern}"`)
+    const length = String(a.decision ?? '').length
+    if (length > PACK_LIMITS.decision) errors.push(`ADR "${a.id}": the decision has ${length} characters, over ${PACK_LIMITS.decision}`)
+  }
+  return errors
+}
+
+function ruleProblems(doc: HubRadicalDoc): string[] {
+  const errors: string[] = []
+  const rules = doc.nodes.filter((n) => n.type === 'fitness-fn')
+  const counts = answerCombinations(doc.hub.templateParams ?? []).map((values) => rules.filter((f) => picked(f, values)).length)
+  if (Math.max(...counts) > PACK_LIMITS.rules) errors.push(`a concern pack holds at most ${PACK_LIMITS.rules} rules for any answers (it holds ${Math.max(...counts)})`)
+  if (Math.min(...counts) < 1) errors.push('a concern pack holds a rule for any answers')
+  const adrs = new Set(doc.nodes.filter((n) => n.type === 'adr').map((n) => n.id))
+  for (const f of rules) {
+    if (!(doc.relations ?? []).some((r) => r.relationType === 'implements' && r.sourceId === f.id && adrs.has(r.targetId))) errors.push(`fitness function "${f.id}" implements no ADR of the pack`)
+    const [rule, measured = ''] = String(f.description ?? '').split(`\n\n${MEASURED_BY}`)
+    if (!measured.trim()) errors.push(`fitness function "${f.id}" does not say how it is measured (a "${MEASURED_BY.trim()}" paragraph in its description)`)
+    if (rule.length > PACK_LIMITS.rule) errors.push(`fitness function "${f.id}": the rule has ${rule.length} characters, over ${PACK_LIMITS.rule}`)
+    if (measured.length > PACK_LIMITS.measured) errors.push(`fitness function "${f.id}": how it is measured takes ${measured.length} characters, over ${PACK_LIMITS.measured}`)
+  }
+  return errors
+}
+
+/** A number the pack asks for that no rule holds the project to: the
+ *  decision promises it, and nothing would say that it is broken. */
+function uncheckedNumbers(doc: HubRadicalDoc): string[] {
+  const rules = doc.nodes.filter((n) => n.type === 'fitness-fn').map((f) => `${String(f.description ?? '').split(`\n\n${MEASURED_BY}`)[0]} ${String(f.metrics ?? '')}`)
+  return (doc.hub.templateParams ?? []).filter((q) => q.type === 'number' && !rules.some((r) => r.includes(`{{${q.key}}}`)))
+    .map((q) => `question ${q.key} asks for a number that no rule checks`)
 }
 
 const TOKENS = /\{\{([A-Z0-9_]+)\}\}/g
@@ -531,11 +696,9 @@ function packTexts(doc: HubRadicalDoc): Array<{ where: string; text: string }> {
   return out
 }
 
-/** What is wrong in the texts: a `{{KEY}}` naming no question or detail, a
- *  detail no text uses, a token in an option (an option's label fills the
- *  texts and its description is shown as written, so neither is filled), a
- *  snippet that hard-codes a detail's value beside a `# KEY` comment, and an
- *  EARS clause that repeats the keyword the sentence adds ("While while…"). */
+/** What is wrong in the texts: a `{{KEY}}` naming no question, a question
+ *  no text or element uses, a token in an option (its label fills the texts
+ *  and its description is shown as written, so neither is filled). */
 function textProblems(doc: HubRadicalDoc): string[] {
   const errors: string[] = []
   const params = doc.hub.templateParams ?? []
@@ -544,29 +707,20 @@ function textProblems(doc: HubRadicalDoc): string[] {
   for (const { where, text } of packTexts(doc)) {
     for (const m of text.matchAll(TOKENS)) {
       used.add(m[1])
-      if (!keys.has(m[1])) errors.push(`${where}: {{${m[1]}}} names no question or detail of the pack`)
+      if (!keys.has(m[1])) errors.push(`${where}: {{${m[1]}}} names no question of the pack`)
     }
   }
-  for (const p of params) {
-    if (!p.options?.length && !used.has(p.key)) errors.push(`detail ${p.key} is asked but no text uses {{${p.key}}}`)
-    for (const o of p.options ?? []) {
-      if (/\{\{/.test(o.label)) errors.push(`question ${p.key}: option "${o.value}" has {{…}} in its label; a label fills the texts and is not filled itself`)
-      if (/\{\{/.test(o.description ?? '')) errors.push(`question ${p.key}: option "${o.value}" has {{…}} in its description; the wizard shows it as written`)
-    }
-  }
-  for (const n of doc.nodes) {
-    if (n.type === 'fitness-fn') {
-      for (const line of String(n.description ?? '').split('\n')) {
-        const m = line.match(/(?:#|\/\/|--)\s*([A-Z][A-Z0-9_]+)\b/)
-        if (m && keys.has(m[1]) && !line.includes(`{{${m[1]}}}`)) errors.push(`fitness function "${n.id}": a line names ${m[1]} in a comment but hard-codes its value; use {{${m[1]}}}: ${line.trim()}`)
-      }
-    }
-    if (n.type === 'requirement') {
-      for (const [key, word] of [['precondition', 'while'], ['trigger', 'when'], ['unwanted_condition', 'if']] as const) {
-        const text = n[key]
-        if (typeof text === 'string' && new RegExp(`^\\s*${word}\\b`, 'i').test(text)) errors.push(`requirement "${n.id}": ${key} starts with "${word}", which the EARS sentence adds itself`)
-      }
-    }
+  for (const p of params) errors.push(...usageProblems(p, used.has(p.key), doc.nodes))
+  return errors
+}
+
+/** A question nothing uses, and a token in one of its options. */
+function usageProblems(p: TemplateParam, inTexts: boolean, nodes: PackNode[]): string[] {
+  if (!p.options?.length) return inTexts ? [] : [`question ${p.key}: no text uses {{${p.key}}}`]
+  const errors = inTexts || nodes.some((n) => whenOf(n)[p.key]) ? [] : [`question ${p.key} decides nothing: no text uses {{${p.key}}} and no element is imported for an answer`]
+  for (const o of p.options) {
+    if (o.label.includes('{{')) errors.push(`question ${p.key}: option "${o.value}" has {{…}} in its label; a label fills the texts and is not filled itself`)
+    if (o.description?.includes('{{')) errors.push(`question ${p.key}: option "${o.value}" has {{…}} in its description; the wizard shows it as written`)
   }
   return errors
 }
@@ -577,31 +731,4 @@ export function answerCombinations(params: Array<{ key: string; options?: Array<
     (all, p) => all.flatMap((answers) => p.options!.map((o) => ({ ...answers, [p.key]: o.value }))),
     [{}],
   )
-}
-
-/** What is wrong across the answers: an option no element is imported for
- *  and no decision names, and a fitness function imported with none of the
- *  ADRs it implements. */
-function variantProblems(doc: HubRadicalDoc): string[] {
-  const errors: string[] = []
-  const params = doc.hub.templateParams ?? []
-  const nodes = doc.nodes
-  const rels = doc.relations ?? []
-  const adrDecisions = nodes.filter((n) => n.type === 'adr').map((n) => String(n.decision ?? ''))
-  for (const p of params) {
-    if (!p.options?.length) continue
-    const named = adrDecisions.some((d) => d.includes(`{{${p.key}}}`))
-    for (const o of p.options) {
-      const imports = nodes.some((n) => ((n[HUB_WHEN_KEY] as Record<string, string[]> | undefined)?.[p.key] ?? []).includes(o.value))
-      if (!imports && !named) errors.push(`question ${p.key}: option "${o.value}" decides nothing: no element is imported for it and no decision names {{${p.key}}}`)
-    }
-  }
-  const byId = Object.fromEntries(nodes.map((n) => [n.id as string, n]))
-  const combinations = answerCombinations(params)
-  for (const f of nodes.filter((n) => n.type === 'fitness-fn')) {
-    const adrs = rels.filter((r) => r.relationType === 'implements' && r.sourceId === f.id).map((r) => byId[r.targetId as string]).filter(Boolean)
-    const orphan = combinations.find((values) => picked(f, values) && !adrs.some((a) => picked(a, values)))
-    if (orphan) errors.push(`fitness function "${f.id}" is imported with none of the decisions it implements for ${JSON.stringify(orphan)}`)
-  }
-  return errors
 }

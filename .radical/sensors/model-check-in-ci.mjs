@@ -72,7 +72,8 @@ export function measure(f) {
   // The script: the CLI built from this tree, on the model found from the root, with the run's reports.
   const script = f.scripts[SCRIPT] ?? ''
   const commands = script.split(' && ')
-  const check = commands.at(-1).split(/\s+/)
+  // Against the packs of this tree: tools/with-hub.mjs serves them and exits as the check does.
+  const check = commands.at(-1).replace(/^node tools\/with-hub\.mjs /, '').split(/\s+/)
   want(commands.length === 2 && commands[0] === 'npm run build -w @radicaltools/cli', `npm run ${SCRIPT} does not build the CLI of this tree first`)
   want(check.slice(0, 3).join(' ') === 'node apps/cli/dist/index.js check' && (check[3] ?? '--').startsWith('--'), `npm run ${SCRIPT} does not run radical check on the repository's own model`)
   want(script.includes(' --report reports'), `npm run ${SCRIPT} does not read the test reports (--report reports)`)

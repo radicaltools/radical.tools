@@ -40,10 +40,19 @@ export function measureLayout(page: Page, min = MIN): Promise<Layout> {
     const boxes = targets.map((el) => el.getBoundingClientRect())
     const under = (r: DOMRect) => r.width < min || r.height < min
     const centre = (r: DOMRect) => [r.x + r.width / 2, r.y + r.height / 2]
+    // An inline link with text around it; an inline wrapper that holds the
+    // link alone (the wiki's .wiki-ref) is looked past.
+    const inSentence = (el: Element): boolean => {
+      if (getComputedStyle(el).display !== 'inline') return false
+      const own = (el.textContent ?? '').trim().length
+      let around = el.parentElement
+      while (around && getComputedStyle(around).display === 'inline' && (around.textContent ?? '').trim().length === own) around = around.parentElement
+      return (around?.textContent ?? '').trim().length > own
+    }
     // WCAG 2.5.8 exceptions: inline in a sentence (a link in running text);
     // an input whose label is large enough (its equivalent).
     const exempt = (el: HTMLElement) =>
-      (getComputedStyle(el).display === 'inline' && (el.parentElement?.textContent ?? '').trim().length > (el.textContent ?? '').trim().length)
+      inSentence(el)
       || [...((el as HTMLInputElement).labels ?? [])].some((l) => !under(l.getBoundingClientRect()))
     const small = targets.flatMap((el, i) => {
       const r = boxes[i]

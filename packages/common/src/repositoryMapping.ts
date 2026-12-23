@@ -5,12 +5,15 @@
 // model's scenarios and fitness functions (ADR Tests are bound outside the
 // model): .radical/radical.json at the repository's root,
 // { "model": { "repo", "ref" },
+//   "hub": "https://…",
 //   "implements": [{ "element", "name", "paths" }],
 //   "verifies": [{ "element", "name", "tests" }] },
 // paths and test ids from the repository's root. Read by the CLI on disk and
 // by Studio beside the model; what both need of it is here. A key this
 // version does not know ($schema, an owner, a newer version's) is kept as it
 // is, top-level and on an entry, so a write changes only what it changes.
+
+import { HUB_ADDRESS_RULE, hubAddress } from './hubReader'
 
 /** The file, from the repository's root. */
 export const REPOSITORY_FILE = '.radical/radical.json'
@@ -49,6 +52,8 @@ export interface ExternalModel {
  *  test reports (radical check --from-ci). */
 export interface RepositoryFile {
   model?: ExternalModel
+  /** The Hub whose concern packs the project uses (hubReader.ts); hub.radical.tools without it. */
+  hub?: string
   implements: MappedElement[]
   verifies: VerifiedElement[]
   tests?: { include?: string[]; exclude?: string[]; [key: string]: unknown }
@@ -60,11 +65,20 @@ export interface RepositoryFile {
 const others = (value: unknown, known: string[]): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter(([k]) => !known.includes(k))) : {}
 
-const TOP_KEYS = ['model', 'tests', 'ci', 'implements', 'verifies']
+const TOP_KEYS = ['model', 'hub', 'tests', 'ci', 'implements', 'verifies']
 
 /** A list of strings, or one string as a list of one. */
 const strings = (v: unknown): string[] | null =>
   typeof v === 'string' ? [v] : Array.isArray(v) && v.every((x) => typeof x === 'string') ? v as string[] : null
+
+/** The Hub a radical.json names, if it names one. */
+function hubOf(raw: unknown, file: string): string | undefined {
+  const named = (raw as Record<string, unknown>)?.hub
+  if (named === undefined) return undefined
+  const hub = hubAddress(named)
+  if (hub === null) throw new Error(`${file}: "hub" is the address of a Hub: ${HUB_ADDRESS_RULE}`)
+  return hub
+}
 
 /** A .radical/radical.json; throws, naming `file`, when it does not read. */
 export function parseRepositoryFile(text: string, file = REPOSITORY_FILE): RepositoryFile {
@@ -96,8 +110,10 @@ export function parseRepositoryFile(text: string, file = REPOSITORY_FILE): Repos
   if (model !== undefined && (typeof model?.repo !== 'string' || !model.repo || (model.ref !== undefined && typeof model.ref !== 'string'))) {
     throw new Error(`${file}: "model" needs "repo" (the address of the model's repository), and "ref" is a branch or tag`)
   }
+  const hub = hubOf(raw, file)
   return {
     ...others(raw, TOP_KEYS),
+    ...(hub ? { hub } : {}),
     ...(model ? { model: { repo: model.repo as string, ...(model.ref ? { ref: model.ref as string } : {}), ...others(model, ['repo', 'ref']) } } : {}),
     ...(tests ? { tests } : {}),
     ...(ci ? { ci } : {}),
@@ -133,6 +149,7 @@ export function serializeRepositoryFile(file: RepositoryFile): string {
   const section = (key: string, lines: string[]) => `  "${key}": [${lines.length ? `\n${lines.join(',\n')}\n  ` : ''}]`
   const settings = [
     ...Object.entries(others(file, TOP_KEYS)).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${JSON.stringify(k)}: ${inline(v)}`),
+    ...(file.hub ? [`  "hub": ${JSON.stringify(file.hub)}`] : []),
     ...(file.model ? [`  "model": ${inline(file.model)}`] : []),
     ...(file.tests ? [`  "tests": ${inline(file.tests)}`] : []),
     ...(file.ci ? [`  "ci": ${inline(file.ci)}`] : []),

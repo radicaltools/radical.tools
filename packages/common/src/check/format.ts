@@ -2,6 +2,8 @@
 
 import type { CheckFinding, CheckResult } from './index'
 import { NOT_RUN_RULE, notCheckedCount } from './notRun'
+import { HUB_RULE } from './hub'
+import { DEFAULT_HUB, hubKnown, hubName, hubNote } from '../hubReader'
 import { trimEndOf } from '../text'
 
 export interface FormatOptions {
@@ -15,7 +17,7 @@ export interface FormatOptions {
 
 /** Why a rule or goal did not run. */
 const WHY: Record<NonNullable<CheckResult['rules'][number]['notRun']>, string> = {
-  'no-report': 'no test report', 'no-measurements': 'no measurements', 'no-folder': 'no model folder', 'no-model': 'the folder is no model', 'model-only': 'only the model is checked',
+  'no-report': 'no test report', 'no-measurements': 'no measurements', 'no-folder': 'no model folder', 'no-model': 'the folder is no model', 'model-only': 'only the model is checked', 'no-hub': 'the Hub was not read',
 }
 
 /** Warnings shown per rule unless verbose. */
@@ -29,8 +31,16 @@ const where = (f: CheckFinding, folder: string): string =>
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
 
+/** The Hub the packs are of, when it is another one than ours or what was
+ *  kept of it; one that was not read at all is a finding. */
+const hubLine = ({ hub }: CheckResult): string[] => {
+  if (!hub || !hubKnown(hub)) return []
+  const note = hubNote(hub)
+  return note ? [note] : hub.hub === DEFAULT_HUB ? [] : [`Concern packs of the Hub ${hubName(hub.hub)}.`]
+}
+
 export function formatCheckText(result: CheckResult, options: FormatOptions): string {
-  const lines = [`radical check: ${options.folder} (${plural(result.nodeCount, 'element')}, ${plural(result.relationCount, 'relation')})`, '']
+  const lines = [`radical check: ${options.folder} (${plural(result.nodeCount, 'element')}, ${plural(result.relationCount, 'relation')})`, ...hubLine(result), '']
   for (const rule of result.rules) {
     if (rule.notRun) {
       // Not ✓: it found nothing because it did not look.
@@ -66,8 +76,10 @@ export function formatCheckText(result: CheckResult, options: FormatOptions): st
   if (result.unknownGoals.length) lines.push('', `⚠ The config sets goals for metrics that do not exist: ${result.unknownGoals.join(', ')}`)
   // No tick for a check that left something out (ADR Not checked is not passed).
   const unchecked = notCheckedCount(result.findings)
-  const left = unchecked ? `; not checked: ${unchecked} of the scenarios and fitness functions` : options.modelOnly ? '; only the model was checked' : ''
-  lines.push('', `${!result.ok ? '✖' : unchecked ? '⚠' : '✓'} ${plural(result.errors, 'error')}, ${plural(result.warnings, 'warning')}${left}`)
+  const noHub = result.findings.some((f) => f.rule === HUB_RULE.id)
+  const missed = [...(unchecked ? [`${unchecked} of the scenarios and fitness functions`] : []), ...(noHub ? ['open decisions'] : [])]
+  const left = missed.length ? `; not checked: ${missed.join(', ')}` : options.modelOnly ? '; only the model was checked' : ''
+  lines.push('', `${!result.ok ? '✖' : missed.length ? '⚠' : '✓'} ${plural(result.errors, 'error')}, ${plural(result.warnings, 'warning')}${left}`)
   return lines.join('\n')
 }
 
@@ -79,7 +91,7 @@ export function formatCheckGithub(result: CheckResult, options: FormatOptions): 
   const lines: string[] = []
   let warnings = 0
   for (const f of result.findings) {
-    if (f.severity === 'warning' && f.rule !== NOT_RUN_RULE.id && ++warnings > 10) continue
+    if (f.severity === 'warning' && f.rule !== NOT_RUN_RULE.id && f.rule !== HUB_RULE.id && ++warnings > 10) continue
     const path = f.testFile ?? (f.path ? join(options.folder, f.path) : undefined)
     const file = path ? `file=${prop(path)},` : ''
     lines.push(`::${f.severity} ${file}title=${prop(`radical check: ${f.rule}${f.code ? `/${f.code}` : ''}`)}::${escape(f.message)}`)

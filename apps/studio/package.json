@@ -38,7 +38,6 @@
     "@radical/common": "*",
     "@radical/crucible": "*",
     "@radical/host-bridge": "*",
-    "@radical/hub-catalogue": "*",
     "@radical/layout": "*",
     "@radical/node-files": "*",
     "@radical/ui": "*",

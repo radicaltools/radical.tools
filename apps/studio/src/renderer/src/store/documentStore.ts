@@ -13,6 +13,7 @@ import type { DiagramData } from '@radical/common/c4'
 import { ownModel } from '@radical/common/model'
 import { modelBelowRefusal, startsEmpty } from '@radical/common/modelFolders'
 import { parseDeps, parseFederationFile, withOtherModels, type Deps, type FederationFile } from '@radical/common/federation'
+import { parseCheckConfig, serializeCheckConfig } from '@radical/common/check'
 import { host } from '../platform/host'
 import { forgetGithubRepository, githubProblem, readGithubCheckFiles, readGithubModel } from '../persistence/github'
 import { forgetViewCameras } from '@radical/ui/store/viewCameras'
@@ -257,6 +258,9 @@ export interface DocumentMeta {
    *  forgot it: the Welcome screen then listed an "Untitled" model the user
    *  never made, and the Setup wizard took the visit for a returning one. */
   seeded?: boolean
+  /** The project profile (the Hub's five answers) of a model with no
+   *  check.json to keep it in: one in the browser or in a single file. */
+  profile?: Record<string, string>
 }
 
 /** The models listed and counted as the user's, wherever models are (the
@@ -447,6 +451,11 @@ export class StorageFullError extends Error {
     )
     this.name = 'StorageFullError'
   }
+}
+
+/** The project profile a check.json holds; none for a file that is no config. */
+function configProfile(text: string | null | undefined): Record<string, string> | undefined {
+  try { return text ? parseCheckConfig(text).profile : undefined } catch { return undefined }
 }
 
 /** False when storage refused the write (quota exceeded). */
@@ -948,7 +957,7 @@ export interface DocumentsAPI {
    *  on screen) is stored here and the document stops writing the file or
    *  folder, which stays on disk as it is. Null for a model already in the
    *  browser; throws StorageFullError when the browser refuses it. */
-  moveToBrowser(id: string, data: DiagramData): DocumentMeta | null
+  moveToBrowser(id: string, data: DiagramData, profile?: Record<string, string>): DocumentMeta | null
 
   /** Open a folder (Electron only) containing a Radical md-folder model and
    *  register it as an md-backed document. Returns the meta, or null on
@@ -1051,6 +1060,11 @@ export interface DocumentsAPI {
   /** Writes check.json beside an md-folder model; throws when the document
    *  is no folder or its folder cannot be written. */
   writeCheckConfig(id: string, content: string): Promise<void>
+  /** Keeps the project profile in the documents' index, for a model that has
+   *  no check.json. */
+  keepProfile(id: string, profile: Record<string, string>): void
+  /** The project profile the model has: its folder's check.json's, else the index's. */
+  readProfile(id: string): Promise<Record<string, string> | undefined>
   /** Whether Studio can write the repository's .radical/radical.json of a
    *  folder model (the desktop, or a browser folder opened by its repository). */
   canWriteRepositoryFile(id: string): Promise<boolean>
@@ -1518,18 +1532,32 @@ export const documents: DocumentsAPI = {
     // A model moved keeps its name; it was renamed after the folder.
     const written = await pickAndWriteFolder(data, current.name, confirmForeignFolder, current.name)
     if (!written) return null
+    const profile = await this.readProfile(id)
     await forgetReplaced(written, id)
     const idx = readIndex()
     const meta = idx.docs.find((d) => d.id === id)
     if (!meta) return null
     if (meta.source === 'ls') deleteLSPayload(id)
     await bindFolder(meta, written)
+    if (profile) meta.profile = profile
     writeIndex(idx)
+    // The project profile goes along: into the folder's check.json, unless
+    // it holds one. Not written, it stays in the index, where it is read too.
+    if (profile) {
+      try {
+        const text = (await this.readCheckFiles(id))?.config
+        const config = text ? parseCheckConfig(text) : {}
+        if (!config.profile) await this.writeCheckConfig(id, serializeCheckConfig({ ...config, profile }))
+        const now = readIndex()
+        const moved = now.docs.find((d) => d.id === id)
+        if (moved) { delete moved.profile; delete meta.profile; writeIndex(now) }
+      } catch (e) { console.warn('[documentStore] the project profile was not written:', e) }
+    }
     notify()
     return meta
   },
 
-  moveToBrowser(id, data) {
+  moveToBrowser(id, data, profile) {
     const idx = readIndex()
     const meta = idx.docs.find((d) => d.id === id)
     if (!meta || meta.source === 'ls') return null
@@ -1539,6 +1567,7 @@ export const documents: DocumentsAPI = {
     meta.filePath = undefined
     meta.folderPath = undefined
     meta.lastModified = Date.now()
+    if (profile) meta.profile = profile
     if (!writeIndex(idx)) {
       Object.assign(meta, was)
       deleteLSPayload(id)
@@ -1746,6 +1775,20 @@ export const documents: DocumentsAPI = {
     const handle = await loadHandle(id)
     // A model opened by its repository reads the repository's files too.
     return handle ? readCheckFilesFromHandle(handle, await loadHandle(repositoryKey(id)).catch(() => null)) : null
+  },
+
+  async readProfile(id) {
+    const meta = readIndex().docs.find((d) => d.id === id)
+    return configProfile((await this.readCheckFiles(id).catch(() => null))?.config) ?? meta?.profile
+  },
+
+  keepProfile(id, profile) {
+    const idx = readIndex()
+    const meta = idx.docs.find((d) => d.id === id)
+    if (!meta) return
+    meta.profile = profile
+    if (!writeIndex(idx)) throw new StorageFullError()
+    notify()
   },
 
   async canWriteRepositoryFile(id) {

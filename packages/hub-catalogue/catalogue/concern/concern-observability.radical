@@ -3,92 +3,182 @@
     "id": "concern-observability",
     "category": "concern",
     "name": "Observability",
-    "description": "Running in production: which signals are collected, how the service level indicator is measured, who is alerted and when, how long logs are kept, and how a failure is traced to its cause.",
-    "tags": [
-      "operations",
-      "observability",
-      "sli",
+    "description": "We know that something is wrong before a user tells us, and 99.5% of requests succeed over 30 days.",
+    "tags": [],
+    "keywords": [
+      "monitoring",
       "logging",
+      "logs",
+      "metrics",
+      "alerts",
+      "on-call",
       "tracing",
-      "alerting",
-      "opentelemetry"
+      "SLO",
+      "uptime",
+      "availability"
     ],
     "requiredMetamodel": "c4-ddd-governance-builtin",
     "concern": {
       "id": "observability",
+      "formerly": [
+        "availability",
+        "error-handling-logging"
+      ],
       "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
-      "why": "these elements run in production, so how you will know they are healthy, and find out why when they are not, has to be decided.",
-      "group": "operability",
+      "why": "people depend on it, so how you learn that it does not work has to be decided.",
+      "group": "operations",
       "scope": {
-        "group": "operability",
+        "group": "project",
         "questions": [
           {
-            "key": "DOWNTIME",
-            "label": "If it stops, what happens, and how soon must it be back?",
-            "default": "hours",
-            "hint": "The longest outage the business can bear decides how much redundancy, backup and response it needs (BSI 200-2 protection needs, ISO 22301).",
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
             "options": [
               {
-                "value": "workaround",
-                "label": "people wait or work around it; a day is fine",
-                "description": "People wait, use paper or the phone, and catch up later; one to three days down is bearable (BSI normal)."
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
               },
               {
                 "value": "hours",
-                "label": "customers cannot work or buy; back within hours",
-                "description": "Customers cannot do what they came for and some go elsewhere; it must be back within hours (BSI high)."
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
               },
               {
-                "value": "critical",
-                "label": "safety, an essential service or large losses; back within an hour",
-                "description": "People's safety, an essential service, a contract (SLA) or large sums are at stake within minutes (BSI very high)."
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
               }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SIZE": [
+              "team",
+              "teams"
             ]
           },
           {
-            "key": "LOAD",
-            "label": "What load does it carry?",
-            "default": "light",
-            "hint": "Only a load that grows or peaks needs sizing, autoscaling and load tests.",
-            "options": [
-              {
-                "value": "light",
-                "label": "light and steady",
-                "description": "Up to some thousands of users or requests a day, no peaks that matter."
-              },
-              {
-                "value": "peaks",
-                "label": "peaks or tens of thousands",
-                "description": "Tens of thousands of users a day, or peaks (a sale, a deadline, a season) it must be sized for."
-              },
-              {
-                "value": "large",
-                "label": "large, scaling out",
-                "description": "Hundreds of thousands of users or more, several regions, load that has to scale out and back."
-              }
-            ]
-          },
-          {
-            "key": "ONCALL",
-            "label": "Who answers when it breaks?",
-            "default": "builders",
-            "hint": "An incident process and game days pay off once someone is expected to answer out of hours.",
-            "options": [
-              {
-                "value": "builders",
-                "label": "the people who build it, in working hours",
-                "description": "The developers look at it when they are at work; nobody is on call."
-              },
-              {
-                "value": "outofhours",
-                "label": "someone answers out of hours",
-                "description": "Someone is reachable evenings and weekends, though not a full rota."
-              },
-              {
-                "value": "rota",
-                "label": "an on-call rota round the clock",
-                "description": "An on-call rota answers at any hour, with escalation."
-              }
+            "DOWNTIME": [
+              "hours",
+              "hour"
             ]
           }
         ]
@@ -96,1016 +186,110 @@
       "scopeAnswers": [
         {
           "when": {
-            "ONCALL": [
-              "builders",
-              "outofhours"
-            ],
             "DOWNTIME": [
-              "workaround",
-              "hours"
+              "hour"
             ]
           },
           "answers": {
-            "ONCALL": "hours"
-          }
-        },
-        {
-          "when": {
-            "LOAD": [
-              "light"
-            ],
-            "ONCALL": [
-              "builders"
-            ]
-          },
-          "answers": {
-            "SIGNALS": "logs"
+            "TARGET": "99.9"
           }
         }
       ]
     },
     "sources": [
       {
-        "title": "Google SRE book, chapter 6: Monitoring Distributed Systems",
-        "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+        "title": "Google SRE Book: Service Level Objectives",
+        "url": "https://sre.google/sre-book/service-level-objectives/"
       },
       {
-        "title": "Google SRE workbook: Implementing SLOs",
-        "url": "https://sre.google/workbook/implementing-slos/"
-      },
-      {
-        "title": "Google SRE workbook: Alerting on SLOs",
-        "url": "https://sre.google/workbook/alerting-on-slos/"
-      },
-      {
-        "title": "Google SRE book, chapter 11: Being On-Call",
-        "url": "https://sre.google/sre-book/being-on-call/"
-      },
-      {
-        "title": "OpenTelemetry documentation",
-        "url": "https://opentelemetry.io/docs/"
-      },
-      {
-        "title": "W3C Trace Context",
-        "url": "https://www.w3.org/TR/trace-context/"
-      },
-      {
-        "title": "Kubernetes documentation: Liveness, Readiness and Startup Probes",
-        "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
-      },
-      {
-        "title": "Prometheus Alertmanager documentation",
-        "url": "https://prometheus.io/docs/alerting/latest/alertmanager/"
-      },
-      {
-        "title": "OWASP Logging Cheat Sheet",
-        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
-      },
-      {
-        "title": "The Twelve-Factor App, XI. Logs",
-        "url": "https://12factor.net/logs"
+        "title": "OpenTelemetry",
+        "url": "https://opentelemetry.io/docs/concepts/observability-primer/"
       }
     ],
     "templateParams": [
       {
-        "key": "SIGNALS",
-        "title": "Signals",
-        "label": "What will you collect?",
-        "hint": "Traces show where a slow or failed request spent its time across elements; logs alone rarely do.",
-        "defaultValue": "otel",
-        "options": [
-          {
-            "value": "otel",
-            "label": "logs, metrics and traces (OpenTelemetry)",
-            "description": "One vendor-neutral standard for all three, sent through a Collector to the backend you choose. Pick it when a request crosses two or more of your elements or a queue, or when you may change backend later."
-          },
-          {
-            "value": "logs",
-            "label": "structured logs and metrics",
-            "description": "Less to run and pay for; a request across elements is followed by its correlation id, by hand. Pick it for a single element with few dependencies, or a team not yet ready to run a tracing backend."
-          }
-        ]
-      },
-      {
-        "key": "SLI",
-        "title": "Measured by",
-        "label": "How is the availability objective measured?",
-        "hint": "The objective and its burn-rate alerts are decided in the Availability pack; this decides the indicator they are computed from, measured where users meet the service.",
-        "defaultValue": "request",
-        "options": [
-          {
-            "value": "request",
-            "label": "the share of good requests at the edge",
-            "description": "Good requests over valid requests, counted at the load balancer or the server's edge. Pick it when the element has steady traffic (more than about 1 request per second), so that a ratio over minutes means something."
-          },
-          {
-            "value": "probes",
-            "label": "synthetic probes from outside",
-            "description": "A probe exercises a real read path every minute from several locations outside the network. Pick it for low or bursty traffic, where a few failed requests swing the ratio, or to see outages before the first user arrives in the morning."
-          }
-        ]
-      },
-      {
-        "key": "ONCALL",
-        "title": "Alerting",
-        "label": "Who is alerted when it breaks?",
-        "hint": "Alerts go to people who can act, on symptoms users feel, not on every cause.",
-        "defaultValue": "oncall",
-        "options": [
-          {
-            "value": "oncall",
-            "label": "the on-call engineer, around the clock",
-            "description": "A paid rotation answers pages at any hour within 5 minutes. Pick it for an availability target of 99.9 % or more, or users in several time zones: 43 minutes a month do not wait for the morning."
-          },
-          {
-            "value": "hours",
-            "label": "the team, in working hours",
-            "description": "Alerts reach the team in working hours; outside them they become tickets and the status page says so. Pick it for internal tools, a target of 99.5 % or less, or users in one time zone who are not working at night."
-          }
-        ]
-      },
-      {
-        "key": "SAMPLING",
-        "title": "Trace sampling",
-        "label": "Which traces are kept?",
-        "hint": "Every trace kept costs storage; the ones that explain failures are a small share of them. Only when the signals are logs, metrics and traces (OpenTelemetry).",
-        "defaultValue": "tail",
-        "options": [
-          {
-            "value": "head",
-            "label": "head sampling",
-            "description": "A fixed share of traces is chosen at the first element and every element follows that choice. Pick it for high traffic with errors that are not rare, when the cost of a Collector that buffers traces is not justified."
-          },
-          {
-            "value": "tail",
-            "label": "tail sampling",
-            "description": "The Collector waits for a whole trace and keeps every one with an error or slower than the limit, plus a share of the rest. Pick it when errors are rare and each one must be explainable."
-          },
-          {
-            "value": "all",
-            "label": "every trace",
-            "description": "Nothing is dropped. Pick it for low traffic (under about 50 requests per second) where storage is cheap and every request may need explaining."
-          }
-        ]
-      },
-      {
-        "key": "LOG_DAYS",
-        "label": "How long are logs kept (days)?",
-        "defaultValue": "30",
-        "type": "number"
-      },
-      {
-        "key": "SAMPLE_PERCENT",
-        "label": "Share of ordinary traces kept (%). Only with OpenTelemetry and head or tail sampling",
-        "defaultValue": "10",
-        "type": "number"
-      },
-      {
-        "key": "SLOW_TRACE_MS",
-        "label": "A trace slower than this is always kept (ms); set it at the latency objective decided in the Capacity and scaling pack. Only with OpenTelemetry and tail sampling",
-        "defaultValue": "500",
+        "key": "TARGET",
+        "title": "Target",
+        "label": "What share of requests has to succeed (percent)?",
+        "defaultValue": "99.5",
         "type": "number"
       }
     ]
   },
   "nodes": [
     {
-      "id": "need",
-      "type": "need",
-      "label": "Health seen, failures explained",
+      "id": "adr",
+      "type": "adr",
+      "label": "Observability",
       "x": 0,
       "y": 0,
-      "kind": "brief",
-      "source": "Hub concern pack: Observability",
-      "description": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-sli-request",
-      "type": "requirement",
-      "label": "Good requests counted",
-      "x": 260,
-      "y": 0,
-      "ears_type": "ubiquitous",
-      "action": "count a request as good when it is valid and answered without a 5xx, at the load balancer or the server's edge, leave 4xx answers out as invalid, and record the good and total rates as the indicator the Availability pack's objective is measured with",
-      "rationale": "Measured at the edge, the indicator sees what users see, including failures the element never logs (Google SRE workbook, Implementing SLOs).",
-      "hubWhen": {
-        "SLI": [
-          "request"
-        ]
-      }
-    },
-    {
-      "id": "req-sli-probe",
-      "type": "requirement",
-      "label": "Probed from outside",
-      "x": 260,
-      "y": 130,
-      "ears_type": "ubiquitous",
-      "action": "be probed every minute from at least 2 locations outside its own network by a check that exercises a real read path, and count a minute as down, in the indicator the Availability pack's objective is measured with, when the probes from 2 locations fail",
-      "rationale": "With little traffic a ratio of requests is noise; probes measure availability whether or not users are there (Google SRE book, chapter 6, black-box monitoring).",
-      "hubWhen": {
-        "SLI": [
-          "probes"
-        ]
-      }
-    },
-    {
-      "id": "req-alert",
-      "type": "requirement",
-      "label": "Burn-rate alerts reach people",
-      "x": 260,
-      "y": 260,
-      "ears_type": "event-driven",
-      "trigger": "a burn-rate alert generated for the objective decided in the Availability pack fires",
-      "action": "deliver it to {{ONCALL}} with the service level, the burn rate and a link to the runbook, and route an alert on a cause users do not feel to a ticket, never to a person",
-      "rationale": "Multiwindow burn-rate alerts catch fast outages within minutes and slow leaks within hours; routing decides whether anyone acts on them (Google SRE workbook, Alerting on SLOs)."
-    },
-    {
-      "id": "req-escalate",
-      "type": "requirement",
-      "label": "Pages escalate",
-      "x": 260,
-      "y": 390,
-      "ears_type": "event-driven",
-      "trigger": "a page is not acknowledged within 5 minutes",
-      "action": "escalate it to the secondary on-call, and after another 10 minutes to the team lead, at any hour",
-      "rationale": "An on-call rotation is only as fast as its slowest answer; escalation bounds it (Google SRE book, chapter 11).",
-      "hubWhen": {
-        "ONCALL": [
-          "oncall"
-        ]
-      }
-    },
-    {
-      "id": "req-hours",
-      "type": "requirement",
-      "label": "Out-of-hours alerts wait",
-      "x": 260,
-      "y": 520,
-      "ears_type": "state-driven",
-      "precondition": "outside working hours",
-      "action": "turn alerts into tickets for the next working day instead of calling anyone, and show the outage on the status page within 1 minute of the alert",
-      "rationale": "Without on-call, users still need to know the service is down and that it is known; the ticket makes sure the morning starts with it.",
-      "hubWhen": {
-        "ONCALL": [
-          "hours"
-        ]
-      }
-    },
-    {
-      "id": "req-retention",
-      "type": "requirement",
-      "label": "Logs deleted after retention",
-      "x": 260,
-      "y": 650,
-      "ears_type": "ubiquitous",
-      "action": "keep its log lines for {{LOG_DAYS}} days and no longer, deleted by the log store, not by hand",
-      "rationale": "A bounded retention limits both cost and what a leak exposes; logs are the copy nobody remembers to delete (OWASP Logging Cheat Sheet; The Twelve-Factor App, XI)."
-    },
-    {
-      "id": "req-trace",
-      "type": "requirement",
-      "label": "Requests traced",
-      "x": 260,
-      "y": 780,
-      "ears_type": "ubiquitous",
-      "action": "propagate the W3C Trace Context (traceparent) through every call it makes, to other elements, outside systems and messages on queues, with a client span for each",
-      "rationale": "A slow request is explained by where its time went; one broken link in the propagation splits the trace (W3C Trace Context).",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ]
-      }
-    },
-    {
-      "id": "req-sample-head",
-      "type": "requirement",
-      "label": "Traces sampled at the start",
-      "x": 260,
-      "y": 910,
-      "ears_type": "ubiquitous",
-      "action": "keep {{SAMPLE_PERCENT}} % of traces, decided once by the SDK at the first element (parent-based sampling with a trace-id ratio) and followed by every element after it",
-      "rationale": "A decision made once keeps traces whole; each element choosing on its own leaves fragments (OpenTelemetry, Sampling).",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "head"
-        ]
-      }
-    },
-    {
-      "id": "req-sample-tail",
-      "type": "requirement",
-      "label": "Failing traces kept",
-      "x": 260,
-      "y": 1040,
-      "ears_type": "event-driven",
-      "trigger": "a trace completes",
-      "action": "keep it when any span has an error or the trace took longer than {{SLOW_TRACE_MS}} ms, and keep {{SAMPLE_PERCENT}} % of the rest",
-      "rationale": "The traces that explain failures are rare; deciding after the trace is complete keeps every one of them at a fraction of the cost (OpenTelemetry, Sampling).",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "tail"
-        ]
-      }
-    },
-    {
-      "id": "req-sample-all",
-      "type": "requirement",
-      "label": "Every trace kept",
-      "x": 260,
-      "y": 1170,
-      "ears_type": "ubiquitous",
-      "action": "keep every trace for at least 7 days, with no sampling in the SDK or the Collector",
-      "rationale": "At low traffic the cost is small and any request, not only failing ones, may need explaining.",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "all"
-        ]
-      }
-    },
-    {
-      "id": "req-health",
-      "type": "requirement",
-      "label": "Health reported",
-      "x": 260,
-      "y": 1300,
-      "ears_type": "ubiquitous",
-      "action": "answer a liveness check that fails only when it must be restarted, and a readiness check that fails while it cannot serve, which the platform uses to restart it and route traffic",
-      "rationale": "The platform restarts what hangs and routes around what is not ready; a liveness check that follows a dependency restarts everything when that dependency fails (Kubernetes documentation, Liveness, Readiness and Startup Probes)."
-    },
-    {
-      "id": "sc-sli-request",
-      "type": "scenario",
-      "label": "Good and bad counted",
-      "x": 520,
-      "y": 0,
-      "given": "requests answered with 200, 500 and 404",
-      "when": "the indicator is computed",
-      "then": "the 200 is good, the 500 is bad, and the 404 is left out as invalid",
-      "hubWhen": {
-        "SLI": [
-          "request"
-        ]
-      }
-    },
-    {
-      "id": "sc-sli-probe",
-      "type": "scenario",
-      "label": "Outage seen by probes",
-      "x": 520,
-      "y": 130,
-      "given": "probes in two locations",
-      "when": "the element stops answering at night with no users",
-      "then": "the minutes are counted as down in the indicator",
-      "hubWhen": {
-        "SLI": [
-          "probes"
-        ]
-      }
-    },
-    {
-      "id": "sc-alert",
-      "type": "scenario",
-      "label": "Outage alerts",
-      "x": 520,
-      "y": 260,
-      "given": "every request failing",
-      "when": "the fast burn-rate alert fires",
-      "then": "the people alerted get it with the runbook link, and a cause alert from the same minute became a ticket"
-    },
-    {
-      "id": "sc-escalate",
-      "type": "scenario",
-      "label": "Missed page escalates",
-      "x": 520,
-      "y": 390,
-      "given": "a page sent at night",
-      "when": "the primary does not acknowledge it within 5 minutes",
-      "then": "the secondary is paged, and the team lead 10 minutes later",
-      "hubWhen": {
-        "ONCALL": [
-          "oncall"
-        ]
-      }
-    },
-    {
-      "id": "sc-hours",
-      "type": "scenario",
-      "label": "Night outage",
-      "x": 520,
-      "y": 520,
-      "given": "an outage at 23:00",
-      "when": "the burn-rate alert fires",
-      "then": "nobody is called, a ticket waits for the morning, and the status page shows the outage within 1 minute of the alert",
-      "hubWhen": {
-        "ONCALL": [
-          "hours"
-        ]
-      }
-    },
-    {
-      "id": "sc-retention",
-      "type": "scenario",
-      "label": "Old lines gone",
-      "x": 520,
-      "y": 650,
-      "given": "the log store",
-      "when": "lines older than {{LOG_DAYS}} days are queried",
-      "then": "none is returned"
-    },
-    {
-      "id": "sc-trace",
-      "type": "scenario",
-      "label": "Slow request explained",
-      "x": 520,
-      "y": 780,
-      "given": "a request slowed by one downstream call",
-      "when": "its trace is opened",
-      "then": "the slow call is visible with its timing, in the same trace as the request",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ]
-      }
-    },
-    {
-      "id": "sc-sample-head",
-      "type": "scenario",
-      "label": "Traces whole",
-      "x": 520,
-      "y": 910,
-      "given": "10 000 requests across three elements",
-      "when": "the kept traces are counted",
-      "then": "about {{SAMPLE_PERCENT}} % are kept and each kept trace has the spans of all three elements",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "head"
-        ]
-      }
-    },
-    {
-      "id": "sc-sample-tail",
-      "type": "scenario",
-      "label": "Error trace kept",
-      "x": 520,
-      "y": 1040,
-      "given": "a thousand traces of which three have an error",
-      "when": "they pass the Collector",
-      "then": "all three are kept, and about {{SAMPLE_PERCENT}} % of the others",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "tail"
-        ]
-      }
-    },
-    {
-      "id": "sc-sample-all",
-      "type": "scenario",
-      "label": "Any request traced",
-      "x": 520,
-      "y": 1170,
-      "given": "a request a customer complains about 5 days later",
-      "when": "its trace is looked up by its id",
-      "then": "it is there",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "all"
-        ]
-      }
-    },
-    {
-      "id": "sc-health",
-      "type": "scenario",
-      "label": "Hung instance replaced",
-      "x": 520,
-      "y": 1300,
-      "given": "an instance that stops answering",
-      "when": "its liveness check fails",
-      "then": "the platform restarts it, and no traffic reached it once its readiness check failed"
-    },
-    {
-      "id": "adr-otel",
-      "type": "adr",
-      "label": "OpenTelemetry for all signals",
-      "x": 780,
-      "y": 0,
       "concern": "observability",
       "status": "accepted",
       "date": "",
-      "context": "This element runs in production. The forces: users notice an outage before a team without signals does; healthy needs a number agreed in advance, measured as users see it; alerts on every cause wake people for nothing until they are ignored, while alerts on symptoms that burn the error budget are worth acting on; a request crosses several elements, and its trail is lost without a shared id; and keeping every log line and every trace forever costs more than the failures they explain. The availability objective itself, and the burn-rate alerts generated for it, are decided in the Availability pack; what a log line holds and never holds in the Error handling and logging conventions pack. The snippets of this pack assume the element is order-api, scraped by Prometheus as job order-api and deployed to the shop namespace; rename them for yours.",
-      "decision": "The element emits logs, metrics and traces with the OpenTelemetry SDK of its language (auto-instrumentation for the HTTP server, clients, database and queue libraries), propagating the W3C Trace Context on every call and message. Signals go to an OpenTelemetry Collector, which removes attributes that must not leave and exports to the backend. Trace sampling: {{SAMPLING}}; a head decision is made by the SDK at the first element and followed by the rest, while tail sampling and keeping every trace are the Collector's to do. Choose the backend by what the team already runs, cost per GB ingested and where the data may be kept: the Grafana stack (Tempo, Loki, Mimir or Prometheus) self-hosted or in Grafana Cloud, Elastic, Honeycomb, Datadog or New Relic; the Collector keeps that choice reversible. The availability objective and its burn-rate alerts are decided in the Availability pack and measured with {{SLI}}; alerts reach {{ONCALL}}. Log lines: shaped and redacted as decided in the Error handling and logging conventions pack; logs kept {{LOG_DAYS}} days.",
-      "consequences": "• One standard for all three signals, and any backend that speaks OTLP.\n• Every element and library on a request's path must pass the trace context on, queues included, or traces break.\n• Trace volume needs a sampling policy; tail sampling needs a Collector that buffers whole traces.\n• The Collector is one more component to run, scale and upgrade.",
-      "alternatives": "1. Structured logs and metrics only: less to run, but slower to explain failures across elements.\n2. A vendor's own agent (Datadog, Dynatrace): more automatic, but every signal is tied to that vendor and its pricing.",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ]
-      }
+      "context": "Without a number nobody knows whether it works well enough, and without an alert the first to notice is a customer.",
+      "decision": "We know that something is wrong before a user tells us, and {{TARGET}}% of requests succeed over 30 days.",
+      "consequences": "An alert nobody acts on has to be removed, or people stop reading all of them."
     },
     {
-      "id": "adr-logs",
-      "type": "adr",
-      "label": "Structured logs and metrics",
-      "x": 780,
-      "y": 130,
-      "concern": "observability",
-      "status": "accepted",
-      "date": "",
-      "context": "This element runs in production. The forces: users notice an outage before a team without signals does; healthy needs a number agreed in advance, measured as users see it; alerts on every cause wake people for nothing until they are ignored, while alerts on symptoms that burn the error budget are worth acting on; a request crosses several elements, and its trail is lost without a shared id; and keeping every log line and every trace forever costs more than the failures they explain. The availability objective itself, and the burn-rate alerts generated for it, are decided in the Availability pack; what a log line holds and never holds in the Error handling and logging conventions pack. The snippets of this pack assume the element is order-api, scraped by Prometheus as job order-api and deployed to the shop namespace; rename them for yours.",
-      "decision": "The element writes structured JSON log lines to standard output, each with a correlation id taken from the incoming X-Request-ID or traceparent header or created at the edge, and passes that id on in every call it makes. It exposes request rate, errors and duration as the OpenTelemetry HTTP server metric (http.server.request.duration, which Prometheus scrapes as http_server_request_duration_seconds with the label http_response_status_code) on its own endpoint, through the OpenTelemetry metrics SDK with its Prometheus exporter; the indicator queries read that name. A framework's own metrics (Micrometer's http_server_requests_seconds with the label status) are fine too, with the indicator queries rewritten for them. A shipper (Fluent Bit, Vector or Grafana Alloy) sends the logs to the log store: Loki, Elasticsearch or OpenSearch, or the cloud's own (CloudWatch Logs, Azure Monitor Logs). No tracing. The availability objective and its burn-rate alerts are decided in the Availability pack and measured with {{SLI}}; alerts reach {{ONCALL}}. Log lines: shaped and redacted as decided in the Error handling and logging conventions pack; logs kept {{LOG_DAYS}} days.",
-      "consequences": "• Less to run and to pay for than three signals.\n• A request across elements is followed by its correlation id, by hand, and where its time went is guessed from timestamps.\n• Adding tracing later is easier if the correlation id is already the traceparent.",
-      "alternatives": "1. OpenTelemetry with traces: more to run, but a slow request explains itself.\n2. Unstructured text logs: nothing to set up, but they cannot be searched or counted reliably.",
-      "hubWhen": {
-        "SIGNALS": [
-          "logs"
-        ]
-      }
-    },
-    {
-      "id": "adr-oncall",
-      "type": "adr",
-      "label": "Paging around the clock",
-      "x": 780,
-      "y": 260,
-      "concern": "observability",
-      "status": "accepted",
-      "date": "",
-      "context": "This element runs in production. The forces: users notice an outage before a team without signals does; healthy needs a number agreed in advance, measured as users see it; alerts on every cause wake people for nothing until they are ignored, while alerts on symptoms that burn the error budget are worth acting on; a request crosses several elements, and its trail is lost without a shared id; and keeping every log line and every trace forever costs more than the failures they explain. The availability objective itself, and the burn-rate alerts generated for it, are decided in the Availability pack; what a log line holds and never holds in the Error handling and logging conventions pack. The snippets of this pack assume the element is order-api, scraped by Prometheus as job order-api and deployed to the shop namespace; rename them for yours.",
-      "decision": "An on-call rotation is paged at any hour when the error budget burns fast, and acknowledges within 5 minutes; unacknowledged pages escalate to the secondary after 5 minutes and to the team lead 10 minutes later. The rotation runs in PagerDuty, incident.io On-call, Grafana IRM or Jira Service Management (not Opsgenie, whose support Atlassian ends on 5 April 2027), fed by Alertmanager (or the backend's alerting); the escalation policy is kept in Terraform. Only symptoms page (the multiwindow burn-rate alerts generated for the objective decided in the Availability pack); causes such as a full disk or a restarting pod become tickets. Every alert links its runbook, which is checked as the Operational readiness pack decides. The rotation is large enough that each engineer is on call at most one week in four, and time on call is paid or given back.",
-      "consequences": "• Outages at night are handled at night; a target of 99.9 % or more becomes reachable.\n• On-call costs money and people's evenings; noisy alerts burn the rotation out, so every page that needed no action is fixed or removed.\n• Runbooks have to exist and be kept current.",
-      "alternatives": "1. Alerts in working hours only: cheaper, but a night outage lasts until the morning.\n2. A follow-the-sun rotation across time zones: nobody is woken, but it needs teams in several regions.",
-      "hubWhen": {
-        "ONCALL": [
-          "oncall"
-        ]
-      }
-    },
-    {
-      "id": "adr-hours",
-      "type": "adr",
-      "label": "Alerts in working hours",
-      "x": 780,
-      "y": 390,
-      "concern": "observability",
-      "status": "accepted",
-      "date": "",
-      "context": "This element runs in production. The forces: users notice an outage before a team without signals does; healthy needs a number agreed in advance, measured as users see it; alerts on every cause wake people for nothing until they are ignored, while alerts on symptoms that burn the error budget are worth acting on; a request crosses several elements, and its trail is lost without a shared id; and keeping every log line and every trace forever costs more than the failures they explain. The availability objective itself, and the burn-rate alerts generated for it, are decided in the Availability pack; what a log line holds and never holds in the Error handling and logging conventions pack. The snippets of this pack assume the element is order-api, scraped by Prometheus as job order-api and deployed to the shop namespace; rename them for yours.",
-      "decision": "Burn-rate alerts reach the team in working hours through the team channel (Slack or Microsoft Teams) and a mobile notification; outside working hours, Alertmanager's time intervals route them to tickets for the next working day instead. The same alerts reach the status page's incoming webhook (Instatus, or a small bridge to Atlassian Statuspage's incidents API) within 1 minute of firing, so users know the outage is known. Only symptoms alert; every alert links its runbook, which is checked as the Operational readiness pack decides.",
-      "consequences": "• Nobody is woken; no on-call cost.\n• An outage at night lasts until the morning: one such night can use a month's budget at 99.9 %, which the objective decided in the Availability pack must allow.\n• The status page carries the communication outside hours.",
-      "alternatives": "1. An on-call rotation around the clock: night outages are fixed at night, at the cost of a paid rotation.\n2. Best effort by whoever sees the alert: no cost, no promise, and burnout of the conscientious few.",
-      "hubWhen": {
-        "ONCALL": [
-          "hours"
-        ]
-      }
-    },
-    {
-      "id": "ff-sli-request",
+      "id": "target",
       "type": "fitness-fn",
-      "label": "Request indicator recorded",
-      "x": 1040,
+      "label": "The target is met",
+      "x": 300,
       "y": 0,
       "characteristic": "reliability",
-      "scope": "atomic",
+      "scope": "holistic",
       "cadence": "triggered",
-      "trigger": "pull-request",
+      "trigger": "nightly",
       "invocation": "automated",
-      "description": "Recording rules in the repository compute the good and total request rates from the server's request histogram, leaving 4xx answers out; promtool runs a unit test over them in the pipeline with synthetic series, so a change that counts a 500 as good or a 404 as a request fails the build. The Availability pack's SLO spec uses the same queries. The metric is the OpenTelemetry HTTP server metric as Prometheus names it; for Micrometer, read http_server_requests_seconds_count with the label status instead, in the rules and the test alike.\n\nThreshold: The good and total request rates are recorded from the edge metrics; a unit test over the rules counts a 200 as good, a 500 as bad and a 404 as invalid\n\nTool: promtool test rules (Prometheus)\n\n```yaml\n# sli.rules.yaml\ngroups:\n  - name: order-api-sli\n    rules:\n      - record: order_api:requests_total:rate5m\n        labels: { service: order-api }\n        expr: sum(rate(http_server_request_duration_seconds_count{job=\"order-api\",http_response_status_code!~\"4..\"}[5m]))\n      - record: order_api:requests_good:rate5m\n        labels: { service: order-api }\n        expr: sum(rate(http_server_request_duration_seconds_count{job=\"order-api\",http_response_status_code!~\"4..|5..\"}[5m]))\n---\n# sli.test.yaml   (CI: promtool test rules sli.test.yaml)\nrule_files: [sli.rules.yaml]\nevaluation_interval: 1m\ntests:\n  - interval: 1m\n    input_series:\n      - series: 'http_server_request_duration_seconds_count{job=\"order-api\",http_response_status_code=\"200\"}'\n        values: '0+90x10'    # 1.5 good requests per second\n      - series: 'http_server_request_duration_seconds_count{job=\"order-api\",http_response_status_code=\"500\"}'\n        values: '0+30x10'    # 0.5 failed requests per second\n      - series: 'http_server_request_duration_seconds_count{job=\"order-api\",http_response_status_code=\"404\"}'\n        values: '0+60x10'    # invalid: left out of both rates\n    promql_expr_test:\n      - expr: order_api:requests_good:rate5m / order_api:requests_total:rate5m\n        eval_time: 10m\n        exp_samples:\n          - labels: '{service=\"order-api\"}'\n            value: 0.75\n```",
-      "hubWhen": {
-        "SLI": [
-          "request"
-        ]
-      }
+      "metrics": "service.success-rate >= {{TARGET}} %",
+      "description": "At least {{TARGET}}% of requests succeed, counted over the last 30 days.\n\nMeasured by: Divide the requests that did not fail on our side by all of them, from the metrics or the logs of the entry point."
     },
     {
-      "id": "ff-probe",
+      "id": "alert",
       "type": "fitness-fn",
-      "label": "Probes measure availability",
-      "x": 1040,
+      "label": "An outage calls someone",
+      "x": 300,
       "y": 130,
       "characteristic": "reliability",
       "scope": "holistic",
-      "cadence": "continual",
-      "invocation": "automated",
-      "description": "A Blackbox exporter runs in each of at least two locations outside the element's network and probes a real read path every minute; one central Prometheus scrapes both exporters with a location label per target, so the recording rule sees every location in one evaluation and marks a minute down when two or more fail. The recorded series is the raw indicator the Availability pack's SLO spec reads.\n\nThreshold: A probe every 60 s from at least 2 locations outside the network, scraped by one Prometheus; a minute is recorded as down when 2 or more locations fail it\n\nTool: Prometheus Blackbox exporter, scraped by one central Prometheus\n\n```yaml\n# blackbox.yml (in each probe location)\nmodules:\n  orders_read:\n    prober: http\n    timeout: 5s\n    http:\n      valid_status_codes: [200]\n      fail_if_body_not_matches_regexp: ['\"orders\":']\n---\n# prometheus.yml of the central Prometheus: one job per exporter location, same target\nscrape_configs:\n  - job_name: blackbox-order-api-eu-west\n    scrape_interval: 60s\n    metrics_path: /probe\n    params: { module: [orders_read] }\n    static_configs: [{ targets: [\"https://shop.example.com/api/orders?probe=1\"], labels: { location: eu-west } }]\n    relabel_configs:\n      - { source_labels: [__address__], target_label: __param_target }\n      - { source_labels: [__param_target], target_label: instance }\n      - { target_label: __address__, replacement: \"blackbox-eu-west.probes.example.net:9115\" }\n  - job_name: blackbox-order-api-us-east\n    scrape_interval: 60s\n    metrics_path: /probe\n    params: { module: [orders_read] }\n    static_configs: [{ targets: [\"https://shop.example.com/api/orders?probe=1\"], labels: { location: us-east } }]\n    relabel_configs:\n      - { source_labels: [__address__], target_label: __param_target }\n      - { source_labels: [__param_target], target_label: instance }\n      - { target_label: __address__, replacement: \"blackbox-us-east.probes.example.net:9115\" }\n---\n# rules: a minute is down when 2 or more locations fail it\ngroups:\n  - name: probe-sli\n    rules:\n      - record: order_api:probe_up:minute\n        expr: (count(probe_success{job=~\"blackbox-order-api-.*\"} == 0) or vector(0)) < bool 2\n# The Availability pack's SLO spec reads it as a raw indicator:\n#   sli: { raw: { error_ratio_query: 1 - avg_over_time(order_api:probe_up:minute[{{.window}}]) } }\n```",
-      "hubWhen": {
-        "SLI": [
-          "probes"
-        ]
-      }
-    },
-    {
-      "id": "ff-paging",
-      "type": "fitness-fn",
-      "label": "Pages reach on-call",
-      "x": 1040,
-      "y": 260,
-      "characteristic": "reliability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "A pipeline step tests the Alertmanager routing tree whenever its configuration changes: page alerts must reach the on-call receiver (PagerDuty), ticket alerts must not.\n\nThreshold: Every alert with severity page routes to the on-call receiver; 0 cause alerts (severity ticket) do; the configuration is valid\n\nTool: amtool (Prometheus Alertmanager)\n\n```yaml\n# alertmanager.yml (excerpt)\nroute:\n  receiver: tickets\n  routes:\n    - matchers: [ 'severity=\"page\"' ]\n      receiver: pagerduty-oncall\nreceivers:\n  - name: pagerduty-oncall\n    pagerduty_configs: [{ routing_key_file: /etc/alertmanager/pagerduty-key }]\n  - name: tickets\n    webhook_configs: [{ url: \"https://tickets.example.com/alertmanager\" }]\n---\n# CI step\n- run: |\n    amtool check-config alertmanager.yml\n    # --verify.receivers compares the matched receivers comma-joined in route order\n    amtool config routes test --config.file=alertmanager.yml --verify.receivers=pagerduty-oncall severity=page service=order-api\n    amtool config routes test --config.file=alertmanager.yml --verify.receivers=tickets severity=ticket service=order-api\n```",
-      "hubWhen": {
-        "ONCALL": [
-          "oncall"
-        ]
-      }
-    },
-    {
-      "id": "ff-escalation",
-      "type": "fitness-fn",
-      "label": "Escalation policy as code",
-      "x": 1040,
-      "y": 390,
-      "characteristic": "reliability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "The PagerDuty escalation policy is kept in Terraform with the delays the decision names; the pipeline validates it on every change and a nightly plan fails on drift, so a delay changed by hand in the console is caught. incident.io On-call (the incident-io/incident provider), Grafana IRM (the grafana/grafana provider's grafana_oncall_* resources) and Jira Service Management (the atlassian/atlassian-operations provider) have Terraform providers with the same shape; Opsgenie is left out because Atlassian ends its support on 5 April 2027.\n\nThreshold: The escalation policy in Terraform escalates after 5 minutes to the secondary and after 10 more to the team lead; terraform plan reports no drift from it\n\nTool: Terraform with the PagerDuty provider (terraform plan -detailed-exitcode)\n\n```hcl\nresource \"pagerduty_escalation_policy\" \"order_api\" {\n  name      = \"Order API\"\n  num_loops = 2\n\n  rule {                                  # primary on-call; after 5 minutes unacknowledged, the next rule\n    escalation_delay_in_minutes = 5\n    target {\n      type = \"schedule_reference\"\n      id   = pagerduty_schedule.primary.id\n    }\n  }\n  rule {                                  # secondary; after 10 more minutes, the team lead\n    escalation_delay_in_minutes = 10\n    target {\n      type = \"schedule_reference\"\n      id   = pagerduty_schedule.secondary.id\n    }\n  }\n  rule {\n    escalation_delay_in_minutes = 10\n    target {\n      type = \"user_reference\"\n      id   = pagerduty_user.team_lead.id\n    }\n  }\n}\n# CI: terraform validate; nightly: terraform plan -detailed-exitcode (2 = drift, fails the job)\n```",
-      "hubWhen": {
-        "ONCALL": [
-          "oncall"
-        ]
-      }
-    },
-    {
-      "id": "ff-hours-routing",
-      "type": "fitness-fn",
-      "label": "Night alerts become tickets, the status page knows",
-      "x": 1040,
-      "y": 520,
-      "characteristic": "reliability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "The Alertmanager routing sends page alerts to the status page's webhook within a minute, to the team channel during the working-hours time interval and to tickets outside it; a pipeline step validates the configuration and the receivers with amtool whenever it changes, and reads the status-page route's group_wait with yq. --verify.receivers compares the receivers comma-joined in route order, so the list follows the order of the routes. amtool does not evaluate time intervals, so the channel-or-ticket split is confirmed once after a change by adding a test alert (amtool alert add severity=page) outside hours and seeing the ticket.\n\nThreshold: Page alerts match the status-page, team-channel and tickets receivers in the routing tree, in that order; the status-page route sets group_wait to at most 1 minute; the configuration is valid\n\nTool: amtool (Prometheus Alertmanager time intervals) and yq\n\n```yaml\n# alertmanager.yml (excerpt)\ntime_intervals:\n  - name: working-hours\n    time_intervals:\n      - weekdays: ['monday:friday']\n        times: [{ start_time: '08:00', end_time: '18:00' }]\n        location: 'Europe/Warsaw'\nroute:\n  receiver: tickets\n  routes:\n    - matchers: [ 'severity=\"page\"' ]\n      receiver: status-page\n      group_wait: 1m\n      continue: true\n    - matchers: [ 'severity=\"page\"' ]\n      receiver: team-channel\n      active_time_intervals: [working-hours]\n      continue: true\n    - matchers: [ 'severity=\"page\"' ]\n      receiver: tickets\n      mute_time_intervals: [working-hours]\nreceivers:\n  - name: status-page\n    webhook_configs: [{ url: \"https://status.example.com/incoming/alertmanager\" }]\n  - name: team-channel\n    slack_configs: [{ channel: \"#shop-alerts\", api_url_file: /etc/alertmanager/slack-url }]\n  - name: tickets\n    webhook_configs: [{ url: \"https://tickets.example.com/alertmanager\" }]\n---\n# CI step\n- run: |\n    amtool check-config alertmanager.yml\n    # the receivers in route order, comma-joined: the check is order-sensitive\n    amtool config routes test --config.file=alertmanager.yml --verify.receivers=status-page,team-channel,tickets severity=page\n    wait=$(yq '.route.routes[] | select(.receiver == \"status-page\") | .group_wait' alertmanager.yml)\n    [[ \"$wait\" =~ ^([0-9]|[1-5][0-9]|60)s$|^1m$ ]] || { echo \"status-page route waits $wait, more than 1 minute\"; exit 1; }\n```",
-      "hubWhen": {
-        "ONCALL": [
-          "hours"
-        ]
-      }
-    },
-    {
-      "id": "ff-retention",
-      "type": "fitness-fn",
-      "label": "Log retention enforced",
-      "x": 1040,
-      "y": 650,
-      "characteristic": "maintainability",
-      "scope": "atomic",
       "cadence": "temporal",
-      "every": "30d",
-      "invocation": "automated",
-      "description": "The log store's retention is in the repository and reviewed; a monthly job queries the day before the retention boundary (one day of slack for the compactor's delete delay) and fails when any line comes back. CloudWatch Logs and Elasticsearch ILM take the same number; the query step uses their CLI instead of logcli.\n\nThreshold: Retention set to {{LOG_DAYS}} days in the log store; a monthly query for lines older than {{LOG_DAYS}} days plus 1 returns 0 lines\n\nTool: Grafana Loki (compactor retention) and logcli in a scheduled job\n\n```yaml\n# loki config (excerpt)\ncompactor:\n  working_directory: /loki/compactor\n  retention_enabled: true\n  delete_request_store: s3\nlimits_config:\n  retention_period: {{LOG_DAYS}}d\n---\n# .github/workflows/log-retention.yml\nname: log-retention\non:\n  schedule: [{ cron: '0 6 1 * *' }]\njobs:\n  oldest-line:\n    runs-on: ubuntu-latest\n    steps:\n      - env: { LOKI_ADDR: https://loki.example.internal }\n        run: |\n          from=$(date -u -d \"-$(( {{LOG_DAYS}} + 2 )) days\" +%FT%TZ)\n          to=$(date -u -d \"-$(( {{LOG_DAYS}} + 1 )) days\" +%FT%TZ)\n          lines=$(logcli query '{service_name=\"order-api\"}' --quiet --output=raw --limit=1 --from=\"$from\" --to=\"$to\" | wc -l)\n          test \"$lines\" -eq 0 || { echo \"::error::log lines older than {{LOG_DAYS}} days are still kept\"; exit 1; }\n```"
+      "every": "90d",
+      "invocation": "manual",
+      "metrics": "review(An outage calls someone) passed",
+      "max_age": "90d",
+      "description": "When it stops answering, a person is alerted within 5 minutes.\n\nMeasured by: Stop a test instance and time the alert until a person has it, at least every 90 days."
     },
     {
-      "id": "ff-trace-propagation",
+      "id": "traceable",
       "type": "fitness-fn",
-      "label": "Traces stay whole",
-      "x": 1040,
-      "y": 780,
+      "label": "An error can be followed",
+      "x": 300,
+      "y": 260,
       "characteristic": "maintainability",
-      "scope": "atomic",
+      "scope": "holistic",
       "cadence": "triggered",
       "trigger": "pull-request",
       "invocation": "automated",
-      "description": "An integration test registers the HTTP instrumentation before the app is loaded, serves the app on a port of its own, sends it a request with a known traceparent, lets the element make its outgoing calls to a stub, and checks that every finished span carries that trace id, that there is a client span per call, and that the stub received the traceparent header on each. The instrumentation patches http in the test process too, so the test's own request to the app is excluded by its port (ignoreOutgoingRequestHook): otherwise it would get a client span in a fresh trace and its traceparent would be overwritten. Under Vitest the modules are ES modules, which the instrumentation does not see being loaded; requiring node:http once after registering applies the patch to the module object the app shares (an app that imports named functions from node:http needs the instrumentation's ESM hook, node --import with @opentelemetry/instrumentation/hook.mjs, instead).\n\nThreshold: A request through the element and its outgoing calls yields exactly 1 trace id, with as many client spans as outgoing calls, each carrying the traceparent\n\nTool: Vitest with supertest, the OpenTelemetry InMemorySpanExporter and HttpInstrumentation (OpenTelemetry JS SDK 2.x); for the JVM: the OpenTelemetry Java agent's testing exporter with JUnit 5\n\n```ts\nimport http from 'node:http'\nimport { createRequire } from 'node:module'\nimport type { AddressInfo } from 'node:net'\nimport { SpanKind } from '@opentelemetry/api'\nimport { registerInstrumentations } from '@opentelemetry/instrumentation'\nimport { HttpInstrumentation } from '@opentelemetry/instrumentation-http'\nimport { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'\nimport { NodeTracerProvider } from '@opentelemetry/sdk-trace-node'\nimport request from 'supertest'\nimport { afterAll, expect, it, vi } from 'vitest'\n\nconst exporter = new InMemorySpanExporter()\nconst provider = new NodeTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })\nprovider.register()\nlet appPort = -1\nregisterInstrumentations({ instrumentations: [new HttpInstrumentation({\n  ignoreOutgoingRequestHook: (req) => Number(req.port) === appPort,   // the test's own request is not one of the element's calls\n})] })\ncreateRequire(import.meta.url)('node:http')       // the instrumentation patches on require: the app and the test share this module\nconst { app } = await import('../src/app')        // loaded after the instrumentation, so http is patched\nconst { stub } = await import('./stubs/partner')  // records every request the element sends it\nconst server = http.createServer(app).listen(0)\nappPort = (server.address() as AddressInfo).port\nafterAll(() => { server.close() })\n\nit('keeps one trace across the element and its outgoing calls', async () => {\n  const traceId = '4bf92f3577b34da6a3ce929d0e0e4736'\n  exporter.reset()\n  await request(server).get('/orders/42').set('traceparent', `00-${traceId}-00f067aa0ba902b7-01`).expect(200)\n  await vi.waitFor(() => expect(exporter.getFinishedSpans().some((s) => s.kind === SpanKind.SERVER)).toBe(true))\n  const spans = exporter.getFinishedSpans()\n  expect(new Set(spans.map((s) => s.spanContext().traceId))).toEqual(new Set([traceId]))\n  expect(spans.filter((s) => s.kind === SpanKind.CLIENT)).toHaveLength(stub.requests.length)\n  expect(stub.requests.length).toBeGreaterThan(0)\n  for (const r of stub.requests) expect(r.headers.traceparent).toContain(traceId)\n})\n```",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ]
-      }
-    },
-    {
-      "id": "ff-head-sampling",
-      "type": "fitness-fn",
-      "label": "SDK samples at the root",
-      "x": 1040,
-      "y": 910,
-      "characteristic": "maintainability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "A policy over all the rendered manifests at once fails the pipeline when a container does not configure the SDK's parent-based trace-id-ratio sampler with the agreed share; parent-based means only the first element decides and the others follow. A value is read from env (value, or valueFrom.configMapKeyRef) or from a ConfigMap the container takes whole with envFrom, so the ConfigMaps must be among the manifests checked; an unset ratio counts as the SDK's default of 1. On other platforms the same two variables go in the service's environment and the same check reads it.\n\nThreshold: Every container of the element's Deployments, StatefulSets and DaemonSets sets OTEL_TRACES_SAMPLER=parentbased_traceidratio and OTEL_TRACES_SAMPLER_ARG to {{SAMPLE_PERCENT}} / 100, directly or from a ConfigMap in the same manifests\n\nTool: Conftest (Open Policy Agent, rego.v1): conftest test --combine manifests/\n\n```rego\n# conftest test --combine manifests/\npackage main\n\nimport rego.v1\n\ndocs contains d if { some f in input; is_array(f.contents); some d in f.contents }\ndocs contains d if { some f in input; is_object(f.contents); d := f.contents }\n\nworkloads contains w if { some w in docs; w.kind in {\"Deployment\", \"StatefulSet\", \"DaemonSet\"} }\n\nconfig_map(name) := object.get(cm, \"data\", {}) if { some cm in docs; cm.kind == \"ConfigMap\"; cm.metadata.name == name }\n\nhas_env(c, name) if { some e in c.env; e.name == name }\n\nenv_value(c, name) := v if { some e in c.env; e.name == name; v := e.value }\nenv_value(c, name) := v if {\n  some e in c.env\n  e.name == name\n  ref := e.valueFrom.configMapKeyRef\n  entries := config_map(ref.name)\n  v := entries[ref.key]\n}\nenv_value(c, name) := v if {\n  not has_env(c, name)\n  some f in c.envFrom\n  entries := config_map(f.configMapRef.name)\n  v := entries[name]\n}\n\nsampler_arg(c) := to_number(env_value(c, \"OTEL_TRACES_SAMPLER_ARG\"))\nsampler_arg(c) := 1 if not env_value(c, \"OTEL_TRACES_SAMPLER_ARG\")   # the SDK's default\n\ndeny contains msg if {\n  some w in workloads\n  some c in w.spec.template.spec.containers\n  not env_value(c, \"OTEL_TRACES_SAMPLER\") == \"parentbased_traceidratio\"\n  msg := sprintf(\"%s/%s: container %s must set OTEL_TRACES_SAMPLER=parentbased_traceidratio\", [w.kind, w.metadata.name, c.name])\n}\n\ndeny contains msg if {\n  some w in workloads\n  some c in w.spec.template.spec.containers\n  sampler_arg(c) != {{SAMPLE_PERCENT}} / 100\n  msg := sprintf(\"%s/%s: container %s must set OTEL_TRACES_SAMPLER_ARG to {{SAMPLE_PERCENT}} / 100\", [w.kind, w.metadata.name, c.name])\n}\n```",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "head"
-        ]
-      }
-    },
-    {
-      "id": "ff-tail-sampling",
-      "type": "fitness-fn",
-      "label": "Error traces always kept",
-      "x": 1040,
-      "y": 1040,
-      "characteristic": "maintainability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "The Collector's configuration, with its tail sampling policy, is kept in the repository whole (receivers, processors, exporters and the traces pipeline) and validated with the Collector's own validate command in the pipeline, so a mistyped field or a component the pipeline names but nobody defines fails the build before it runs; reviewing the policy against the threshold is part of the change.\n\nThreshold: The Collector's tail sampling policy keeps traces with an error status or slower than {{SLOW_TRACE_MS}} ms and {{SAMPLE_PERCENT}} % of the rest; the configuration validates\n\nTool: OpenTelemetry Collector contrib (tail_sampling processor; otelcol-contrib validate)\n\n```yaml\n# collector.yaml   (CI: otelcol-contrib validate --config=collector.yaml)\nreceivers:\n  otlp:\n    protocols:\n      grpc: { endpoint: 0.0.0.0:4317 }\n      http: { endpoint: 0.0.0.0:4318 }\nprocessors:\n  batch: {}\n  tail_sampling:\n    decision_wait: 10s\n    num_traces: 100000\n    policies:\n      - name: errors\n        type: status_code\n        status_code: { status_codes: [ERROR] }\n      - name: slow\n        type: latency\n        latency: { threshold_ms: {{SLOW_TRACE_MS}} }\n      - name: the-rest\n        type: probabilistic\n        probabilistic: { sampling_percentage: {{SAMPLE_PERCENT}} }\nexporters:\n  otlp:\n    endpoint: tempo-distributor.observability.svc:4317   # your trace backend\n    tls: { insecure: true }                               # inside the cluster; TLS as the Encryption pack decides\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      processors: [tail_sampling, batch]\n      exporters: [otlp]\n```",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "tail"
-        ]
-      }
-    },
-    {
-      "id": "ff-keep-all",
-      "type": "fitness-fn",
-      "label": "Nothing sampled, kept 7 days",
-      "x": 1040,
-      "y": 1170,
-      "characteristic": "maintainability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "A pipeline step reads the element's manifest, the Collector configuration and the trace store's configuration from the repository and fails when any of the three would drop or expire traces early. For a hosted backend, the retention check reads the backend's settings API instead.\n\nThreshold: Every container of the element (at least one) sets the SDK sampler to always_on, the Collector's traces pipeline has no sampling processor, and the trace store keeps blocks for at least 168 h\n\nTool: yq in the CI pipeline (Grafana Tempo for the trace store)\n\n```bash\n# every container of the element samples nothing away\n# (at least one container, and each sets OTEL_TRACES_SAMPLER=always_on itself)\nyq -e '(.spec.template.spec.containers | length > 0) and (.spec.template.spec.containers | all_c((.env // []) | any_c(.name == \"OTEL_TRACES_SAMPLER\" and .value == \"always_on\")))' k8s/order-api.yaml\n# the Collector's traces pipeline has no sampling processor\nyq -e '[.service.pipelines.traces.processors[] | select(test(\"sampl\"))] | length == 0' collector.yaml\n# Tempo keeps blocks for at least 7 days (168h)\nyq -e '.compactor.compaction.block_retention | sub(\"h\", \"\") | tonumber >= 168' tempo.yaml\n```",
-      "hubWhen": {
-        "SIGNALS": [
-          "otel"
-        ],
-        "SAMPLING": [
-          "all"
-        ]
-      }
-    },
-    {
-      "id": "ff-health",
-      "type": "fitness-fn",
-      "label": "Probes declared",
-      "x": 1040,
-      "y": 1300,
-      "characteristic": "reliability",
-      "scope": "atomic",
-      "cadence": "triggered",
-      "trigger": "pull-request",
-      "invocation": "automated",
-      "description": "A policy over the Kubernetes manifests fails the pipeline when a container of the element has no liveness or no readiness probe. On a managed runtime, the health check path of the service is set in its configuration and the same policy reads that.\n\nThreshold: 0 deployed containers without a liveness and a readiness probe\n\nTool: Conftest (Open Policy Agent)\n\n```rego\npackage main\n\nimport rego.v1\n\ndeny contains msg if {\n  input.kind == \"Deployment\"\n  some c in input.spec.template.spec.containers\n  not c.livenessProbe\n  msg := sprintf(\"%s: container %s has no livenessProbe\", [input.metadata.name, c.name])\n}\n\ndeny contains msg if {\n  input.kind == \"Deployment\"\n  some c in input.spec.template.spec.containers\n  not c.readinessProbe\n  msg := sprintf(\"%s: container %s has no readinessProbe\", [input.metadata.name, c.name])\n}\n```"
+      "description": "Every error in the log carries the id of its request, the same in every part, and 0 passwords or tokens.\n\nMeasured by: A test causes an error and finds it by its id in the logs of every part it went through."
     }
   ],
   "relations": [
     {
-      "id": "req-sli-request--derives--need",
-      "sourceId": "req-sli-request",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-sli-probe--derives--need",
-      "sourceId": "req-sli-probe",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-alert--derives--need",
-      "sourceId": "req-alert",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-escalate--derives--need",
-      "sourceId": "req-escalate",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-hours--derives--need",
-      "sourceId": "req-hours",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-retention--derives--need",
-      "sourceId": "req-retention",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-trace--derives--need",
-      "sourceId": "req-trace",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-sample-head--derives--need",
-      "sourceId": "req-sample-head",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-sample-tail--derives--need",
-      "sourceId": "req-sample-tail",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-sample-all--derives--need",
-      "sourceId": "req-sample-all",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "req-health--derives--need",
-      "sourceId": "req-health",
-      "targetId": "need",
-      "relationType": "derives",
-      "quote": "The system runs in production for its users. Someone must know when it is unhealthy before users say so, be woken only for what matters, and find the cause of a failure across elements quickly. The indicator the objective is computed from must measure what users see, and what is collected must not cost more than it explains."
-    },
-    {
-      "id": "sc-sli-request--verifies--req-sli-request",
-      "sourceId": "sc-sli-request",
-      "targetId": "req-sli-request",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-sli-probe--verifies--req-sli-probe",
-      "sourceId": "sc-sli-probe",
-      "targetId": "req-sli-probe",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-alert--verifies--req-alert",
-      "sourceId": "sc-alert",
-      "targetId": "req-alert",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-escalate--verifies--req-escalate",
-      "sourceId": "sc-escalate",
-      "targetId": "req-escalate",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-hours--verifies--req-hours",
-      "sourceId": "sc-hours",
-      "targetId": "req-hours",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-retention--verifies--req-retention",
-      "sourceId": "sc-retention",
-      "targetId": "req-retention",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-trace--verifies--req-trace",
-      "sourceId": "sc-trace",
-      "targetId": "req-trace",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-sample-head--verifies--req-sample-head",
-      "sourceId": "sc-sample-head",
-      "targetId": "req-sample-head",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-sample-tail--verifies--req-sample-tail",
-      "sourceId": "sc-sample-tail",
-      "targetId": "req-sample-tail",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-sample-all--verifies--req-sample-all",
-      "sourceId": "sc-sample-all",
-      "targetId": "req-sample-all",
-      "relationType": "verifies"
-    },
-    {
-      "id": "sc-health--verifies--req-health",
-      "sourceId": "sc-health",
-      "targetId": "req-health",
-      "relationType": "verifies"
-    },
-    {
-      "id": "ff-sli-request--implements--adr-otel",
-      "sourceId": "ff-sli-request",
-      "targetId": "adr-otel",
+      "id": "target--implements--adr",
+      "sourceId": "target",
+      "targetId": "adr",
       "relationType": "implements"
     },
     {
-      "id": "ff-sli-request--implements--adr-logs",
-      "sourceId": "ff-sli-request",
-      "targetId": "adr-logs",
+      "id": "alert--implements--adr",
+      "sourceId": "alert",
+      "targetId": "adr",
       "relationType": "implements"
     },
     {
-      "id": "ff-probe--implements--adr-otel",
-      "sourceId": "ff-probe",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-probe--implements--adr-logs",
-      "sourceId": "ff-probe",
-      "targetId": "adr-logs",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-paging--implements--adr-oncall",
-      "sourceId": "ff-paging",
-      "targetId": "adr-oncall",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-escalation--implements--adr-oncall",
-      "sourceId": "ff-escalation",
-      "targetId": "adr-oncall",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-hours-routing--implements--adr-hours",
-      "sourceId": "ff-hours-routing",
-      "targetId": "adr-hours",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-retention--implements--adr-otel",
-      "sourceId": "ff-retention",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-retention--implements--adr-logs",
-      "sourceId": "ff-retention",
-      "targetId": "adr-logs",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-trace-propagation--implements--adr-otel",
-      "sourceId": "ff-trace-propagation",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-head-sampling--implements--adr-otel",
-      "sourceId": "ff-head-sampling",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-tail-sampling--implements--adr-otel",
-      "sourceId": "ff-tail-sampling",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-keep-all--implements--adr-otel",
-      "sourceId": "ff-keep-all",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-health--implements--adr-otel",
-      "sourceId": "ff-health",
-      "targetId": "adr-otel",
-      "relationType": "implements"
-    },
-    {
-      "id": "ff-health--implements--adr-logs",
-      "sourceId": "ff-health",
-      "targetId": "adr-logs",
+      "id": "traceable--implements--adr",
+      "sourceId": "traceable",
+      "targetId": "adr",
       "relationType": "implements"
     }
   ]

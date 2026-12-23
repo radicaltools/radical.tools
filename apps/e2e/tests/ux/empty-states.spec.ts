@@ -67,7 +67,7 @@ export const EMPTY_VIEWS: EmptyView[] = [
   { app: 'hub', name: 'search without a result', open: async (page) => {
     await page.goto(`${HUB}/#/browse`)
     await expect(page.getByText('Authentication', { exact: true })).toBeVisible()   // the catalogue has loaded
-    await page.getByPlaceholder('Search concepts…').fill('zzzzqx')
+    await page.getByPlaceholder('Search packs…').fill('zzzzqx')
     await expect(page.getByText('Authentication', { exact: true })).toHaveCount(0)
     await expect(page.locator('.hub-list-msg')).toBeVisible()
     return page.locator('.hub-list')

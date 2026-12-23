@@ -1,10 +1,10 @@
 // ─── Hub catalogue Vite plugin ───────────────────────────────────────────────
 //
-// Serves and bundles the catalogue under the /hub/ URL prefix the apps expect:
+// Serves and bundles the catalogue in the Hub's site, under the address the tools read it from
+// (HUB_DIR, which names the catalogue's version):
 //
-//   hub/<category>/<id>.radical — the concept documents themselves
-//   hub/index.json  — summaries for browsing (built from the `hub` blocks)
-//   hub-data.json   — legacy single-file catalogue for older desktop builds
+//   hub/v2/<category>/<id>.radical — the concept documents themselves
+//   hub/v2/index.json — summaries for browsing (built from the `hub` blocks)
 //
 // In dev these are served from memory by a middleware; at build time this
 // plugin explicitly emits every file (the catalogue sits outside Vite's
@@ -16,11 +16,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { HUB_INDEX_FILE, toLegacyCatalogue } from '@radical/common/hubFormat'
+import { HUB_DIR, HUB_INDEX_FILE } from '@radical/common/hubFormat'
 import {
   CATALOGUE_DIR,
-  HUB_DIR,
-  LEGACY_FILE,
   buildIndex,
   readCatalogue,
   validateCatalogue,
@@ -36,7 +34,6 @@ export function hubCataloguePlugin(opts: { hubDir?: string } = {}): Plugin {
     return entries
   }
   const indexJson = (e: CatalogueEntry[]): string => JSON.stringify(buildIndex(e))
-  const legacyJson = (e: CatalogueEntry[]): string => JSON.stringify(toLegacyCatalogue(e.map((x) => x.doc)))
 
   return {
     name: 'radical:hub-catalogue',
@@ -46,11 +43,12 @@ export function hubCataloguePlugin(opts: { hubDir?: string } = {}): Plugin {
         const send = (body: string): void => {
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
           res.setHeader('Cache-Control', 'no-store')
+          // Studio reads it from another port.
+          res.setHeader('Access-Control-Allow-Origin', '*')
           res.end(body)
         }
         try {
           if (url === `/${HUB_DIR}/${HUB_INDEX_FILE}`) return send(indexJson(load()))
-          if (url === `/${LEGACY_FILE}`) return send(legacyJson(load()))
           if (url.startsWith(`/${HUB_DIR}/`) && url.endsWith('.radical')) {
             const p = resolve(dir, '.' + url.slice(HUB_DIR.length + 1))
             if (!p.startsWith(dir + '/')) { res.statusCode = 403; return res.end() }
@@ -66,7 +64,6 @@ export function hubCataloguePlugin(opts: { hubDir?: string } = {}): Plugin {
     generateBundle() {
       const entries = load()
       this.emitFile({ type: 'asset', fileName: `${HUB_DIR}/${HUB_INDEX_FILE}`, source: indexJson(entries) })
-      this.emitFile({ type: 'asset', fileName: LEGACY_FILE, source: legacyJson(entries) })
       // The concept documents themselves — Vite's publicDir copy doesn't
       // reach them since the catalogue lives outside publicDir, so emit each
       // one explicitly, verbatim (raw bytes, not the parsed-then-restringified doc).

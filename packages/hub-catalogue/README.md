@@ -2,19 +2,17 @@
 
 The Architecture Hub's catalogue of concern packs and the tooling around it.
 
-- `packs/<group>/<id>.ts`: one pack per concern, written as a spec (the
-  default export, type `PackSpec` in `src/packSpec.ts`): its trigger and
-  questions, the need, the requirements with the scenario that verifies each,
-  the decisions per answer, and the fitness functions with their tool, their
-  snippet and the requirements they check.
-- `scopes/<group>.ts`: each group's scope (type `GroupScope` in
-  `scopes/types.ts`): two to four plain questions of its own (SDLC: is it
-  for one's own use, a system an organisation runs, or a product?) and, for
-  every pack of the group, the rule that says whether a system needs to
-  consider it at all (`'always'`, `[]`, or conditions on the answers). The
-  build copies both into each pack's `hub.concern.scope`; a pack's
-  `scopeAnswers` propose answers to its own questions from them. Radical
-  Forge asks the questions of the groups whose packs the model raises.
+- `packs/<group>/<id>.ts`: one best practice, written as a spec (the default
+  export, type `PackSpec` in `src/packSpec.ts`): when it is on, what we do,
+  why, what it costs, at most two questions, and at most three rules, each
+  with how it is measured.
+- `profile.ts`: the project profile, five questions that are the same for
+  every pack: how large the project is, who uses it, what it keeps about
+  people, whether anyone outside calls its API, how soon it must be back.
+  A pack's `on` is its rule on them (`'always'`, or conditions on the
+  answers); `proposes` starts its own questions at another answer for some
+  projects. The build copies both into the pack's `hub.concern.scope`.
+- `triggers.ts`: the queries that find the elements a pack is about.
 - `catalogue/concern/<id>.radical`: the Radical Studio document each spec
   builds, with a `hub` metadata block (format in `@radical/common/hubFormat`).
   `npm run build:packs -w @radical/hub-catalogue` builds every spec (or the
@@ -23,43 +21,72 @@ The Architecture Hub's catalogue of concern packs and the tooling around it.
 - `@radical/hub-catalogue`: `readCatalogue`, `validateCatalogue`, `buildIndex`,
   `CATALOGUE_DIR`.
 - `@radical/hub-catalogue/vite`: `hubCataloguePlugin()`. It serves the catalogue
-  under `/hub/` in dev and emits it at build time.
+  under `/hub/v2/` (`HUB_DIR` in `@radical/common/hubFormat`) in dev and emits it
+  at build time. The number goes up when an installed desktop app would misread
+  the new packs; what the earlier addresses hold stays as it was (ADR *The Hub's
+  catalogue has its version in its address*).
 
 ## The standard
 
-Kept by the build and `tests/concernPacks.test.ts`, as ADR *Concern groups and
-pack standard* decides:
+A pack is read in a minute. Kept by the build and `tests/concernPacks.test.ts`,
+as ADR *The Hub holds best practices, switched on by a project profile* decides:
 
-- `concernPackProblems` (`@radical/common/concerns`): one group of the nine;
-  at least three questions with options, each option saying what it means and
-  when to pick it; at least two sources with links; one need, an ADR marked
-  with the concern, every requirement derived from the need and verified by a
-  scenario, every fitness function implementing an ADR with a `Tool:` line and
-  a fenced snippet; every `{{KEY}}` a question or detail, every detail used,
-  no token in an option's label or description, no detail's value hard-coded
-  beside a `# KEY` comment, no EARS clause starting with its own keyword,
-  every option decided by an element imported for it or a decision naming it,
-  every fitness function imported with a decision it implements.
-- `specProblems` (`src/packSpec.ts`): every requirement named in the `checks`
-  of a fitness function imported whenever it is, or `unchecked` with a reason
-  the team keeps it by hand.
-  A fitness function may bring its `measure` and `metrics` only when a
-  built-in sensor measures it (`PACK_SENSORS`: `github-actions`, `lighthouse`,
-  `machine`), whose metric names are the same in every project: the measure
-  names the sensor alone (its arguments are the project's), and the
-  conditions name no test.
+- `concernPackProblems` (`@radical/common/concerns`): a group, a rule on the
+  profile and a source with a link; one ADR marked with the concern and one to
+  three fitness functions that implement it, for any answers; no need,
+  requirement or scenario; at most two questions (and seven empty places to
+  write in, which count apart), each option saying what it
+  means and changing something; every `{{KEY}}` a question, every question
+  used; and the lengths of `PACK_LIMITS` (a label, the decision, a rule, how it
+  is measured). The limits are ceilings: they never go up to let a pack grow.
+- `specProblems` (`src/packSpec.ts`): a rule's characteristic, trigger and
+  period exist. A rule names a sensor only when a built-in one measures it
+  (`PACK_SENSORS`: `github-actions`, `lighthouse`), whose metric
+  names are the same in every project. Every other rule that counts something
+  brings its condition, and the project the sensor; the rest a test or a review.
 - `boundImportProblems` (`src/packCheck.ts`): imported with every combination
   of answers and bound in a shop model, the pack passes `radical check` apart
-  from the tests the team still has to name.
+  from the measuring that is left to the project.
+- `tests/profile.test.ts`: every pack carries the profile and a rule, four
+  example projects get the packs they need, and what a small shop gets stays
+  under its ceiling.
 
-What the build cannot check is reviewed: one decision has one owner pack and
-the others refer to it in words; every snippet is run against a sample or
-verified against the tool's documentation; numbers come from the details;
-labels read in the sentences they fill.
+A question has a default, or `blank`: an empty place for the project's own
+answer, which the Hub does not propose (Technology stack). `blank` is what the
+texts read until it is given, `hint` says what belongs there, and the decision
+is proposed until then, unless the place is `optional`.
 
-Used by apps/hub (hub.radical.tools) and by apps/studio, which bundles the
-catalogue so Hub import works offline; the MCP server's and the CLI's builds
-ship a copy for `get_issues`, Forge and `radical check`.
+A rule is checked in one way, which its spec says: `metrics`, the condition of
+a rule that counts something, whose metric name means the same in every pack; `sensor`, the same with a
+built-in sensor that measures it; `manual`, a person's review; or `tested`, for
+behaviour, which the team's test checks. The repository brings what measures a
+metric (ADR *Packs name the metric, repositories measure it*); where common
+tools write SARIF, the rule's `measured` gives the `radical sense sarif <file>
+--metric <name>=…` command that needs no script.
+
+- `confirmed: '90d'` beside a number that says less than the rule: a person's
+  review joins the condition, and the rule passes only with both.
+- A limit that old violations may exceed asks for today's number
+  (`x.count <= {{COUNT}}`, default 0), never `<= baseline`: a baseline is the
+  median of earlier runs somebody has to keep, and is not judged without them.
+- A number a pack asks for must be in one of its rules; the build refuses it
+  otherwise.
+
+A pack's `words` are what people search for when they mean it (login, GDPR,
+rollback): the Hub's and Studio's searches read them, and nothing shows them.
+
+An older model keeps its decisions: `formerly` lists the concern ids of the
+packs one took the place of, and an ADR marked with one of them still counts.
+
+Only apps/hub (hub.radical.tools) ships the catalogue. Studio, the MCP server and
+the CLI read the project's Hub over the network (`@radical/common/hubReader`, ADR
+*One Hub address, read live*).
+
+- `./folder` checks a folder of packs and writes its list, for `radical hub build`.
+- `./serve` serves this catalogue, or such a folder, on this computer. Vitest's
+  global setup `./testHub` names it in `RADICAL_HUB`, and `node tools/with-hub.mjs
+  <command>` runs any command with it. A script Node runs as it is imports
+  `./serve.mjs`.
 
 `./vite` is a small CommonJS file that loads `src/vite.ts` through tsx, so
 Vite and electron-vite configs can import it like any other plugin:

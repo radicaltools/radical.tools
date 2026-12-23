@@ -3806,11 +3806,16 @@ span.wiki-link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 [data-theme="light"] .nw-backdrop { --nw-scrim: rgba(20, 30, 60, 0.22); }
 
-.nw {
-  --nw-side-bg: color-mix(in srgb, var(--bg-app) 65%, var(--bg-panel));
+/* For the whole app: the wizard's buttons and inputs are used outside it too. */
+:root {
   --nw-ring: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
   /* White text needs a deeper blue than the dark theme's light accent. */
   --nw-primary: color-mix(in srgb, var(--accent) 35%, #1d4ed8);
+}
+[data-theme="light"] { --nw-primary: var(--accent); }
+
+.nw {
+  --nw-side-bg: color-mix(in srgb, var(--bg-app) 65%, var(--bg-panel));
   width: min(880px, 100%);
   height: min(620px, 100%);
   display: grid;
@@ -3824,7 +3829,6 @@ span.wiki-link:focus-visible { outline: 2px solid var(--accent); outline-offset:
   user-select: text;
   animation: nw-rise 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-[data-theme="light"] .nw { --nw-primary: var(--accent); }
 [data-theme="light"] .nw { box-shadow: 0 24px 64px rgba(20, 30, 60, 0.18), 0 4px 16px rgba(20, 30, 60, 0.08); }
 
 @keyframes nw-fade { from { opacity: 0; } }

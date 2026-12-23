@@ -11,6 +11,8 @@ import type { C4Node, C4Relation, DiagramData } from '@radical/common/c4'
 import { forgeModelCheck, NOT_NEEDED_LABEL, quotesDescription, type ForgeCheck } from '@radical/common/ai/forge'
 import { buildContextMessage } from '@radical/common/ai/systemPrompt'
 import type { CheckConfig } from '@radical/common/check'
+import { ruleInWords } from '@radical/common/concernScope'
+import type { ConcernPack } from '@radical/common/concerns'
 
 /** One thing a brief's model must have, checked without a model. */
 export interface Expectation {
@@ -179,19 +181,28 @@ export function compareRuns(studio: RunSummary, agent: RunSummary, brief: Pick<F
 
 /** The judging model's verdict. */
 /** `score` judges the model of what the brief asks, the packs' elements
- *  left out; `hub`, when the model has packs, whether the packs are what
- *  such a system needs, in proportion to it. */
+ *  left out; `hub`, when the model has packs, whether the packs are those
+ *  their rules call for on what the brief says. */
 export interface Judgement { score: number; reasons: string; hub?: { score: number; reasons: string } }
 
 /** The prompt the judging model gets: the brief; the model as Forge's AI
  *  sees one (bounded), the packs' elements left out; the packs, by their
- *  decisions, with how much they weigh against the brief's own
- *  requirements; and the answer it is to give. */
-export function judgePrompt(brief: Pick<ForgeBrief, 'brief'>, data: DiagramData, weight: Weight = weightOf(data, brief.brief)): string {
+ *  decisions and the rule that switches each on, with how much they weigh
+ *  against the brief's own requirements; the packs of the catalogue left
+ *  out, with their rules; and the answer it is to give. */
+export function judgePrompt(brief: Pick<ForgeBrief, 'brief'>, data: DiagramData, catalogue: ConcernPack[] = [], weight: Weight = weightOf(data, brief.brief)): string {
+  const ruleOf = (pack: ConcernPack | undefined): string => {
+    if (!pack?.concern.scope) return ''
+    return pack.concern.scope.when ? `; for a project where ${ruleInWords(pack.concern.scope)}` : '; for every project'
+  }
   const fromPacks = new Set(weight.packElements)
   const nodes = Object.fromEntries(data.nodes.filter((n) => !fromPacks.has(n.id)).map((n) => [n.id, n]))
   const relations = Object.fromEntries((data.relations as C4Relation[]).filter((r) => !fromPacks.has(r.sourceId) && !fromPacks.has(r.targetId)).map((r) => [r.id, r]))
-  const decisions = data.nodes.filter((n) => fromPacks.has(n.id) && n.type === 'adr').map((n) => `- ${n.label} (${String((n as unknown as { concern?: unknown }).concern)})`)
+  const decisions = data.nodes.filter((n) => fromPacks.has(n.id) && n.type === 'adr').map((n) => {
+    const concern = String((n as unknown as { concern?: unknown }).concern)
+    return `- ${n.label} (${concern})${ruleOf(catalogue.find((p) => p.concern.id === concern))}`
+  })
+  const leftOut = catalogue.filter((p) => !weight.packs.includes(p.concern.id)).map((p) => `- ${p.name} (${p.concern.id})${ruleOf(p)}`)
   const lines = [
     'You review an architecture model an AI made from a person\'s description of a system. It has two parts: the',
     'model of what the description asks for, and cross-cutting decisions brought in from a catalogue of concern',
@@ -205,9 +216,12 @@ export function judgePrompt(brief: Pick<ForgeBrief, 'brief'>, data: DiagramData,
   if (decisions.length) {
     lines.push(
       '',
-      'hub: from 1 to 10, whether the packs are what this system, as the description gives it, needs decided, and in',
-      'proportion to it: 10 is each a decision a careful senior architect would record for such a system and none',
-      'missing; 5 is several it does not need, or packs that outweigh the system; 1 is mostly what it does not need.',
+      'hub: from 1 to 10, whether the right packs came in. The packs are practices for the whole life of a system, not',
+      'only for its requirements, and each has a rule that says for which projects it is meant. Judge the rules against',
+      'the description, not whether you would have such a rule: a pack is right when its rule holds for the system the',
+      'description gives, and missing when its rule holds and it was left out. Where the description does not say, the',
+      'smaller system is assumed. 10 is every pack whose rule holds and no other; 5 is several wrong or missing; 1 is',
+      'mostly wrong ones. Something no pack of the catalogue covers is not missing.',
       'Answer with JSON only: {"score": <1-10>, "reasons": "<three to six sentences>", "hub": {"score": <1-10>, "reasons": "<two to four sentences: which packs fit, which do not, which are missing>"}}.',
     )
   } else {
@@ -219,6 +233,7 @@ export function judgePrompt(brief: Pick<ForgeBrief, 'brief'>, data: DiagramData,
       '',
       `The packs brought in: ${weight.packs.length}, with ${weight.packElements.length} elements, beside the ${weight.fromBrief} requirements that quote the description (${weight.otherRequirements} requirements in all do not). Their decisions:`,
       ...decisions,
+      ...(leftOut.length ? ['', 'The packs of the catalogue left out:', ...leftOut] : []),
     )
   }
   return lines.join('\n')
@@ -245,11 +260,11 @@ export function readJudgement(text: string): Judgement | null {
 }
 
 /** Asks the judging model, on the API with `key` as Studio does. */
-export async function judge(brief: ForgeBrief, data: DiagramData, key: string, model: string): Promise<Judgement> {
+export async function judge(brief: ForgeBrief, data: DiagramData, key: string, model: string, catalogue: ConcernPack[] = []): Promise<Judgement> {
   const client = new Anthropic({ apiKey: key })
   let response: Anthropic.Message
   try {
-    response = await client.messages.create({ model, max_tokens: 16000, messages: [{ role: 'user', content: judgePrompt(brief, data) }] })
+    response = await client.messages.create({ model, max_tokens: 16000, messages: [{ role: 'user', content: judgePrompt(brief, data, catalogue) }] })
   } catch (error) {
     if (error instanceof Anthropic.APIError) throw new Error(`the judging model answered ${error.status}: ${error.message.slice(0, 300)}`)
     throw error

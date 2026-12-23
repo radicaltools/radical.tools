@@ -34,12 +34,12 @@ Architecture diagrams go stale because they are pictures. In radical.tools they 
 - **The code tested against the model.** Radical Crucible runs random sequences of actions and checks the model's rules after every step, sends agents to explore the product, and turns each bug it finds into a test that fails until the bug is fixed.
 - **Your coding agents follow it.** The MCP server lets Claude Code, Codex or Cursor read and edit the model, and `radical check` in CI says where the code and the model part ways.
 - **Bring your own AI.** OpenAI, Anthropic, Gemini, or a local model through Ollama.
-- **Decisions you would forget, asked for.** The [Hub](https://hub.radical.tools)'s concern packs, in nine groups from Secure by Design to UX & Accessibility, each ask a few questions and bring the requirements, the decision, runnable fitness functions and scenarios that fit your answers; `radical check` and the Inspector point out the concerns your model has not decided yet.
+- **Decisions you would forget, asked for.** The [Hub](https://hub.radical.tools) holds 21 best practices, from CI/CD and secrets to accessibility. Each is one decision and at most three rules to check it by. Five questions about the project say which of them it needs: a prototype gets two, a small shop eighteen. `radical check` and the Inspector point out the ones your model has not decided yet.
 
 <table>
   <tr>
     <td width="50%"><img alt="Screen-flow of low-fi UI mockups linked by navigation relations" src="apps/web/screenshots/mockups-light.png"><br><sub><b>UI mockups & screen flows</b>, AI-generated wireframes linked to requirements</sub></td>
-    <td width="50%"><img alt="The Authentication concern pack on the Hub, with its group" src="apps/web/screenshots/hub-catalogue-light.png"><br><sub><b>Concern Hub</b>, packs that settle a concern in a few answers</sub></td>
+    <td width="50%"><img alt="The Authentication concern pack on the Hub, with its group" src="apps/web/screenshots/hub-catalogue-light.png"><br><sub><b>Concern Hub</b>, best practices, each one decision and its rules</sub></td>
   </tr>
   <tr>
     <td width="50%"><img alt="Dependency matrix view of the sample model" src="apps/web/screenshots/matrix-light.png"><br><sub><b>Dependency matrix</b>, one of eight view kinds over the same model</sub></td>
@@ -60,7 +60,7 @@ Architecture diagrams go stale because they are pictures. In radical.tools they 
 - **AI assistant**: chat with OpenAI / Anthropic / Gemini / Ollama to generate and modify diagrams
 - **Radical Forge**: turn a system description into requirements, a domain model, fitness functions, Gherkin scenarios, state machines, processes, UI mockups and a C4 model, one reviewable stage at a time, each filling gaps in the ones before (you keep or reject each such change), and a final review; the description is kept in the model as a Need the requirements derive from
 - **Radical Assay** (experimental): finds the model in existing code, in the web application running on your machine (screens as mockups, the paths a user takes as Playwright tests) and in a desktop application's form files (VB6 screens as mockups with wireframes), in one repository or several. `radical assay extract` reads each repository, folder of code or `.zip` file of code for its facts with their file and line (units of npm, Maven, Gradle, Ant, Go, .NET, Python, PHP, Ruby, Elixir, Rust, VB6 and SQL scripts, deployments, OpenAPI and gRPC, addresses, databases and tables, stored routines (Oracle's PL/SQL packages, T-SQL, PL/pgSQL, MySQL) and the code's calls of them, statuses, entry points, documents, tests from reports) and links the units across repositories; over MCP an agent turns them into C4 elements in a central model, each citing the facts it rests on, the domain from the tables (columns and foreign keys from SQL and ORM classes), processes from the code's entry points and the lifecycles of what it keeps from its statuses, maps them in each repository's `.radical/radical.json`, and proposes the requirements and scenarios it finds in the tests and in code no test checks (a pending test of each written where the repository has a test framework), and the needs, decisions and requirements it finds in documentation (folders, `.zip` files or public links, kept as text so every quotation is checked), written only when the user accepts each; Studio open on the central model shows the run's stages as it goes ([CLI usage](apps/cli/README.md#radical-assay))
-- **Concern Hub**: concern packs in nine groups, one per standard a company keeps (Secure by Design, API Guidelines, Architecture, Coding Standards, SDLC Standard, Tech Radar, Compliance, Operability & Reliability, UX & Accessibility) on [hub.radical.tools](https://hub.radical.tools); a wizard asks a pack's questions and binds the requirements, decision, fitness functions (each with its tool and a snippet) and scenarios to the elements they are about; `radical check` reports undecided concerns (`concern-unaddressed`) and unbound decisions (`concern-unbound`); Radical Forge asks them early and binds them in its C4 stage
+- **Concern Hub**: 21 concern packs in five groups (Code & Delivery, Security, Data, Operations, API & Interface) on [hub.radical.tools](https://hub.radical.tools), each one best practice: a decision and at most three fitness functions. The project profile, five questions kept in `check.json`, switches packs on and off; a wizard asks a pack's one or two questions and binds the decision to the elements it is about, and several packs are added from one list; `radical check` reports undecided concerns (`concern-unaddressed`) and unbound decisions (`concern-unbound`); Radical Forge checks the Hub before and after its C4 stage
 - **Eight view kinds**: Structure, Flow, Hierarchy, Table, Matrix, Wiki, Warnier and Explore, each filtered by a chain of levels (needs → requirements → scenarios) or, for Explore, grown level by level from one element, and kept in folders
 - **Presentations**: slides over views and milestones, built in the left panel from the activity rail and played in the window with a navigation bar
 - **Metamodel editor**: customise node types, relation types, and constraints, with typed properties including references to other elements
@@ -127,6 +127,10 @@ npm run build:web
 # Architecture Hub (hub.radical.tools): dev server / production build
 npm run dev:hub
 npm run build:hub
+
+# Studio and the tools with the packs of this checkout, not hub.radical.tools'
+VITE_RADICAL_HUB=http://localhost:<port of dev:hub> npm run dev:web
+node tools/with-hub.mjs node apps/cli/dist/index.js check
 
 # Check this repository's own architecture model, as CI does
 npm run test:reports
@@ -218,8 +222,9 @@ packages/
                   host (Electron, VS Code webview, browser)
   hub-catalogue/  @radical/hub-catalogue: the Hub's concern packs (specs in
                   packs/<group>/, built into catalogue/concern/ by
-                  npm run build:packs), their validation and the Vite plugin
-                  that serves and bundles them for the Hub and Studio
+                  npm run build:packs), their validation, the Vite plugin
+                  that serves and bundles them for the Hub, and a local Hub
+                  for tests
   node-files/     @radical/node-files: model folders on disk for Node (MCP, CLI)
 .radical/         The architecture model of radical.tools itself (model/), checked in CI; where its elements are built (radical.json), its sensors, Crucible
 infra/            Terraform: AWS S3 + CloudFront + Route53 + IAM (OIDC)

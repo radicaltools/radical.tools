@@ -1,17 +1,20 @@
 // ─── Hub concern pack → live diagram insertion ──────────────────────────────
 // Inserts the part of a concern pack its answers pick into the current
 // document, bound to the elements chosen, as one undo step: the import of
-// the concern wizard (components/ConcernWizard.tsx) and of Radical Forge's
+// the concern wizard (components/ConcernWizard.tsx), of the list of several
+// packs (components/HubPackList.tsx) and of Radical Forge's
 // Requirements stage. What to insert comes from @radical/common/concerns,
 // which the MCP server uses too.
 
 import type { ConceptInsert } from '@radical/common/hubImport'
-import { buildConcernInsert } from '@radical/common/concerns'
+import { bindProblem, bindSuggestions, buildConcernInsert, isConcernPack, type BindSuggestion } from '@radical/common/concerns'
+import { scopeAnswersFor, type ScopeAnswers } from '@radical/common/concernScope'
+import type { Metamodel } from '@radical/common/metamodel'
 import { freeSpotNear } from '@radical/layout/geometry'
 import { computeViewNodeSet } from '@radical/layout/viewInput'
 import { useDiagramStore } from '@radical/ui/store/diagramStore'
 import type { HubConcept } from '@radical/ui/store/hubStore'
-import { addToViewList, type DiagramView } from '@radical/common/c4'
+import { addToViewList, type C4Node, type C4Relation, type DiagramView } from '@radical/common/c4'
 
 export interface ImportHubConceptResult {
   nodeIds: string[]
@@ -24,8 +27,7 @@ export interface ImportHubConceptResult {
  *  another perspective (editAsDesigner), where the view Designer has open is
  *  none the user chose. Throws when the answers or an element do not fit
  *  the pack, or an element is not in the model. */
-/** `scope`: the pack's group's scope answers, which leave out what a smaller system does not need. */
-export function importConcernPackIntoDiagram(concept: HubConcept, answers: Record<string, string>, elementIds: string[], intoOpenView = true, scope?: Record<string, string>): ImportHubConceptResult & { insert: ConceptInsert } {
+export function importConcernPackIntoDiagram(concept: HubConcept, answers: Record<string, string>, elementIds: string[], intoOpenView = true): ImportHubConceptResult & { insert: ConceptInsert } {
   const store = useDiagramStore.getState()
   // As forge_import_hub_concept: an element the model does not have is refused, not dropped.
   const missing = elementIds.find((id) => !store.c4Nodes[id])
@@ -41,7 +43,6 @@ export function importConcernPackIntoDiagram(concept: HubConcept, answers: Recor
 
   const insert = buildConcernInsert(concept, {
     answers,
-    ...(scope ? { scope } : {}),
     elements: elementIds.map((id) => store.c4Nodes[id]),
     nodes: store.c4Nodes,
     metamodel: store.metamodel,
@@ -69,6 +70,42 @@ export function importConcernPackIntoDiagram(concept: HubConcept, answers: Recor
   useDiagramStore.getState()._placeOnAllElements()
   store._sync()
   return { nodeIds: Object.keys(insert.nodes), insert }
+}
+
+/** A pack to add, with the answers and the elements chosen for it. */
+export interface PackToAdd {
+  concept: HubConcept
+  answers: Record<string, string>
+  elements: string[]
+}
+
+/** Adds several packs at once, as one undo step: each in its own view alone,
+ *  since the dozens of elements they bring would bury the view open. */
+export function importConcernPacksIntoDiagram(packs: PackToAdd[]): ConceptInsert[] {
+  return useDiagramStore.getState()._asOneStep(() =>
+    packs.map((p) => importConcernPackIntoDiagram(p.concept, p.answers, p.elements, false).insert))
+}
+
+/** The answers a pack's questions open on: what the project profile
+ *  proposes, else each question's default. */
+export function openingAnswers(concept: HubConcept, profile: ScopeAnswers | undefined): Record<string, string> {
+  return {
+    ...Object.fromEntries((concept.templateParams ?? []).map((p) => [p.key, p.defaultValue ?? ''])),
+    ...(profile ? scopeAnswersFor(concept.concern?.scopeAnswers, concept.concern?.scope?.questions, profile) : {}),
+  }
+}
+
+/** Where a pack can be bound: best first (bindSuggestions), then every other
+ *  element that can carry it, the selected one first. */
+export function placesFor(concept: HubConcept, nodes: Record<string, C4Node>, relations: Record<string, C4Relation>, metamodel: Metamodel | undefined, selectedNodeId: string | null): { suggestions: BindSuggestion[]; others: string[] } {
+  if (!isConcernPack(concept)) return { suggestions: [], others: [] }
+  const suggestions = bindSuggestions(concept, nodes, relations, metamodel)
+  const offered = new Set(suggestions.map((c) => c.id))
+  const others = Object.values(nodes)
+    .filter((n) => !offered.has(n.id) && !bindProblem(n, metamodel))
+    .sort((a, b) => Number(b.id === selectedNodeId) - Number(a.id === selectedNodeId) || a.label.localeCompare(b.label))
+    .map((n) => n.id)
+  return { suggestions, others }
 }
 
 /** The pack's views, for a pack imported in a milestone: views are the live

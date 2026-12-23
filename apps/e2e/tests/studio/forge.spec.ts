@@ -1,7 +1,6 @@
 import type { Locator, Page, Route } from '@playwright/test'
 import { test, expect, fixture } from '../../support/fixtures'
 import { ModelFolder, test as folderTest } from '../../support/folder'
-import { HUB_PORT } from '../../playwright.config'
 import { CHECK_RULES, FOLDER_RULES } from '@radical/common/check'
 import { deserializeFromMdFolder } from '@radical/common/formats/mdFolder'
 
@@ -46,13 +45,8 @@ interface ScriptOptions {
  *  follow-up rounds, then a summary; the Hub check as `options.hub` says. */
 async function scriptAnthropic(page: Page, stages: ScriptedStage[], options: ScriptOptions = {}): Promise<string[]> {
   const stagePrompts: string[] = []
-  // The Hub's catalogue, bundled with this build: none unless the test asks for the Hub check.
-  if (!options.hub) await page.route(/\/hub\/index\.json$/, (route) => route.fulfill({ contentType: 'application/json', body: '[]' }))
-  // The Hub's packs, from this build's Hub instead of hub.radical.tools.
-  else await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
-    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
-    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
-  })
+  // The Hub has no pack unless the test asks for the Hub check.
+  if (!options.hub) await page.route(/\/hub\/v\d+\/index\.json$/, (route) => route.fulfill({ contentType: 'application/json', body: '[]' }))
   await page.addInitScript(() => {
     localStorage.setItem('radical-ai-settings', JSON.stringify({
       enabled: true,
@@ -115,7 +109,7 @@ async function dropProposedPacks(scope: Page | Locator): Promise<void> {
 }
 
 /** On to the Hub check's page of the questions of the pack named (one pack a
- *  page, after the scope questions and the packs). */
+ *  page, after the project profile and the packs). */
 async function hubPackPage(page: Page, name: string): Promise<Locator> {
   const hub = page.getByTestId('forge-hub')
   const next = page.getByRole('button', { name: NEXT_PACK })
@@ -127,10 +121,12 @@ async function hubPackPage(page: Page, name: string): Promise<Locator> {
 }
 
 /** On through the Hub check's pack pages left, then Bring in. */
-async function bringIn(page: Page): Promise<void> {
+async function bringIn(page: Page, twice = false): Promise<void> {
   const next = page.getByRole('button', { name: NEXT_PACK })
   while (await next.count()) await next.click()
-  await page.getByRole('button', { name: 'Bring in' }).click()
+  const button = page.getByRole('button', { name: 'Bring in' })
+  if (twice) await button.evaluate((el: HTMLElement) => { el.click(); el.click() })
+  else await button.click()
 }
 
 const requirement = (i: number): ToolUse => ({
@@ -508,18 +504,15 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
     { task: /derive the C4/, calls: bookshopC4 },
   ], {
     hub: (prompt) => prompt.includes('finished the \\"Mockups\\" stage') ? {
-      scope: [{ group: 'security', key: 'EXPOSURE', answer: 'customers', because: 'Readers browse the catalogue' }],
+      scope: [{ group: 'project', key: 'USERS', answer: 'public', because: 'Readers browse the catalogue' }, { group: 'project', key: 'DATA', answer: 'personal', because: 'a reservation needs a name' }],
       packs: [{ id: 'concern-authentication', because: 'readers reserve books, so who they are must be known' }],
-      answers: [
-        { pack: 'concern-authentication', key: 'IDENTITY', answer: 'none', because: 'nobody needs an account' },
-        { pack: 'concern-authentication', key: 'MACHINE', answer: 'none', because: 'nobody needs an account' },
-      ],
+      answers: [{ pack: 'concern-authentication', key: 'SIGN_IN', answer: 'own', because: 'an account in our shop' }],
     } : {},
   })
   await studio.open('v-context')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Radical Forge…' }).click()
-  await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue and reserve books; nobody needs an account.')
+  await page.locator('.forge-textarea').fill('# Book shop\n\nReaders browse the catalogue and reserve books with an account in our shop.')
   await page.getByRole('group', { name: 'Views' }).getByLabel(/Layer canvases/).check()
   await page.getByRole('button', { name: 'Start with Requirements →' }).click()
   // Requirements asks no pack: its own questions only.
@@ -536,10 +529,15 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
   await expect(hub).toBeVisible()
   const auth = hub.locator('li[data-pack="concern-authentication"]')
   await expect(auth).toContainText('proposed: readers reserve books, so who they are must be known')
-  // Its group asks its scope questions, the AI's answer marked with the description's words; its rule checks it.
-  const exposure = hub.locator('.forge-clarify-q', { hasText: 'Who can reach it?' })
-  await expect(exposure.getByLabel('our customers and staff')).toBeChecked()
-  await expect(exposure.locator('.forge-clarify-quote')).toHaveText('Readers browse the catalogue')
+  // The project profile is asked, the AI's answer marked with the description's words; the pack's rule checks it.
+  const users = hub.locator('.forge-clarify-q', { hasText: 'Who uses it?' })
+  await expect(users.getByLabel('customers or anyone')).toBeChecked()
+  await expect(users.locator('.forge-clarify-quote')).toHaveText('Readers browse the catalogue')
+  // What it keeps about people, which the description implies and does not say: the AI's guess, shown as one.
+  const data = hub.locator('.forge-clarify-q', { hasText: 'What does it keep about people?' })
+  await expect(data.getByLabel('ordinary personal data')).toBeChecked()
+  await expect(data.locator('.forge-guess')).toHaveText('A guess, not in your description: a reservation needs a name')
+  await expect(data.locator('.forge-clarify-quote')).toHaveCount(0)
   await expect(auth.getByRole('checkbox')).toBeChecked()
   // A click on a pack's chip toggles it and moves nothing else: the page does not scroll away from Studio.
   await auth.locator('.forge-chip').click()
@@ -550,8 +548,8 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
   // Its own questions on a page of their own, the answers the description gives proposed.
   const page2 = await hubPackPage(page, 'Authentication')
   const sign = page2.locator('.forge-clarify-q', { hasText: 'How do people sign in?' })
-  await expect(sign.getByLabel('nobody signs in')).toBeChecked()
-  await expect(sign.locator('.forge-clarify-quote')).toHaveText('nobody needs an account')
+  await expect(sign.getByLabel(/^our own accounts/)).toBeChecked()
+  await expect(sign.locator('.forge-clarify-quote')).toHaveText('an account in our shop')
   await page.locator('.forge-panel').screenshot({ path: test.info().outputPath('hub-check.png') })
   await bringIn(page)
   await expect(page.locator('.forge-step.active')).toHaveText('C4')
@@ -560,7 +558,7 @@ test('the Hub check before C4 brings in a pack the AI proposes, with its answers
   const stored = async () => await studio.storedDoc() as unknown as { nodes: Array<{ id: string; type: string; label: string; concern?: string }>; relations: Array<{ sourceId: string; targetId: string; relationType?: string }> }
   await expect.poll(async () => (await stored()).nodes.some((n) => n.type === 'adr')).toBe(true)
   const adr = (await stored()).nodes.find((n) => n.type === 'adr')!
-  expect(adr).toMatchObject({ label: 'Nobody signs in', concern: 'authentication' })
+  expect(adr).toMatchObject({ label: 'Authentication', concern: 'authentication' })
   expect((await stored()).relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(false)
   // C4 builds on it, makes what it is about, and binds it there.
   await page.getByRole('button', { name: 'Generate C4 model' }).click()
@@ -581,7 +579,7 @@ test('the Forge panel has one action bar: one row at every step, the main action
     ],
     hub: (prompt) => prompt.includes('finished the \\"Mockups\\" stage') ? {
       packs: [{ id: 'concern-authentication', because: 'readers reserve books, so who they are must be known' }],
-      answers: [{ pack: 'concern-authentication', key: 'IDENTITY', answer: 'none', because: 'nobody needs an account' }],
+      answers: [{ pack: 'concern-authentication', key: 'SIGN_IN', answer: 'own', because: 'nobody needs an account' }],
     } : {},
   })
   await studio.open('v-context')
@@ -662,14 +660,14 @@ test('the Forge panel has one action bar: one row at every step, the main action
   expect(new Set(heights).size, `the bar's height at every step: ${heights.join(', ')}`).toBe(1)
 })
 
-test('after the C4 stage the Hub check asks the scope questions of the groups its packs raise, checks what their rules pick, re-checks a group when its answer changes, and records the raised packs left out in one ADR (Hub check before and after C4)', async ({ page, studio }) => {
+test('after the C4 stage the Hub check asks the project profile, checks what it switches on, checks a pack again when its answer changes, and records what is on and left out in one ADR (Hub check before and after C4)', async ({ page, studio }) => {
   await emptyRadical(studio)
   await scriptAnthropic(page, [
     { task: /extract its functional requirements/, calls: [requirement(1)] },
     { task: /derive the C4/, calls: bookshopC4 },
   ], {
     hub: (prompt) => prompt.includes('finished the \\"C4 model\\" stage')
-      ? { scope: [{ group: 'security', key: 'TENANCY', answer: 'one', because: 'pick it up in the shop' }] }
+      ? { scope: [{ group: 'project', key: 'DATA', answer: 'none', because: 'pick it up in the shop' }] }
       : {},
   })
   await startForge(page, studio)
@@ -681,20 +679,25 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   const hub = page.getByTestId('forge-hub')
   await expect(hub).toBeVisible({ timeout: 30_000 })
   const auth = hub.locator('li[data-pack="concern-authentication"]')
-  const tenants = hub.locator('li[data-pack="concern-tenant-isolation"]')
+  const personal = hub.locator('li[data-pack="concern-personal-data"]')
   await expect(auth).toContainText('open for')
-  await expect(tenants).toContainText('open for Orders DB')
-  // Authentication is in scope for any system; tenant isolation only for several customer organisations.
+  await expect(personal).toContainText('open for Orders DB')
+  // Authentication is on once people other than its makers use it; personal data only where there is some.
   await expect(auth.getByRole('checkbox')).toBeChecked()
-  await expect(tenants.getByRole('checkbox')).not.toBeChecked()
-  const tenancy = hub.locator('.forge-clarify-q', { hasText: 'How many customer organisations does one running copy serve?' })
-  await expect(tenancy.getByLabel('one organisation')).toBeChecked()
-  await expect(tenancy.locator('.forge-clarify-quote')).toHaveText('pick it up in the shop')
-  // Another answer: its group's rules check it; back, unchecked again.
-  await tenancy.getByLabel('several, sharing').check()
-  await expect(tenants.getByRole('checkbox')).toBeChecked()
-  await tenancy.getByLabel('one organisation').check()
-  await expect(tenants.getByRole('checkbox')).not.toBeChecked()
+  await expect(personal.getByRole('checkbox')).not.toBeChecked()
+  const data = hub.locator('.forge-clarify-q', { hasText: 'What does it keep about people?' })
+  await expect(data.getByLabel('nothing')).toBeChecked()
+  await expect(data.locator('.forge-clarify-quote')).toHaveText('pick it up in the shop')
+  // Another answer switches the pack on; back, it is off again.
+  await data.getByLabel('ordinary personal data').check()
+  await expect(personal.getByRole('checkbox')).toBeChecked()
+  await data.getByLabel('nothing').check()
+  await expect(personal.getByRole('checkbox')).not.toBeChecked()
+  // One that is on, left out by hand: the only one the record names.
+  const input = hub.locator('li[data-pack="concern-code-quality"]')
+  await expect(input.getByRole('checkbox')).toBeChecked()
+  await input.locator('.forge-chip').click()
+  await expect(input.getByRole('checkbox')).not.toBeChecked()
   const raised = await hub.locator('li[data-pack]').count()
   const kept = await hub.locator('li[data-pack] input:checked').count()
   expect(kept).toBeGreaterThan(0)
@@ -717,7 +720,8 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   await expect(page.locator('.forge-title-row')).toBeInViewport()
   await last.locator('.forge-chip').click()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await bringIn(page)
+  // Pressed twice, it brings each pack in once.
+  await bringIn(page, true)
   await expect(page.locator('.forge-step.active')).toHaveText('Review', { timeout: 30_000 })
 
   // What was kept came in bound where it applies; what was left out is one ADR, marked with each.
@@ -726,14 +730,14 @@ test('after the C4 stage the Hub check asks the scope questions of the groups it
   const saved = await studio.storedDoc() as unknown as Saved
   const web = saved.nodes.find((n) => n.label === 'Storefront')!
   const authAdrs = saved.nodes.filter((n) => n.type === 'adr' && n.concern === 'authentication')
-  expect(authAdrs.length).toBeGreaterThan(0)
+  expect(authAdrs).toHaveLength(1)
   const constrained = (id: unknown) => saved.relations.filter((r) => r.sourceId === id && r.relationType === 'constrains').map((r) => r.targetId)
   expect(authAdrs.some((a) => constrained(a.id).some((t) => t === web.id || t === web.parentId))).toBe(true)
   const notNeeded = saved.nodes.filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')
   expect(notNeeded).toHaveLength(1)
   expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
-  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toContain('tenant-isolation')
-  expect(String(notNeeded[0].concern).split(',')).toHaveLength(raised - kept)
+  // What the profile switches off needs no record.
+  expect(notNeeded[0].concern).toBe('code-quality')
 })
 
 /** Whether every button of `dialog` is the one a click at its centre hits. */
@@ -1324,8 +1328,8 @@ folderTest('a run ends with the model passing its check.json: the Hub check brin
   const hub = forge.getByTestId('forge-hub')
   await expect(hub).toBeVisible({ timeout: 30_000 })
   const boxes = await hub.locator('li[data-pack] input[type="checkbox"]').all()
-  const raised = boxes.length
-  expect(await hub.locator('li[data-pack] input:checked').count()).toBeGreaterThan(0)
+  const on = await hub.locator('li[data-pack] input:checked').count()
+  expect(on).toBeGreaterThan(1)
   // Keep the first checked pack; uncheck the other checked ones.
   let kept = false
   for (const box of boxes) {
@@ -1354,7 +1358,9 @@ folderTest('a run ends with the model passing its check.json: the Hub check brin
   const saved = deserializeFromMdFolder(await folder.files()).data as unknown as { nodes: Record<string, Record<string, unknown>>; relations: Record<string, Record<string, unknown>> }
   const notNeeded = Object.values(saved.nodes).filter((n) => n.type === 'adr' && n.concern_outcome === 'not-needed')
   expect(notNeeded[0]).toMatchObject({ status: 'accepted', label: 'Concerns not needed' })
-  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(raised - 1)
+  expect(String(notNeeded[0].concern).split(',').map((c) => c.trim())).toHaveLength(on - 1)
+  // The project profile the check went by is in check.json.
+  expect(Object.keys(JSON.parse((await folder.files())['check.json']).profile)).toEqual(['SIZE', 'USERS', 'DATA', 'API', 'DOWNTIME'])
   expect(Object.values(saved.relations).some((r) => r.sourceId === notNeeded[0].id && r.relationType === 'constrains')).toBe(true)
   // One finding at a time: its prompt names that one, and the card says what came of each.
   const checkPrompt = stagePrompts.find((p) => p.includes('goes through the model\'s findings of radical check'))!

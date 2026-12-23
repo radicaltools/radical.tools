@@ -159,6 +159,9 @@ export function parseCheckConfig(text: string): CheckConfig {
       if (typeof min !== 'number' || !(min >= 0 && min <= 100)) throw new Error(`goal "${id}" needs a "min" from 0 to 100 (percent)`)
     }
   }
+  const profile = (data as CheckConfig).profile as unknown
+  if (profile !== undefined && (typeof profile !== 'object' || profile === null || Array.isArray(profile) || !Object.values(profile).every((v) => typeof v === 'string')))
+    throw new Error('"profile" is an object of answers to the project profile, by question')
   const adopt = (data as CheckConfig).adopt
   if (adopt !== undefined && typeof adopt !== 'boolean') throw new Error('"adopt" is true while check.json waits for the baselines of its first run (radical check --adopt), else left out')
   const ci = (data as CheckConfig).ci

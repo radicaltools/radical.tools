@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A project names its Hub, and every tool reads that one.** `"hub": "https://hub.example.com"` in the repository's `.radical/radical.json` makes a Hub of your company, or any other, the one Studio, `radical check`, the MCP server and Radical Forge take the packs from; without it, it is hub.radical.tools. For a model with no repository the address is in *Settings → Radical Hub…*. A Hub other than hub.radical.tools is read once you accept it, with a button in Studio or `radical hub trust`; in CI the repository's entry is enough.
+- **`radical hub`**: says which Hub the project uses, changes it (`use <address>`), copies the packs of a Hub into a folder (`copy <folder>`) and makes a folder of packs a Hub (`build <folder>`), which any web server can serve.
+- **A Hub that is away is said.** The tools use the packs they read last and say from when they are. With none kept, `radical check`, the Inspector and `get_issues` say that open decisions were not checked (`hub-not-read`), instead of showing none.
+- **The project profile.** Five questions about the project (its size, who uses it, what it keeps about people, whether anyone outside calls its API, how soon it must be back when it stops) say which of the Hub's packs it needs. Asked once, in Studio's Hub dialog, by Radical Forge or over MCP (`set_project_profile`), the answers are kept as `profile` in the model's `check.json`. `radical check`, the Inspector and `get_issues` then report an undecided concern only for a pack that is on. A model without a profile is checked as before.
+- **Your packs, on the Hub.** The five questions are on the Hub's first page: it names the packs a project needs, the catalogue lists them apart from the others, and the page's link holds the answers. *Add all to Studio* hands Studio the packs and the answers, which a model without a profile keeps as its own.
+- **A pack reads as one page** on the Hub: the decision, why, what it costs, and each rule with the condition it passes by, how it is measured and who checks it. Canvas, Wiki and Table are beside it.
+- **A linter's or a scanner's findings under the name a rule asks for.** `radical sense sarif <file> --metric code.linter-errors=errors` counts findings, errors, security findings or the findings of given rules over every tool, so a pack's rule is measured without a script.
+- **Several packs are added at once.** A Hub link with more than one pack, or *Add all …* in Studio's Hub dialog, shows them on one list, each with its decision and the elements it is for: untick what you do not want, change the answers of any, and add the rest as one undo step. The wizards of the packs no longer open one after another. A pack the model has decided on already comes unticked, and the dialog says so beside it.
+- Studio's concern wizard opens a pack's questions on the answers the project profile proposes, as Radical Forge does.
+- Each pack says for which projects it is on, on the Hub and in Studio's dialog, where the packs that are off stay in the list with the answer that would switch them on.
+- On the Hub, a pack lists the standards and references it rests on, a question that asks for a number or a text is answered beside the pack like the others, and the search finds a pack by the words people use for it (login, GDPR, rollback).
+
+- **Tests, a pack**: new code comes with tests, each main journey has one, and no test passes by chance.
+- **Technology stack, a pack with empty places.** The team writes what the frontend, the backend, the database, the communication and the infrastructure are built on, anything else, and why; the Hub proposes no technology. While a place other than *Other* is empty, the decision comes in as proposed, on the Hub, in Studio, in Radical Forge and over MCP, and `radical check` goes on asking for it. Its two rules: nothing in use that the decision does not name, and no version its maker has stopped supporting.
+
+### Fixed
+- The Inspector and Radical Forge in Studio read their concern packs from a copy that only a development build had, so on studio.radical.tools and in the desktop app they reported no open decision.
+- Radical Forge's last check brought in a second copy of a pack it had decided on earlier, when elements made later raised the concern again. The decision it has, and its rules, now cover those elements too, also in its Hub check, over MCP and with `forge_import_hub_concept`; there, other answers still make a second decision.
+- A link to a pack the Hub no longer has opens the pack that took its place, on the Hub and in Studio, or says that there is none. The Hub waited for it without end, and Studio left it out in silence.
+- A question that asks for a number takes a plain number: `80%` came into the text as `80%%`.
+- Packs and answers sent to a model read from GitHub are refused, with the reason. Studio said they were in the model, and they were gone after a reload.
+- Cancelling one pack of a Hub link with several lost the packs after it, or brought the cancelled one back. They are on one list now.
+- The Hub's first page no longer moves while the catalogue loads, a pack opened from it closes back to it, and each group in the catalogue counts the packs the search finds.
+- An open pack fits a phone's screen on the Hub: the close button was off the screen and the text a narrow strip.
+
+### Changed
+- **The packs always come from the Hub.** Studio, the CLI and the MCP server carry no copy any more, so a new pack reaches a project without a new version of a tool. `radical check` and the MCP server now need the network for the rules on open decisions, or the packs kept from the last time.
+- **The Hub's catalogue has a new address, `hub/v2/`.** A desktop app of version 0.7.2 or older goes on offering the packs it knows until it is updated: it reads the old address, which stays as it was. It would have written an empty Technology stack into the model as an accepted decision.
+- **The Hub holds best practices only.** 21 packs in five groups (Code & Delivery, Security, Data, Operations, API & Interface) take the place of the packs in nine. A pack is now one decision and at most three rules, a fitness function each, with at most two questions, and is read in a minute. It says what to measure; how is up to the project. It brings no need, requirements, scenarios or code snippets any more. **New imports only: what a model already imported stays as it is**, and a decision marked with the concern of an older pack still counts for the one that took its place.
+- **A Hub rule says what number has to come out.** A rule that counts something brings its condition (`modules.cycles == 0`, `backup.age <= 24 h`, or `<= 12`, today's number, where old violations may stay), under a metric name that means the same in every pack; the repository brings the script that measures it. Where the number says less than the rule, as with the number of required checks of a CI gate, a person's review is asked for beside it. A rule kept by a person brings `review(…) passed`, and one about behaviour waits for the team's test. `forge_import_hub_concept` lists what is left to measure, to test and to review.
+- The Hub's CI/CD practice names the checks a pipeline runs on every pull request: build, tests, linter, static code analysis, dependency check, secret scan and radical check, and a scan of container images and infrastructure code where there are any. How strict each one is, its own practice decides.
+- Forge's Hub check asks the project profile where it asked each group's questions, and records as not needed only the packs that are on and left out. When your description implies who uses the system or what it keeps about people without saying it, the question starts at the AI's guess, marked as one, so that a shop does not go without Personal data. A guess that would switch a pack off is left out.
+- `radical check` reports a question or an answer in `check.json`'s `profile` that the Hub does not have (`project-profile`, an error).
+- A concern recorded as not needed under an older pack does not settle the practice that took the pack's place: it is asked about once more.
+
 ## [0.7.2] - 2026-12-21
 
 ### Fixed

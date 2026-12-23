@@ -43,6 +43,21 @@ describe('radical sense sarif', () => {
     expect(values).not.toHaveProperty(['CodeQL rule{rule=js/polynomial-redos}'])
   })
 
+  it('gives a count over every tool the name a rule of a pack asks for (Linter errors counted without a script)', async () => {
+    const lint = sarif({ ...run([
+      finding('complexity', { level: 'error' }), finding('complexity', { level: 'error', suppressions: [{ kind: 'external' }] }),
+      finding('semi', { level: 'error' }), finding('style', { level: 'warning' }), finding('strict'), finding('style'),
+    ], [{ ...rule('strict'), defaultConfiguration: { level: 'error' } } as never, rule('style')]) })
+    const cwd = await folder({ 'lint.sarif': lint, 'scan.sarif': sarif(run([finding('inject')])) })
+    const named = async (...metric: string[]) => Object.fromEntries((await sarifAdapter.measure({ args: ['lint.sarif', 'scan.sarif'], options: { metric }, cwd })).filter((v) => !v.metric.startsWith('sarif.')).map((v) => [v.metric, v.value]))
+    // A finding without a level has its rule's, else it is a warning.
+    expect(await named('code.linter-errors=errors', 'code.complex-functions=rule:complexity', 'all=findings', 'input.injection-findings=security', 'two=rule:semi,strict'))
+      .toEqual({ 'code.linter-errors': 3, 'code.complex-functions': 1, all: 6, 'input.injection-findings': 1, two: 2 })
+    expect(await named()).toEqual({})
+    await expect(named('code.linter-errors=problems')).rejects.toThrow('"problems" is no count; it is one of findings, errors, security or rule:<id>[,<id>]')
+    await expect(named('errors')).rejects.toThrow('is not <metric>=<count>')
+  })
+
   it('counts a clean run as zeros, and a tool over all the files named', async () => {
     expect(flat(await measure({ 'a.sarif': sarif(run([])) }, 'a.sarif'))).toMatchObject({ 'Scan findings': 0, 'Scan security': 0, 'Scan suppressed': 0, 'Scan rules': 4 })
     const both = flat(await measure({ 'a.sarif': sarif(run([finding('inject')])), 'b/c.sarif': sarif(run([finding('inject'), finding('style')])) }, 'a.sarif', 'b'))

@@ -31,6 +31,7 @@
       "max": 52
     },
     "concern-unbound": "error",
+    "project-profile": "error",
     "scenario-without-metrics": "error",
     "scenario-not-verified-here": "error",
     "model-names-tests": "error",
@@ -114,5 +115,12 @@
     "tests-bound": {
       "min": 100
     }
+  },
+  "profile": {
+    "SIZE": "small",
+    "USERS": "public",
+    "DATA": "none",
+    "API": "no",
+    "DOWNTIME": "day"
   }
 }

@@ -6,6 +6,7 @@
 // ids come from a fixed sequence in both, so the recorded tool calls name
 // the elements the replay makes.
 
+import { serveHub } from './hub'
 import type { Locator, Page, Route } from '@playwright/test'
 import { HUB_PORT } from '../playwright.config'
 
@@ -76,10 +77,7 @@ export async function prepareStudio(page: Page, opts: { key: string; model: stri
   }, [opts.key, opts.model, FORGE_DOC_ID] as const)
   // The Hub's concern packs of this build, not hub.radical.tools': a
   // recording holds the packs it was made with.
-  await page.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
-    const response = await route.fetch({ url: `http://localhost:${HUB_PORT}` + new URL(route.request().url()).pathname })
-    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
-  })
+  await serveHub(page, HUB_PORT)
 }
 
 const signatureOf = (body: { messages?: Array<{ content?: unknown }> }): string => {

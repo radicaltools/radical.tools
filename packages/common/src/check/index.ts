@@ -19,10 +19,13 @@ import { BOUND_TESTS, computeEvidence, sensorsRead, withBoundTests, type Evidenc
 import { ADOPT_MESSAGE, ADOPT_RULE, existingCodeCheckConfig as existingCodeProfile, strictCheckConfig as strictProfile } from './profiles'
 import { CHECK_METRICS, GOAL_RULE, isMetricId, measureGoals, type CheckDimension, type CheckMetricResult, type GoalSetting } from './goals'
 import { NOT_RUN_RULE, bestEvidence, notRunFindings, waitingChecks } from './notRun'
+import { HUB_READERS, HUB_RULE, hubFindings, readsHub } from './hub'
+import { hubKnown, type CheckedHub } from '../hubReader'
 import type { TestCase } from './reports'
 import { CHECK_CONFIG_FILE } from './files'
 import type { Measurement } from './metrics'
 import type { ConcernPack } from '../concerns'
+import type { ScopeAnswers } from '../concernScope'
 
 export { currentNeedText, fragmentWords, quoteFound } from './words'
 export { CHECK_RULES, hardValues, needAnswers, needParts, quoteFragments, quoteSenseGaps, quoteValueGaps, readValues, relationsOf, verifiedHere, WORD_RULES, wordFindings, type CheckRule, type CheckSeverity, type CheckModel, type RepositoryMapping, type RuleFinding } from './rules'
@@ -32,6 +35,7 @@ export { TRACE_TYPES, formatTrace, rankOf, traceGap, traceOf, traceTypeLabel, ty
 export { CHECK_CONFIG_FILE, CI_ARTIFACTS_HINT, CI_FETCH_FILE, MEASUREMENTS_FILE, TEST_RESULTS_FILE, ciFetchProblem, parseCiFetch, serializeCiFetch, type CiFetch, type CiFetchOutcome, parseCheckConfig, parseTestResults, serializeTestResults, testsRanAt, withEarlierResults, type CiRun, type CiSource, type KeptCases, type TestResults } from './files'
 export { BOUND_TESTS, ELEMENT_LABEL, TESTED_TYPES, appliedElements, computeEvidence, conditionResults, conditionsOf, measuredElements, withBoundTests, type Evidence, type EvidenceEntry, type CheckedStatus, type VerifiedStatus, type TestOutcome, type ConditionOutcome, type ConditionResult } from './evidence'
 export { MACHINE_SPEED_METRIC, MACHINE_WORK_METRIC, METRICS_FORMAT, REVIEW_METRIC, convertUnit, machineSpeedAt, scaledLimit, evaluateMetric, fitnessResult, formatAge, latestMeasurement, mergeMeasurements, metricsFileProblems, parseCombine, parseCondition, parseConditions, parseMaxAge, parseMeasurementStore, parseBaselineStore, parseMetricsFile, serializeMeasurementStore, serializeMetricsFile, type Combine, type Condition, type Measurement, type MeasurementStore, type MetricsFile } from './metrics'
+export { HUB_RULE, readsHub } from './hub'
 export { NOT_RUN_RULE, notCheckedCount, type EvidenceKind } from './notRun'
 export { REVIEWS_FILE, REVIEWS_FORMAT, addReview, parseReviewsFile, reviewMeasurements, type Review, type ReviewsFile } from './reviews'
 export { SENSOR_NAMES, commandWords, isSensorName, parseMeasure, type MeasureLine } from './sensors'
@@ -56,7 +60,7 @@ const STALE_REFERENCE = 'stale-reference'
 
 /** The rules that read the model (checkData), whether it is in a folder or
  *  in memory. */
-const MODEL_RULE_IDS = new Set([STALE_REFERENCE, ...CHECK_RULES.map((r) => r.id), NOT_RUN_RULE.id, GOAL_RULE.id, ADOPT_RULE.id])
+const MODEL_RULE_IDS = new Set([STALE_REFERENCE, ...CHECK_RULES.map((r) => r.id), HUB_RULE.id, NOT_RUN_RULE.id, GOAL_RULE.id, ADOPT_RULE.id])
 
 export interface CheckFinding extends RuleFinding {
   rule: string
@@ -85,6 +89,11 @@ export interface CheckConfig {
   /** Where radical check --from-ci finds the test reports: the names of the
    *  CI artifacts that hold them (default: every artifact of the run). */
   ci?: { artifacts?: string[] }
+  /** The project profile: the answers to the Hub's five questions about the
+   *  project, by key. Which concern packs are on (packIsOn) and so which
+   *  concerns concern-unaddressed asks for; without it, every pack whose
+   *  trigger finds something. */
+  profile?: ScopeAnswers
   /** The baselines and goals wait for the first run: radical check --adopt
    *  takes them once (ADR Strict gate for new models). */
   adopt?: boolean
@@ -103,8 +112,9 @@ export interface CheckRuleResult {
    *  it reads a folder's files and the model was checked in memory
    *  (checkModel, 'no-folder'), or it reads measurements and none were
    *  given ('no-measurements'), or only the model is checked
-   *  ('model-only'). Its count says nothing. */
-  notRun?: 'no-report' | 'no-model' | 'no-folder' | 'no-measurements' | 'model-only'
+   *  ('model-only'), or it reads the Hub's packs and they are not known
+   *  ('no-hub'). Its count says nothing. */
+  notRun?: 'no-report' | 'no-model' | 'no-folder' | 'no-measurements' | 'model-only' | 'no-hub'
   /** It read recorded reviews and no sensor's measurements: its count is
    *  no whole one, so --ratchet takes no baseline from it. */
   partial?: true
@@ -132,6 +142,9 @@ export interface CheckResult {
   /** With test reports or measurements: what they say about each scenario,
    *  fitness function, requirement and ADR. */
   evidence?: Evidence
+  /** The Hub whose concern packs the model was compared with, when the
+   *  check read one, and whether it was reached. */
+  hub?: CheckedHub
 }
 
 export interface CheckOptions {
@@ -147,6 +160,9 @@ export interface CheckOptions {
   testsReadAt?: string
   /** The Hub's concern packs (concerns.ts), for concern-unaddressed. */
   concerns?: ConcernPack[]
+  /** The Hub they are of (checkedHub in hubReader.ts); without it they are
+   *  taken as given. */
+  hub?: CheckedHub
   /** What sensors measured (radical-metrics/1 files, the store beside the
    *  model). Without them the rules that read values find nothing. */
   measurements?: Measurement[]
@@ -183,7 +199,7 @@ export interface CheckOptions {
 const byId = <T extends { id: string }>(items: T[]): Record<string, T> =>
   Object.fromEntries(items.map((item) => [item.id, item]))
 
-const ALL_RULES = [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE, ADOPT_RULE]
+const ALL_RULES = [...FOLDER_RULES, ...CHECK_RULES, HUB_RULE, NOT_RUN_RULE, GOAL_RULE, ADOPT_RULE]
 
 /** Rule and metric ids a check.json may still hold from before `metrics`
  *  replaced `tests` and `threshold`: the id each counts as now, or null for
@@ -264,7 +280,7 @@ export function runCheck(files: FolderFiles, given: CheckConfig = {}, options: C
     ...(!f.path && f.nodeId && pathOf.has(f.nodeId) ? { path: pathOf.get(f.nodeId) } : {}),
     ...(!f.path && f.relationId ? { path: 'relations.json' } : {}),
   })), config, model)
-  return model.evidence ? { ...result, evidence: model.evidence } : result
+  return { ...result, ...(model.evidence ? { evidence: model.evidence } : {}), ...(model.hub ? { hub: model.hub } : {}) }
 }
 
 /** A finding about a relation leads to an element too, its source (the
@@ -283,6 +299,7 @@ interface ModelCheck {
   relationCount: number
   metrics: CheckMetricResult[]
   evidence?: Evidence
+  hub?: CheckedHub
   /** The rules that did not run, and why. */
   notRun: Map<string, NonNullable<CheckRuleResult['notRun']>>
   /** The rules that read reviews and no sensor's measurements. */
@@ -343,6 +360,7 @@ function checkData(data: DiagramData, options: CheckOptions, config: CheckConfig
     ...(options.tests ? { tests: options.tests } : {}),
     ...(options.tests && options.testsReadAt ? { testsReadAt: options.testsReadAt } : {}),
     ...(options.concerns ? { concerns: options.concerns } : {}),
+    ...(config.profile ? { profile: config.profile } : {}),
     ...(options.measurements ? { measurements: options.measurements } : {}),
     ...(options.baseline ? { baseline: options.baseline } : {}),
     ...(options.trigger ? { trigger: options.trigger } : {}),
@@ -375,6 +393,8 @@ function checkData(data: DiagramData, options: CheckOptions, config: CheckConfig
   if (!options.modelOnly) notRunFindings(model, ownModel, waiting, best, config).forEach((finding) => found.push({ rule: NOT_RUN_RULE.id, ...finding }))
   const goals = measureGoals({ model: ownModel, found, ...(evidence ? { evidence } : {}), ...(evidence && best ? { best } : {}) }, config.goals ?? {})
   goals.findings.forEach((finding) => found.push({ rule: GOAL_RULE.id, ...finding }))
+  const hub = options.hub && readsHub(settings.metamodel, config) ? options.hub : undefined
+  hubFindings(hub, config).forEach((finding) => found.push({ rule: HUB_RULE.id, ...finding }))
   if (config.adopt) found.push({ rule: ADOPT_RULE.id, message: ADOPT_MESSAGE, path: CHECK_CONFIG_FILE })
   const sensed = sensorsRead(model)
   return {
@@ -384,7 +404,9 @@ function checkData(data: DiagramData, options: CheckOptions, config: CheckConfig
     relationCount: Object.keys(ownModel.relations).length,
     metrics: goals.metrics,
     ...(evidence ? { evidence } : {}),
+    ...(hub ? { hub } : {}),
     notRun: new Map([
+      ...(hubKnown(hub) ? [] : HUB_READERS.map((id) => [id, 'no-hub'] as const)),
       ...(options.tests ? [] : CHECK_RULES.filter((r) => r.readsReports).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-report'] as const)),
       // With reviews alone: what they fail is found, the rest did not run.
       ...(sensed ? [] : CHECK_RULES.filter((r) => r.readsMeasurements && !found.some((f) => f.rule === r.id)).map((r) => [r.id, options.modelOnly ? 'model-only' : 'no-measurements'] as const)),
@@ -402,7 +424,7 @@ export function checkModel(data: DiagramData, given: CheckConfig = {}, options: 
   const model = checkData(data, options, config)
   for (const rule of FOLDER_RULES) if (!MODEL_RULE_IDS.has(rule.id)) model.notRun.set(rule.id, 'no-folder')
   const result = settle(model.found, config, model)
-  return model.evidence ? { ...result, evidence: model.evidence } : result
+  return { ...result, ...(model.evidence ? { evidence: model.evidence } : {}), ...(model.hub ? { hub: model.hub } : {}) }
 }
 
 function staleReferences(
@@ -517,7 +539,7 @@ export function ratchetConfig(config: CheckConfig, result: CheckResult): { confi
   const lowered: Array<{ id: string; from: number; to: number }> = []
   for (const r of result.rules) {
     const setting = rules[r.id]
-    if (r.notRun || r.partial || r.id.startsWith(NOT_RUN_RULE.id) || typeof setting !== 'object' || setting.max === undefined || r.count >= setting.max) continue
+    if (r.notRun || r.partial || r.id === HUB_RULE.id || r.id.startsWith(NOT_RUN_RULE.id) || typeof setting !== 'object' || setting.max === undefined || r.count >= setting.max) continue
     rules[r.id] = { ...setting, max: r.count }
     lowered.push({ id: r.id, from: setting.max, to: r.count })
   }
@@ -535,6 +557,9 @@ export const strictCheckConfig = (): CheckConfig => strictProfile(ALL_RULES.map(
 export const existingCodeCheckConfig = (): CheckConfig => existingCodeProfile(ALL_RULES.map((r) => r.id))
 /** check.json as radical setup, Forge, Assay and --adopt write it. */
 export const serializeCheckConfig = (config: CheckConfig): string => JSON.stringify(config, null, 2) + '\n'
+/** Whether check.json holds the project profile alone, and so no gate yet:
+ *  a new model's strict one then joins it. */
+export const onlyProfile = (config: CheckConfig): boolean => !!config.profile && Object.keys(config).every((k) => k === 'profile')
 export { compareCheckConfig, type CheckConfigChange } from './configChanges'
 
 /** A rule's severity when the config does not set it. */

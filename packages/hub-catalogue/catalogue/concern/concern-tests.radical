@@ -1,0 +1,276 @@
+{
+  "hub": {
+    "id": "concern-tests",
+    "category": "concern",
+    "name": "Tests",
+    "description": "A change brings the tests for what it adds, and every main journey has a test that goes all the way through it. A test that passes one time and fails the next is repaired or removed.",
+    "tags": [],
+    "keywords": [
+      "unit tests",
+      "integration tests",
+      "end-to-end",
+      "e2e",
+      "coverage",
+      "regression",
+      "test pyramid",
+      "flaky",
+      "TDD"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "tests",
+      "formerly": [
+        "test-strategy"
+      ],
+      "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
+      "why": "people change this code, so what shows that it still works has to be decided.",
+      "group": "delivery",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SIZE": [
+              "small",
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "title": "Martin Fowler: The Practical Test Pyramid",
+        "url": "https://martinfowler.com/articles/practical-test-pyramid.html"
+      },
+      {
+        "title": "Google Testing Blog: Code Coverage Best Practices",
+        "url": "https://testing.googleblog.com/2020/08/code-coverage-best-practices.html"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "COVERAGE",
+        "title": "Coverage",
+        "label": "What share of changed lines do tests have to run (percent)?",
+        "defaultValue": "80",
+        "type": "number"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Tests",
+      "x": 0,
+      "y": 0,
+      "concern": "tests",
+      "status": "accepted",
+      "date": "",
+      "context": "Without tests a green gate says only that the code compiles. People stop changing what they are afraid to break.",
+      "decision": "A change brings the tests for what it adds, and every main journey has a test that goes all the way through it. A test that passes one time and fails the next is repaired or removed.",
+      "consequences": "Tests are code too: they take time to write and to keep. Coverage says what was run, not that the result was checked."
+    },
+    {
+      "id": "changed",
+      "type": "fitness-fn",
+      "label": "New code is tested",
+      "x": 300,
+      "y": 0,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "metrics": "tests.changed-lines-covered >= {{COVERAGE}} %",
+      "description": "Tests run at least {{COVERAGE}}% of the lines a pull request adds or changes. Old code is not counted.\n\nMeasured by: Compare the coverage report of the tests with the lines of the pull request, for example with diff-cover or a coverage service."
+    },
+    {
+      "id": "journeys",
+      "type": "fitness-fn",
+      "label": "Main journeys are tested",
+      "x": 300,
+      "y": 130,
+      "characteristic": "functional-suitability",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "Each main journey, such as signing in or paying, has a test that goes through the running system the way a person does.\n\nMeasured by: The tests themselves: one for each journey, bound to this rule."
+    },
+    {
+      "id": "steady",
+      "type": "fitness-fn",
+      "label": "No test by chance",
+      "x": 300,
+      "y": 260,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "tests.flaky == 0",
+      "description": "0 tests both passed and failed on the same code in the last 30 days.\n\nMeasured by: Read the reports of the pipeline's runs and count the tests with two results for one commit, repeated runs included."
+    }
+  ],
+  "relations": [
+    {
+      "id": "changed--implements--adr",
+      "sourceId": "changed",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "journeys--implements--adr",
+      "sourceId": "journeys",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "steady--implements--adr",
+      "sourceId": "steady",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

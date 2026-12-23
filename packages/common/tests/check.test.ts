@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHECK_RULES, FOLDER_RULES, checkModel, formatCheckGithub, formatCheckText, ratchetConfig, runCheck, type CheckConfig } from '../src/check'
+import { CHECK_RULES, FOLDER_RULES, checkModel, formatCheckGithub, formatCheckText, parseCheckConfig, ratchetConfig, runCheck, type CheckConfig } from '../src/check'
 import { serializeToMdFolderWithPaths, type FolderFiles } from '../src/formats/mdFolder'
 import { builtInC4Metamodel, builtInGovernanceMetamodel } from '../src/metamodel'
 import type { C4Node, C4Relation, DiagramData } from '../src/c4'
@@ -374,6 +374,43 @@ describe('radical check: concerns', () => {
   it('counts an accepted ADR marked with the concern on the element or what contains it, whatever it decides', () => {
     expect(concerns(decide(shop(), 'web', { decision: 'An identity provider.' }))).toEqual([])
     expect(concerns(decide(shop(), 'sys', { decision: 'Nobody signs in: everything is public.' }))).toEqual([])
+  })
+
+  it('an ADR that says an older pack was not needed settles nothing of the practice that took its place; one that decided it does (Not needed before, asked again)', () => {
+    const newer: ConcernPack = { ...pack, concern: { ...pack.concern, id: 'authorization', formerly: ['tenant-isolation'] } }
+    const open = (props: Record<string, unknown>) => checkModel(decide(shop(), 'sys', props), {}, { concerns: [newer] }).findings.filter((f) => f.rule === 'concern-unaddressed').length
+    expect(open({ concern: 'backup, tenant-isolation', concern_outcome: 'not-needed' })).toBe(1)
+    expect(open({ concern: 'backup, authorization', concern_outcome: 'not-needed' })).toBe(0)
+    expect(open({ concern: 'tenant-isolation', decision: 'Each customer has a database.' })).toBe(0)
+  })
+
+  it('goes by the project profile of check.json: a pack that is off is not reported, without a profile every pack is (Pack that is off is not reported)', () => {
+    const SIZE = { key: 'SIZE', label: 'How large?', default: 'small', options: [{ value: 'small', label: 'small', description: 's' }, { value: 'team', label: 'a team', description: 't' }] }
+    const forTeams: ConcernPack = { ...pack, concern: { ...pack.concern, scope: { group: 'project', questions: [SIZE], when: [{ SIZE: ['team'] }] } } }
+    const found = (profile?: Record<string, string>) => checkModel(shop(), profile ? { profile } : {}, { concerns: [forTeams] }).findings.filter((f) => f.rule === 'concern-unaddressed')
+    expect(found()).toHaveLength(1)
+    expect(found({ SIZE: 'team' })).toHaveLength(1)
+    expect(found({ SIZE: 'small' })).toEqual([])
+    // A question left out counts as its default.
+    expect(found({})).toEqual([])
+    // An answer or a question there is none of is an error, and counts as the default (Misspelt profile answer).
+    const wrong = checkModel(shop(), { profile: { SIZE: 'Team', CROWD: 'big' } }, { concerns: [forTeams] })
+    expect(wrong.findings.filter((f) => f.rule === 'project-profile').map((f) => [f.severity, f.path, f.message])).toEqual([
+      ['error', 'check.json', 'check.json\'s profile: "Team" is not an answer to SIZE; it is one of small, team.'],
+      ['error', 'check.json', 'check.json\'s profile: the project profile has no question CROWD; it asks SIZE.'],
+    ])
+    expect(found({ SIZE: 'Team' })).toEqual(found({}))
+    expect(checkModel(shop(), { profile: { SIZE: 'team' } }, { concerns: [forTeams] }).findings.filter((f) => f.rule === 'project-profile')).toEqual([])
+    expect(parseCheckConfig('{ "profile": { "SIZE": "team" } }').profile).toEqual({ SIZE: 'team' })
+    expect(() => parseCheckConfig('{ "profile": ["team"] }')).toThrow('"profile" is an object of answers')
+    expect(() => parseCheckConfig('{ "profile": { "SIZE": 3 } }')).toThrow('"profile" is an object of answers')
+  })
+
+  it('counts an ADR marked with the concern of an older pack this one took the place of (Older mark settles the new practice)', () => {
+    const renamed: ConcernPack = { ...pack, concern: { ...pack.concern, id: 'sign-in', formerly: ['authentication'] } }
+    const found = (data: DiagramData) => checkModel(data, {}, { concerns: [renamed] }).findings.filter((f) => f.rule === 'concern-unaddressed')
+    expect(found(shop())).toHaveLength(1)
+    expect(found(decide(shop(), 'web', {}))).toEqual([])
   })
 
   it('names a proposed ADR and ignores a superseded or deprecated one and one on another element', () => {

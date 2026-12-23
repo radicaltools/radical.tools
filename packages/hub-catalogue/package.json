@@ -6,6 +6,11 @@
   "type": "module",
   "exports": {
     ".": "./src/catalogue.ts",
+    "./folder": "./src/folder.ts",
+    "./serve": "./src/serve.ts",
+    "./serve.mjs": "./serve.mjs",
+    "./testHub": "./src/testHub.ts",
+    "./profile": "./profile.ts",
     "./vite": {
       "types": "./vite.d.cts",
       "default": "./vite.cjs"

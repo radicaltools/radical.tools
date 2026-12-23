@@ -1304,6 +1304,7 @@ button.forge-pill-link:hover { border-color: var(--accent); }
 .forge-clarify-proposed { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 8px; background: var(--accent-soft); }
 .forge-clarify-proposed .forge-hint { flex: 1; }
 .forge-from-desc { font-size: 11.5px; color: var(--text-muted); border-left: 2px solid var(--accent); padding: 2px 8px; }
+.forge-guess { border-left-style: dashed; }
 .forge-from-desc b { color: var(--accent-text, var(--accent)); font-weight: 600; }
 .forge-pager { display: flex; align-items: center; gap: 10px; font-size: 11.5px; }
 .forge-pager-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border-color); overflow: hidden; }
@@ -4250,6 +4251,7 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 .insp-tofix h2:focus { outline: none; }
 .insp h2 > .insp-pill { margin-left: 8px; vertical-align: 1px; }
 .insp-clear { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; border-left: 3px solid var(--success); color: var(--text-secondary); }
+.insp-clear.wait { border-left-color: var(--warning); }
 .insp-clear b { color: var(--text-primary); }
 /* What the model names as a check and nothing ran: neither to fix nor fine. */
 .insp-notchecked { display: grid; gap: 10px; padding: 12px 14px; border-left: 3px solid var(--warning); color: var(--text-secondary); }
@@ -4661,7 +4663,6 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
   border: 1.5px dashed var(--border-color);
   border-radius: var(--radius-md);
 }
-.cw-position { margin-top: 2px; font-size: 11.5px; color: var(--text-muted); }
 
 /* Radical Forge: concern pack answers the model took from the description,
    for the user to accept or change before the packs come in. */
@@ -4856,13 +4857,48 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
 }
 .hi-group[aria-pressed="true"] .hi-group-count { color: var(--accent); }
 .hi-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
-.hi-dot.all { background: conic-gradient(#0f766e, #6d28d9, #b91c1c, #0e7490, #1d4ed8, #047857, #b45309, #4d7c0f, #475569, #0f766e); }
+.hi-dot.all { background: conic-gradient(#6d28d9, #b91c1c, #0e7490, #047857, #1d4ed8, #6d28d9); }
 
 .nw.hi .nw-help { min-height: 3.1em; }
 /* As wide as the list below it, past the room the head keeps for ✕. */
 .hi-search { max-width: none; margin: 16px -32px 0 0; }
 .hi-body { padding-top: 14px; }
-.hi-error { color: var(--danger); border-color: var(--danger); }
+/* Which Hub the packs come from (HubSource.tsx). */
+.hub-status { margin: 0 0 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); background: var(--hover-bg-faint); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+.hub-status.warn { border-color: var(--warning); }
+.hub-status p { margin: 0; overflow-wrap: anywhere; }
+.hub-status strong { color: var(--text-primary); }
+.hub-status-actions, .hub-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.hub-dialog-actions { justify-content: flex-end; margin-top: 16px; }
+.hub-name { min-height: 24px; margin: -6px 0; padding: 0; font: inherit; color: var(--accent); text-transform: none; letter-spacing: 0; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+.hub-name:hover { text-decoration: underline; }
+.hub-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.hub-dialog { position: relative; }
+.hub-dialog-backdrop { z-index: calc(var(--z-dialog) + 1); }
+.hub-dialog-about, .hub-dialog-where, .hub-dialog-problem { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+.hub-dialog-field { display: block; margin-bottom: 8px; font-size: 12.5px; color: var(--text-secondary); }
+.hub-dialog-field input { width: 100%; margin-top: 4px; }
+.hub-dialog-problem { color: var(--danger); }
+.hi-profile { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 14px 16px; background: var(--hover-bg-faint); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+.hi-profile p { flex: 1; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+.hi-profile strong { color: var(--text-primary); }
+.hi-profile.folded, .hi-profile-head { flex-direction: row; display: flex; align-items: center; gap: 16px; }
+.hi-question { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.hi-question legend { float: left; width: 200px; flex-shrink: 0; padding: 0; font-size: 12.5px; color: var(--text-primary); }
+.hi-answers { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.hi-answer { position: relative; cursor: pointer; }
+.hi-answer input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.hi-answer span { display: block; padding: 4px 11px; font-size: 12px; color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 999px; }
+.hi-answer:hover span { border-color: var(--border-color-strong); color: var(--text-primary); }
+.hi-answer input:checked + span { color: var(--text-primary); background: var(--accent-soft); border-color: rgba(var(--accent-rgb), 0.45); font-weight: 600; }
+.hi-answer input:focus-visible + span { box-shadow: var(--nw-ring); }
+@media (max-width: 760px) { .hi-question { flex-direction: column; gap: 6px; } .hi-question legend { float: none; width: auto; } }
+.hi-section + .hi-section { margin-top: 22px; }
+.hi-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.hi-section-head h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.hi-section-head span { margin-left: 4px; font-weight: 500; color: var(--text-muted); }
+.hi-pack.off { background: transparent; }
+.hi-pack.off .hi-pack-name { color: var(--text-secondary); }
 .hi-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .hi-pack {
   display: flex;
@@ -4875,8 +4911,6 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
   transition: border-color 0.12s, background-color 0.12s;
 }
 .hi-pack:hover { border-color: var(--border-color-strong); background: var(--hover-bg-faint); }
-.hi-pack.done { background: var(--hover-bg-faint); }
-.hi-pack.done .hi-pack-text { opacity: 0.6; }
 .hi-pack-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .hi-pack-name { margin: 0; font-size: 14px; font-weight: 600; }
 .hi-pack-desc {
@@ -4906,8 +4940,20 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-size: 10.5px;
+  color: var(--text-secondary);
 }
-[data-theme="dark"] .hi-pack-group { filter: brightness(1.6); }
+/* Several packs on one list (HubPackList.tsx). */
+.hi-pick .nw-check { margin-top: 4px; }
+.hi-pick .hi-pack-name { display: inline-block; line-height: 24px; cursor: pointer; }
+.hi-pick-decision { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+.hi-pick-decision ul { margin: 4px 0; padding-left: 18px; }
+.hi-pick-note { margin: 0 0 14px; padding: 10px 14px; font-size: 12.5px; color: var(--text-secondary); background: var(--accent-soft); border-radius: var(--radius-md); }
+@media (max-width: 760px) {
+  .hi-pick { flex-wrap: wrap; gap: 8px 12px; }
+  .hi-pick .hi-pack-text { flex-basis: calc(100% - 40px); }
+  .hi-pick .hi-add { margin-left: 28px; }
+}
+.hi-pick-made { color: var(--text-secondary); font-weight: 500; }
 .hi-warn { color: var(--warning); font-weight: 500; }
 .nw-btn.hi-add {
   flex-shrink: 0;
@@ -4917,17 +4963,6 @@ body.forge-docked .discussion-panel { right: calc(var(--forge-dock-w, 480px) + 1
   border-color: rgba(var(--accent-rgb), 0.45);
 }
 .nw-btn.hi-add:hover:not(:disabled) { color: #fff; background: var(--nw-primary); border-color: var(--nw-primary); }
-.hi-added {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--success, #059669);
-}
 
 /* The model open, at the top of the Models menu (the toolbar named it before). */
 .app-menu-model { display: flex; align-items: center; gap: 8px; padding: 2px 10px 0; min-width: 0; }

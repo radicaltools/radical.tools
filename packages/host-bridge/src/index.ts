@@ -76,7 +76,8 @@ export interface HostCapabilities {
   /** Makes an HTTP request outside the page's own rules: the desktop app's
    *  page is a file, so a provider that sends no CORS headers (most
    *  OpenAI-compatible APIs) refuses it as "Failed to fetch" (#398). The
-   *  desktop app makes it from its main process; elsewhere the page fetches. */
+   *  desktop app makes it from its main process, the VS Code extension from
+   *  its own (its page may fetch nothing); in a browser the page fetches. */
   httpRequest?(req: HttpRequest): Promise<HttpResponse>
   /** Independent companion-file operations, acknowledged after atomic replacement. */
   loadDiscussions?(folderPath: string): Promise<DiscussionResult>

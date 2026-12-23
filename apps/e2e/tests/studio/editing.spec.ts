@@ -358,10 +358,12 @@ test('the Parent field moves an element into its new parent, and offers no loop'
   await expect.poll(async () => studio.layoutViolations()).toEqual([])
 
   // Bookstore into its own child: the types allow a system in a system.
-  // Its header's right end: the camera framed Payment Provider, and the
-  // left of Bookstore may lie under the left panel.
-  const frame = (await studio.node('bookstore').boundingBox())!
-  await studio.node('bookstore').click({ position: { x: frame.width - 80, y: 12 } })
+  // The whole view first: where the camera framed Payment Provider,
+  // Bookstore's header may lie under either panel. Fitted, its right end is
+  // under the card.
+  await studio.page.getByRole('button', { name: 'Fit All' }).click()
+  await studio.settle()
+  await studio.node('bookstore').dblclick({ position: { x: 200, y: 12 } })
   await expect(parent).toHaveValue('')
   // Its own child is not offered (it was, and the move was then refused).
   await expect(parent.locator('option', { hasText: 'Payment Provider' })).toHaveCount(0)

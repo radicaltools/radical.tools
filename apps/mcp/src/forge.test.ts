@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { hubEnv } from '@radical/hub-catalogue/testHub'
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname, basename } from 'node:path'
@@ -30,6 +31,7 @@ async function connect(nodes: Parameters<typeof serializeToMdFolder>[0]['nodes']
   }
   const client = new Client({ name: 'radical-test', version: '1.0.0' })
   await client.connect(new StdioClientTransport({
+    env: hubEnv(),
     command: process.execPath,
     args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder],
   }))
@@ -791,7 +793,7 @@ describe('Radical Forge over MCP', () => {
 
       const before = await read()
       const right = Math.max(...before.nodes.filter((n) => !n.parentId).map((n) => n.x + n.width))
-      const imported = await call(client, 'forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' } })
+      const imported = await call(client, 'forge_import_hub_concept', { conceptId: 'concern-authentication' })
       expect(imported).toContain('Imported')
       const after = await read()
       const added = after.nodes.filter((n) => !before.nodes.some((b) => b.id === n.id))
@@ -805,11 +807,9 @@ describe('Radical Forge over MCP', () => {
       expect(finish).toContain('Feature:')
       const dir = join(folder, '..', `${basename(folder)}-features`)
       folders.push(dir)
-      // The model's scenario and the imported pack's.
       expect(await call(client, 'forge_finish', { gherkinDir: dir })).toMatch(/Wrote \d+ \.feature files/)
       const features = await Promise.all((await readdir(dir)).map((f) => readFile(join(dir, f), 'utf8')))
       expect(features.join('\n')).toContain('Scenario: Reserve a product')
-      expect(features.join('\n')).toContain('Scenario: No sign-in surface')
     } finally {
       await client.close()
     }
@@ -898,26 +898,20 @@ describe('forge_import_hub_concept', () => {
   it('binds a concern pack to an element', async () => {
     const { model, ids, read } = await shop()
     const web = ids.get('web')!
-    const result = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { IDENTITY: 'idp', MACHINE: 'mtls' }, bindTo: web })
+    const result = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { SIGN_IN: 'own', RISKY: 'refunds' }, bindTo: web })
     expect(result.ok, result.text).toBe(true)
     expect(result.text).toContain('Bound to webapp "Storefront"')
     const data = await read()
-    // The answers bring the sign-in decision and, with the second factor on by default, the step-up one.
-    const adr = data.nodes.find((n) => n.type === 'adr' && n.label === 'Users sign in through an identity provider')! as unknown as Record<string, string>
-    expect(adr).toMatchObject({ concern: 'authentication', status: 'accepted' })
-    expect(data.nodes.filter((n) => n.type === 'adr').map((n) => n.label).sort()).toEqual(['A second factor for risky operations', 'Users sign in through an identity provider'])
+    const adr = data.nodes.find((n) => n.type === 'adr')! as unknown as Record<string, string>
+    expect(adr).toMatchObject({ label: 'Authentication', concern: 'authentication', status: 'accepted' })
     expect(adr.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    // The callers' answer, a question of the second level, is the requirement's (the Hub's own import asks every question).
-    expect(String((data.nodes.find((n) => n.label === 'Calling systems authenticate') as unknown as { action: string }).action)).toContain('mutual TLS')
-    // The answers picked the slice: no own user store, no public-by-design.
-    const labels = data.nodes.map((n) => n.label)
-    expect(labels).toContain('Calling systems authenticate')
-    expect(labels).not.toContain('Passwords stored as hashes')
-    expect(labels).not.toContain('Public by design')
+    // One decision and its three rules, with the answers in their texts.
+    expect(data.nodes.filter((n) => n.type === 'fitness-fn')).toHaveLength(3)
+    expect(adr.decision).toContain('People sign in with our own accounts')
+    expect(data.nodes.find((n) => n.label === 'Risky operations ask again')!.description).toContain('refunds')
     const has = (type: string, from: string, to: string) => data.relations.some((r) => r.relationType === type && r.sourceId === from && r.targetId === to)
     expect(has('constrains', adr.id, web)).toBe(true)
     for (const ff of data.nodes.filter((n) => n.type === 'fitness-fn')) expect(has('constrains', ff.id, web)).toBe(true)
-    for (const req of data.nodes.filter((n) => n.type === 'requirement')) expect(has('satisfies', web, req.id)).toBe(true)
     expect(JSON.stringify(data.nodes)).not.toMatch(/\{\{[A-Z_]+\}\}|hubWhen/)
     // Its own view, in the folder Concerns, with the web app it is bound to.
     const view = data.views?.find((v) => v.folder === 'Concerns')
@@ -926,21 +920,69 @@ describe('forge_import_hub_concept', () => {
     expect(result.text).toContain('and its view "Authentication"')
   })
 
+  it('says what is left so that each rule is checked: a number to measure, a test to bind, a review to make (Counted rule judged by any sensor)', async () => {
+    const { model, ids } = await shop()
+    const imported = async (conceptId: string, answers = {}) => (await model.call('forge_import_hub_concept', { conceptId, answers, bindTo: ids.get('shop') })).text
+    const backup = await imported('concern-backup-recovery', { LOSS: '6' })
+    expect(backup).toMatch(/To measure\. .*radical sense sarif.*metricsOut.*\n {2}- .+: backup\.age <= 6 h\n/)
+    expect(backup).toContain('- Backups are out of reach: backup.deletable-copies == 0')
+    expect(await imported('concern-integrations')).toMatch(/To test: write the test the rule describes and bind it with set_verification:\n {2}- .+ \([\w-]+\)/)
+    expect(backup).toMatch(/For a person, who records it with radical sense review "<name>" --passed --by <who>:\n {2}- .+: every 90d/)
+    const cicd = await imported('concern-ci-cd')
+    expect(cicd).toMatch(/Measured by a built-in sensor, once radical sense runs:\n {2}- Merge only through the gate: github-actions/)
+    expect(cicd).toMatch(/For a person, .*\n {2}- Merge only through the gate: every 90d/)
+    const other = await shop()
+    expect((await other.model.call('forge_import_hub_concept', { conceptId: 'concern-ci-cd', answers: { HOST: 'other' }, bindTo: other.ids.get('shop') })).text).toContain('- Merge only through the gate: ci.required-checks >= 1\n')
+  })
+
   it('binds a concern pack to several elements', async () => {
     const { model, ids, read } = await shop()
     const [web, shopId] = [ids.get('web')!, ids.get('shop')!]
-    const result = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' }, bindTo: [web, shopId] })
+    const result = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', bindTo: [web, shopId] })
     expect(result.ok, result.text).toBe(true)
     expect(result.text).toContain('Bound to webapp "Storefront", system "Shop"')
     const data = await read()
     const adr = data.nodes.find((n) => n.type === 'adr')!
-    const req = data.nodes.find((n) => n.type === 'requirement')!
     const has = (type: string, from: string, to: string) => data.relations.some((r) => r.relationType === type && r.sourceId === from && r.targetId === to)
     for (const id of [web, shopId]) {
       expect(has('constrains', adr.id, id)).toBe(true)
-      expect(has('satisfies', id, req.id)).toBe(true)
     }
     expect((await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', bindTo: [web, 'nope'] })).text).toContain('no element nope')
+  })
+
+  it('brings an unanswered stack in as proposed, says what to ask, and does not bring it in twice (Stack left open, then written)', async () => {
+    const { model, ids, read } = await shop()
+    const result = await model.call('forge_import_hub_concept', { conceptId: 'concern-technology-stack', bindTo: ids.get('shop') })
+    expect(result.ok, result.text).toBe(true)
+    expect(result.text).toContain('Its decision is proposed, not accepted, and settles nothing yet: the user has not answered FRONTEND (What is the frontend built with?), BACKEND')
+    const adr = (await read()).nodes.find((n) => n.type === 'adr')!
+    expect(adr).toMatchObject({ status: 'proposed' })
+    const again = await model.call('forge_import_hub_concept', { conceptId: 'concern-technology-stack', answers: { BACKEND: 'our stack', WHY: 'we know it' }, bindTo: ids.get('shop') })
+    expect(again.ok).toBe(false)
+    expect(again.text).toContain(`ADR "Technology stack" (${adr.id}). Write the person's answer into it`)
+    expect((await model.call('get_issues', {})).text).toContain('Proposed, being decided: Technology stack')
+  })
+
+  it('has the decision the model holds cover another element instead of bringing the pack in again, unless the answers differ (Pack asked for twice over MCP)', async () => {
+    const { model, ids, read } = await shop()
+    const [web, shopId] = [ids.get('web')!, ids.get('shop')!]
+    await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { SIGN_IN: 'own' }, bindTo: web })
+    const adrs = async () => (await read()).nodes.filter((n) => n.type === 'adr')
+    const [adr] = await adrs()
+    for (const args of [{}, { answers: { SIGN_IN: 'own' } }]) {
+      const again = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', ...args, bindTo: shopId })
+      expect(again.ok, again.text).toBe(true)
+      expect(again.text).toContain(`The model has the decision of Authentication already: ADR "Authentication" (${adr.id})`)
+      expect(again.text).toContain('now constrain system "Shop" too')
+    }
+    const data = await read()
+    expect(data.nodes.filter((n) => n.type === 'adr')).toHaveLength(1)
+    const rules = data.nodes.filter((n) => n.type === 'fitness-fn')
+    for (const n of [adr, ...rules]) expect(data.relations.filter((r) => r.sourceId === n.id && r.targetId === shopId && r.relationType === 'constrains')).toHaveLength(1)
+    // Other answers, for other elements: a second decision, the first one named.
+    const other = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { SIGN_IN: 'provider' }, bindTo: shopId })
+    expect(other.text).toContain(`The model has another decision of this pack, with other answers: ADR "Authentication" (${adr.id})`)
+    expect(await adrs()).toHaveLength(2)
   })
 
   it('refuses to bind a concern pack to an element that cannot satisfy requirements, and imports it unbound without one', async () => {
@@ -949,12 +991,12 @@ describe('forge_import_hub_concept', () => {
     const entity = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', bindTo: ids.get('order') })
     expect(entity.ok).toBe(false)
     expect(entity.text).toContain('an entity ("Order") cannot be constrained by an ADR and satisfy requirements')
-    const answer = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { IDENTITY: 'passkeys' }, bindTo: ids.get('web') })
+    const answer = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { SIGN_IN: 'passkeys' }, bindTo: ids.get('web') })
     expect(answer.ok).toBe(false)
-    expect(answer.text).toContain('"passkeys" is not an answer to IDENTITY')
+    expect(answer.text).toContain('"passkeys" is not an answer to SIGN_IN')
     expect((await read()).nodes).toHaveLength(count)
     // Without bindTo it comes in unbound, which the check reports.
-    const unbound = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' } })
+    const unbound = await model.call('forge_import_hub_concept', { conceptId: 'concern-authentication' })
     expect(unbound.ok, unbound.text).toBe(true)
     expect(unbound.text).toContain('Not bound to any element')
     const data = await read()
@@ -984,20 +1026,21 @@ describe('concern packs in a Forge run', () => {
       expect(await refused(client, 'forge_clarify', { stage: 'c4' })).toContain('Before the C4 stage, call forge_hub_check')
       const bare = await call(client, 'forge_hub_check', {})
       expect(bare).toContain('Other packs of the Hub, whose triggers do not fire on the model yet')
-      expect(bare).toContain('- concern-authentication | Authentication (security): ')
-      expect(bare).toContain('EXPOSURE: Who can reach it?')
-      // A proposed pack's group answers its scope questions first.
-      expect(await refused(client, 'forge_hub_check', { propose: ['concern-authentication'] })).toContain('answer the scope questions of')
-      const scope = { security: { EXPOSURE: 'customers', DATA: 'ordinary', TENANCY: 'one', CAPACITY: 'ig1' } }
+      expect(bare).toContain('- concern-authentication | Authentication (Security): ')
+      expect(bare).toContain('USERS: Who uses it?')
+      // The project profile is answered first.
+      expect(await refused(client, 'forge_hub_check', { propose: ['concern-authentication'] })).toContain('answer the project profile first (SIZE, USERS, DATA, API, DOWNTIME)')
+      const scope = { project: { SIZE: 'small', USERS: 'public', DATA: 'personal', API: 'no', DOWNTIME: 'hours' } }
       const preview = await call(client, 'forge_hub_check', { scope, propose: ['concern-authentication'] })
-      expect(preview).toContain("The groups' rules pick 1 pack for these answers:")
+      expect(preview).toContain('The project profile switches on 1 pack of these:')
       expect(preview).toContain('- concern-authentication | Authentication (proposed; comes in unbound until the C4 stage binds it)')
-      expect(preview).toContain('  - IDENTITY: ')
-      expect(await refused(client, 'forge_hub_check', { scope, propose: ['concern-authentication'], apply: true, answers: { 'concern-authentication': { IDENTITY: 'passkeys' } } })).toContain('"passkeys" is not an answer to IDENTITY')
-      const applied = await call(client, 'forge_hub_check', { scope, propose: ['concern-authentication'], apply: true, answers: { 'concern-authentication': { IDENTITY: 'none', MACHINE: 'none' } } })
+      expect(preview).toContain('  - SIGN_IN: ')
+      expect(await refused(client, 'forge_hub_check', { scope, propose: ['concern-authentication'], apply: true, answers: { 'concern-authentication': { SIGN_IN: 'passkeys' } } })).toContain('"passkeys" is not an answer to SIGN_IN')
+      const applied = await call(client, 'forge_hub_check', { scope, propose: ['concern-authentication'], apply: true, answers: { 'concern-authentication': { SIGN_IN: 'own' } } })
+      expect(applied).toContain('Saved the project profile in check.json.')
       expect(applied).toContain('Authentication (unbound: nothing it applies to)')
       const adr = (await read()).nodes.find((n) => n.type === 'adr')!
-      expect(adr).toMatchObject({ label: 'Nobody signs in', concern: 'authentication', status: 'accepted' })
+      expect(adr).toMatchObject({ label: 'Authentication', concern: 'authentication', status: 'accepted' })
       expect((await read()).relations.some((r) => r.sourceId === adr.id && r.relationType === 'constrains')).toBe(false)
       await call(client, 'forge_clarify', { stage: 'c4' })
       const c4 = await call(client, 'forge_generate', { stage: 'c4' })
@@ -1021,7 +1064,7 @@ describe('concern packs in a Forge run', () => {
     }
   }, 60_000)
 
-  it('after C4 the Hub check asks the scope questions of the groups the model raises, picks by their rules, and records the raised ones left out in one ADR (Hub check picks by the groups\' rules)', async () => {
+  it('after C4 the Hub check asks the project profile, lists what it switches on, saves it, and records only the ones that are on and left out in one ADR (Hub check picks by the project profile)', async () => {
     const { client, read } = await connect()
     try {
       await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
@@ -1036,37 +1079,59 @@ describe('concern packs in a Forge run', () => {
       await call(client, 'forge_complete_stage', { stage: 'c4', summary: 'The shop.' })
       const bare = await call(client, 'forge_hub_check', {})
       expect(bare).toContain('Packs the model raises (their trigger finds elements no decision settles):')
-      expect(bare).toMatch(/- concern-usability \| Usability \(ux\): .* Open for: "Storefront"\./)
-      expect(bare).toContain('USERS: Who uses its screens?')
-      // Every group the model raises, at its defaults but UX for staff on desktops.
-      const raised = concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))).filter((p) => bare.includes(`- ${p.id} | `) && bare.slice(bare.indexOf(`- ${p.id} | `)).split('\n')[0].includes('Open for:'))
-      const scope: Record<string, Record<string, string>> = {}
-      for (const p of raised) { const sc = p.concern.scope!; scope[sc.group] = Object.fromEntries(sc.questions.map((q) => [q.key, q.default])) }
-      scope.ux = { USERS: 'staff', ACCESSIBILITY_LAW: 'no', MOBILE: 'rarely' }
+      expect(bare).toMatch(/- concern-accessibility \| Accessibility \(API & Interface\): .* Open for: "Storefront"\./)
+      expect(bare).toContain('USERS: Who uses it?')
+      const scope = { project: { SIZE: 'small', USERS: 'staff', DATA: 'none', API: 'no', DOWNTIME: 'day' } }
       const preview = await call(client, 'forge_hub_check', { scope })
-      expect(preview).toContain('- concern-usability | Usability')
-      const notPicked = preview.slice(preview.indexOf('Not picked'))
-      expect(notPicked).toContain('- concern-accessibility | Accessibility (raised by the model)')
-      expect(notPicked).toContain('- concern-mobile-performance | Mobile and perceived performance (raised by the model)')
-      const applied = await call(client, 'forge_hub_check', { scope, apply: true, answers: { 'concern-usability': { NAVIGATION: 'shared' } } })
-      expect(applied).toContain('Usability ("Storefront")')
-      expect(applied).toContain('Recorded as not needed, in the ADR "Concerns not needed": ')
+      expect(preview).toContain('- concern-authentication | Authentication')
+      const off = preview.slice(preview.indexOf('Off (the user may still add one with keep):'))
+      expect(off).toContain('- concern-accessibility | Accessibility: on when customers use it')
+      const keep = concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))).map((p) => p.id).filter((id) => preview.slice(0, preview.indexOf('Off (')).includes(`- ${id} |`) && id !== 'concern-code-quality')
+      const applied = await call(client, 'forge_hub_check', { scope, apply: true, keep })
+      expect(applied).toContain('Authentication ("Storefront")')
+      expect(applied).toContain('Recorded as not needed, in the ADR "Concerns not needed": Code quality.')
+      expect(applied).toContain('Saved the project profile in check.json.')
       const data = await read()
-      const web = data.nodes.find((n) => n.label === 'Storefront')!
-      for (const adr of data.nodes.filter((n) => n.type === 'adr' && (n as unknown as { concern?: string }).concern === 'usability')) {
-        expect(data.relations.some((r) => r.sourceId === adr.id && r.targetId === web.id && r.relationType === 'constrains')).toBe(true)
-      }
       const notNeeded = data.nodes.filter((n) => n.type === 'adr' && n.label === 'Concerns not needed')
       expect(notNeeded).toHaveLength(1)
-      expect(String((notNeeded[0] as unknown as { concern: string }).concern)).toContain('accessibility')
-      // Nothing raised is left open.
-      const findings = checkModel(data, {}, { concerns: concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))) }).findings
-      expect(findings.filter((f) => f.rule === 'concern-unaddressed')).toEqual([])
+      // What the profile switches off needs no record.
+      expect((notNeeded[0] as unknown as { concern: string }).concern).toBe('code-quality')
+      // Nothing raised is left open but the stack, which only the team can write.
+      expect(applied).toContain('Proposed until you write the answer into the decision: Technology stack.')
+      const findings = checkModel(data, { profile: scope.project }, { concerns: concernPacks(buildIndex(readCatalogue(CATALOGUE_DIR))) }).findings
+      expect(findings.filter((f) => f.rule === 'concern-unaddressed').map((f) => f.code)).toEqual(['concern-technology-stack'])
       expect(await call(client, 'forge_hub_check', {})).not.toContain('Packs the model raises')
     } finally {
       await client.close()
     }
   }, 90_000)
+
+  it('a list of packs with no profile answered brings those in, saves no profile, and records the others raised as not needed; a pack decided before covers the new elements (Packs kept without a profile)', async () => {
+    const { client, folder, read } = await connect()
+    try {
+      const made = async (args: Record<string, unknown>) => /Created node ([\w-]+)/.exec(await call(client, 'add_node', args))![1]
+      const user = await made({ tempId: 'user', type: 'person', label: 'Shopper' })
+      const shop = await made({ tempId: 'shop', type: 'system', label: 'Shop' })
+      const web = await made({ tempId: 'web', type: 'webapp', label: 'Storefront', parentId: shop })
+      await call(client, 'add_relation', { sourceId: user, targetId: web, relationType: 'interacts' })
+      await call(client, 'forge_import_hub_concept', { conceptId: 'concern-authentication', bindTo: web })
+      await call(client, 'forge_start', { description: BRIEF, views: { structure: 'layers' } })
+      await call(client, 'forge_skip_stage', { stages: ['requirements', 'domain', 'fitness', 'scenarios', 'states', 'processes', 'mockups'], reason: 'only the C4 model here' })
+      const admin = await made({ tempId: 'admin', type: 'webapp', label: 'Back office', parentId: shop })
+      await call(client, 'add_relation', { sourceId: user, targetId: admin, relationType: 'interacts' })
+      const applied = await call(client, 'forge_hub_check', { apply: true, keep: ['concern-authentication', 'concern-secrets'] })
+      expect(applied).not.toContain('project profile')
+      expect(applied).toContain('The model has the decision of Authentication already')
+      expect(applied).toContain('now constrain "Back office" too')
+      expect(await readFile(join(folder, 'check.json'), 'utf8').then((t) => JSON.parse(t).profile, () => undefined)).toBeUndefined()
+      const adrs = (await read()).nodes.filter((n) => n.type === 'adr') as unknown as Array<{ label: string; concern: string }>
+      expect(adrs.map((a) => a.label).sort()).toEqual(['Authentication', 'Concerns not needed', 'Secrets'])
+      // On or off at the defaults, every other raised pack is on record.
+      expect(adrs.find((a) => a.label === 'Concerns not needed')!.concern.split(', ')).toEqual(expect.arrayContaining(['accessibility', 'code-quality']))
+    } finally {
+      await client.close()
+    }
+  }, 60_000)
 
   it('refuses to complete a C4 stage that added nothing, whatever its summary says (Only the user leaves out C4 and Review)', async () => {
     const { client } = await connect()

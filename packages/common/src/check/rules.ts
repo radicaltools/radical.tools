@@ -16,6 +16,8 @@ import { formatAge, parseCombine, parseConditions, parseMaxAge, type Measurement
 import { SENSOR_NAMES, isSensorName, parseMeasure } from './sensors'
 import { findTests, globMatch, type TestCase } from './reports'
 import type { CheckDimension } from './goals'
+import { profileProblems, type ScopeAnswers } from '../concernScope'
+import { CHECK_CONFIG_FILE } from './files'
 import { CONCERN_OUTCOME_KEY, openConcerns, questionLine, unboundDecisions, type ConcernPack } from '../concerns'
 import { REFUSAL, SUPERSEDED, answerBlocks, answerKey, currentNeedText, exampleSentences, fragmentWords, needAnswers, needParts, oppositeOrder, plainWords, quoteFound, quoteFragments, readLimits, readOrders, readRoundings, readValues, saysValueOf, wordsAt, type Limit, type Op, type Quantity, type ValueReading } from './words'
 
@@ -104,6 +106,8 @@ export interface CheckModel {
   /** The Hub's concern packs, for concern-unaddressed; without them it
    *  finds nothing. */
   concerns?: ConcernPack[]
+  /** The project profile of check.json: which of them are on. */
+  profile?: ScopeAnswers
   /** The model's elements at the base (the merge base with the default
    *  branch), for need-answer-changed; not given, the rule does not run. */
   baseNodes?: Record<string, C4Node>
@@ -857,10 +861,10 @@ export const CHECK_RULES: CheckRule[] = [
   },
   {
     id: 'concern-unaddressed',
-    description: '**Every concern a Hub concern pack finds in the model is settled by an accepted ADR marked with it** (property `concern`) that constrains the elements it applies to, or what contains them.',
+    description: '**Every concern a Hub concern pack finds in the model is settled by an accepted ADR marked with it** (property `concern`) that constrains the elements it applies to, or what contains them. With a `profile` in check.json, only the packs that are on for the project count.',
     severity: 'warning',
     dimension: 'decisions',
-    run: (model) => openConcerns(model.concerns ?? [], model.nodes, model.relations, model.metamodel).map(({ pack, open, pending }) => {
+    run: (model) => openConcerns(model.concerns ?? [], model.nodes, model.relations, model.metamodel, model.profile).map(({ pack, open, pending }) => {
       const names = open.map((id) => quote(model.nodes[id])).join(', ')
       const being = pending.length ? ` ${pending.map(quote).join(', ')} ${pending.length === 1 ? 'is' : 'are'} proposed: the decision is being made.` : ''
       return {
@@ -871,6 +875,16 @@ export const CHECK_RULES: CheckRule[] = [
         details: (pack.templateParams ?? []).map(questionLine),
       }
     }),
+  },
+  {
+    id: 'project-profile',
+    description: '**Every answer of the project profile** (`profile` in check.json) **is one the Hub\'s questions have**. One they do not have counts as the question\'s default.',
+    severity: 'error',
+    dimension: 'decisions',
+    run: (model) => {
+      const questions = model.concerns?.find((p) => p.concern.scope)?.concern.scope?.questions
+      return questions && model.profile ? profileProblems(questions, model.profile).map((problem) => ({ path: CHECK_CONFIG_FILE, message: `check.json's profile: ${problem}.` })) : []
+    },
   },
   {
     id: 'concern-unbound',

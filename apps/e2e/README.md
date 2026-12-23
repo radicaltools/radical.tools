@@ -88,7 +88,7 @@ first) and `SCALE_ONLY_OPEN=1` stops after opening.
 
 Every test also fails on an uncaught exception or a `console.error`, and
 blocks network requests that leave `localhost`. The Hub's catalogue is this
-build's `out/hub/`, answered as JSON the way the CDN does, so the suite
+build's `out/hub/v2/`, answered as JSON the way the CDN does, so the suite
 tests the catalogue that is about to be deployed.
 
 Tests start from a known document instead of clicking one together: see

@@ -13,9 +13,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { C4Node } from '@radical/common/c4'
 import { NODE_COLORS, NODE_FG, TYPE_ICON_PATHS, TYPE_LABELS } from '@radical/common/c4'
-import { answerTexts, CONCERN_GROUPS, pickVariant, suggestedCover, type BindSuggestion } from '@radical/common/concerns'
+import { answerTexts, CONCERN_GROUPS, decisionStatus, MEASURED_BY, pickVariant, suggestedCover, type BindSuggestion } from '@radical/common/concerns'
+import type { ScopeAnswers } from '@radical/common/concernScope'
 import { resolveParamValues, templateKeysUsed } from '@radical/common/hubImport'
 import type { HubConcept, TemplateParam } from '@radical/common/hubFormat'
+import { openingAnswers } from '../hub/importConcept'
 
 interface Props {
   concept: HubConcept
@@ -26,8 +28,11 @@ interface Props {
   nodes: Record<string, C4Node>
   onImport: (answers: Record<string, string>, elementIds: string[]) => void
   onCancel: () => void
-  /** Its place among several packs answered one after another ("2 of 3"). */
-  position?: string
+  /** The project profile, whose proposed answers the questions open on. */
+  profile?: ScopeAnswers
+  /** One of several packs being picked (HubPackList): the wizard opens on
+   *  what is chosen for it, and hands the choice back rather than adding. */
+  chosen?: { answers: Record<string, string>; elements: string[] }
   /** Why the model cannot take the pack (metamodelProblem), or null: then
    *  it is not added, as the MCP server refuses it. */
   problem?: string | null
@@ -42,19 +47,11 @@ type Step =
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 
-/** When a pack's fitness function passes: its conditions, else the
- *  threshold the pack wrote into its description (a pack cannot know the
- *  project's tests or metric names). */
-const criterion = (f: Record<string, unknown>): string =>
-  typeof f.metrics === 'string' && f.metrics.trim() ? f.metrics.trim().split('\n')[0]
-    : /^Threshold: (.+)$/m.exec(typeof f.description === 'string' ? f.description : '')?.[1] ?? ''
-
-export function ConcernWizard({ concept, suggestions, others, nodes, onImport, onCancel, position, problem }: Props): React.ReactElement {
+export function ConcernWizard({ concept, suggestions, others, nodes, onImport, onCancel, profile, chosen, problem }: Props): React.ReactElement {
   const params = concept.templateParams ?? []
-  const [answers, setAnswers] = useState<Record<string, string>>(() =>
-    Object.fromEntries(params.map((p) => [p.key, p.defaultValue ?? ''])))
+  const [answers, setAnswers] = useState<Record<string, string>>(() => chosen?.answers ?? openingAnswers(concept, profile))
   const cover = useMemo(() => suggestedCover(suggestions), [suggestions])
-  const [bound, setBound] = useState<string[]>(() => cover.length ? cover : others.slice(0, 1))
+  const [bound, setBound] = useState<string[]>(() => chosen?.elements ?? (cover.length ? cover : others.slice(0, 1)))
   const toggle = (id: string): void => setBound((b) => (b.includes(id) ? b.filter((x) => x !== id) : [...b, id]))
   const [search, setSearch] = useState('')
   const [stepIndex, setStepIndex] = useState(0)
@@ -95,6 +92,8 @@ export function ConcernWizard({ concept, suggestions, others, nodes, onImport, o
   const add = (): void => { if (!problem) onImport(answers, bound) }
   const next = (): void => (isLast ? add() : goTo(index + 1))
 
+  const addLabel = chosen ? 'Use these answers' : 'Add to model'
+
   const addRef = useRef(add)
   addRef.current = add
   useEffect(() => {
@@ -124,10 +123,10 @@ export function ConcernWizard({ concept, suggestions, others, nodes, onImport, o
   const help = step.kind === 'scope'
     ? `${concept.concern?.why ? capital(concept.concern.why) + ' ' : ''}Bind it to one element or several; a decision on a system covers everything inside it.`
     : step.kind === 'question' ? step.param.hint
-    : step.kind === 'details' ? 'They go into the requirements, the decision and its fitness functions.'
+    : step.kind === 'details' ? `They go into the decision and its rules.${step.params.some((p) => p.blank) ? ' Left empty, the decision comes in as proposed, and the check goes on asking for it.' : ''}`
     : bound.length
-      ? `The decision and its fitness functions constrain ${bound.length === 1 ? 'it' : 'each of them'}, and ${bound.length === 1 ? 'it satisfies' : 'each satisfies'} the requirements. The scenarios and fitness functions come without checks: the check lists them until you name your tests, or the values your sensors measure, in their metrics.`
-      : 'Bound to no element: the check reports the decision until it constrains the elements it is about, and the requirements until something satisfies them. The scenarios and fitness functions come without checks.'
+      ? `The decision and its rules constrain ${bound.length === 1 ? 'it' : 'each of them'}.`
+      : 'Bound to no element: the check reports the decision until it constrains the elements it is about.'
 
   return createPortal(
     <div className="nw-backdrop cw-backdrop" onMouseDown={onCancel}>
@@ -147,7 +146,6 @@ export function ConcernWizard({ concept, suggestions, others, nodes, onImport, o
             <div className="nw-type-text">
               <div className="nw-type-label">{concept.concern ? `${CONCERN_GROUPS.find((g) => g.id === concept.concern!.group)?.label ?? 'Concern'} · concern pack` : 'Concern pack'}</div>
               <div className="nw-title" title={concept.name}>{concept.name}</div>
-              {position && <div className="cw-position" data-testid="concern-position">Pack {position}</div>}
             </div>
           </div>
 
@@ -171,7 +169,7 @@ export function ConcernWizard({ concept, suggestions, others, nodes, onImport, o
           </ol>
 
           <div className="nw-keys" aria-hidden="true">
-            <span><kbd>{isMac() ? '⌘' : 'Ctrl'}</kbd><kbd>↵</kbd> add</span>
+            <span><kbd>{isMac() ? '⌘' : 'Ctrl'}</kbd><kbd>↵</kbd> {chosen ? 'use' : 'add'}</span>
             <span><kbd>Esc</kbd> cancel</span>
           </div>
         </aside>
@@ -270,11 +268,12 @@ export function ConcernWizard({ concept, suggestions, others, nodes, onImport, o
                 {step.params.map((p) => (
                   <label key={p.key} className="nw-field">
                     <span className="nw-label">{p.label}</span>
+                    {p.blank && p.hint && <span className="nw-help">{p.hint}</span>}
                     <input
                       className="nw-input"
                       type={p.type === 'number' ? 'number' : 'text'}
                       value={answers[p.key] ?? ''}
-                      placeholder={p.defaultValue}
+                      placeholder={p.defaultValue ?? (p.blank && capital(p.blank))}
                       onChange={(e) => setAnswers((a) => ({ ...a, [p.key]: e.target.value }))}
                       onKeyDown={(e) => { if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); next() } }}
                       spellCheck={false}
@@ -291,12 +290,13 @@ export function ConcernWizard({ concept, suggestions, others, nodes, onImport, o
           <footer className="nw-foot">
             {problem
               ? <span className="nw-missing" role="alert">Cannot be added: {problem}</span>
-              : !bound.length && <span className="nw-missing">Not bound: the check will list it until it is</span>}
+              : !bound.length ? <span className="nw-missing">Not bound: the check will list it until it is</span>
+                : decisionStatus(params, values) === 'proposed' && <span className="nw-missing">Not answered yet: it comes in as proposed</span>}
             <span className="nw-spacer" />
             {index > 0 && <button type="button" className="nw-btn ghost" onClick={() => goTo(index - 1)}>Back</button>}
-            {!isLast && <button type="button" className="nw-btn secondary" onClick={add} disabled={!!problem}>Add to model</button>}
+            {!isLast && <button type="button" className="nw-btn secondary" onClick={add} disabled={!!problem}>{addLabel}</button>}
             {isLast ? (
-              <button type="button" className="nw-btn primary" onClick={add} disabled={!!problem}>Add to model</button>
+              <button type="button" className="nw-btn primary" onClick={add} disabled={!!problem}>{addLabel}</button>
             ) : (
               <button type="button" className="nw-btn primary" onClick={next}>
                 Next
@@ -359,11 +359,8 @@ function Card({ selected, onSelect, title, tag, badge, text, multi }: {
 }
 
 function Review({ picked, fill }: { picked: Array<Record<string, unknown>>; fill: (v: unknown) => string }): React.ReactElement {
-  const of = (type: string) => picked.filter((n) => n.type === type)
-  const adr = of('adr')[0]
-  const requirements = of('requirement')
-  const checks = of('fitness-fn')
-  const scenarios = of('scenario')
+  const adr = picked.find((n) => n.type === 'adr')
+  const rules = picked.filter((n) => n.type === 'fitness-fn')
   return (
     <div className="cw-review" data-testid="concern-brings">
       {adr && (
@@ -376,26 +373,21 @@ function Review({ picked, fill }: { picked: Array<Record<string, unknown>>; fill
         </section>
       )}
       <section className="cw-review-section">
-        <h3 className="nw-label">{requirements.length} requirement{requirements.length === 1 ? '' : 's'}</h3>
+        <h3 className="nw-label">{rules.length === 1 ? 'Its rule' : `Its ${rules.length} rules, a fitness function each`}</h3>
         <ul className="cw-list">
-          {requirements.map((r) => <li key={String(r.id)}><span className="cw-dot" style={{ background: NODE_COLORS.requirement }} aria-hidden="true" />{fill(r.label)}</li>)}
-        </ul>
-      </section>
-      {checks.length > 0 && (
-        <section className="cw-review-section">
-          <h3 className="nw-label">Checked by</h3>
-          <ul className="cw-list">
-            {checks.map((f) => (
+          {rules.map((f) => {
+            const [rule, measured] = fill(f.description).split(`\n\n${MEASURED_BY}`)
+            return (
               <li key={String(f.id)}>
                 <span className="cw-dot" style={{ background: NODE_COLORS['fitness-fn'] }} aria-hidden="true" />
-                <span><strong>{fill(f.label)}</strong>{criterion(f) && <span className="cw-muted"> — {fill(criterion(f))}</span>}</span>
+                <span><strong>{fill(f.label)}</strong> {rule}{measured && <span className="cw-muted"> {MEASURED_BY}{measured}</span>}</span>
               </li>
-            ))}
-          </ul>
-        </section>
-      )}
+            )
+          })}
+        </ul>
+      </section>
       <p className="cw-note">
-        Also {scenarios.length} scenario{scenarios.length === 1 ? '' : 's'} and the need they come from. Name the tests or the measured values that check the scenarios and fitness functions in their metrics to have them verified.
+        How a rule is measured is up to the project: its tests, or a sensor that reports the value. Until one does, radical check lists the rule as not checked.
       </p>
     </div>
   )

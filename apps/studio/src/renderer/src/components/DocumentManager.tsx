@@ -67,11 +67,12 @@ function ModelMenu({ doc, onRename }: { doc: DocumentMeta; onRename: () => void 
   }
   // Back from a file or folder: the model on screen is kept in this
   // browser, and the file or folder stays on disk as it is.
-  const moveToBrowser = (): void => {
+  const moveToBrowser = async (): Promise<void> => {
     const where = doc.source === 'md' ? 'folder' : 'file'
     if (!window.confirm(`Keep "${doc.name}" in this browser?\n\nThe ${where} stays on disk as it is; Studio no longer saves to it.`)) return
     try {
-      documents.moveToBrowser(doc.id, saveDiagram())
+      const profile = await documents.readProfile(doc.id)
+      documents.moveToBrowser(doc.id, saveDiagram(), profile)
     } catch (e) {
       window.alert(e instanceof Error ? e.message : String(e))
     }

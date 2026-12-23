@@ -51,6 +51,13 @@ export async function frontContext(browser: Browser, info: TestInfo, front: Fron
       await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
     })
   }
+  if (front === 'apps/studio') {
+    // Import from Hub reads the catalogue from hub.radical.tools.
+    await context.route(/^https:\/\/hub\.radical\.tools\/hub\//, async (route) => {
+      const response = await route.fetch({ url: `${HUB}${new URL(route.request().url()).pathname}` })
+      await route.fulfill({ response, headers: { ...response.headers(), 'content-type': 'application/json' } })
+    })
+  }
   if (front === 'apps/web') {
     // The site links its pages by their address on radical.tools, too.
     await context.route(/^(http:\/\/localhost:4319|https:\/\/radical\.tools)\//, async (route) => {
@@ -174,6 +181,18 @@ export const STUDIO_STATES: State[] = [
       await page.goto(page.url().replace('/m/viewer/', '/m/metamodel/'))
       await expect(page.locator('.app-layout')).toBeVisible()
     } },
+  { front: 'apps/studio', name: 'Studio: Import from Hub', url: `${STUDIO}/`,
+    open: async (page) => {
+      await designer(page)
+      await page.getByRole('button', { name: 'Models', exact: true }).click()
+      await page.getByText(/Import from Hub/).first().click()
+      await expect(page.getByRole('dialog', { name: 'Import from Hub' }).getByRole('heading', { name: 'Authentication', exact: true })).toBeVisible()
+    } },
+  { front: 'apps/studio', name: 'Studio: packs of a Hub link', url: `${STUDIO}/?hub=concern-authentication,concern-technology-stack,concern-ci-cd`,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Try the sample model' }).click()
+      await expect(page.getByRole('dialog', { name: 'Add packs from the Hub' }).getByRole('checkbox')).toHaveCount(3)
+    } },
 ]
 
 export const HUB_STATES: State[] = [
@@ -183,9 +202,13 @@ export const HUB_STATES: State[] = [
     open: async (page) => { await expect(page.getByText('Authentication', { exact: true })).toBeVisible() } },
   { front: 'apps/hub', name: 'Hub: search', url: `${HUB}/#/browse`,
     open: async (page) => {
-      await page.getByPlaceholder('Search concepts…').fill('backup')
+      await page.getByPlaceholder('Search packs…').fill('backup')
       await expect(page.getByText('Backup and recovery', { exact: true })).toBeVisible()
     } },
+  { front: 'apps/hub', name: 'Hub: your packs', url: `${HUB}/#/browse/for/SIZE%3Ateam%2CUSERS%3Apublic`,
+    open: async (page) => { await expect(page.getByText('Off for your project')).toBeVisible() } },
+  { front: 'apps/hub', name: 'Hub: pack page', url: `${HUB}/#/c/concern-authentication`,
+    open: async (page) => { await expect(page.locator('.hub-page')).toBeVisible() } },
   { front: 'apps/hub', name: 'Hub: pack wiki', url: `${HUB}/#/c/concern-authentication/v/wiki`,
     open: async (page) => { await expect(page.getByText('Authentication', { exact: true }).first()).toBeVisible() } },
   { front: 'apps/hub', name: 'Hub: pack canvas', url: `${HUB}/#/c/concern-authentication/v/canvas`,

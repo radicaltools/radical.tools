@@ -1,0 +1,427 @@
+{
+  "hub": {
+    "id": "concern-ci-cd",
+    "category": "concern",
+    "name": "CI/CD",
+    "description": "A change reaches the main branch only through a pull request, and only when every check is green. The pipeline runs these checks on every pull request: build, tests, linter, static code analysis, dependency check, secret scan and radical check. Container images and infrastructure code are scanned too, where there are any.",
+    "tags": [],
+    "keywords": [
+      "pipeline",
+      "pull request",
+      "code review",
+      "merge",
+      "branch protection",
+      "continuous integration",
+      "tests",
+      "checks",
+      "quality gate",
+      "linter",
+      "static analysis",
+      "SAST",
+      "dependency check",
+      "secret scan",
+      "GitHub Actions"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "ci-cd",
+      "formerly": [
+        "ci-cd-pipeline",
+        "code-review-branching"
+      ],
+      "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
+      "why": "people change this code, so what a change must pass before it lands has to be decided.",
+      "group": "delivery",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "SIZE": [
+              "small",
+              "team",
+              "teams"
+            ]
+          }
+        ]
+      },
+      "scopeAnswers": [
+        {
+          "when": {
+            "SIZE": [
+              "team",
+              "teams"
+            ]
+          },
+          "answers": {
+            "APPROVE": "person"
+          }
+        }
+      ]
+    },
+    "sources": [
+      {
+        "title": "Continuous Integration, Martin Fowler",
+        "url": "https://martinfowler.com/articles/continuousIntegration.html"
+      },
+      {
+        "title": "DORA: Trunk-based development",
+        "url": "https://dora.dev/capabilities/trunk-based-development/"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "APPROVE",
+        "title": "Approval",
+        "label": "What does a change need before it is merged?",
+        "defaultValue": "gate",
+        "options": [
+          {
+            "value": "gate",
+            "label": "every check is green",
+            "description": "One or two people build it."
+          },
+          {
+            "value": "person",
+            "label": "every check is green and a second person has approved it",
+            "description": "A team builds it: a second pair of eyes, and nobody is the only one who knows."
+          }
+        ]
+      },
+      {
+        "key": "HOST",
+        "title": "Host",
+        "label": "Where are the pull requests?",
+        "defaultValue": "github",
+        "options": [
+          {
+            "value": "github",
+            "label": "GitHub",
+            "description": "Radical measures these rules itself, with its github-actions sensor."
+          },
+          {
+            "value": "other",
+            "label": "GitLab, Azure DevOps or another host",
+            "description": "You bring the sensor: a script that reads the same figures from your host."
+          }
+        ]
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "CI/CD",
+      "x": 0,
+      "y": 0,
+      "concern": "ci-cd",
+      "status": "accepted",
+      "date": "",
+      "context": "What nobody checks breaks. A check people can skip, or do not wait for, is no check.",
+      "decision": "A change reaches the main branch only through a pull request, and only when {{APPROVE}}. The pipeline runs these checks on every pull request: build, tests, linter, static code analysis, dependency check, secret scan and radical check. Container images and infrastructure code are scanned too, where there are any.",
+      "consequences": "No quick fix straight on main, not even a small one. The gate has to stay fast, or people will look for a way around it. How strict each check is, its own practice decides: Code quality, Dependencies, Secrets, Untrusted input."
+    },
+    {
+      "id": "gate",
+      "type": "fitness-fn",
+      "label": "Merge only through the gate",
+      "x": 300,
+      "y": 0,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "measure": "github-actions",
+      "metrics": "ci.required-checks >= 1\nreview(Merge only through the gate) passed",
+      "max_age": "90d",
+      "description": "The main branch takes no direct push. A pull request is merged only when all of these have run and are green: build, tests, linter, static code analysis, dependency check, secret scan and radical check.\n\nMeasured by: Count the required checks of the main branch on the host: at least 1. The count does not say what a check runs, so every 90 days a person looks that all seven run and that none of them can fail without stopping the merge, and records it.",
+      "hubWhen": {
+        "HOST": [
+          "github"
+        ]
+      }
+    },
+    {
+      "id": "gate-own-sensor",
+      "type": "fitness-fn",
+      "label": "Merge only through the gate",
+      "x": 300,
+      "y": 130,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "ci.required-checks >= 1\nreview(Merge only through the gate) passed",
+      "max_age": "90d",
+      "description": "The main branch takes no direct push. A pull request is merged only when all of these have run and are green: build, tests, linter, static code analysis, dependency check, secret scan and radical check.\n\nMeasured by: Count the required checks of the main branch on the host: at least 1. The count does not say what a check runs, so every 90 days a person looks that all seven run and that none of them can fail without stopping the merge, and records it.",
+      "hubWhen": {
+        "HOST": [
+          "other"
+        ]
+      }
+    },
+    {
+      "id": "approval",
+      "type": "fitness-fn",
+      "label": "A second person approves",
+      "x": 300,
+      "y": 260,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "measure": "github-actions",
+      "metrics": "ci.required-reviews >= 1",
+      "description": "Nobody merges a change that only its author has read.\n\nMeasured by: Read from the host how many approvals the main branch requires: at least 1, and not from the author.",
+      "hubWhen": {
+        "APPROVE": [
+          "person"
+        ],
+        "HOST": [
+          "github"
+        ]
+      }
+    },
+    {
+      "id": "approval-own-sensor",
+      "type": "fitness-fn",
+      "label": "A second person approves",
+      "x": 300,
+      "y": 390,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "ci.required-reviews >= 1",
+      "description": "Nobody merges a change that only its author has read.\n\nMeasured by: Read from the host how many approvals the main branch requires: at least 1, and not from the author.",
+      "hubWhen": {
+        "APPROVE": [
+          "person"
+        ],
+        "HOST": [
+          "other"
+        ]
+      }
+    },
+    {
+      "id": "fast",
+      "type": "fitness-fn",
+      "label": "An answer in ten minutes",
+      "x": 300,
+      "y": 520,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "measure": "github-actions",
+      "metrics": "ci.pr.duration.p90 <= 10 min",
+      "description": "9 of 10 pull requests know within 10 minutes whether they are green.\n\nMeasured by: The time from the push to the last check, over the pull requests of the last 30 days.",
+      "hubWhen": {
+        "HOST": [
+          "github"
+        ]
+      }
+    },
+    {
+      "id": "fast-own-sensor",
+      "type": "fitness-fn",
+      "label": "An answer in ten minutes",
+      "x": 300,
+      "y": 650,
+      "characteristic": "maintainability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "ci.pr.duration.p90 <= 10 min",
+      "description": "9 of 10 pull requests know within 10 minutes whether they are green.\n\nMeasured by: The time from the push to the last check, over the pull requests of the last 30 days.",
+      "hubWhen": {
+        "HOST": [
+          "other"
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "gate--implements--adr",
+      "sourceId": "gate",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "gate-own-sensor--implements--adr",
+      "sourceId": "gate-own-sensor",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "approval--implements--adr",
+      "sourceId": "approval",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "approval-own-sensor--implements--adr",
+      "sourceId": "approval-own-sensor",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "fast--implements--adr",
+      "sourceId": "fast",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "fast-own-sensor--implements--adr",
+      "sourceId": "fast-own-sensor",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

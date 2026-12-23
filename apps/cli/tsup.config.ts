@@ -27,9 +27,6 @@ export default defineConfig({
   noExternal: ['@radical/assay', '@radical/common', '@radical/hub-catalogue', '@radical/node-files', '@radical/crucible', 'markdown-to-jsx'],
   onSuccess: async () => {
     await cp(fileURLToPath(new URL('../../LICENSE', import.meta.url)), 'LICENSE')
-    // The Hub's concern packs, which radical check's concern-unaddressed
-    // reads (check.ts, concernPacks); only they, not the whole catalogue.
-    await cp(fileURLToPath(new URL('../../packages/hub-catalogue/catalogue/concern', import.meta.url)), 'dist/hub-catalogue/concern', { recursive: true })
     // The tree-sitter runtime and the grammars Assay's readers parse code with (@radical/assay's syntax.ts finds
     // them beside the bundle), only those it uses.
     await shipGrammars()

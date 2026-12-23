@@ -1,39 +1,48 @@
-// ─── The scope of a concern group ───────────────────────────────────────────
-// Each of the Hub's concern groups asks a few plain questions of its own
-// (SDLC: is it software for one's own use, a company's tool or a product for
-// customers?) whose answers decide, by the group's rules, which of its packs
-// a system needs to consider at all. The group's spec in the catalogue
-// (packages/hub-catalogue/packs/<group>/_scope.ts) holds the questions and a
-// rule for each of its packs; the build copies both into every pack's
-// concern (`scope`), so whoever reads the packs reads the rules. Radical
-// Forge's Review stage asks the questions of the groups whose packs the model
-// raises, the AI proposing the answers the description gives, and checks the
-// packs the rules pick, with those the description calls for. The user,
-// 2026-11-29: "each category in the Hub has a dedicated series of questions,
-// so as only to choose which concerns of that category need considering at
-// all … the category itself, at the Hub's level, chooses which come in".
-// ADR Each concern group scopes its packs.
+// ─── The project profile ────────────────────────────────────────────────────
+// Five questions about the project, the same for the whole Hub (how large it
+// is, who uses it, what it keeps about people, whether anyone outside calls
+// its API, how soon it must be back), and one rule for each pack on their
+// answers that says whether the pack is on. Both are the catalogue's
+// (packages/hub-catalogue/profile.ts and `on` in each spec); the build copies
+// them into every pack (hub.concern.scope), so whoever reads a pack reads its
+// rule. The answers are kept in the model's check.json (`profile`), and
+// radical check, the Inspector, get_issues, Studio's Hub dialog and Radical
+// Forge go by them. ADR The Hub holds best practices, switched on by a
+// project profile.
 
 import type { TemplateParam } from './hubFormat'
 
-/** One of a group's scope questions. */
+/** The `group` of every pack's scope: the questions are the project's, not
+ *  one group's of packs. */
+export const PROFILE_GROUP = 'project'
+
+/** One of the profile's questions. */
 export interface ScopeQuestion {
   key: string
   label: string
-  options: Array<{ value: string; label: string; description: string }>
+  /** Its name in a word or two, to say an answer with ("Size: one team"). */
+  title?: string
+  /** `says`: the answer as a sentence about the project ("a team builds
+   *  it"), for a pack's rule in words; `orMore`: the same for this answer
+   *  and all after it ("a team or more builds it"). */
+  options: Array<{ value: string; label: string; description: string; says?: string; orMore?: string }>
   /** The answer when nothing says otherwise: the smaller, simpler system. */
   default: string
   /** Why the group asks it, for the person and the AI. */
   hint?: string
+  /** A wrong default would leave people without the protection they need: an
+   *  answer after the default in the list stands in Radical Forge as the AI's
+   *  guess when it quotes no words of the description. */
+  guess?: boolean
 }
 
-/** A condition on a group's answers: every key named must have one of the
+/** A condition on the profile's answers: every key named must have one of the
  *  answers listed (AND). */
 export type ScopeCondition = Record<string, string[]>
 
-/** What a pack carries of its group's scope: the group's questions, and the
- *  pack's rule. `when` absent: every system; []: none, only a description
- *  that calls for it brings it in; otherwise any condition (OR). */
+/** What a pack carries of the profile: its questions, and the pack's rule.
+ *  `when` absent: on for every project; []: for none, only a description
+ *  that calls for it brings it in; otherwise on when any condition holds. */
 export interface ConcernScope {
   group: string
   questions: ScopeQuestion[]
@@ -47,20 +56,91 @@ export interface ScopeAnswerRule { when: ScopeCondition; answers: Record<string,
 /** A group's answers, by question key (option values). */
 export type ScopeAnswers = Record<string, string>
 
-/** The answers with each question left unanswered at its default. */
+/** The answers with each question left unanswered, or given an answer it does
+ *  not have, at its default. A misspelt answer otherwise met no pack's rule
+ *  and switched every pack off. */
 export const fullScopeAnswers = (questions: ScopeQuestion[], answers: ScopeAnswers | undefined): ScopeAnswers =>
-  Object.fromEntries(questions.map((q) => [q.key, answers?.[q.key] ?? q.default]))
+  Object.fromEntries(questions.map((q) => [q.key, q.options.find((o) => o.value === answers?.[q.key])?.value ?? q.default]))
 
 const holds = (condition: ScopeCondition, answers: ScopeAnswers): boolean =>
   Object.entries(condition).every(([key, values]) => values.includes(answers[key]))
 
-/** Whether a pack is in scope for its group's answers (its scope's
+/** Whether a pack is on for the profile's answers (its scope's
  *  questions at their defaults where unanswered). A pack with no scope is. */
 export function inScope(scope: ConcernScope | undefined, answers: ScopeAnswers | undefined): boolean {
   if (!scope?.when) return true
   const full = fullScopeAnswers(scope.questions, answers)
   return scope.when.some((c) => holds(c, full))
 }
+
+/** The words for several answers that go from one to the last ("a team or
+ *  more builds it"), where the question has them. */
+function onwards(scope: ConcernScope, key: string, values: string[]): string | undefined {
+  const options = scope.questions.find((x) => x.key === key)?.options ?? []
+  const first = options.findIndex((o) => values.includes(o.value))
+  if (first < 0 || values.length < 2 || !options.slice(first).every((o) => values.includes(o.value))) return undefined
+  return options[first].orMore
+}
+
+const answerWords = (scope: ConcernScope, key: string, values: string[]): string => {
+  const range = onwards(scope, key, values)
+  if (range) return range
+  const q = scope.questions.find((x) => x.key === key)
+  const options = q?.options ?? []
+  const picked = values.map((v) => options.find((o) => o.value === v))
+  if (picked.every((o) => o?.says)) return picked.map((o) => o!.says).join(' or ')
+  return `${q?.title ?? q?.label ?? key}: ${values.map((v, i) => picked[i]?.label ?? v).join(' or ')}`
+}
+
+/** A pack's rule in words, to follow "when": "a team or more builds it",
+ *  "customers use it and it keeps data about people"; "every project" for a
+ *  pack without conditions. */
+export function ruleInWords(scope: ConcernScope | undefined): string {
+  if (!scope?.when) return 'every project'
+  return scope.when.map((c) => Object.entries(c).map(([key, values]) => answerWords(scope, key, values)).join(' and ')).join('; or ')
+}
+
+/** Why a pack is on, in words: "it is more than a prototype", the condition
+ *  met rather than the answer given, or the answer itself where the condition
+ *  has no words of its own; "every project" for a pack without conditions. Empty for a pack that is off. */
+export function whyOn(scope: ConcernScope | undefined, answers: ScopeAnswers | undefined): string {
+  if (!scope?.when) return 'every project'
+  const full = fullScopeAnswers(scope.questions, answers)
+  const met = scope.when.find((c) => holds(c, full))
+  return met ? Object.entries(met).map(([key, values]) => onwards(scope, key, values) ?? answerWords(scope, key, [full[key]])).join(' and ') : ''
+}
+
+/** Which answers would switch a pack on that is off, in words. Empty for a
+ *  pack that is on. */
+export const whyOff = (scope: ConcernScope | undefined, answers: ScopeAnswers | undefined): string =>
+  inScope(scope, answers) ? '' : ruleInWords(scope)
+
+/** The answers as a link holds them, the Hub's own and its one into Studio:
+ *  "SIZE:team,USERS:public". */
+export const formatProfile = (profile: ScopeAnswers): string => Object.entries(profile).map(([key, value]) => `${key}:${value}`).join(',')
+
+/** The answers a link holds, as they stand in it (profileProblem says
+ *  whether they are the profile's); none for a text that holds none. */
+export function parseProfile(text: string | null | undefined): ScopeAnswers | undefined {
+  const pairs = (text ?? '').split(',').map((pair) => pair.trim().split(':')).filter((p) => p.length === 2 && p[0] && p[1])
+  return pairs.length ? Object.fromEntries(pairs) as ScopeAnswers : undefined
+}
+
+/** Every answer that is none of the profile's, in words. */
+export const profileProblems = (questions: ScopeQuestion[], answers: Record<string, unknown>): string[] =>
+  Object.entries(answers).flatMap(([key, value]) => {
+    const q = questions.find((x) => x.key === key)
+    if (!q) return [`the project profile has no question ${key}; it asks ${questions.map((x) => x.key).join(', ')}`]
+    return q.options.some((o) => o.value === value) ? [] : [`"${String(value)}" is not an answer to ${key}; it is one of ${q.options.map((o) => o.value).join(', ')}`]
+  })
+
+/** Why the answers are none of the profile's, or null. */
+export const profileProblem = (questions: ScopeQuestion[], answers: Record<string, unknown>): string | null =>
+  profileProblems(questions, answers)[0] ?? null
+
+/** Those of the answers the profile has, the rest left out. */
+export const knownAnswers = (questions: ScopeQuestion[], answers: ScopeAnswers): ScopeAnswers =>
+  Object.fromEntries(Object.entries(answers).filter(([key, value]) => !profileProblems(questions, { [key]: value }).length))
 
 /** The pack answers the scope answers propose: of each rule that holds, in
  *  order, the answers not yet set. */
@@ -77,7 +157,7 @@ export function scopeAnswersFor(rules: ScopeAnswerRule[] | undefined, questions:
  *  an answer none of its options has, a pack answer to a question the pack
  *  does not ask. */
 export function scopeProblems(scope: ConcernScope | undefined, rules: ScopeAnswerRule[] | undefined, params: TemplateParam[] | undefined): string[] {
-  if (!scope) return ['hub.concern.scope is missing: the group\'s scope questions and the pack\'s rule']
+  if (!scope) return ['hub.concern.scope is missing: the project profile\'s questions and the pack\'s rule']
   const errors: string[] = []
   if (!scope.questions.length) errors.push('hub.concern.scope asks no question')
   for (const q of scope.questions) {

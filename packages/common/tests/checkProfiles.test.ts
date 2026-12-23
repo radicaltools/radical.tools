@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NOT_RUN_RULE, ADOPT_RULE, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, adoptBaselines, checkModel, existingCodeCheckConfig, parseCheckConfig, serializeCheckConfig, strictCheckConfig } from '../src/check'
+import { HUB_RULE, NOT_RUN_RULE, ADOPT_RULE, CHECK_METRICS, CHECK_RULES, FOLDER_RULES, GOAL_RULE, adoptBaselines, checkModel, existingCodeCheckConfig, parseCheckConfig, serializeCheckConfig, strictCheckConfig } from '../src/check'
 import { builtInGovernanceMetamodel } from '../src/metamodel'
 import type { C4Node, DiagramData } from '../src/c4'
 
@@ -19,7 +19,7 @@ const model = (): DiagramData => ({
 describe('check.json profiles', () => {
   it('the strict profile sets every rule to error and every goal to 100%', () => {
     const config = strictCheckConfig()
-    const ids = [...FOLDER_RULES, ...CHECK_RULES, NOT_RUN_RULE, GOAL_RULE].map((r) => r.id)
+    const ids = [...FOLDER_RULES, ...CHECK_RULES, HUB_RULE, NOT_RUN_RULE, GOAL_RULE].map((r) => r.id)
     expect(Object.keys(config.rules!).sort()).toEqual([...ids].sort())
     expect(Object.values(config.rules!).every((s) => s === 'error')).toBe(true)
     expect(config.goals).toEqual(Object.fromEntries(CHECK_METRICS.map((m) => [m.id, { min: 100 }])))

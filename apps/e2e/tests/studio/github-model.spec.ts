@@ -126,12 +126,25 @@ test('a link that names a repository opens its model', async ({ page, studio }) 
   await expect(page.locator('.app-menu-model-open .app-menu-model-name')).toHaveText('Shop')
   await page.keyboard.press('Escape')
   // A link to its Inspector opens the Inspector, though no test results are beside the model.
-  await page.goto('/#/d/gh%3Aacme%2Fshop/m/viewer/v/all/i/overview')
-  await page.reload()
+  // Loaded anew by its query: a reload of the open page may come after Studio
+  // has written its own address over the link.
+  await page.goto('/?anew#/d/gh%3Aacme%2Fshop/m/viewer/v/all/i/overview')
   await studio.ready()
   await expect(report(page)).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✖ 1 to fix')
   await expect(page).toHaveURL(/\/i\/overview/)
+})
+
+test('packs and a profile from a Hub link are refused by a model read from GitHub, which says why (Hub packs refused by a GitHub model)', async ({ page, studio }) => {
+  await github(page)
+  await page.goto(`/?hub=concern-secrets,concern-tests&profile=${encodeURIComponent('SIZE:team,USERS:public')}#/d/gh%3Aacme%2Fshop/m/viewer/v/all`)
+  await studio.ready()
+  const list = page.getByRole('dialog', { name: 'Add packs from the Hub' })
+  await list.getByRole('button', { name: 'Add 2 packs' }).click()
+  await expect(page.getByText('This model is read from GitHub and cannot be changed here.', { exact: false }).last()).toBeVisible()
+  await expect(page.getByText(/packs are in the model|kept with this model/)).toHaveCount(0)
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('radical-docs-index')!) as { docs: Array<{ profile?: unknown }> }).docs.filter((d) => d.profile))).toEqual([])
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('a model read from GitHub cannot be changed, and nothing is sent to GitHub', async ({ page, studio }) => {
@@ -198,12 +211,15 @@ test('with a token, a push shows by itself within a minute', async ({ page, stud
   await page.addInitScript(() => { window.localStorage.setItem('radical-github-token', 'example-token') })
   const repository = await github(page)
   await page.clock.install()
+  const packs = page.waitForResponse(/\/hub\/v2\/index\.json/)
   await openShop(page, studio)
   await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✖ 1 to fix')
   // With the token the files came many in one question, not one by one.
   expect(repository.asked.some((request) => request.startsWith('POST api.github.com/graphql'))).toBe(true)
   expect(repository.asked.some((request) => request.includes('raw.githubusercontent.com'))).toBe(false)
   const changed = repository.push(SHOP_FIXED)
+  // The Hub's list is in: a minute that passes at once would end a request under way.
+  await (await packs).finished()
   await page.clock.fastForward(61_000)
   await expect(page.locator('.toast-message', { hasText: `Read again from GitHub: ${changed} files changed.` })).toBeVisible()
   await expect(page.locator('.insp-topbar .insp-verdict')).toHaveText('✓ Nothing to fix')

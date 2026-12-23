@@ -21,7 +21,8 @@ function HubWaiting({ ids }: { ids: string[] }): React.ReactElement {
   const fetchConcepts = useHubStore((s) => s.fetchConcepts)
   useEffect(() => { void fetchConcepts() }, [fetchConcepts])
   const names = ids.map((id) => concepts.find((c) => c.id === id)?.name ?? id)
-  const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  // The packs of a whole project are up to 21 names: how many says enough.
+  const listed = names.length > 3 ? `${names.length} packs` : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
   return (
     <p className="welcome-hub-waits" role="status">
       From Radical Hub: <strong>{listed}</strong> {names.length === 1 ? 'waits' : 'wait'} to be imported.

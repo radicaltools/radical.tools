@@ -1,0 +1,248 @@
+{
+  "hub": {
+    "id": "concern-dependencies",
+    "category": "concern",
+    "name": "Dependencies",
+    "description": "Every version we build with is pinned, and a dependency with a known serious vulnerability is replaced within 14 days of the fix.",
+    "tags": [],
+    "keywords": [
+      "supply chain",
+      "vulnerabilities",
+      "CVE",
+      "lock file",
+      "packages",
+      "libraries",
+      "updates",
+      "SBOM"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "dependencies",
+      "formerly": [
+        "dependency-hygiene",
+        "supply-chain"
+      ],
+      "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
+      "why": "it is built from code others wrote, so how that code is kept safe has to be decided.",
+      "group": "delivery",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "title": "OWASP Top 10: Software Supply Chain Failures",
+        "url": "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/"
+      },
+      {
+        "title": "SLSA",
+        "url": "https://slsa.dev/"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "DAYS",
+        "title": "Deadline",
+        "label": "Within how many days is a fixed vulnerability patched?",
+        "defaultValue": "14",
+        "type": "number"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Dependencies",
+      "x": 0,
+      "y": 0,
+      "concern": "dependencies",
+      "status": "accepted",
+      "date": "",
+      "context": "Most of the code we ship is not ours. A version that changes by itself, or stays old, brings in what nobody has read.",
+      "decision": "Every version we build with is pinned, and a dependency with a known serious vulnerability is replaced within {{DAYS}} days of the fix.",
+      "consequences": "Updates come every week, and they need tests good enough to trust them."
+    },
+    {
+      "id": "pinned",
+      "type": "fitness-fn",
+      "label": "Versions are pinned",
+      "x": 300,
+      "y": 0,
+      "characteristic": "security",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "metrics": "dependencies.unpinned == 0",
+      "description": "0 dependencies are installed in another version than the lock file in the repository says.\n\nMeasured by: Run the package manager's frozen install in the pipeline, for example npm ci or go build -mod=readonly, and count what is missing from the lock file or differs from it."
+    },
+    {
+      "id": "vulnerable",
+      "type": "fitness-fn",
+      "label": "No old vulnerability",
+      "x": 300,
+      "y": 130,
+      "characteristic": "security",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "nightly",
+      "invocation": "automated",
+      "metrics": "dependencies.overdue-fixes == 0",
+      "description": "0 dependencies have a critical or high vulnerability whose fix is older than {{DAYS}} days.\n\nMeasured by: Count them every night with a scanner that reads the lock file, for example OSV-Scanner, Trivy or the package manager's audit."
+    }
+  ],
+  "relations": [
+    {
+      "id": "pinned--implements--adr",
+      "sourceId": "pinned",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "vulnerable--implements--adr",
+      "sourceId": "vulnerable",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

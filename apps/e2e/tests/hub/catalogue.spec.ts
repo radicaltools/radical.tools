@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { summarize, type HubRadicalDoc } from '@radical/common/hubFormat'
+import { HUB_DIR, summarize, type HubRadicalDoc } from '@radical/common/hubFormat'
 import { test, expect } from '../../support/fixtures'
 
 // The Hub's catalogue and viewer on a small catalogue of its own: concepts
@@ -11,9 +11,9 @@ interface Spec { id: string; name: string; group: string; tags: string[]; status
 const SPECS: Spec[] = [
   { id: 'concern-sign-in', name: 'Sign-in', group: 'security', tags: ['identity', 'login'], status: 'accepted', hubRefs: ['concern-key-storage', 'concern-audit-trail'] },
   { id: 'concern-key-storage', name: 'Key storage', group: 'security', tags: ['keys'], status: 'proposed', hubRefs: ['concern-audit-trail'] },
-  { id: 'concern-audit-trail', name: 'Audit trail', group: 'compliance', tags: ['identity', 'logging'], status: 'accepted' },
-  { id: 'concern-backups', name: 'Backups', group: 'operability', tags: ['logging'], status: 'draft' },
-  { id: 'concern-api-versions', name: 'API versions', group: 'api', tags: ['identity'], hubRefs: ['concern-sign-in'] },
+  { id: 'concern-audit-trail', name: 'Audit trail', group: 'data', tags: ['identity', 'logging'], status: 'accepted' },
+  { id: 'concern-backups', name: 'Backups', group: 'operations', tags: ['logging'], status: 'draft' },
+  { id: 'concern-api-versions', name: 'API versions', group: 'interface', tags: ['identity'], hubRefs: ['concern-sign-in'] },
 ]
 
 const doc = (s: Spec): HubRadicalDoc => ({
@@ -38,7 +38,7 @@ const DOCS = SPECS.map(doc)
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/hub/**', async (route) => {
-    const path = new URL(route.request().url()).pathname.replace(/^\/hub\//, '')
+    const path = new URL(route.request().url()).pathname.replace(`/${HUB_DIR}/`, '')
     if (path === 'index.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(DOCS.map((d) => summarize(d))) })
     const found = DOCS.find((d) => `${d.hub.category}/${d.hub.id}.radical` === path)
     if (!found) return route.abort()
@@ -56,7 +56,7 @@ const chip = (page: Page, label: string, value: string): Locator => chips(page, 
 test('tag and status chips filter the catalogue with the category and the search, show their counts, and are kept in the page link', async ({ page }) => {
   await page.goto('/#/browse')
   await expect(listed(page)).toHaveCount(5)
-  await expect(page.locator('.hub-list-count')).toHaveText('5 concepts')
+  await expect(page.locator('.hub-list-count')).toHaveText('5 packs')
   // Each chip with the number of concepts that carry it, the most used first.
   await expect(chips(page, 'Tags')).toHaveText(['identity 3', 'logging 2', 'login 1', 'keys 1'])
   await expect(chips(page, 'Status')).toHaveText(['accepted 2', 'proposed 1', 'draft 1'])
@@ -82,13 +82,13 @@ test('tag and status chips filter the catalogue with the category and the search
   await expect(chips(page, 'Tags')).toHaveText(['identity 3', 'logging 2', 'login 1', 'keys 1'])
 
   // With the category, and with the search.
-  const compliance = page.locator('.hub-filters .hub-chip', { hasText: 'Compliance' })
-  await compliance.click()
+  const data = page.locator('.hub-filters .hub-chip', { hasText: 'Data' })
+  await data.click()
   await expect(listed(page)).toHaveText(['Audit trail'])
-  await expect(page).toHaveURL(/#\/cat\/compliance\/tag\/logging%2Ckeys\/status\/accepted%2Cdraft$/)
-  await compliance.click()
+  await expect(page).toHaveURL(/#\/cat\/data\/tag\/logging%2Ckeys\/status\/accepted%2Cdraft$/)
+  await data.click()
   await expect(listed(page)).toHaveText(['Audit trail', 'Backups'])
-  await page.getByPlaceholder('Search concepts…').fill('backup')
+  await page.getByPlaceholder('Search packs…').fill('backup')
   await expect(listed(page)).toHaveText(['Backups'])
 
   // The link opens the catalogue with the chips chosen.
@@ -112,13 +112,13 @@ test('the Sort list orders the catalogue by Name, Category or Connections, Conne
   await expect(sort.locator('option')).toHaveText(['Name', 'Category', 'Connections'])
   // Name: by name within the groups, the groups in their order.
   await expect(sort).toHaveValue('name')
-  await expect(listed(page)).toHaveText(['Key storage', 'Sign-in', 'API versions', 'Audit trail', 'Backups'])
+  await expect(listed(page)).toHaveText(['Key storage', 'Sign-in', 'Audit trail', 'Backups', 'API versions'])
   await expect(page.locator('.hub-group-head')).toHaveCount(4)
   await expect(page).toHaveURL(/#\/browse$/)
 
   await sort.selectOption({ label: 'Category' })
   await expect(page).toHaveURL(/#\/sort\/category$/)
-  await expect(listed(page)).toHaveText(['Key storage', 'Sign-in', 'API versions', 'Audit trail', 'Backups'])
+  await expect(listed(page)).toHaveText(['Key storage', 'Sign-in', 'Audit trail', 'Backups', 'API versions'])
   await expect(page.locator('.hub-group-head')).toHaveCount(4)
 
   // Connections: one list, no groups. Sign-in links to 2 and is linked from 1;
@@ -130,9 +130,9 @@ test('the Sort list orders the catalogue by Name, Category or Connections, Conne
   await expect(page.locator('.hub-group')).toHaveCount(1)
   await expect(page.locator('.hub-group-head')).toHaveCount(0)
   const card = (name: string): Locator => page.locator('.hub-card', { has: page.locator('.hub-card-name', { hasText: new RegExp(`^${name}$`) }) })
-  await expect(card('Sign-in').locator('.hub-badge[title="3 related concepts"]')).toBeVisible()
-  await expect(card('Audit trail').locator('.hub-badge[title="2 related concepts"]')).toBeVisible()
-  await expect(card('Backups').locator('.hub-badge[title$="related concepts"]')).toHaveCount(0)
+  await expect(card('Sign-in').locator('.hub-badge[title="3 related packs"]')).toBeVisible()
+  await expect(card('Audit trail').locator('.hub-badge[title="2 related packs"]')).toBeVisible()
+  await expect(card('Backups').locator('.hub-badge[title$="related packs"]')).toHaveCount(0)
 
   // The link opens the catalogue ranked.
   await page.reload()
@@ -148,7 +148,7 @@ test('the Sort list orders the catalogue by Name, Category or Connections, Conne
 test('a concept that refers to other concepts shows a Related bar with a chip for each, and a chip opens its concept', async ({ page }) => {
   await page.goto('/#/c/concern-sign-in')
   await expect(page.locator('.hub-toolbar-title')).toHaveText('Sign-in')
-  const related = page.getByRole('navigation', { name: 'Related concepts' })
+  const related = page.getByRole('navigation', { name: 'Related packs' })
   await expect(related.locator('.hub-related-label')).toHaveText('Related')
   // One chip for each concept it refers to.
   await expect(related.locator('.hub-related-chip')).toHaveText(['Key storage', 'Audit trail'])
@@ -222,4 +222,21 @@ test('a concept open in the viewer can be moved, laid out and switched between v
   await page.waitForTimeout(800)
   expect(await kept()).toEqual([])
   expect(written).toEqual([])
+})
+
+test('a pack says on its card for which project profiles it is on (Packs browsed by group)', async ({ page }) => {
+  const profiled = DOCS.map((d) => d.hub.id !== 'concern-backups' ? d : {
+    ...d,
+    hub: { ...d.hub, concern: { ...d.hub.concern!, scope: {
+      group: 'project',
+      questions: [{ key: 'SIZE', title: 'Size', label: 'How large is the project?', default: 'small', options: [
+        { value: 'prototype', label: 'a prototype', description: 'p' }, { value: 'small', label: 'one or two people', description: 's', orMore: 'it is more than a prototype' }, { value: 'team', label: 'one team', description: 't' },
+      ] }],
+      when: [{ SIZE: ['small', 'team'] }],
+    } } },
+  })
+  await page.route(`**/${HUB_DIR}/index.json`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(profiled.map((d) => summarize(d))) }))
+  await page.goto('/#/browse')
+  const card = page.locator('.hub-card', { has: page.locator('.hub-card-name', { hasText: /^Backups$/ }) })
+  await expect(card.locator('.hub-card-when')).toHaveText('On when it is more than a prototype')
 })

@@ -1,0 +1,285 @@
+{
+  "hub": {
+    "id": "concern-untrusted-input",
+    "category": "concern",
+    "name": "Untrusted input",
+    "description": "Nothing that comes from outside is trusted: its shape is checked before it is used, and nobody may send more than 100 requests a minute.",
+    "tags": [],
+    "keywords": [
+      "injection",
+      "SQL injection",
+      "XSS",
+      "validation",
+      "rate limit",
+      "brute force",
+      "429"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "untrusted-input",
+      "formerly": [
+        "secure-coding",
+        "rate-limiting"
+      ],
+      "trigger": "LIST RELATIONS WHERE (source.type = \"person\" OR source.external = true) AND target.external != true AND (target.type = \"system\" OR target.type = \"container\" OR target.type = \"webapp\" OR target.type = \"component\")",
+      "applyTo": "target",
+      "why": "people or other systems can send it anything, as often as they like, so what it accepts has to be decided.",
+      "group": "security",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "USERS": [
+              "staff",
+              "public"
+            ]
+          },
+          {
+            "DATA": [
+              "personal",
+              "sensitive"
+            ]
+          },
+          {
+            "API": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "title": "OWASP Top 10: Injection",
+        "url": "https://top10.owasp.org/2025/A05_2025-Injection/"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "LIMIT",
+        "title": "Limit",
+        "label": "How many requests a minute may one caller send?",
+        "defaultValue": "100",
+        "type": "number"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Untrusted input",
+      "x": 0,
+      "y": 0,
+      "concern": "untrusted-input",
+      "status": "accepted",
+      "date": "",
+      "context": "Attacks arrive as ordinary input. Most of them are stopped by checking the shape, and the rest by not allowing endless tries.",
+      "decision": "Nothing that comes from outside is trusted: its shape is checked before it is used, and nobody may send more than {{LIMIT}} requests a minute.",
+      "consequences": "A strict shape refuses some honest mistakes, so the answer has to say what was wrong."
+    },
+    {
+      "id": "injection",
+      "type": "fitness-fn",
+      "label": "No way to inject",
+      "x": 300,
+      "y": 0,
+      "characteristic": "security",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "metrics": "input.injection-findings == 0",
+      "description": "Static analysis finds 0 serious places where input reaches a query, a command, a file path or a page unescaped.\n\nMeasured by: Count the findings of a security analyser on every pull request, for example CodeQL or Semgrep. Without a script, from the SARIF it writes: radical sense sarif <file> --metric input.injection-findings=security."
+    },
+    {
+      "id": "shape",
+      "type": "fitness-fn",
+      "label": "Wrong shape refused",
+      "x": 300,
+      "y": 130,
+      "characteristic": "security",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "Input that does not fit the declared shape is refused with a 400 or a 422 before any of it is used.\n\nMeasured by: A test sends each operation missing, oversized and wrongly typed input, and checks that nothing was stored."
+    },
+    {
+      "id": "limit",
+      "type": "fitness-fn",
+      "label": "No endless tries",
+      "x": 300,
+      "y": 260,
+      "characteristic": "security",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "Over {{LIMIT}} requests a minute, files such as images aside, the caller gets a 429. Where people sign in, the next tries after 5 failed ones in 15 minutes are slowed down.\n\nMeasured by: A test sends one request over the limit and, where people sign in, a sixth wrong password."
+    }
+  ],
+  "relations": [
+    {
+      "id": "injection--implements--adr",
+      "sourceId": "injection",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "shape--implements--adr",
+      "sourceId": "shape",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "limit--implements--adr",
+      "sourceId": "limit",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

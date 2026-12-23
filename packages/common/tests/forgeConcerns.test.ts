@@ -13,7 +13,7 @@ import type { HubConcept } from '../src/hubFormat'
 
 const PACK: ConcernPack = {
   id: 'concern-authentication', name: 'Authentication', description: 'Who is calling.',
-  concern: { id: 'authentication', trigger: 'LIST RELATIONS WHERE source.type = "person"', applyTo: 'target', why: 'people reach these elements.', group: 'identity' },
+  concern: { id: 'authentication', trigger: 'LIST RELATIONS WHERE source.type = "person"', applyTo: 'target', why: 'people reach these elements.', group: 'security' },
   templateParams: [
     { key: 'IDENTITY', label: 'How do people sign in?', defaultValue: 'idp', options: [{ value: 'idp', label: 'a provider' }, { value: 'none', label: 'nobody signs in' }] },
     { key: 'MINUTES', label: 'Idle minutes?', defaultValue: '30' },
@@ -22,13 +22,10 @@ const PACK: ConcernPack = {
 const CONCEPT: HubConcept = {
   ...PACK, category: 'concern', tags: [],
   nodes: [
-    { id: 'need', type: 'need', label: 'Callers known', x: 0, y: 0 },
-    { id: 'req', type: 'requirement', label: 'Calls refused', ears_type: 'ubiquitous', action: 'refuse', x: 0, y: 100 },
     { id: 'adr', type: 'adr', label: 'Nobody signs in', concern: 'authentication', status: 'accepted', context: 'c', decision: 'd', consequences: 'q', x: 0, y: 200 },
     { id: 'ff', type: 'fitness-fn', label: 'Nothing to sign in to', threshold: 't', x: 0, y: 300 },
   ],
   relations: [
-    { id: 'r1', relationType: 'derives', sourceId: 'req', targetId: 'need' },
     { id: 'r2', relationType: 'implements', sourceId: 'ff', targetId: 'adr' },
   ],
 }
@@ -47,7 +44,7 @@ describe('concern packs in Forge', () => {
     expect(domain).not.toContain('add_relation constrains')
     const c4 = buildForgeStagePrompt('c4', 'desc', buildConcernsBlock('c4', [decided], nodes))
     expect(c4).toContain('add_relation constrains')
-    expect(c4).toContain(`- Authentication: decision ${adr}; fitness functions ${decided.fitnessIds[0]}; requirements ${decided.requirementIds[0]}`)
+    expect(c4).toContain(`- Authentication: decision ${adr}; fitness functions ${decided.fitnessIds[0]}`)
     expect(buildConcernsBlock('domain', [decided], {})).toBe('')
   })
 
@@ -66,7 +63,6 @@ describe('concern packs in Forge', () => {
     expect(bound).toEqual(expect.arrayContaining([
       { sourceId: decided.adrIds[0], targetId: 'web', relationType: 'constrains' },
       { sourceId: decided.fitnessIds[0], targetId: 'web', relationType: 'constrains' },
-      { sourceId: 'web', targetId: decided.requirementIds[0], relationType: 'satisfies' },
     ]))
     expect(lines).toEqual(['Authentication: the stage linked it to nothing, so it was bound to "Storefront", where its concern applies.'])
     const linked = { ...relations, c: { id: 'c', sourceId: decided.adrIds[0], targetId: 'web', relationType: 'constrains' } }

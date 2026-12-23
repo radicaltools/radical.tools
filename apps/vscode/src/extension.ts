@@ -3,6 +3,7 @@ import * as path from 'path'
 import * as cp from 'child_process'
 import * as fs from 'fs'
 import { vscodeBootScript, type ExtensionMessage, type WebviewMessage } from '@radical/host-bridge/vscode'
+import { httpRequest } from '@radical/host-bridge/http'
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -106,6 +107,8 @@ class RadicalEditorProvider implements vscode.CustomTextEditorProvider {
           success: true,
           content: document.getText(),
         } satisfies ExtensionMessage)
+      } else if (msg.type === 'httpRequest') {
+        await answerRequest(webviewPanel.webview, msg)
       }
     })
 
@@ -352,6 +355,8 @@ async function openInWebview(filePath: string | null): Promise<void> {
       } catch (err) {
         panel.webview.postMessage({ type: 'readFile:response', id: msg.id, success: false, error: String(err) } satisfies ExtensionMessage)
       }
+    } else if (msg.type === 'httpRequest') {
+      await answerRequest(panel.webview, msg)
     }
   })
 
@@ -370,6 +375,13 @@ async function openInWebview(filePath: string | null): Promise<void> {
   }
 
   updateStatusBar()
+}
+
+/** Makes an HTTP request the page asked for: the page's own policy lets it
+ *  fetch nothing, and a Hub inside a company need not allow a page's origin. */
+async function answerRequest(webview: vscode.Webview, { id, request }: Extract<WebviewMessage, { type: 'httpRequest' }>): Promise<void> {
+  const answer = await httpRequest(request).then((response) => ({ response }), (error: Error & { cause?: { code?: string } }) => ({ error: error.cause?.code ?? error.message }))
+  await webview.postMessage({ type: 'httpRequest:response', id, ...answer } satisfies ExtensionMessage)
 }
 
 // ── HTML generation ───────────────────────────────────────────────────────────

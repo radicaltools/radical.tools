@@ -4,7 +4,7 @@ import { expect, test } from './shots'
 // its group, over the catalogue grouped by concern group.
 
 test('hub-catalogue', async ({ page, shot }) => {
-  await page.goto('/#/c/concern-authentication/v/wiki')
+  await page.goto('/#/c/concern-authentication/v/read')
   await expect(page.getByText('Authentication', { exact: true }).first()).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(1500)
   await shot('hub-catalogue')

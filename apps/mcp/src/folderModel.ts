@@ -11,6 +11,7 @@ import { MdFolderSession, mergeMdFolderFiles } from '@radical/common/formats/mdF
 import { mergeNotices } from '@radical/common/modelMerge'
 import { builtInC4Metamodel, builtInGovernanceMetamodel, composeEarsSentence, requirementStatePhrase, validateModel, type Issue, type Metamodel } from '@radical/common/metamodel'
 import { diskFolderStorage } from '@radical/node-files/diskFolderStorage'
+import { ProjectHub } from '@radical/node-files/projectHub'
 import { modelChangesSince } from '@radical/node-files/gitModel'
 import { readEditorStateFile, writeAssayRunFile, writeEditorStateFile, writeForgeRunFile } from '@radical/node-files/selectionFile'
 import { SELECTION_FILE, parseSelection } from '@radical/common/formats/canvasSelection'
@@ -20,7 +21,8 @@ import { serializeAssayRun } from '@radical/common/formats/assayRunStatus'
 import { AGENT_ACTIVITY_FILE, serializeAgentActivity } from '@radical/common/formats/agentActivity'
 import { displayVersion } from '@radical/common/version'
 import { runModelQuery } from '@radical/common/ai/queryLanguage'
-import { bindSuggestions, concernStatuses, holdsConcerns, suggestedCover, unboundDecisions } from '@radical/common/concerns'
+import { alreadyProposed, askLine, bindSuggestions, concernStatuses, holdsConcerns, profileLines, suggestedCover, unboundDecisions } from '@radical/common/concerns'
+import { fullScopeAnswers, profileProblem, type ScopeAnswers } from '@radical/common/concernScope'
 import { fitShown, growFrameLeftUp, growWithRoom, makeRoomAround, modelCanvas, placeNewNode, settleMovedNodes } from '@radical/layout/geometry'
 import { runSmartLayoutCore } from '@radical/layout/smartLayout'
 import { TIDY_BUDGET, runTidyLayout, tidySummary, type TidyReport } from '@radical/layout/tidy'
@@ -29,7 +31,7 @@ import { applyTreeLayout } from '@radical/layout/elkLayout'
 import { COLLAPSED_HEIGHT, COLLAPSED_WIDTH, isContainerType, pinnedNodeIds, viewCanvasPositions, withCanvasPositions, type C4Node, type DiagramData, type DiagramView, type LayoutConstraint, type NodePosition } from '@radical/common/c4'
 import { documentMetamodel, originOf, ownModel } from '@radical/common/model'
 import { REPOSITORY_FILE, builtIn, parseRepositoryFile, serializeRepositoryFile, testsBoundTo, type RepositoryFile } from '@radical/common/repositoryMapping'
-import { CHECK_CONFIG_FILE, existingCodeCheckConfig, serializeCheckConfig, strictCheckConfig, MEASUREMENTS_FILE, TEST_RESULTS_FILE, WORD_RULES, computeEvidence, conditionsOf, formatAge, formatTrace, parseCheckConfig, parseMeasurementStore, parseTestResults, quoteValueGaps, rebindTests, testsRanAt, traceOf, verifiedHere, withBoundTests, wordFindings, type CheckConfig, type CheckModel } from '@radical/common/check'
+import { CHECK_CONFIG_FILE, existingCodeCheckConfig, onlyProfile, serializeCheckConfig, strictCheckConfig, MEASUREMENTS_FILE, TEST_RESULTS_FILE, WORD_RULES, computeEvidence, conditionsOf, formatAge, formatTrace, parseCheckConfig, parseMeasurementStore, parseTestResults, quoteValueGaps, rebindTests, testsRanAt, traceOf, verifiedHere, withBoundTests, wordFindings, type CheckConfig, type CheckModel } from '@radical/common/check'
 import { mappingRoot, repositoryFileOf } from '@radical/node-files/repositoryLayout'
 import { FEDERATION_FILE, parseFederationFile, withOtherModels } from '@radical/common/federation'
 import { viewDrawnIds } from '@radical/common/viewPipeline'
@@ -58,7 +60,7 @@ const SERVER_TOOL_DEFS: ToolDef[] = [
   },
   {
     name: 'get_issues',
-    description: 'What breaks the rules in the model now, as the Validation list in Studio\'s metamodel editor shows it: errors (wrong parent, relation the metamodel does not allow, unknown type) and warnings (missing required properties, references to no node, and state machine rules: a machine or compound state without one initial pseudostate, a parallel state with fewer than two regions, a final state with outgoing transitions, unreachable states, unguarded transitions competing for one event). After them it lists the decisions of the Hub\'s concern packs imported but bound to nothing, with the elements to bind them to, and the concerns the model has not settled (who is calling, …), with the elements, the questions to ask the user and the pack to import. On a large model the concerns run long: concerns "brief" lists each in one line, "none" leaves them out, and concept narrows them to one. Call it after building or changing a state machine, and before you report work as done.',
+    description: 'What breaks the rules in the model now, as the Validation list in Studio\'s metamodel editor shows it: errors (wrong parent, relation the metamodel does not allow, unknown type) and warnings (missing required properties, references to no node, and state machine rules: a machine or compound state without one initial pseudostate, a parallel state with fewer than two regions, a final state with outgoing transitions, unreachable states, unguarded transitions competing for one event). After them it lists the decisions of the Hub\'s concern packs imported but bound to nothing, with the elements to bind them to, and the concerns the model has not settled (who is calling, …), with the elements, the questions to ask the user and the pack to import. With them comes the project profile, whose answers switch the packs on and off, or its questions while the model has none (set_project_profile saves the answers). On a large model the concerns run long: concerns "brief" lists each in one line, "none" leaves them out, and concept narrows them to one. Call it after building or changing a state machine, and before you report work as done.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -135,6 +137,18 @@ const SERVER_TOOL_DEFS: ToolDef[] = [
       type: 'object',
       properties: { id: { type: 'string', description: 'The element (an id or a tempId).' } },
       required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'set_project_profile',
+    description: 'Saves the project profile in the model\'s check.json: the answers to the Hub\'s five questions about the project (how large it is, who uses it, what it keeps about people, whether others call its API, how soon it must be back), which switch each of the Hub\'s packs on or off. get_issues, radical check and Studio\'s Inspector then list only the concerns of packs that are on. get_issues says whether the model has a profile, with the questions: ask the user, save what they answer (a question left out keeps its answer, or its default), and it answers which packs are on, which are off and what would switch them on.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        answers: { type: 'object', additionalProperties: { type: 'string' }, description: 'By question key, the user\'s answers: { "SIZE": "team", "USERS": "public", "DATA": "personal", "API": "no", "DOWNTIME": "hours" }.' },
+      },
+      required: ['answers'],
       additionalProperties: false,
     },
   },
@@ -371,7 +385,8 @@ function settleViewFolds(before: DiagramData, after: DiagramData): void {
 export class FolderModel {
   private readonly tempIds = new Map<string, string>()
   // The Review stage and forge_finish check the model with the folder's check.json.
-  private readonly forge = new Forge(() => this.checkConfig())
+  private readonly forge = new Forge(() => this.checkConfig(), { read: () => this.projectHub.read(), pack: (id) => this.projectHub.pack(id) })
+  private readonly projectHub: ProjectHub
 
   /** The folder's check.json, null when it has none (or it does not parse:
    *  radical check then fails on it before the model). */
@@ -390,30 +405,37 @@ export class FolderModel {
    *  questions and how to settle it; one whose decision is in the model
    *  unbound is settled by binding it, not by importing the pack again. */
   /** The concerns the model has not settled and the decisions bound to nothing; `brief`, a line each; `concept`, one pack only. */
-  private openConcerns(data: DiagramData, mm: Metamodel | undefined, brief = false, concept?: string): string[] {
+  private openConcerns(data: DiagramData, mm: Metamodel | undefined, profile: ScopeAnswers | undefined, brief = false, concept?: string): string[] {
     if (!holdsConcerns(mm)) return []
+    // Not read is not nothing to decide (ADR Not checked is not passed).
+    if (!this.forge.hubKnown()) return ['', this.forge.hubNote()]
     const byId = <T extends { id: string }>(items: T[]) => Object.fromEntries(items.map((x) => [x.id, x]))
     const nodes = byId(data.nodes)
     const relations = byId(data.relations)
     const packs = this.forge.concernPacks()
     const named = (id: string) => `${nodes[id].label} (${id})`
-    const unbound = unboundDecisions(packs, nodes, relations, mm).filter((u) => !concept || packs.find((p) => p.id === concept)?.concern.id === u.concern)
-    const open = concernStatuses(packs, nodes, relations).filter((s) => s.open.length && (!concept || s.pack.id === concept))
+    const unbound = unboundDecisions(packs, nodes, relations, mm).filter((u) => !concept || u.pack?.id === concept)
+    const open = concernStatuses(packs, nodes, relations, profile).filter((s) => s.open.length && (!concept || s.pack.id === concept))
+    const note = this.forge.hubNote()
+    const about = concept ? [] : [...(note ? ['', note] : []), '', ...profileLines(packs, profile, !!open.length)]
     if (brief) {
       return [
+        ...about,
         ...(unbound.length ? ['', `Unbound decisions: ${unbound.map(({ adr, concern }) => `ADR "${adr.label}" (${adr.id}) for ${concern}`).join('; ')}.`] : []),
         ...(open.length ? ['', `Unaddressed concerns (${open.length}; get_issues with concept for one in full):`, ...open.map(({ pack, open: ids }) => `- ${pack.name} (conceptId ${pack.id}): ${ids.length} element${ids.length === 1 ? '' : 's'}`)] : []),
       ]
     }
     return [
-      ...(unbound.length ? ['', 'Unbound decisions (warnings of radical check\'s concern-unbound). Each settles its concern for nothing until it constrains the elements: add_relation constrains from the ADR and its fitness functions to each element, and satisfies from each element to the requirements the pack brought.',
+      ...about,
+      ...(unbound.length ? ['', 'Unbound decisions (warnings of radical check\'s concern-unbound). Each settles its concern for nothing until it constrains the elements: add_relation constrains from the ADR and its fitness functions to each element.',
         ...unbound.map(({ adr, concern, checks, bindTo }) =>
           `- ADR "${adr.label}" (${adr.id}) settles the concern "${concern}" but constrains no element.${bindTo.length ? ` Bind it to ${bindTo.map(named).join(', ')}, which the concern applies to.` : ' Nothing in the model is what the concern applies to yet.'}${checks.length ? ` Its fitness functions: ${checks.map(named).join(', ')}.` : ''}`)] : []),
       ...(open.length ? ['', 'Unaddressed concerns (warnings of radical check\'s concern-unaddressed). Each is settled by an accepted ADR marked with the concern that constrains the elements, or the system containing them: ask the user the questions, then forge_import_hub_concept with conceptId, their answers and bindTo.',
         ...open.flatMap(({ pack, open: ids, pending }) => {
-          const imported = unbound.filter((u) => u.concern === pack.concern.id)
+          const imported = unbound.filter((u) => u.pack?.id === pack.id)
           const suggestions = bindSuggestions(pack, nodes, relations, mm)
           const cover = suggestedCover(suggestions)
+          const waiting = alreadyProposed(pack, nodes)
           return [
             `- ${pack.name} (conceptId ${pack.id}): ${pack.concern.why}`,
             `  Elements: ${ids.map(named).join(', ')}`,
@@ -421,10 +443,11 @@ export class FolderModel {
             ...suggestions.filter((b) => !cover.includes(b.id)).slice(0, 3).map((b) =>
               `  Or: ${named(b.id)}, settles ${b.covers.length} of ${ids.length}`),
             ...(pending.length ? [`  Proposed, being decided: ${pending.map((n) => named(n.id)).join(', ')}`] : []),
+            ...(waiting ? [`  ${waiting.charAt(0).toUpperCase()}${waiting.slice(1)}.`] : []),
             ...(imported.length
               ? [`  Already imported, not bound: ${imported.map((u) => `ADR "${u.adr.label}" (${u.adr.id})`).join(', ')}: bind it instead of importing the pack again (Unbound decisions above).`]
-              : ['  Questions:',
-                ...(pack.templateParams ?? []).map((p) => `  - ${p.key}: ${p.label}${p.options?.length ? ` [${p.options.map((o) => `${o.value} = ${o.label}`).join('; ')}]` : ''}${p.defaultValue ? ` (default ${p.defaultValue})` : ''}`)]),
+              : [(pack.templateParams?.length ? '  Questions:' : '  It asks no question.'),
+                ...(pack.templateParams ?? []).map((p) => `  - ${askLine(p)}`)]),
           ]
         })] : []),
     ]
@@ -439,6 +462,7 @@ export class FolderModel {
 
   private constructor(folder: string, private readonly preset: PresetName, metamodel: Metamodel | undefined) {
     this.folder = folder
+    this.projectHub = new ProjectHub(folder)
     this.assay = new Assay(folder, () => mappingRoot(folder))
     this.tools = buildTools(metamodel)
     this.metamodelKey = JSON.stringify(metamodel)
@@ -500,9 +524,6 @@ export class FolderModel {
     }
   }
 
-  /** Saves `content` (the model before a Forge run) as the folder's base
-   *  unless git saved one; a line for the answer when it did. A failed write
-   *  never fails the call. */
   /** The gate a model made by Forge or Assay starts with, written into a
    *  folder that has no check.json (ADR Strict gate for new models): Forge's
    *  model starts with its code, so every rule is an error and every goal
@@ -512,17 +533,62 @@ export class FolderModel {
     if (name !== 'forge_start' && name !== 'assay_finish') return ''
     const file = join(this.folder, CHECK_CONFIG_FILE)
     const forge = name === 'forge_start'
-    try {
-      await writeFile(file, serializeCheckConfig(forge ? strictCheckConfig() : existingCodeCheckConfig()), { flag: 'wx' })
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') return ''
-      throw error
+    const gate = forge ? strictCheckConfig() : existingCodeCheckConfig()
+    // A profile saved before the run is no gate: the gate joins it.
+    const config = await this.checkConfig()
+    if (config && onlyProfile(config)) await writeFile(file, serializeCheckConfig({ ...gate, ...config }))
+    else {
+      try {
+        await writeFile(file, serializeCheckConfig(gate), { flag: 'wx' })
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') return ''
+        throw error
+      }
     }
     return forge
       ? `\n\nWrote ${CHECK_CONFIG_FILE}, the gate the new model starts with: every rule an error and every goal at 100% (radical check and Studio's Inspector read it).`
       : `\n\nWrote ${CHECK_CONFIG_FILE} for existing code: every rule an error, waiting for the baselines of its first run. Once the model is complete, run radical check --adopt (with the test reports) and commit check.json.`
   }
 
+  /** Saves the project profile in check.json, the rest of the file as it is. */
+  private async writeProfile(profile: ScopeAnswers): Promise<string> {
+    const file = join(this.folder, CHECK_CONFIG_FILE)
+    const text = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => { if (error.code === 'ENOENT') return null; throw error })
+    const config = text === null ? {} : parseCheckConfig(text)
+    if (JSON.stringify(config.profile) === JSON.stringify(profile)) return ''
+    await writeFile(file, serializeCheckConfig({ ...config, profile }))
+    return `Saved the project profile in ${CHECK_CONFIG_FILE}.`
+  }
+
+  /** The profile a Hub check of Forge confirmed, saved; a line for its answer. */
+  private async profileNote(profile: ScopeAnswers): Promise<string> {
+    try {
+      const saved = await this.writeProfile(profile)
+      return saved && `\n\n${saved}`
+    } catch (error) {
+      return `\n\nThe project profile could not be saved in ${CHECK_CONFIG_FILE}: ${(error as Error).message}`
+    }
+  }
+
+  /** set_project_profile: the answers over those check.json has, and which
+   *  packs they switch on. */
+  private async setProfile(answers: unknown): Promise<{ ok: boolean; text: string }> {
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return { ok: false, text: 'set_project_profile: answers must map question keys to answers' }
+    await this.forge.readHub('set_project_profile')
+    if (!this.forge.hubKnown()) return { ok: false, text: `set_project_profile: the profile's questions come from the Hub. ${this.forge.hubNote()}` }
+    const packs = this.forge.concernPacks()
+    const questions = packs.find((p) => p.concern.scope)?.concern.scope?.questions ?? []
+    const problem = profileProblem(questions, answers as Record<string, unknown>)
+    if (problem) return { ok: false, text: `set_project_profile: ${problem}` }
+    // An answer check.json has that no question does gives way to the default.
+    const profile = fullScopeAnswers(questions, { ...(await this.checkConfig())?.profile, ...(answers as ScopeAnswers) })
+    const saved = await this.writeProfile(profile)
+    return { ok: true, text: [saved || 'The project profile already says so.', ...profileLines(packs, profile, false)].join('\n') }
+  }
+
+  /** Saves `content` (the model before a Forge run) as the folder's base
+   *  unless git saved one; a line for the answer when it did. A failed write
+   *  never fails the call. */
   private async saveForgeBase(content: string): Promise<string> {
     try {
       if (!mayReplaceWithForgeBase(await readEditorStateFile(this.folder, MODEL_BASE_FILE))) return ''
@@ -968,8 +1034,10 @@ export class FolderModel {
         const { concerns = 'full', concept } = (input ?? {}) as { concerns?: unknown; concept?: unknown }
         if (!['full', 'brief', 'none'].includes(concerns as string)) return { ok: false, text: 'get_issues: concerns must be full, brief or none' }
         if (concept !== undefined && typeof concept !== 'string') return { ok: false, text: 'get_issues: concept must be a conceptId' }
-        return { ok: true, text: [text, ...(concerns === 'none' ? [] : this.openConcerns(data, mm, concerns === 'brief' && concept === undefined, concept))].join('\n') }
+        if (concerns !== 'none' && holdsConcerns(mm)) await this.forge.readHub(name)
+        return { ok: true, text: [text, ...(concerns === 'none' ? [] : this.openConcerns(data, mm, (await this.checkConfig())?.profile, concerns === 'brief' && concept === undefined, concept))].join('\n') }
       }
+      if (name === 'set_project_profile') return await this.setProfile((input as { answers?: unknown } | undefined)?.answers)
       if (name === 'get_selection') return { ok: true, text: await this.selection(facade) }
       if (name === 'get_implementation' || name === 'set_implementation') return await this.implementation(name, input, data)
       if (name === 'get_verification' || name === 'set_verification') return await this.verification(name, input, data)
@@ -1014,7 +1082,7 @@ export class FolderModel {
         result.commit?.()
         if (FORGE_TOOLS.has(name)) await this.writeForgeStatus()
         if (ASSAY_TOOLS.has(name)) await this.writeAssayStatus()
-        return { ok: true, text: result.resultText + (forgeBase ? await this.saveForgeBase(forgeBase) : '') + (result.afterWrite ? await result.afterWrite() : '') + await this.writeGate(name) }
+        return { ok: true, text: result.resultText + (forgeBase ? await this.saveForgeBase(forgeBase) : '') + (result.afterWrite ? await result.afterWrite() : '') + await this.writeGate(name) + (result.profile ? await this.profileNote(result.profile) : '') }
       }
 
       let changed = result.data ?? facade.toDiagramData()
@@ -1049,6 +1117,7 @@ export class FolderModel {
       if (ASSAY_TOOLS.has(name)) await this.writeAssayStatus()
       if (forgeBase) outcome.text += await this.saveForgeBase(forgeBase)
       outcome.text += await this.writeGate(name)
+      if (result.profile) outcome.text += await this.profileNote(result.profile)
       // A metamodel tool changed the types: re-advertise the schemas.
       if (this.refreshTools(metamodel)) return { ...outcome, toolsChanged: true }
       return outcome

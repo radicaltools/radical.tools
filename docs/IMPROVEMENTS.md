@@ -167,7 +167,8 @@ that turns red once the bug is fixed.
    1440 px width.~~ Fixed: Fit All, zoom and Smart Layout moved onto the canvas
    (CanvasControls), which leaves the toolbar room; the test in
    `known-issues.spec.ts` is a guard now.
-5. **Hub's local catalogue fallback fails for concepts.** When
+5. ~~**Hub's local catalogue fallback fails for concepts.**~~ Fixed: there is no
+   fallback any more (ADR *One Hub address, read live*). When
    `hub.radical.tools` is unreachable, `fetchJson` in
    `packages/ui/src/store/hubStore.ts` falls back to `/hub/`, but rejects the
    `.radical` files that `vite preview` serves as `application/octet-stream`,
@@ -388,6 +389,31 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-22): the Hub rewritten as best practices
+
+The packs had grown until nobody read them, each limit of their standard being a lower one. Now a pack is one decision and at
+most three rules, and a project profile switches packs on (ADR *The Hub holds best practices, switched on by a project
+profile*). The first check of a small product is shorter for it: our own model has 9 open concerns with a profile.
+
+Tried on a clone of usememos/memos: a script of ten lines measures *Module boundaries*, and an import past the store's API
+turned `radical check` red. The import did not say where a script is registered nor what it writes; now it does. Still open:
+
+- **The sample's packs are the old ones.** The Fintech sample shows eight packs as they were imported before, with their needs
+  and requirements. Their decisions still count, but the sample no longer shows what an import brings today.
+- **`radical setup` does not ask the profile.** A new model gets the strict gate and no profile until someone opens the Hub
+  dialog, runs Forge or has an agent call `set_project_profile`.
+- **Renaming a test means finding its bindings by hand.** `set_verification` replaces one test by another for one element; a
+  title several elements are bound to takes a call for each.
+- **A renamed test is reported as bound to nothing.** `radical check --report` keeps the results fetched from CI beside the
+  local ones, so a test this branch renamed is there under its old name too, and `test-unbound` counts it. Results of a
+  test file the local reports have should replace the fetched ones of the same file, whatever the checkout's folder.
+- **The card closes now and then when another element is clicked.** With Payment Provider's card open, one click on
+  Bookstore's header selected Bookstore, but in 1 run of 60 the card was gone instead of showing it. Seen by repeating the
+  test *the Parent field moves an element into its new parent*, which double-clicks now. The cause is not known.
+- **`<= baseline` without a baseline is not judged.** Two packs asked for no more old violations than there are, as
+  `<= baseline`. `radical check` knows a baseline only from earlier runs handed to it, so 999 violations passed with a
+  warning. The packs now ask for today's number; the check could say what to hand it, or read the main branch's last run.
+
 ### Dogfooding (2026-12-20): a harness for a Go repository
 
 Setup, Assay, three decisions with sensors and an agent's fix, on a clone of
@@ -397,9 +423,6 @@ reported by package were not found; that is fixed. Open:
 - **A failed metric does not say what is wrong.** `schema.drift == 0 does not
   hold (1 from schema)`: the name of the missing column is only in the
   sensor's log, kept with `--log`. The message could name that log.
-- **The first check of a small product is long.** 56 open concerns, among them
-  EU DORA and tenant isolation for a note-taking app, before the first
-  decision; `--adopt` takes them as the baseline.
 - **Other runners that report no file** (pytest's and Maven's JUnit name a
   module or a class) are still matched by path only.
 - **Assay on Go**: no pending tests (a Go unit has no test framework), no
@@ -6129,13 +6152,19 @@ and "Rebuilt 2026-10-14") meant reading the code area by area. These came up
 along the way. They are in the code or the manual, not the model, and none is
 fixed yet:
 
-1. **The bundled Hub catalogue fallback probably fails in every build.**
-   hubStore falls back to `/hub/` on Studio's own origin. deploy.yml uploads
+1. ~~**The bundled Hub catalogue fallback probably fails in every build.**~~ Fixed:
+   Studio bundles no packs and reads the project's Hub (ADR *One Hub address,
+   read live*).
+   hubStore falls back to `/hub/v2/` on Studio's own origin. deploy.yml uploads
    only Studio's assets/ and index.html, so CloudFront answers that path with
-   index.html. In the desktop app (file://) `/hub/` is the filesystem root.
+   index.html. In the desktop app (file://) `/hub/v2/` is the filesystem root.
+   Confirmed on 2026-12-22 (studio.radical.tools/hub/index.json is a page; in
+   Electron the fetch fails). The Inspector reads its concern packs only from
+   that copy, so outside a development build it reports no open concern.
 2. **The desktop CSP may block AI and Hub fetches.** The production policy
    in src/main has no connect-src, so it falls back to 'self'. Not verified
-   in a running app.
+   in a running app. Since 2026-12-22 the Hub is read through the main
+   process, as the AI providers are, which the policy does not touch.
 3. **The VS Code JSON schema is too strict.**
    apps/vscode/schemas/c4.schema.json refuses unknown top-level keys and does
    not list defaultLayoutConstraints or hubTemplates, which Studio writes.

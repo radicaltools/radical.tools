@@ -203,6 +203,33 @@ Exit status: 0 exported/published, 2 could not export/publish. Credentials
 are not accepted as command-line arguments or included in error output.
 The transport follows Atlassian's [Cloud page API](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/).
 
+## radical hub
+
+The Hub a project takes its concern packs from: hub.radical.tools, or the one
+its `.radical/radical.json` names (`"hub": "https://hub.example.com"`). Studio
+and the MCP server read the same one.
+
+```sh
+radical hub                                  # which Hub, and how many packs
+radical hub use https://hub.example.com      # write it to radical.json
+radical hub use default                      # back to hub.radical.tools
+radical hub trust                            # accept the one the repository names
+radical hub copy our-hub                     # the packs of a Hub into a folder
+radical hub build our-hub                    # check them and write their list
+```
+
+A pack's text goes into the model and to your agent, so a Hub other than
+hub.radical.tools is read only once you accepted it on this computer. In CI
+the entry in the repository is enough. `build` makes a folder a Hub that any
+web server can serve over https; for Studio in the browser the server has to
+send `Access-Control-Allow-Origin` for https://studio.radical.tools.
+
+`radical check` reads the Hub each time it runs. When the Hub does not answer
+it uses the packs read last (the model's `.state/hub.json`) and says from when
+they are; with none it reports `hub-not-read`: open decisions were not
+checked. `RADICAL_HUB` names the Hub of a project that names none, for tests
+and work on a Hub.
+
 ## radical implement
 
 Says where the repository builds an element of the model, in
@@ -579,7 +606,8 @@ radical check path/to/model --report broken.json --no-keep
 
 `--no-keep` reads the reports and measurements given and judges with them,
 but writes nothing beside the model: neither `.state/test-results.json` nor
-`.state/measurements.json` (nor, with `--from-ci`, `.state/ci-fetch.json`).
+`.state/measurements.json`, nor the Hub's packs in `.state/hub.json` (nor, with
+`--from-ci`, `.state/ci-fetch.json`).
 For a check used as a gate whose verdict Studio should not show, such as a
 test of the gate on a deliberately broken report. `--evidence`, `--ratchet`
 and `--adopt` still write the file they name.

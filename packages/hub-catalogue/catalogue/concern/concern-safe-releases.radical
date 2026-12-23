@@ -1,0 +1,287 @@
+{
+  "hub": {
+    "id": "concern-safe-releases",
+    "category": "concern",
+    "name": "Safe releases",
+    "description": "We release exactly what we tested, and can go back to the version before within 15 minutes.",
+    "tags": [],
+    "keywords": [
+      "deploy",
+      "deployment",
+      "rollback",
+      "release",
+      "database migration",
+      "canary",
+      "blue-green"
+    ],
+    "requiredMetamodel": "c4-ddd-governance-builtin",
+    "concern": {
+      "id": "safe-releases",
+      "formerly": [
+        "deployment",
+        "release-versioning"
+      ],
+      "trigger": "LIST NODES WHERE (type = \"container\" OR type = \"webapp\") AND external != true",
+      "why": "people depend on it, so how a new version reaches them, and how a bad one leaves, has to be decided.",
+      "group": "delivery",
+      "scope": {
+        "group": "project",
+        "questions": [
+          {
+            "key": "SIZE",
+            "title": "Size",
+            "label": "How large is the project?",
+            "default": "small",
+            "options": [
+              {
+                "value": "prototype",
+                "label": "a prototype",
+                "description": "A trial or a demo, thrown away or rewritten later.",
+                "says": "it is a prototype"
+              },
+              {
+                "value": "small",
+                "label": "one or two people",
+                "description": "One or two people build it and know all of it.",
+                "says": "one or two people build it",
+                "orMore": "it is more than a prototype"
+              },
+              {
+                "value": "team",
+                "label": "one team",
+                "description": "A team builds it, and people join and leave.",
+                "says": "a team builds it",
+                "orMore": "a team or more builds it"
+              },
+              {
+                "value": "teams",
+                "label": "several teams",
+                "description": "Several teams change it at the same time.",
+                "says": "several teams build it"
+              }
+            ]
+          },
+          {
+            "key": "USERS",
+            "title": "Users",
+            "label": "Who uses it?",
+            "default": "staff",
+            "guess": true,
+            "options": [
+              {
+                "value": "makers",
+                "label": "only the people who build it",
+                "description": "Nobody else signs in or depends on it.",
+                "says": "only its makers use it"
+              },
+              {
+                "value": "staff",
+                "label": "only people in the organisation",
+                "description": "Staff use it, from inside or signed in, and nobody else.",
+                "says": "staff use it",
+                "orMore": "anyone but its makers uses it"
+              },
+              {
+                "value": "public",
+                "label": "customers or anyone",
+                "description": "Anyone from outside the organisation uses it, whether staff do too or not.",
+                "says": "customers use it"
+              }
+            ]
+          },
+          {
+            "key": "DATA",
+            "title": "Data about people",
+            "label": "What does it keep about people?",
+            "default": "none",
+            "guess": true,
+            "options": [
+              {
+                "value": "none",
+                "label": "nothing",
+                "description": "At most the names its own staff sign in with.",
+                "says": "it keeps nothing about people"
+              },
+              {
+                "value": "personal",
+                "label": "ordinary personal data",
+                "description": "Names, addresses, phone numbers, orders.",
+                "says": "it keeps personal data",
+                "orMore": "it keeps data about people"
+              },
+              {
+                "value": "sensitive",
+                "label": "sensitive data",
+                "description": "Health, money, children, or anything a leak of which does people real harm.",
+                "says": "it keeps sensitive data"
+              }
+            ]
+          },
+          {
+            "key": "API",
+            "title": "Outside API",
+            "label": "Does anyone outside call its API?",
+            "default": "no",
+            "options": [
+              {
+                "value": "no",
+                "label": "no",
+                "description": "Only its own pages and apps call it.",
+                "says": "nobody outside calls its API"
+              },
+              {
+                "value": "yes",
+                "label": "yes",
+                "description": "Partners, customers or other teams build on it.",
+                "says": "others call its API"
+              }
+            ]
+          },
+          {
+            "key": "DOWNTIME",
+            "title": "Downtime",
+            "label": "How soon must it be back when it stops?",
+            "default": "day",
+            "options": [
+              {
+                "value": "day",
+                "label": "within a day",
+                "description": "People wait or work around it.",
+                "says": "it may be down for a day"
+              },
+              {
+                "value": "hours",
+                "label": "within hours",
+                "description": "People cannot do their work or buy.",
+                "says": "it must be back within hours",
+                "orMore": "it must be back within hours"
+              },
+              {
+                "value": "hour",
+                "label": "within an hour",
+                "description": "Safety, a contract or a lot of money is at stake.",
+                "says": "it must be back within an hour"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "DOWNTIME": [
+              "hours",
+              "hour"
+            ]
+          }
+        ]
+      },
+      "scopeAnswers": [
+        {
+          "when": {
+            "DOWNTIME": [
+              "hour"
+            ]
+          },
+          "answers": {
+            "MINUTES": "5"
+          }
+        }
+      ]
+    },
+    "sources": [
+      {
+        "title": "Google SRE Book: Release Engineering",
+        "url": "https://sre.google/sre-book/release-engineering/"
+      },
+      {
+        "title": "Parallel Change, Martin Fowler",
+        "url": "https://martinfowler.com/bliki/ParallelChange.html"
+      }
+    ],
+    "templateParams": [
+      {
+        "key": "MINUTES",
+        "title": "Way back",
+        "label": "Within how many minutes is a bad release taken back?",
+        "defaultValue": "15",
+        "type": "number"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "adr",
+      "type": "adr",
+      "label": "Safe releases",
+      "x": 0,
+      "y": 0,
+      "concern": "safe-releases",
+      "status": "accepted",
+      "date": "",
+      "context": "Many outages start with a release. Going back is the fastest repair, if it works when it is needed.",
+      "decision": "We release exactly what we tested, and can go back to the version before within {{MINUTES}} minutes.",
+      "consequences": "A database change takes two releases: first one both versions can live with, then the clean-up."
+    },
+    {
+      "id": "same-build",
+      "type": "fitness-fn",
+      "label": "The tested build runs",
+      "x": 300,
+      "y": 0,
+      "characteristic": "reliability",
+      "scope": "atomic",
+      "cadence": "triggered",
+      "trigger": "deploy",
+      "invocation": "automated",
+      "metrics": "release.untested-builds == 0",
+      "description": "What runs in production is the same build that passed the tests, not one built again.\n\nMeasured by: Compare the digest or checksum of what is deployed with that of the tested build, at every deployment."
+    },
+    {
+      "id": "way-back",
+      "type": "fitness-fn",
+      "label": "The way back works",
+      "x": 300,
+      "y": 130,
+      "characteristic": "reliability",
+      "scope": "atomic",
+      "cadence": "temporal",
+      "every": "90d",
+      "invocation": "manual",
+      "metrics": "review(The way back works) passed",
+      "max_age": "90d",
+      "description": "Going back to the version before takes at most {{MINUTES}} minutes, and is tried at least every 90 days.\n\nMeasured by: Time a real or rehearsed rollback, from the decision to the old version serving people, and record it."
+    },
+    {
+      "id": "old-on-new",
+      "type": "fitness-fn",
+      "label": "Old version, new database",
+      "x": 300,
+      "y": 260,
+      "characteristic": "reliability",
+      "scope": "holistic",
+      "cadence": "triggered",
+      "trigger": "pull-request",
+      "invocation": "automated",
+      "description": "After every database change the version before still works.\n\nMeasured by: In the pipeline, run the tests of the released version against the database the new one has migrated."
+    }
+  ],
+  "relations": [
+    {
+      "id": "same-build--implements--adr",
+      "sourceId": "same-build",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "way-back--implements--adr",
+      "sourceId": "way-back",
+      "targetId": "adr",
+      "relationType": "implements"
+    },
+    {
+      "id": "old-on-new--implements--adr",
+      "sourceId": "old-on-new",
+      "targetId": "adr",
+      "relationType": "implements"
+    }
+  ]
+}

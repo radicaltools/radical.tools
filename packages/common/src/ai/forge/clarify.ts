@@ -29,6 +29,9 @@ export interface ClarifyStageQuestion {
    *  description: the words the answer rests on. The user accepts or
    *  changes it before the pack comes in. */
   fromDescription?: string
+  /** Set when the answer the question starts at is the model's guess, which
+   *  quotes no words of the description: its reason. */
+  guess?: string
   /** On the concerns question: the picked packs' questions the description
    *  settles, as the model answers them (./concerns.ts). */
   answers?: ConcernProposal[]

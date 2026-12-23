@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { hubEnv } from '@radical/hub-catalogue/testHub'
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -45,6 +46,7 @@ describe('folder-backed MCP model', () => {
     const folder = await fixture()
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
     const transport = new StdioClientTransport({
+      env: hubEnv(),
       command: process.execPath,
       args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder],
     })
@@ -114,6 +116,7 @@ describe('folder-backed MCP model', () => {
     await writeFile(join(folder, '_layout.json'), JSON.stringify({ ...layout, defaultPositions: {} }))
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
     const transport = new StdioClientTransport({
+      env: hubEnv(),
       command: process.execPath,
       args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder],
     })
@@ -1125,7 +1128,7 @@ describe('long Smart Layout runs', () => {
     // server or a hand edit was refused until some other call refreshed it.
     const folder = await fixture()
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder] }))
+    await client.connect(new StdioClientTransport({ env: hubEnv(), command: process.execPath, args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder] }))
     try {
       await client.callTool({ name: 'get_model_summary', arguments: {} })
       const metamodel = builtInGovernanceMetamodel()
@@ -1157,6 +1160,7 @@ describe('state machines over MCP', () => {
     const folder = await fixture()
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
     await client.connect(new StdioClientTransport({
+      env: hubEnv(),
       command: process.execPath,
       args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder],
     }))
@@ -1263,7 +1267,7 @@ describe('metamodel changes over MCP', () => {
   it('keep a property\'s visibleWhen, sent or left out', async () => {
     const folder = await fixture()
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder] }))
+    await client.connect(new StdioClientTransport({ env: hubEnv(), command: process.execPath, args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder] }))
     try {
       const requirement = builtInGovernanceMetamodel().nodeTypes.requirement
       const ruled = requirement.properties!.filter((p) => p.visibleWhen)
@@ -1337,23 +1341,77 @@ describe('get_issues', () => {
     expect(before).toContain('- Authentication (conceptId concern-authentication)')
     expect(before).toContain(`Elements: Storefront (${ids.get('web')})`)
     expect(before).toContain(`Suggested bindTo: Storefront (${ids.get('web')}), which settles all of them`)
-    expect(before).toMatch(/- IDENTITY: How do people sign in\? \[idp = .*none = nobody signs in\]/)
+    expect(before).toMatch(/- SIGN_IN: How do people sign in\? \[provider = .*own = our own accounts/)
 
     // A large model's concerns run long: brief lists each in a line, concept one in full, none leaves them out.
     const brief = (await model.call('get_issues', { concerns: 'brief' })).text
     expect(brief).toContain('- Authentication (conceptId concern-authentication): 1 element')
-    expect(brief).not.toContain('IDENTITY')
+    expect(brief).not.toContain('SIGN_IN')
     expect(brief.length).toBeLessThan(before.length / 3)
     const one = (await model.call('get_issues', { concept: 'concern-authentication' })).text
-    expect(one).toContain('- IDENTITY: How do people sign in?')
+    expect(one).toContain('- SIGN_IN: How do people sign in?')
     expect(one.match(/\(conceptId /g)).toHaveLength(1)
     expect((await model.call('get_issues', { concerns: 'none' })).text).toBe('No issues: the model follows its metamodel.')
     expect(await model.call('get_issues', { concerns: 'some' })).toEqual({ ok: false, text: 'get_issues: concerns must be full, brief or none' })
 
-    await add('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { IDENTITY: 'none', MACHINE: 'none' }, bindTo: ids.get('web') })
+    await add('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: { SIGN_IN: 'own' }, bindTo: ids.get('web') })
     const after = (await model.call('get_issues', {})).text
     expect(after.split('\n')[0]).toBe('No issues: the model follows its metamodel.')
     expect(after).not.toContain('- Authentication (conceptId concern-authentication)')
+  })
+
+  it('asks for the project profile while the model has none, keeps the answers in check.json and lists only what they switch on (Profile answered once)', async () => {
+    const folder = await fixture()
+    const model = await FolderModel.open(folder)
+    const added = async (args: Record<string, unknown>) => /Created node ([\w-]+)/.exec((await model.call('add_node', args)).text)![1]
+    const user = await added({ tempId: 'user', type: 'person', label: 'Customer' })
+    const shop = await added({ tempId: 'shop', type: 'system', label: 'Shop' })
+    const web = await added({ tempId: 'web', type: 'webapp', label: 'Storefront', parentId: shop })
+    await model.call('add_relation', { sourceId: user, targetId: web, relationType: 'interacts' })
+
+    const before = (await model.call('get_issues', { concerns: 'brief' })).text
+    expect(before).toContain('The model has no project profile (check.json)')
+    expect(before).toContain('- SIZE: How large is the project? [prototype = a prototype; ')
+    expect(before).toContain('(conceptId concern-accessibility)')
+
+    expect(await model.call('set_project_profile', { answers: { TEAM: 'big' } })).toEqual({ ok: false, text: 'set_project_profile: the project profile has no question TEAM; it asks SIZE, USERS, DATA, API, DOWNTIME' })
+    expect((await model.call('set_project_profile', { answers: { SIZE: 'huge' } })).text).toContain('"huge" is not an answer to SIZE; it is one of prototype, small, team, teams')
+    expect((await model.call('set_project_profile', {})).ok).toBe(false)
+
+    // The rest of check.json stays as it is.
+    await writeFile(join(folder, 'check.json'), '{ "rules": { "concern-unaddressed": "error" } }')
+    const set = await model.call('set_project_profile', { answers: { SIZE: 'team' } })
+    expect(set.ok, set.text).toBe(true)
+    expect(set.text).toContain('Saved the project profile in check.json.')
+    expect(set.text).toContain('Project profile: SIZE = team (one team), USERS = staff (only people in the organisation)')
+    expect(set.text).toContain('- Accessibility: customers use it')
+    expect(JSON.parse(await readFile(join(folder, 'check.json'), 'utf8'))).toEqual({
+      rules: { 'concern-unaddressed': 'error' }, profile: { SIZE: 'team', USERS: 'staff', DATA: 'none', API: 'no', DOWNTIME: 'day' },
+    })
+    const after = (await model.call('get_issues', { concerns: 'brief' })).text
+    expect(after).not.toContain('The model has no project profile')
+    expect(after).toContain('(conceptId concern-authentication)')
+    expect(after).not.toContain('(conceptId concern-accessibility)')
+    // One answer changes, the others stay.
+    await model.call('set_project_profile', { answers: { USERS: 'public' } })
+    expect(JSON.parse(await readFile(join(folder, 'check.json'), 'utf8')).profile).toMatchObject({ SIZE: 'team', USERS: 'public' })
+    expect((await model.call('get_issues', { concerns: 'brief' })).text).toContain('(conceptId concern-accessibility)')
+    // What a hand wrote wrong in check.json gives way when an answer is saved (Misspelt profile answer).
+    await writeFile(join(folder, 'check.json'), '{ "profile": { "SIZE": "Team", "TEAM": "big", "USERS": "public" } }')
+    await model.call('set_project_profile', { answers: { API: 'yes' } })
+    expect(JSON.parse(await readFile(join(folder, 'check.json'), 'utf8')).profile).toEqual({ SIZE: 'small', USERS: 'public', DATA: 'none', API: 'yes', DOWNTIME: 'day' })
+  })
+
+  it('a Forge run started after the profile was saved still gets the strict gate, with the profile', async () => {
+    const folder = await fixture()
+    const model = await FolderModel.open(folder)
+    await model.call('set_project_profile', { answers: { SIZE: 'prototype' } })
+    const started = await model.call('forge_start', { description: 'A bookshop with one shop.', views: { structure: 'layers' }, languages: { talk: 'English', model: 'English' } })
+    expect(started.ok, started.text).toBe(true)
+    const config = JSON.parse(await readFile(join(folder, 'check.json'), 'utf8'))
+    expect(config.profile.SIZE).toBe('prototype')
+    expect(config.rules['requirement-unsatisfied']).toBe('error')
+    expect(config.goals).toBeDefined()
   })
 
   // F-0005: a pack imported unbound was listed as open with "import it",
@@ -1374,10 +1432,9 @@ describe('get_issues', () => {
     await add('add_node', { tempId: 'web', type: 'webapp', label: 'Web', parentId: 'shop' })
     await add('add_relation', { sourceId: 'user', targetId: 'web', relationType: 'interacts' })
     await add('forge_import_hub_concept', { conceptId: 'concern-authentication', answers: {} })
-    // The default answers bring two decisions: sign-in through a provider and the second factor.
     const adrs = JSON.parse((await model.call('search_model', { query: 'LIST NODES WHERE type = "adr"' })).text).rows as Array<{ id: string; label: string }>
-    expect(adrs.map((a) => a.label).sort()).toEqual(['A second factor for risky operations', 'Users sign in through an identity provider'])
-    const adr = adrs.filter((a) => a.label === 'Users sign in through an identity provider')
+    expect(adrs.map((a) => a.label)).toEqual(['Authentication'])
+    const adr = adrs
 
     const issues = (await model.call('get_issues', {})).text
     expect(issues).toContain('Unbound decisions (warnings of radical check\'s concern-unbound)')
@@ -1392,6 +1449,11 @@ describe('get_issues', () => {
     const bound = (await model.call('get_issues', {})).text
     expect(bound).not.toContain('Unbound decisions')
     expect(bound).not.toContain('- Authentication (conceptId concern-authentication)')
+
+    // One decided under an older pack's concern is bound too, not imported again.
+    await add('add_node', { tempId: 'tenants', type: 'adr', label: 'One database a tenant', properties: { status: 'accepted', concern: 'tenant-isolation' } })
+    const older = (await model.call('get_issues', { concept: 'concern-authorization' })).text
+    expect(older).toContain('Already imported, not bound: ADR "One database a tenant"')
   })
 })
 
@@ -1844,7 +1906,7 @@ describe('requirements reviewed against their needs', () => {
     const summary = (await model.call('get_model_summary', {})).text
     expect(summary).toContain('add your question and their answer to the need\'s description word for word')
     const client = new Client({ name: 'radical-test', version: '1.0.0' })
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder] }))
+    await client.connect(new StdioClientTransport({ env: hubEnv(), command: process.execPath, args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder] }))
     try {
       expect(client.getInstructions()).toContain('call review_requirements and correct each requirement that does not say what the person said')
       expect((await client.listTools()).tools.map((t) => t.name)).toContain('review_requirements')
