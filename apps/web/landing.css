@@ -554,15 +554,16 @@ main:not(.doc-main) > section { width: var(--w); margin: 0 auto; }
 }
 
 /* ── Learn (learn.html): the films as a tree ─────────────────────── */
-/* Read from the top: Introduction, Building Blocks, then two groups of
-   films, In Depth and Use cases, each a box with its films inside. On a wide
+/* Read from the top: Introduction, Building Blocks, then three groups
+   of films, each a box with its films inside: In Depth beside In Action, Use
+   cases below both. On a wide
    screen learn.js draws the branches between them (svg.metro-branches). On
    a phone each list runs down the page as a line, a dot per film, each stop
    drawing the stretch to the next in its colour (--c). */
 .learn-hero { padding-bottom: 28px; }
 .metro { --dot: 18px; --dc: 9px; --lw: 6px; --row: 16px; position: relative; padding: 8px 0 24px; }
 .metro-line { list-style: none; display: grid; row-gap: var(--row); }
-.line-main, .line-deep { --c: var(--accent); }
+.line-main, .line-deep, .line-action { --c: var(--accent); }
 .stop {
   --c: inherit; position: relative;
   display: grid; grid-template-columns: var(--dot) minmax(0, 1fr);
@@ -575,7 +576,7 @@ main:not(.doc-main) > section { width: var(--w); margin: 0 auto; }
   border-radius: 3px; background: var(--c);
 }
 /* the stretch not built yet */
-.line-deep .stop:nth-last-child(2)::after { background: repeating-linear-gradient(180deg, var(--c) 0 10px, transparent 10px 18px); }
+.line-action .stop:nth-last-child(2)::after { background: repeating-linear-gradient(180deg, var(--c) 0 10px, transparent 10px 18px); }
 .stop-dot {
   grid-column: 1; grid-row: 1; position: relative; z-index: 1;
   width: var(--dot); height: var(--dot); margin-top: 4px; border-radius: 50%;
@@ -624,6 +625,12 @@ a.stop-card:hover .stop-play, a.stop-card:focus-visible .stop-play { opacity: 1;
 .line-uc .stop-name > span:last-child { padding-top: 2px; }
 .line-uc .uc-step { flex: none; width: 22px; height: 22px; font-size: 11.5px; }
 
+/* beside the seventh: the way to the page about them */
+.line-uc .stop:nth-last-child(2)::after { display: none; }
+.stop-read .stop-card { justify-content: center; border-style: dashed; background: transparent; }
+.line-uc .stop-read .stop-name { flex-wrap: wrap; gap: 2px 8px; }
+.line-uc .stop-read .stop-name > span { padding: 0; color: var(--accent); }
+
 /* the name of the first line (on a phone) */
 .metro-line-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-bottom: 16px; font-size: 13px; font-weight: 700; color: var(--text); }
 .metro-line-name span:not(.metro-swatch) { font-weight: 500; color: var(--muted); }
@@ -663,8 +670,9 @@ a.stop-card:hover .stop-play, a.stop-card:focus-visible .stop-play { opacity: 1;
   .line-uc .stop-thumb { grid-row: auto; margin-bottom: 8px; }
 }
 
-/* A wide screen: the tree. The trunk down the middle, the two groups side
-   by side below it; the lines and dots give way to learn.js's branches. */
+/* A wide screen: the tree. The trunk down the middle, In Depth and In
+   Action side by side below it, the use cases across the page below them, their
+   branch running between the two; the lines and dots give way to learn.js's branches. */
 @media (min-width: 761px) {
   .metro-line-name, .stop-dot, .stop::after { display: none; }
   .metro-branches {
@@ -684,16 +692,31 @@ a.stop-card:hover .stop-play, a.stop-card:focus-visible .stop-play { opacity: 1;
   .line-main .stop-name { font-size: 18px; }
   .line-main .stop-kicker { margin-top: 4px; }
 
-  /* the groups side by side */
-  .metro-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 24px; margin-top: 56px; align-items: start; }
-  .metro-group { padding: 18px 18px 20px; }
-  .line-deep { row-gap: 32px; }
-  .line-uc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; }
+  /* In Depth and In Action, equally wide and high; Use cases under both */
+  .metro-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 56px; }
+  .metro-group { display: flex; flex-direction: column; padding: 18px 18px 20px; }
+  .group-uc { grid-column: 1 / -1; }
+  .line-deep, .line-action { flex: 1; row-gap: 28px; }
+  /* In Depth: the thumbnail beside the text */
+  .line-deep .stop-card { display: grid; flex: 1; grid-template-columns: 200px minmax(0, 1fr); column-gap: 14px; align-content: center; }
+  .line-deep .stop-card > :not(.stop-thumb) { grid-column: 2; }
+  .line-deep .stop-thumb { grid-column: 1; grid-row: 1 / span 4; margin: 0; align-self: center; }
+  /* In Action: the film large */
+  .line-action { grid-template-rows: 1fr auto; }
+  .line-action .n-action .stop-card { flex: 1; }
+  .line-action .n-action .stop-name { font-size: 18px; }
+  .line-action .n-more .stop-card { flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; }
+  .line-action .n-more .stop-sub { margin: 0; }
+  /* Use cases: three to a row, the thumbnail beside the name */
+  .line-uc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .line-uc .stop { align-self: stretch; }
-  .line-uc .stop-card { display: flex; flex: 1; padding: 8px 8px 10px; }
-  .line-uc .stop-thumb { margin-bottom: 8px; }
+  .line-uc .stop-card { flex: 1; grid-template-columns: 148px minmax(0, 1fr); align-content: center; align-items: center; }
+  .stop-read { grid-column: span 2; }
+  .stop-read .stop-card { display: flex; align-items: center; }
 }
 @media (min-width: 761px) and (max-width: 1000px) {
-  .metro-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
-  .line-uc .stop-name { font-size: 12.5px; }
+  .metro-groups { gap: 28px; }
+  .line-deep .stop-card { grid-template-columns: 128px minmax(0, 1fr); }
+  .line-uc .stop-card { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .line-uc .stop-thumb { margin-bottom: 8px; }
 }

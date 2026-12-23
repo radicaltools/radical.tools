@@ -6,11 +6,11 @@
   <title>Learn — Radical.Tools</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="description" content="Where to start with Radical.Tools: a map of the films on its YouTube channel, from the introduction and the building blocks to the key concepts and seven use cases." />
+  <meta name="description" content="Where to start with Radical.Tools: a map of the films on its YouTube channel, from the introduction and the building blocks to films in depth, Radical at work on real code, and seven use cases." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://radical.tools/learn.html" />
   <meta property="og:title" content="Learn — Radical.Tools" />
-  <meta property="og:description" content="Ten short films, about 20 minutes in all: what Radical.Tools is, what it is made of, how it works, and seven ways to use it." />
+  <meta property="og:description" content="Thirteen films: what Radical.Tools is, what it is made of, how it works in depth, a harness built on real code, and seven ways to use it." />
   <meta property="og:image" content="https://radical.tools/social-preview.png" />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
@@ -46,21 +46,22 @@
     <section class="hero learn-hero">
       <div class="eyebrow">
         <span class="eyebrow-tag">Learn</span>
-        <span class="sep">/</span><span>ten films, about 20 minutes</span>
+        <span class="sep">/</span><span>thirteen films, 73 minutes</span>
       </div>
       <h1>Where to start.<br /><span class="accent">A map of the films.</span></h1>
-      <p class="lead"><em>Five minutes</em> to start, then take a branch: go deeper, or see it used.</p>
+      <p class="lead"><em>Five minutes</em> to start, then take a branch: go deeper, watch it work, or see it used.</p>
     </section>
 
-    <!-- ── The map: a tree of films, read from the top. Two films, then two
-         groups of them, each a box with its films inside. A film plays in a
+    <!-- ── The map: a tree of films, read from the top. Two films, then three
+         groups of them, each a box with its films inside: In Depth beside In
+         Action, the use cases below both. A film plays in a
          dialog (video.js); learn.js draws the branches on a wide screen. ── -->
     <section class="metro" aria-label="A map of the films">
       <p class="metro-line-name metro-line-main"><span class="metro-swatch" aria-hidden="true"></span>Start here <span>· 2 films, 5 min</span></p>
       <ol class="metro-line line-main">
           <li class="stop n-intro" data-node="intro">
             <a class="stop-card" href="https://www.youtube.com/watch?v=on3WFPItKLM" target="_blank" rel="noopener" data-video="on3WFPItKLM" data-title="Radical.Tools — Introduction">
-              <span class="stop-thumb"><img src="videos/on3WFPItKLM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">2:09</span></span>
+              <span class="stop-thumb"><img src="videos/on3WFPItKLM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">2:10</span></span>
               <span class="stop-kicker">1 · What it is</span>
               <span class="stop-name">Introduction</span>
               <span class="stop-sub">The ideas behind it: proven paradigms (C4, DDD, ADRs, fitness functions), one model with many views, the fastest feedback loop, your own infrastructure.</span>
@@ -84,24 +85,62 @@
             <div>
               <span class="stop-kicker">3 · Go deeper</span>
               <h2 id="group-deep">In Depth</h2>
-              <p>How it works, one concept at a time.</p>
+              <p>3 films, 45 min. The ideas and how they work, one at a time.</p>
             </div>
           </header>
           <ol class="metro-line line-deep">
           <li class="stop n-deep" data-node="deep">
             <a class="stop-card" href="https://www.youtube.com/watch?v=P_JVUp2INYQ" target="_blank" rel="noopener" data-video="P_JVUp2INYQ" data-title="Radical.Tools In Depth: Key Concepts">
-              <span class="stop-thumb"><img src="videos/P_JVUp2INYQ.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">5:35</span></span>
+              <span class="stop-thumb"><img src="videos/P_JVUp2INYQ.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">5:36</span></span>
               <span class="stop-kicker">In Depth 1</span>
               <span class="stop-name">Key Concepts</span>
               <span class="stop-sub">Metamodel, milestones, federation, views, presentations and the Inspector.</span>
             </a>
             <span class="stop-dot" aria-hidden="true"></span>
           </li>
-          <li class="stop stop-soon n-more" data-parent="deep">
+          <li class="stop n-model" data-node="model" data-parent="deep">
+            <a class="stop-card" href="https://www.youtube.com/watch?v=5zbDoURaskk" target="_blank" rel="noopener" data-video="5zbDoURaskk" data-title="Radical.Tools In Depth: The Architecture Model">
+              <span class="stop-thumb"><img src="videos/5zbDoURaskk.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">25:14</span></span>
+              <span class="stop-kicker">In Depth 2</span>
+              <span class="stop-name">The Architecture Model</span>
+              <span class="stop-sub">What a model is, the theory behind it, and its building blocks, from a requirement to an ADR.</span>
+            </a>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+          <li class="stop n-req" data-node="req" data-parent="model">
+            <a class="stop-card" href="https://www.youtube.com/watch?v=umuQjSzXPrE" target="_blank" rel="noopener" data-video="umuQjSzXPrE" data-title="Radical.Tools In Depth: Requirements">
+              <span class="stop-thumb"><img src="videos/umuQjSzXPrE.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">14:13</span></span>
+              <span class="stop-kicker">In Depth 3</span>
+              <span class="stop-name">Requirements</span>
+              <span class="stop-sub">Functional and non-functional, and how to check that the code meets them.</span>
+            </a>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+          </ol>
+        </section>
+
+        <section class="metro-group group-action" data-node="action-group" data-parent="bb" aria-labelledby="group-action">
+          <header class="group-head">
+            <div>
+              <span class="stop-kicker">3 · Watch it work</span>
+              <h2 id="group-action">In Action</h2>
+              <p>1 film, 13 min. Radical on real code, from the first command.</p>
+            </div>
+          </header>
+          <ol class="metro-line line-action">
+          <li class="stop n-action" data-node="action">
+            <a class="stop-card" href="https://www.youtube.com/watch?v=NgD241kZKgM" target="_blank" rel="noopener" data-video="NgD241kZKgM" data-title="Radical.Tools In Action: A harness for a repository I didn’t write">
+              <span class="stop-thumb"><img src="videos/NgD241kZKgM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">13:12</span></span>
+              <span class="stop-kicker">Episode 1</span>
+              <span class="stop-name">A harness for a repository I didn’t write</span>
+              <span class="stop-sub">Memos, an open-source app in Go and React: its model found in the code, one decision with its check, and three commands every agent runs before it says it is done.</span>
+            </a>
+            <span class="stop-dot" aria-hidden="true"></span>
+          </li>
+          <li class="stop stop-soon n-more" data-parent="action">
             <div class="stop-card">
-              <span class="stop-kicker">Next</span>
-              <span class="stop-name">More In Depth films</span>
-              <span class="stop-sub">They are coming. <a href="https://www.youtube.com/@Radical-Tools?sub_confirmation=1" target="_blank" rel="noopener">Follow the channel →</a></span>
+              <span class="stop-name">More episodes are coming</span>
+              <span class="stop-sub"><a href="https://www.youtube.com/@Radical-Tools?sub_confirmation=1" target="_blank" rel="noopener">Follow the channel →</a></span>
             </div>
             <span class="stop-dot" aria-hidden="true"></span>
           </li>
@@ -113,7 +152,7 @@
             <div>
               <span class="stop-kicker">3 · See it used</span>
               <h2 id="group-uc">Use cases</h2>
-              <p>7 films, 10 min, from the lightest start to the fullest. <a href="usecases.html">Read about each one →</a></p>
+              <p>7 films, 10 min, from the lightest start to the fullest.</p>
             </div>
             <a class="group-play" href="https://www.youtube.com/watch?v=2XAFWIh6LEU&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="2XAFWIh6LEU" data-list="PLfzY3dCHcDJ4" data-index="2" data-title="Radical.Tools — 7 Use Cases"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>Play all seven</a>
           </header>
@@ -121,35 +160,35 @@
           <li class="stop" style="--c:var(--c-studio)">
             <span class="stop-dot" aria-hidden="true"></span>
             <a class="stop-card" href="https://www.youtube.com/watch?v=2XAFWIh6LEU&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="2XAFWIh6LEU" data-list="PLfzY3dCHcDJ4" data-index="2" data-title="Use case 1: A modelling tool instead of a drawing tool">
-              <span class="stop-thumb"><img src="videos/2XAFWIh6LEU.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:29</span></span>
+              <span class="stop-thumb"><img src="videos/2XAFWIh6LEU.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:30</span></span>
               <span class="stop-name"><span class="uc-step">1</span><span>A modelling tool instead of a drawing tool</span></span>
             </a>
           </li>
           <li class="stop" style="--c:var(--c-code)">
             <span class="stop-dot" aria-hidden="true"></span>
             <a class="stop-card" href="https://www.youtube.com/watch?v=eqmxg6AdXA0&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="eqmxg6AdXA0" data-list="PLfzY3dCHcDJ4" data-index="3" data-title="Use case 2: Requirements that stay attached to the architecture">
-              <span class="stop-thumb"><img src="videos/eqmxg6AdXA0.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:27</span></span>
+              <span class="stop-thumb"><img src="videos/eqmxg6AdXA0.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:28</span></span>
               <span class="stop-name"><span class="uc-step">2</span><span>Requirements that stay attached</span></span>
             </a>
           </li>
           <li class="stop" style="--c:var(--c-hub)">
             <span class="stop-dot" aria-hidden="true"></span>
             <a class="stop-card" href="https://www.youtube.com/watch?v=b5HhrN98R2M&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="b5HhrN98R2M" data-list="PLfzY3dCHcDJ4" data-index="4" data-title="Use case 3: One language across the organisation">
-              <span class="stop-thumb"><img src="videos/b5HhrN98R2M.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:33</span></span>
+              <span class="stop-thumb"><img src="videos/b5HhrN98R2M.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:34</span></span>
               <span class="stop-name"><span class="uc-step">3</span><span>One language across the organisation</span></span>
             </a>
           </li>
           <li class="stop" style="--c:var(--c-forge)">
             <span class="stop-dot" aria-hidden="true"></span>
             <a class="stop-card" href="https://www.youtube.com/watch?v=FKGjfppSSVM&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="FKGjfppSSVM" data-list="PLfzY3dCHcDJ4" data-index="5" data-title="Use case 4: No blank page: a model from a brief, or from the code you already have">
-              <span class="stop-thumb"><img src="videos/FKGjfppSSVM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:14</span></span>
+              <span class="stop-thumb"><img src="videos/FKGjfppSSVM.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:15</span></span>
               <span class="stop-name"><span class="uc-step">4</span><span>No blank page</span></span>
             </a>
           </li>
           <li class="stop" style="--c:var(--c-cli)">
             <span class="stop-dot" aria-hidden="true"></span>
             <a class="stop-card" href="https://www.youtube.com/watch?v=_otaDy9ds_4&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="_otaDy9ds_4" data-list="PLfzY3dCHcDJ4" data-index="6" data-title="Use case 5: The architecture the code follows">
-              <span class="stop-thumb"><img src="videos/_otaDy9ds_4.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:18</span></span>
+              <span class="stop-thumb"><img src="videos/_otaDy9ds_4.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:19</span></span>
               <span class="stop-name"><span class="uc-step">5</span><span>The architecture the code follows</span></span>
             </a>
           </li>
@@ -163,8 +202,13 @@
           <li class="stop" style="--c:var(--c-assay)">
             <span class="stop-dot" aria-hidden="true"></span>
             <a class="stop-card" href="https://www.youtube.com/watch?v=8gf5woZtWNk&amp;list=PLfzY3dCHcDJ4" target="_blank" rel="noopener" data-video="8gf5woZtWNk" data-list="PLfzY3dCHcDJ4" data-index="8" data-title="Use case 7: A system found in its code">
-              <span class="stop-thumb"><img src="videos/8gf5woZtWNk.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:24</span></span>
+              <span class="stop-thumb"><img src="videos/8gf5woZtWNk.jpg" alt="" width="640" height="360" loading="lazy" /><span class="stop-play"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg></span><span class="stop-time">1:25</span></span>
               <span class="stop-name"><span class="uc-step">7</span><span>A system found in its code</span></span>
+            </a>
+          </li>
+          <li class="stop stop-read">
+            <a class="stop-card" href="usecases.html">
+              <span class="stop-name">Rather read? <span>Each one: when, how and what you get →</span></span>
             </a>
           </li>
           </ol>

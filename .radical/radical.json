@@ -4147,7 +4147,7 @@
       "apps/e2e/tests/studio/inspector.spec.ts › the Tests chip says when the last fetch from CI found no test results, and which measurements came from CI"
     ] },
     { "element": "8fe7a9e1-b9ee-41c3-9811-8e5d4639a275", "name": "Films mapped as a tree", "tests": [
-      "apps/e2e/tests/site/learn.spec.ts › Learn page › maps the films as a tree: the introduction, the building blocks, then two groups side by side"
+      "apps/e2e/tests/site/learn.spec.ts › Learn page › maps the films as a tree: the introduction, the building blocks, then In Depth beside In Action and the use cases below"
     ] },
     { "element": "9aa21689-0cde-430a-a523-004ac4e16663", "name": "Films in lines on a phone", "tests": [
       "apps/e2e/tests/site/learn.spec.ts › Learn page › on a phone each group is a line of films down the page, without branches"
