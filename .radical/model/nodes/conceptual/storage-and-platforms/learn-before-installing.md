@@ -14,3 +14,4 @@ The product owner also needs an extra page on radical.tools that shows, graphica
 - The map is a tree, top to bottom, rather than a metro line.
 - The seven use cases are laid out in three columns.
 - A group in the tree is shown as a rectangle with a background and its elements inside it.
+- A film series added to the channel, In Action, has its own place on the map, and the films published since are on it (2026-12-23).
