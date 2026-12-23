@@ -24,13 +24,35 @@ const PAGES: Record<string, string> = {
   '/orders': '<!doctype html><title>Orders</title><h1>Orders</h1><ul><li>Order 42</li></ul>',
 }
 
+/** An application of one page: it makes up its elements' ids, names several controls alike, opens a dialog from a
+ *  dialog, loads what a link leads to after the address has changed, and puts a random id in a new object's address. */
+PAGES['/board'] = `<!doctype html><title>Board</title><main id="main"></main><script>
+  const main = document.getElementById('main')
+  const made = () => Array.from({ length: 21 }, (_, i) => 'aZ4kQ'[(i * 7 + Math.floor(Math.random() * 5)) % 5]).join('')
+  const show = (html) => { main.innerHTML = html; for (const b of main.querySelectorAll('button, a, input')) b.id = 'c' + made() }
+  const dialog = (title, body) => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.style = 'position:fixed;inset:80px;background:#fff'; d.innerHTML = '<h5>' + title + '</h5>' + body; main.append(d) }
+  const board = () => {
+    show('<p>Everything the customer Grace Hopper ordered.</p><ul><li>Red <button>Add</button></li><li>Blue <button>Add</button></li></ul><button>New</button> <a href="/board/help">Help</a>')
+    main.querySelectorAll('button')[1].onclick = () => { main.querySelector('p').textContent = 'Blue added' }
+    main.querySelectorAll('button')[2].onclick = () => dialog('Choose a kind', '<button onclick="next()">Next</button>')
+    main.querySelector('a').onclick = (e) => { e.preventDefault(); history.pushState({}, '', '/board/help'); fetch('/slow').then((x) => x.text()).then(show) }
+  }
+  window.next = () => { main.querySelector('[role=dialog]').remove(); dialog('Name it', '<label>Name <input></label> <button onclick="create()">Create</button>') }
+  window.create = () => { history.pushState({}, '', '/board/' + made()); show('<p>Created</p><button>Close</button>') }
+  board()
+</script>`
+PAGES['/slow'] = '<h1>How to use it</h1><button>Contact us</button>'
+
 let server: Server
 let base = ''
 beforeAll(async () => {
   server = createServer((req, res) => {
-    const page = PAGES[new URL(req.url ?? '/', 'http://x').pathname]
-    res.writeHead(page ? 200 : 404, { 'content-type': 'text/html' })
-    res.end(page ?? 'Not found')
+    const at = new URL(req.url ?? '/', 'http://x').pathname
+    const page = PAGES[at]
+    setTimeout(() => {
+      res.writeHead(page ? 200 : 404, { 'content-type': 'text/html' })
+      res.end(page ?? 'Not found')
+    }, at === '/slow' ? 700 : 0)
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -58,6 +80,28 @@ async function signIn(r: Awaited<ReturnType<typeof run>>) {
   const password = await r.call('assay_explore_act', { action: 'fill', ref: r.ref(email.text, 'textbox', 'Password'), value: 'secret-1' })
   const signedIn = await r.call('assay_explore_act', { action: 'click', ref: r.ref(password.text, 'button', 'Sign in') })
   return { opened, signedIn }
+}
+
+/** Runs a path's test against the application `times` times, as the repository's CI would. */
+async function replay(spec: string, times = 1): Promise<{ status: number | null; out: string }> {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const work = mkdtempSync(join(here, '..', '.explore-test-'))
+  try {
+    writeFileSync(join(work, 'path.spec.ts'), spec)
+    writeFileSync(join(work, 'playwright.config.mjs'), "export default { testDir: '.', outputDir: './results', reporter: 'line', use: { headless: true } }\n")
+    // Not spawnSync: the application is served by this very process.
+    return await new Promise((done) => {
+      const child = spawn(join(here, '..', '..', '..', 'node_modules', '.bin', 'playwright'), ['test', '--config', join(work, 'playwright.config.mjs'), '--repeat-each', String(times)], {
+        cwd: work, env: { ...process.env, E2E_BASE_URL: base, E2E_PASSWORD: 'secret-1' },
+      })
+      let out = ''
+      child.stdout.on('data', (d) => { out += d })
+      child.stderr.on('data', (d) => { out += d })
+      child.on('close', (status) => done({ status, out }))
+    })
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
 }
 
 const C4 = {
@@ -182,25 +226,66 @@ describe('Radical Assay: the running application', () => {
     expect(mapping.verifies).toContainEqual(expect.objectContaining({ element: scenario.id, tests: ['e2e/assay/sign-in.spec.ts › Sign in'] }))
     await r.close()
 
-    // The test replays the path against the application, as the repository's CI would.
-    const here = dirname(fileURLToPath(import.meta.url))
-    const work = mkdtempSync(join(here, '..', '.explore-test-'))
-    try {
-      writeFileSync(join(work, 'sign-in.spec.ts'), spec)
-      writeFileSync(join(work, 'playwright.config.mjs'), "export default { testDir: '.', outputDir: './results', reporter: 'line', use: { headless: true } }\n")
-      // Not spawnSync: the application is served by this very process.
-      const result = await new Promise<{ status: number | null; out: string }>((done) => {
-        const child = spawn(join(here, '..', '..', '..', 'node_modules', '.bin', 'playwright'), ['test', '--config', join(work, 'playwright.config.mjs')], {
-          cwd: work, env: { ...process.env, E2E_BASE_URL: base, E2E_PASSWORD: 'secret-1' },
-        })
-        let out = ''
-        child.stdout.on('data', (d) => { out += d })
-        child.stderr.on('data', (d) => { out += d })
-        child.on('close', (status) => done({ status, out }))
-      })
-      expect(result.status, result.out).toBe(0)
-    } finally {
-      rmSync(work, { recursive: true, force: true })
-    }
+    const result = await replay(spec)
+    expect(result.status, result.out).toBe(0)
+  }, 120_000)
+
+  it('reads a screen once it has settled, not while it is still loading', async () => {
+    const r = await run()
+    const opened = (await r.call('assay_explore', { url: `${base}/board`, path: 'Read the help', repository: 'storefront' })).text
+    const help = await r.call('assay_explore_act', { action: 'click', ref: r.ref(opened, 'link', 'Help') })
+    expect(help.text).toContain('Headings: How to use it')
+    expect(help.text).toMatch(/e\d+ button "Contact us"/)
+    await r.close()
+  }, 60_000)
+
+  it('writes a test that repeats, whatever ids the application makes up', async () => {
+    const r = await run()
+    const opened = (await r.call('assay_explore', { url: `${base}/board`, path: 'Create a card', repository: 'storefront' })).text
+    // The second of two buttons of one name.
+    const second = [...opened.matchAll(/(e\d+) button "Add"/g)][1][1]
+    const added = (await r.call('assay_explore_act', { action: 'click', ref: second })).text
+    expect((await r.call('assay_explore_act', { action: 'expect', value: 'Blue added' })).ok).toBe(true)
+    const kind = (await r.call('assay_explore_act', { action: 'click', ref: r.ref(added, 'button', 'New') })).text
+    expect(kind).toContain('Dialog: Choose a kind')
+    const name = (await r.call('assay_explore_act', { action: 'click', ref: r.ref(kind, 'button', 'Next') })).text
+    expect(name).toContain('Dialog: Name it')
+    expect((await r.call('assay_explore_act', { action: 'click', ref: r.ref(name, 'button', 'Create') })).text).toContain('Text: Created')
+
+    // The page and its dialogs share one address; each is a mockup of its own, joined by the click that opened it.
+    await r.call('assay_apply', { plan: C4 })
+    const applied = await r.call('assay_apply', { plan: { mockups: [
+      { key: 'm-board', label: 'Board', screen: 'explore:screen:1', presentedBy: 'web', parent: 'shop' },
+      { key: 'm-kind', label: 'Choose a kind', screen: 'explore:screen:2', presentedBy: 'web', parent: 'shop' },
+      { key: 'm-name', label: 'Name the card', screen: 'explore:screen:3', presentedBy: 'web', parent: 'shop' },
+    ] } })
+    expect(applied.ok, applied.text).toBe(true)
+    const all = await r.nodes()
+    const labelOf = (id: string) => all.find((n) => n.id === id)?.label
+    expect((await r.relations()).filter((x) => x.relationType === 'navigates-to').map((x) => [labelOf(x.sourceId), labelOf(x.targetId), x.description]).sort()).toEqual([
+      ['Board', 'Choose a kind', 'clicks button "New"'],
+      ['Choose a kind', 'Name the card', 'clicks button "Next"'],
+    ])
+    // Its wireframe shows the controls by name, and what the page said as bars.
+    const wireframe = String(all.find((n) => n.label === 'Board')!.wireframe)
+    expect(wireframe).toMatch(/^<svg [^>]*viewBox="0 0 400 250"/)
+    expect(wireframe).toContain('>New</text>')
+    expect(wireframe).toContain('fill="#ccc"')
+    expect(wireframe).not.toContain('Grace')
+
+    await r.call('assay_apply', { plan: { requirements: [{
+      key: 'r-card', label: 'Create a card', satisfiedBy: 'web',
+      properties: { ears_type: 'event-driven', trigger: 'a person creates a card', action: 'the storefront shall open it at an address of its own' },
+      scenarios: [{ key: 's-card', label: 'Card created', given: 'the board', when: 'the person names a new card', then: 'it opens', paths: ['explore:path:create-a-card'] }],
+    }] } })
+    await r.call('assay_answer', { proposal: 'P1', accept: true })
+    const spec = readFileSync(join(r.dir, 'storefront', 'e2e/assay/create-a-card.spec.ts'), 'utf8')
+    await r.close()
+    expect(spec).toContain('page.getByRole("button", { name: "Add", exact: true }).nth(1).click()')
+    expect(spec).toContain('new RegExp("/board/[^/]+(\\\\?|#|$)")')
+    expect(spec).not.toContain('data-assay-ref')
+    const result = await replay(spec, 2)
+    expect(result.status, `${spec}\n${result.out}`).toBe(0)
+    expect(result.out).toContain('2 passed')
   }, 120_000)
 })

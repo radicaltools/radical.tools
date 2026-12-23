@@ -545,11 +545,6 @@
       "count": 7
     }
   },
-  "packages/assay/src/explore.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "packages/assay/src/extract.ts": {
     "complexity": {
       "count": 3

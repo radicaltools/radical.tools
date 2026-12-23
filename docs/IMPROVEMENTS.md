@@ -389,6 +389,38 @@ both full runs: the poll now asks again when a box is missing instead of failing
   AI call after the answers that asks back only about what it does not understand or what contradicts, at most two
   rounds, before the stage is generated.
 
+### Dogfooding (2026-12-23): Assay's Explore stage on drawDB
+
+An agent explored drawDB (React, dialogs that share the editor's address) for
+the second film. Fixed: its Playwright tests did not pass as written, dialogs
+were joined to the wrong mockup or to none, mockups made from screens were
+empty, and a step after a link read the page that was there before. Left open:
+
+1. **A tab the application opens itself** (`target="_blank"`, `window.open`)
+   is not followed: the path stays on the page that opened it, and the agent
+   has to go to the address in a step of its own.
+2. **An explored path is not replayed before its test is written.** Assay
+   writes the test and leaves the first run to the person; replaying each
+   accepted path once on a fresh session would say at once which one does not
+   repeat, and why.
+3. **`press` needs a control.** A shortcut of the whole page (Ctrl+Z on a
+   canvas) has nothing to be pressed on, so undo can only be explored through
+   its button or menu.
+4. **Drawing on a canvas** (dragging a table, joining two with a line) has no
+   action: such steps are out of a path, and of its test.
+5. **Controls the list leaves out.** An icon button without a label is listed
+   without a name (redo was `""`, so the agent clicked zoom instead of undo),
+   and menus and picture cards are not listed at all.
+6. **A path cannot be corrected.** A refused path name leaves the previous path
+   active, and a stray step cannot be taken out of it.
+7. **`assay_read` returns a screenshot as text**, so the agent cannot look at
+   the screens it explored.
+8. **`assay_facts` finds no browser storage**: `dexie` is a dependency, and the
+   databases are 0.
+9. **A scenario that rests on a path cannot be accepted without its test.** An
+   agent told to change only `.radical` has to leave the path out of the
+   scenario's evidence.
+
 ### Dogfooding (2026-12-22): the Hub rewritten as best practices
 
 The packs had grown until nobody read them, each limit of their standard being a lower one. Now a pack is one decision and at
