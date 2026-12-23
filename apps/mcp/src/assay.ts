@@ -30,7 +30,7 @@ import { basename, dirname, extname, join, relative } from 'node:path'
 import {
   FACTS_FILE, FACT_LISTS, FOLDER_FACTS_DIR, UNPACKED_DIR, checkPlan, prepareSyntax, cleanPath, decodeText, readUpTo, factsFileOf, describeFacts, describeSources, extractRepository, factIndex, ignored, inside,
   GIT, isRepository, linkRepositories, parsePlan, SKIPPED, within, repositoriesIn, serializeFacts, sourceOrigin, takeSources,
-  accessReaderOf, emptyFacts, formWireframe, pageOf, pathTest, pathTestFile, pathTestId, stateName, stepLabel, tableName, testSkeleton, testUnitFor,
+  accessReaderOf, emptyFacts, formWireframe, mockupFor, pageOf, pathTest, pathTestFile, pathTestId, screenWireframe, stateName, stepLabel, tableName, testSkeleton, testUnitFor,
   type Citation, type FactIndex, type Link, type PathFact, type Skeleton, type PlanDecision, type PlanNeed, type Plan, type PlanRequirement, type PlanStep, type RepositoryFacts, type RoutineFact, type ScreenFact, type StateFact, type TableFact, type TestFact, type Unit,
 } from '@radical/assay'
 import MDBReader from 'mdb-reader'
@@ -165,7 +165,8 @@ export const ASSAY_PROCEDURE = [
   '   Each path starts signed out in a fresh session, as its test will: a path behind the sign-in signs in first. Fill forms with plausible test data. Another',
   '   host and controls that pay or delete an account are refused: leave them. Then one plan: a mockup per page that',
   '   matters (a page is a route with its numbers as {id}: /orders/1 and /orders/2 are one page; mockups: label as a user',
-  '   would call it, screen: one of its screens, description from the screen\'s text, presentedBy the webapp that renders',
+  '   would call it, screen: one of its screens; a dialog a user works in (its answer has a Dialog line) is a mockup of its own,',
+  '   though it has the page\'s address; the server draws each wireframe from the screen; description from the screen\'s text, presentedBy the webapp that renders',
   '   it, parent its system); the server joins the pages in the order of each path with navigates-to. People the sign-in',
   '   screens show are person elements, inferred, citing those screens (facts). Make a view of the mockups (create_view;',
   '   the viewpoint for screens where the metamodel has one). A defect the application shows (a password in its address,',
@@ -725,7 +726,7 @@ interface Run {
   needId?: string
   /** The Explore stage's session: the screens and paths seen, and the browser that sees them. */
   explore?: { facts: RepositoryFacts; explorer: Explorer }
-  /** The mockup written for each page (pageOf a screen's route), and the mockups joined by navigates-to already. */
+  /** The mockup written from each screen, and the mockups joined by navigates-to already. */
   mockupOf: Map<string, string>
   navigated: Set<string>
   /** The Playwright tests written into the repositories. */
@@ -1175,8 +1176,8 @@ export class Assay {
         const runs = new Set(r.services.filter((s) => s.unit === unit).map((s) => s.id))
         const mine = (f: { id: string; unit?: string; service?: string; units?: string[] }) =>
           !unit || (k === 'units' ? f.id === unit : f.unit === unit || (!!f.service && runs.has(f.service)) || (k === 'groups' && !!f.units?.includes(unit)))
-        // A form's layout is the wireframe's, not the agent's: its size and how many controls it has.
-        const shown = (f: Record<string, unknown>) => (k === 'screens' && f.form ? { ...f, form: { width: (f.form as { width: number }).width, height: (f.form as { height: number }).height, controls: (f.form as { controls: unknown[] }).controls.length } } : f)
+        // A layout is the wireframe's, not the agent's: of a form, its size and how many controls it has.
+        const shown = ({ layout: _drawn, ...f }: Record<string, unknown>) => (k === 'screens' && f.form ? { ...f, form: { width: (f.form as { width: number }).width, height: (f.form as { height: number }).height, controls: (f.form as { controls: unknown[] }).controls.length } } : f)
         // A package's members fold into its row, each short (a library of 56 packages lists 830 routines).
         const folded = k === 'routines' ? foldPackages(list.filter(mine) as unknown as RoutineFact[]) : list.filter(mine)
         rows.push(...folded.map((f) => ({ fact: { addresses: 'address', dependencies: 'dependency', entries: 'entry' }[k] ?? k.replace(/s$/, ''), ...shown(f as unknown as Record<string, unknown>) })))
@@ -1237,10 +1238,10 @@ export class Assay {
       }, ctx, facade)
       if (error) { failures.push(`mockups "${m.key}" (${m.label}): ${error}`); continue }
       const id = ctx.resolveId(m.key)
-      // A form's mockup is drawn from its controls at their positions (ADR Assay reads desktop screens from their form files).
-      const wireframe = screen.source === 'form' ? formWireframe(screen) : null
+      // Drawn from the screen's elements at their places: a form's as its file states them, a page's as the browser showed them.
+      const wireframe = screen.source === 'form' ? formWireframe(screen) : screenWireframe(screen)
       if (wireframe) facade.updateNode(id, { wireframe } as Parameters<ModelFacade['updateNode']>[1])
-      mockupOf.set(screen.source === 'form' ? screen.id : pageOf(screen.route), id)
+      mockupOf.set(screen.id, id)
       written.push({ id, key: m.key, kind: 'mockup', label: m.label, confidence: 'observed', facts: [m.screen] })
       if (m.presentedBy) {
         const before = new Set(Object.keys(facade.getRelations()))
@@ -1272,25 +1273,26 @@ export class Assay {
         written.push({ id: Object.keys(facade.getRelations()).find((rid) => !before.has(rid)) ?? '', key: `${from}->${to}`, kind: 'relation', label, confidence: 'observed', facts: [screenId] })
       }
     }
-    // A mockup stands for its page, whichever screen of it a path reached.
+    // A mockup stands for its page, or for a dialog of it, whichever screen of it a path reached.
     const screenOf = new Map((run.explore?.facts.screens ?? []).map((x) => [x.id, x]))
-    const pageAt = (id: string) => pageOf(screenOf.get(id)?.route ?? '')
-    const planned = new Set(plan.mockups.map((m) => pageAt(m.screen)))
+    const drawn = [...mockupOf].flatMap(([screenId, id]) => (screenOf.has(screenId) ? [{ id, screen: screenOf.get(screenId)! }] : []))
+    const mockupAt = (id: string): string | undefined => { const screen = screenOf.get(id); return screen && mockupFor(screen, drawn)?.id }
+    const planned = new Set(plan.mockups.map((m) => mockupOf.get(m.screen)))
     for (const path of run.explore?.facts.paths ?? []) {
-      // Along the path, from one page that has a mockup to the next that has another: what led there is the step reaching it.
-      let at: { mockup: string; page: string } | undefined
+      // Along the path, from one screen that has a mockup to the next that has another: what led there is the step reaching it.
+      let at: string | undefined
       for (const step of path.steps) {
-        const to = mockupOf.get(pageAt(step.to))
+        const to = mockupAt(step.to)
         if (!to) continue
         const from = at
-        at = { mockup: to, page: pageAt(step.to) }
-        if (!from || from.mockup === to || navigated.has(`${from.mockup}->${to}`)) continue
-        if (!planned.has(from.page) && !planned.has(at.page)) continue
+        at = to
+        if (!from || from === to || navigated.has(`${from}->${to}`)) continue
+        if (!planned.has(from) && !planned.has(to)) continue
         const before = new Set(Object.keys(facade.getRelations()))
-        const error = await attempt('add_relation', { sourceId: from.mockup, targetId: to, relationType: 'navigates-to', properties: { description: stepLabel(step) } }, ctx, facade)
+        const error = await attempt('add_relation', { sourceId: from, targetId: to, relationType: 'navigates-to', properties: { description: stepLabel(step) } }, ctx, facade)
         if (error) { failures.push(`navigates-to for "${path.name}": ${error}`); continue }
-        navigated.add(`${from.mockup}->${to}`)
-        written.push({ id: Object.keys(facade.getRelations()).find((rid) => !before.has(rid)) ?? '', key: `${from.mockup}->${to}`, kind: 'relation', label: stepLabel(step), confidence: 'observed', facts: [path.id] })
+        navigated.add(`${from}->${to}`)
+        written.push({ id: Object.keys(facade.getRelations()).find((rid) => !before.has(rid)) ?? '', key: `${from}->${to}`, kind: 'relation', label: stepLabel(step), confidence: 'observed', facts: [path.id] })
       }
     }
     await this.writeDomain(run, plan, ctx, facade, written, failures)

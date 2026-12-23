@@ -11,7 +11,8 @@
 
 import { mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
+import type { Browser, BrowserContext, Locator, Page, Request } from 'playwright-core'
+import { holdsGeneratedId } from '@radical/assay'
 import type { Control, PathFact, RepositoryFacts, ScreenFact, Step } from '@radical/assay'
 
 /** A host of this machine: the only ones explored. */
@@ -27,6 +28,9 @@ const DESTRUCTIVE = /\b(pay|payment|pay now|purchase|buy( now)?|transfer( money|
 const MAX_CONTROLS = 150
 const MAX_SCREENS = 300
 const ACTION_TIMEOUT = 10_000
+/** A page is read once nothing on it has changed for QUIET ms and nothing is loading, or after SETTLE ms. */
+const QUIET = 300
+const SETTLE = 4_000
 
 export type ExploreAction = Step['action']
 
@@ -81,10 +85,91 @@ const READ_PAGE = String.raw`(max) => {
     el.setAttribute('data-assay-ref', ref)
     controls.push({ ref, role, name: nameOf(el) })
   }
-  const headings = Array.from(document.querySelectorAll('h1, h2, h3, [role=heading]')).filter(visible).map((h) => text(h.textContent)).filter(Boolean).slice(0, 20)
+  const headingElements = Array.from(document.querySelectorAll('h1, h2, h3, [role=heading]')).filter(visible)
+  // The dialog on top: its name, else its heading, else its first line.
+  const dialogElement = Array.from(document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]')).filter((d) => visible(d) && text(d.innerText)).pop()
+  let dialog = ''
+  if (dialogElement) {
+    const by = dialogElement.getAttribute('aria-labelledby')
+    const inner = dialogElement.querySelector('h1, h2, h3, h4, h5, h6, [role=heading]')
+    dialog = (text(dialogElement.getAttribute('aria-label')) || (by && text(by.split(/\s+/).map((id) => (document.getElementById(id) || {}).textContent).join(' ')))
+      || (inner && text(inner.textContent)) || text(dialogElement.innerText.trim().split('\n')[0])).slice(0, 60)
+  }
+  // Where the elements stand, for the mockup's wireframe: only what is on top (a dialog hides the page behind it).
+  const W = window.innerWidth
+  const H = window.innerHeight
+  const boxes = []
+  const place = (r) => {
+    const left = Math.max(0, r.left), top = Math.max(0, r.top)
+    return { left: Math.round(left), top: Math.round(top), width: Math.round(Math.min(W, r.right) - left), height: Math.round(Math.min(H, r.bottom) - top) }
+  }
+  const onTop = (el, b) => {
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    return !hit || hit === el || el.contains(hit) || hit.contains(el)
+  }
+  const add = (kind, el, rect, label, least) => {
+    const b = place(rect)
+    if (b.width < least || b.height < least || !onTop(el, b)) return
+    boxes.push(Object.assign({ kind }, label ? { label: label.slice(0, 80) } : {}, b))
+  }
+  const acts = Array.from(document.querySelectorAll('[data-assay-ref]'))
+  const kinds = { link: 'link', tab: 'tab', combobox: 'combobox', checkbox: 'checkbox', switch: 'checkbox', radio: 'radio', textbox: 'textbox', searchbox: 'textbox', spinbutton: 'textbox' }
+  for (const el of acts) add(kinds[roleOf(el)] || 'button', el, el.getBoundingClientRect(), nameOf(el), 3)
+  for (const el of headingElements) if (!el.closest('[data-assay-ref]')) add('heading', el, el.getBoundingClientRect(), text(el.textContent), 3)
+  const inControl = (el) => el.closest('[data-assay-ref]')
+  let panels = 0
+  let images = 0
+  for (const el of Array.from(document.body ? document.body.querySelectorAll('*') : []).slice(0, 5000)) {
+    if (inControl(el)) continue
+    const tag = el.tagName.toLowerCase()
+    const picture = ['img', 'svg', 'canvas', 'video', 'picture'].includes(tag)
+    if (!picture && el.ownerSVGElement && tag !== 'foreignobject') continue
+    const rect = el.getBoundingClientRect()
+    const area = rect.width * rect.height
+    if (area < 400 || area > W * H * 0.9 || !visible(el)) continue
+    // A drawing surface as large as the window's half is where things are drawn, not a picture.
+    if (picture) { if (area < W * H * 0.4 && images < 40) { images++; add('image', el, rect, '', 12) } continue }
+    if (area < 2500 || panels >= 60) continue
+    const s = getComputedStyle(el)
+    const lined = ['Top', 'Right', 'Bottom', 'Left'].filter((side) => parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none' && !/, 0\)$|transparent/.test(s['border' + side + 'Color'])).length
+    const parent = el.parentElement && getComputedStyle(el.parentElement).backgroundColor
+    const filled = !/, 0\)$|transparent/.test(s.backgroundColor) && s.backgroundColor !== parent
+    if (el === dialogElement || lined === 4 || s.boxShadow !== 'none' || filled) { panels++; add('panel', el, rect, '', 20) }
+  }
+  const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  for (let node = walker.nextNode(), n = 0; node && n < 150; node = walker.nextNode()) {
+    const el = node.parentElement
+    if (!el || !node.data.trim() || inControl(el) || el.closest('h1, h2, h3, [role=heading], script, style, noscript, template') || !visible(el)) continue
+    range.selectNodeContents(node)
+    n++
+    add('text', el, range.getBoundingClientRect(), '', 3)
+  }
+  const headings = headingElements.map((h) => text(h.textContent)).filter(Boolean).slice(0, 20)
   const words = text(document.body ? document.body.innerText : '').slice(0, 600)
-  return { title: document.title, headings, controls, text: words }
+  return { title: document.title, headings, controls, text: words, dialog, layout: { width: W, height: H, boxes } }
 }`
+
+/** Waits in the page until nothing on it has changed for `quiet` ms and no finite animation runs, at most `max` ms. */
+const SETTLED = String.raw`(quiet, max) => new Promise((done) => {
+  let timer
+  const end = () => { clearTimeout(timer); clearTimeout(limit); observer.disconnect(); done() }
+  const moving = () => (document.getAnimations ? document.getAnimations() : []).some((a) => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime))
+  const again = () => { clearTimeout(timer); timer = setTimeout(() => (moving() ? again() : end()), quiet) }
+  const observer = new MutationObserver(again)
+  const limit = setTimeout(end, max)
+  observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
+  again()
+})`
+
+/** The role and name the browser's accessibility tree gives an element, as Playwright's getByRole matches them. */
+async function accessible(element: Locator): Promise<{ role: string; name: string } | undefined> {
+  const first = (await element.ariaSnapshot({ timeout: 2_000 }).catch(() => '')).split('\n')[0].replace(/^- /, '')
+  const line = first.startsWith("'") ? first.replace(/^'|'(:.*)?$/g, '').replace(/''/g, "'") : first
+  const got = /^([a-z]+) ("(?:[^"\\]|\\.)*")/.exec(line)
+  if (!got) return undefined
+  try { return { role: got[1], name: JSON.parse(got[2]) as string } } catch { return undefined }
+}
 
 export class Explorer {
   private browser?: Browser
@@ -96,6 +181,8 @@ export class Explorer {
   private path?: PathFact
   /** What was typed into password fields: never kept, and cut out of the addresses recorded. */
   private readonly secrets = new Set<string>()
+  /** The page's requests not answered yet (a stream it keeps open aside). */
+  private loading = new Set<Request>()
 
   /** `facts`: the run's Explore session, whose screens and paths it records; `dir`: where it keeps the screenshots;
    *  `root`: the central repository, the screenshots' paths are from. */
@@ -124,6 +211,10 @@ export class Explorer {
     this.context = await this.browser!.newContext({ viewport: { width: 1280, height: 800 } })
     const page = await this.context.newPage()
     this.page = page
+    const loading = this.loading = new Set<Request>()
+    page.on('request', (request) => { if (!['eventsource', 'websocket', 'ping'].includes(request.resourceType())) loading.add(request) })
+    page.on('requestfinished', (request) => { loading.delete(request) })
+    page.on('requestfailed', (request) => { loading.delete(request) })
     // A page the application opens beside it is not followed.
     this.context.on('page', (opened) => { if (opened !== page) void opened.close() })
     return page
@@ -144,15 +235,27 @@ export class Explorer {
     this.page = undefined
   }
 
+  /** Waits until the page has stopped changing: an application that changes the address itself draws the new
+   *  screen, or loads it, after the action is over. */
+  private async settle(page: Page): Promise<void> {
+    await page.waitForLoadState('domcontentloaded').catch(() => {})
+    const until = Date.now() + SETTLE
+    while (Date.now() < until) {
+      // A page left while waiting (a form sent) is waited for again on the next one.
+      const stayed = await page.evaluate(`(${SETTLED})(${QUIET}, ${Math.max(QUIET, until - Date.now())})`).then(() => true, () => false)
+      if (!stayed) await page.waitForLoadState('domcontentloaded').catch(() => {})
+      else if (!this.loading.size) return
+    }
+  }
+
   /** Reads the screen the page shows now, keeps its screenshot, and makes it a fact. */
   private async read(page: Page): Promise<ScreenFact> {
-    await page.waitForLoadState('domcontentloaded').catch(() => {})
-    await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => {})
-    const seen = await page.evaluate(`(${READ_PAGE})(${MAX_CONTROLS})`) as { title: string; headings: string[]; controls: Array<{ ref: string; role: string; name: string }>; text: string }
+    await this.settle(page)
+    const seen = await page.evaluate(`(${READ_PAGE})(${MAX_CONTROLS})`) as { title: string; headings: string[]; controls: Array<{ ref: string; role: string; name: string }>; text: string; dialog: string; layout: NonNullable<ScreenFact['layout']> }
     const url = this.recorded(new URL(page.url()))
     this.controls = new Map(seen.controls.map((c) => [c.ref, c]))
     // An action that changed nothing a user sees (a field filled) leaves the screen as it was.
-    const same = (a: ScreenFact) => a.url === url.href && a.title === seen.title && JSON.stringify(a.headings) === JSON.stringify(seen.headings)
+    const same = (a: ScreenFact) => a.url === url.href && a.title === seen.title && (a.dialog ?? '') === seen.dialog && JSON.stringify(a.headings) === JSON.stringify(seen.headings)
       && JSON.stringify(a.controls.map((c) => [c.role, c.name])) === JSON.stringify(seen.controls.map((c) => [c.role, c.name]))
     if (this.screen && same(this.screen)) {
       this.screen = { ...this.screen, controls: seen.controls }
@@ -169,9 +272,11 @@ export class Explorer {
       url: url.href,
       route: `${url.pathname}${url.search}${url.hash}`,
       title: seen.title,
+      ...(seen.dialog ? { dialog: seen.dialog } : {}),
       headings: seen.headings,
       ...(seen.text ? { text: seen.text } : {}),
       controls: seen.controls,
+      layout: seen.layout,
       evidence: { file: relative(this.dir, file).split('\\').join('/'), line: 1 },
     }
     this.facts.screens.push(screen)
@@ -179,23 +284,34 @@ export class Explorer {
     return screen
   }
 
-  /** How Playwright finds the control `ref`: by its role and name when that names it alone, else by its
-   *  test id or id, else the nth of its role and name; checked against the element itself. */
+  /** How Playwright finds the control `ref` again, in another session too: by its role and name when that names it
+   *  alone, else by its test id or an id the application did not generate, else the nth of its role and name, of its
+   *  role or of its element; checked against the element itself. Never by the mark this run put on it. */
   private async locate(page: Page, control: Control): Promise<string> {
     const element = page.locator(`[data-assay-ref="${control.ref}"]`)
     const same = async (candidate: Locator): Promise<boolean> =>
       (await candidate.count().catch(() => 0)) === 1 && await candidate.getAttribute('data-assay-ref').catch(() => null) === control.ref
-    const byRole = `getByRole(${JSON.stringify(control.role)}, { name: ${JSON.stringify(control.name)}, exact: true })`
-    if (control.name && await same(page.getByRole(control.role as never, { name: control.name, exact: true }))) return byRole
+    const indexIn = (all: Locator): Promise<number> => all.evaluateAll((found, ref) => found.findIndex((x) => (x as unknown as { getAttribute(name: string): string | null }).getAttribute('data-assay-ref') === ref), control.ref).catch(() => -1)
+    // The name the page's text gives, and the one the browser computes for it: they may part where elements meet.
+    const names = [{ role: control.role, name: control.name }, await accessible(element)]
+      .filter((x, i, all): x is { role: string; name: string } => !!x?.name && !holdsGeneratedId(x.name) && all.findIndex((y) => y?.role === x.role && y.name === x.name) === i)
+    const byRole = names.map((x) => ({
+      code: `getByRole(${JSON.stringify(x.role)}, { name: ${JSON.stringify(x.name)}, exact: true })`,
+      found: page.getByRole(x.role as never, { name: x.name, exact: true }),
+    }))
+    for (const x of byRole) if (await same(x.found)) return x.code
     const ids = { testid: await element.getAttribute('data-testid').catch(() => null), id: await element.getAttribute('id').catch(() => null) }
-    if (ids.testid && await same(page.getByTestId(ids.testid))) return `getByTestId(${JSON.stringify(ids.testid)})`
-    if (ids.id && /^[A-Za-z][\w-]*$/.test(ids.id) && await same(page.locator(`#${ids.id}`))) return `locator(${JSON.stringify(`#${ids.id}`)})`
-    if (control.name) {
-      const all = page.getByRole(control.role as never, { name: control.name, exact: true })
-      const count = await all.count().catch(() => 0)
-      for (let i = 0; i < count; i++) if (await same(all.nth(i))) return `${byRole}.nth(${i})`
+    if (ids.testid && !holdsGeneratedId(ids.testid) && await same(page.getByTestId(ids.testid))) return `getByTestId(${JSON.stringify(ids.testid)})`
+    // An id with a digit in it is often counted out or made up when the page is drawn (mui-12, a table's id).
+    if (ids.id && /^[A-Za-z][A-Za-z_-]*$/.test(ids.id) && await same(page.locator(`#${ids.id}`))) return `locator(${JSON.stringify(`#${ids.id}`)})`
+    for (const x of byRole) {
+      const at = await indexIn(x.found)
+      if (at >= 0) return `${x.code}.nth(${at})`
     }
-    return `locator(${JSON.stringify(`[data-assay-ref="${control.ref}"]`)})`
+    const ofRole = await indexIn(page.getByRole(control.role as never))
+    if (ofRole >= 0) return `getByRole(${JSON.stringify(control.role)}).nth(${ofRole})`
+    const tag = await element.evaluate((x) => (x as unknown as { tagName: string }).tagName.toLowerCase()).catch(() => '*')
+    return `locator(${JSON.stringify(tag)}).nth(${Math.max(0, await indexIn(page.locator(tag)))})`
   }
 
   /** Opens `url` (an application on this machine) and starts the path `name` there. */
@@ -310,6 +426,7 @@ export class Explorer {
   static describe(screen: ScreenFact, path: PathFact, root: string, dir: string): string {
     return [
       `Screen ${screen.id}: ${screen.url}${screen.title ? ` "${screen.title}"` : ''}`,
+      ...(screen.dialog ? [`Dialog: ${screen.dialog} (open over the page: a screen of its own, though the address is the page's)`] : []),
       ...(screen.headings.length ? [`Headings: ${screen.headings.join(' · ')}`] : []),
       ...(screen.text ? [`Text: ${screen.text.length >= 600 ? `${screen.text}…` : screen.text}`] : []),
       `Controls (${screen.controls.length}${screen.controls.length >= MAX_CONTROLS ? ', the first' : ''}):`,

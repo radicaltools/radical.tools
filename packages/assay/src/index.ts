@@ -17,4 +17,4 @@ export { testSkeleton, testUnitFor, type Skeleton, type SkeletonScenario } from 
 export { asText, documentFact, guardedLookup, headingsOf, htmlToMarkdown, ignored, privateAddress, readDocuments, readZip, safeName, SOURCES_DIR, sourceOrigin, takeSources, UNPACKED_DIR, unpackZip, within, type SourceOptions, type TakenSources } from './sources'
 export { decodeText, GIT, readUpTo, SKIPPED } from './files'
 export { prepareSyntax } from './syntax'
-export { pageOf, pathTest, pathTestFile, pathTestId, stepLabel, type Control, type PathFact, type ScreenFact, type Step } from './explore'
+export { generatedId, holdsGeneratedId, mockupFor, pageOf, pathTest, pathTestFile, pathTestId, screenWireframe, stepLabel, type Control, type PathFact, type ScreenBox, type ScreenFact, type Step } from './explore'

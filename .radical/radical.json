@@ -5080,6 +5080,21 @@
     ] },
     { "element": "c2a42b90-f513-47b0-8e23-77944c51b288", "name": "One reader of the Hub", "tests": [
       "tools/ci/oneHub.test.mjs"
+    ] },
+    { "element": "b3115504-e131-474d-a32b-5972d4246ec1", "name": "Path that repeats", "tests": [
+      "apps/mcp/src/explore.test.ts › Radical Assay: the running application › writes a test that repeats, whatever ids the application makes up",
+      "packages/assay/tests/explore.test.ts › radical assay: a path as a test › tells an id an application made up from a name"
+    ] },
+    { "element": "02bc1961-c4d5-4116-bea9-343e136b854e", "name": "Dialogs of one page joined", "tests": [
+      "apps/mcp/src/explore.test.ts › Radical Assay: the running application › writes a test that repeats, whatever ids the application makes up",
+      "packages/assay/tests/explore.test.ts › radical assay: a path as a test › finds the mockup of a screen by its page, then its dialog, then what it holds"
+    ] },
+    { "element": "5ae43978-c6ba-4c92-a8ba-a342991c3c5e", "name": "Mockup drawn from the screen", "tests": [
+      "apps/mcp/src/explore.test.ts › Radical Assay: the running application › writes a test that repeats, whatever ids the application makes up",
+      "packages/assay/tests/explore.test.ts › radical assay: a path as a test › draws a wireframe within its bounds, and keeps the controls when there is too much"
+    ] },
+    { "element": "c901e143-ee07-4ba4-8258-a1745fe5c2d0", "name": "Screen read when it has settled", "tests": [
+      "apps/mcp/src/explore.test.ts › Radical Assay: the running application › reads a screen once it has settled, not while it is still loading"
     ] }
   ]
 }
