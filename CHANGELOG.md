@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
 ### Added
 - **A project names its Hub, and every tool reads that one.** `"hub": "https://hub.example.com"` in the repository's `.radical/radical.json` makes a Hub of your company, or any other, the one Studio, `radical check`, the MCP server and Radical Forge take the packs from; without it, it is hub.radical.tools. For a model with no repository the address is in *Settings → Radical Hub…*. A Hub other than hub.radical.tools is read once you accept it, with a button in Studio or `radical hub trust`; in CI the repository's entry is enough.
 - **`radical hub`**: says which Hub the project uses, changes it (`use <address>`), copies the packs of a Hub into a folder (`copy <folder>`) and makes a folder of packs a Hub (`build <folder>`), which any web server can serve.
@@ -657,7 +659,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live physics: expanding a container in a grid of containers that sits in another alignment (a column of groups holding a grid of groups) could leave the canvas shaking for good, the groups flipping thousands of pixels between two places: a line inside a container now moves with it, and on a large diagram the elements aligned with a container that grows are no longer held in place. A run with an alignment of containers stops after 4 s if it has not come to rest by then
 - Presentation slides without a captured canvas (the sample model's walkthrough, imported slides) lay nodes out with their view's saved positions instead of whatever layout was on screen, so they no longer need a Smart Layout to look right; a slide after a milestone slide shows the live model again instead of the milestone's subset
 
-[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/radicaltools/radical.tools/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/radicaltools/radical.tools/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/radicaltools/radical.tools/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/radicaltools/radical.tools/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/radicaltools/radical.tools/compare/v0.6.4...v0.7.0
