@@ -408,6 +408,18 @@ empty, and a step after a link read the page that was there before. Left open:
    its button or menu.
 4. **Drawing on a canvas** (dragging a table, joining two with a line) has no
    action: such steps are out of a path, and of its test.
+5. **Controls the list leaves out.** An icon button without a label is listed
+   without a name (redo was `""`, so the agent clicked zoom instead of undo),
+   and menus and picture cards are not listed at all.
+6. **A path cannot be corrected.** A refused path name leaves the previous path
+   active, and a stray step cannot be taken out of it.
+7. **`assay_read` returns a screenshot as text**, so the agent cannot look at
+   the screens it explored.
+8. **`assay_facts` finds no browser storage**: `dexie` is a dependency, and the
+   databases are 0.
+9. **A scenario that rests on a path cannot be accepted without its test.** An
+   agent told to change only `.radical` has to leave the path out of the
+   scenario's evidence.
 
 ### Dogfooding (2026-12-22): the Hub rewritten as best practices
 
