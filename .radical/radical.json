@@ -5096,6 +5096,22 @@
     { "element": "c901e143-ee07-4ba4-8258-a1745fe5c2d0", "name": "Screen read when it has settled", "tests": [
       "apps/mcp/src/explore.test.ts › Radical Assay: the running application › reads a screen once it has settled, not while it is still loading"
     ] },
+    { "element": "ae65b336-5a79-4524-9e21-d7407b056213", "name": "Second add with one tempId refused", "tests": [
+      "apps/mcp/src/catalogueTools.test.ts › MCP document tools › refuses a second add with one tempId, and keeps the relations on the first element",
+      "packages/common/tests/aiToolCatalogue.test.ts › a tempId that leads to something already › refuses a second add with it, naming the element it has",
+      "packages/common/tests/aiToolCatalogue.test.ts › a tempId that leads to something already › refuses it for a view too, and an id of the model as a tempId"
+    ] },
+    { "element": "147b1c3b-2ace-4be8-82a2-0bd6e33a45ab", "name": "tempId free after a delete", "tests": [
+      "packages/common/tests/aiToolCatalogue.test.ts › a tempId that leads to something already › takes it again once its element is deleted",
+      "packages/common/tests/aiToolCatalogue.test.ts › a tempId that leads to something already › takes a tempId that is a word every object has"
+    ] },
+    { "element": "bd0e0c8c-ac0c-456a-b166-6ec17d56f38c", "name": "tempId of an earlier server process", "tests": [
+      "apps/mcp/src/catalogueTools.test.ts › MCP document tools › says that a tempId of an earlier server process is gone",
+      "packages/common/tests/aiToolCatalogue.test.ts › a tempId that leads to something already › says why a tempId is unknown, for a relation and for a parent"
+    ] },
+    { "element": "345b9e97-6a53-4f5c-82e9-0c144ff2351f", "name": "Repeated elements found", "tests": [
+      "packages/common/tests/check.test.ts › radical check › reports elements of one type and name in one parent, once for each name"
+    ] },
     { "element": "0773db79-3e4c-43e2-b76b-d6d6da921daf", "name": "Dimmed texts stay readable", "tests": [
       "apps/e2e/tests/a11y/axe.spec.ts › No untracked accessibility violations › what a selection dims stays readable, whatever its type, in the dark theme",
       "apps/e2e/tests/a11y/axe.spec.ts › No untracked accessibility violations › what a selection dims stays readable, whatever its type, in the light theme"

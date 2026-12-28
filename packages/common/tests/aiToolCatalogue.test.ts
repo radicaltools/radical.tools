@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildToolDefs, buildToolHandlers } from '../src/ai/tools/index'
-import type { ToolRunContext } from '../src/ai/tools/types'
+import type { ToolResult, ToolRunContext } from '../src/ai/tools/types'
 import type { DiagramFacade } from '../src/ai/diagramFacade'
 import type { C4Node, C4Relation, DiagramView } from '../src/c4'
 import { builtInGovernanceMetamodel, type Metamodel } from '../src/metamodel/index'
@@ -205,6 +205,66 @@ describe('node tools', () => {
     const result = handlers.get('add_node')!({ tempId: 't1', type: 'system', label: 'X' }, ctx)
     expect(result.ok).toBe(false)
     expect(result.resultText).toMatch(/rejected by the metamodel/)
+  })
+})
+
+// Issue #463: a second add with one tempId took the name over in silence, and
+// the first element stayed without the relations written later.
+describe('a tempId that leads to something already', () => {
+  const setUp = () => {
+    const facade = makeFacade(REQUIREMENT_MM)
+    const ctx = makeCtx(facade)
+    const handlers = buildToolHandlers()
+    return { facade, ctx, run: (name: string, input: unknown) => handlers.get(name)!(input, ctx) as ToolResult }
+  }
+
+  it('refuses a second add with it, naming the element it has', () => {
+    const { facade, ctx, run } = setUp()
+    run('add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+    const id = ctx.resolveId('sys')
+    const again = run('add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+    expect(again.ok).toBe(false)
+    expect(again.resultText).toContain(`tempId "sys" is taken, it leads to system "Shop" (${id})`)
+    expect(Object.keys(facade._nodes)).toEqual([id])
+    expect(ctx.resolveId('sys')).toBe(id)
+  })
+
+  it('refuses it for a view too, and an id of the model as a tempId', () => {
+    const { facade, ctx, run } = setUp()
+    run('add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+    expect(run('create_view', { tempId: 'sys', name: 'Shop' }).resultText).toContain('create_view: tempId "sys" is taken')
+    expect(facade._views).toEqual({})
+    run('create_view', { tempId: 'v', name: 'Context' })
+    expect(run('create_view', { tempId: 'v', name: 'Context' }).resultText).toContain('it leads to view "Context"')
+    expect(Object.keys(facade._views)).toHaveLength(1)
+    // Taken as a tempId, it hid the element of that id.
+    expect(run('add_node', { tempId: ctx.resolveId('sys'), type: 'system', label: 'Other' }).ok).toBe(false)
+    expect(Object.keys(facade._nodes)).toHaveLength(1)
+  })
+
+  it('takes it again once its element is deleted', () => {
+    const { facade, ctx, run } = setUp()
+    run('add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+    const first = ctx.resolveId('sys')
+    run('delete_node', { id: 'sys' })
+    expect(run('add_node', { tempId: 'sys', type: 'system', label: 'Store' }).ok).toBe(true)
+    expect(ctx.resolveId('sys')).not.toBe(first)
+    expect(Object.values(facade._nodes).map((n) => n.label)).toEqual(['Store'])
+  })
+
+  it('takes a tempId that is a word every object has', () => {
+    expect(setUp().run('add_node', { tempId: 'constructor', type: 'system', label: 'Shop' }).ok).toBe(true)
+  })
+
+  it('says why a tempId is unknown, for a relation and for a parent', () => {
+    const { facade, run } = setUp()
+    run('add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+    for (const result of [run('add_relation', { sourceId: 'sys', targetId: 'gone' }), run('add_relation', { sourceId: 'gone', targetId: 'sys' }), run('add_node', { tempId: 'n', type: 'system', label: 'N', parentId: 'gone' })]) {
+      expect(result.ok).toBe(false)
+      expect(result.resultText).toMatch(/unknown (sourceId|targetId|parentId) "gone"\. .*lasts only for the AI run or the MCP server process/)
+    }
+    expect(facade._rels).toEqual({})
+    expect(Object.keys(facade._nodes)).toHaveLength(1)
   })
 })
 

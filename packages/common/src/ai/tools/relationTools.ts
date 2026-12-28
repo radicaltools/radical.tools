@@ -3,7 +3,7 @@
 import type { C4Relation } from '../../c4'
 import { inferRelationType, isReservedPropertyKey, type Metamodel } from '../../metamodel'
 import { checkPatchRelation, checkRemove } from '../../model'
-import { fail, sequenceStepCount, stepsGone, type ToolDef, type ToolHandler } from './types'
+import { fail, sequenceStepCount, stepsGone, unknownIdHint, type ToolDef, type ToolHandler } from './types'
 import { validateProperties, type PropertyValue } from './propertyBag'
 
 export function buildRelationToolDefs(mm: Metamodel | undefined): ToolDef[] {
@@ -78,8 +78,8 @@ export function buildRelationToolHandlers(): Record<string, ToolHandler> {
       const sId = ctx.resolveId(input.sourceId)
       const tId = ctx.resolveId(input.targetId)
       const nodes = ctx.diagram.getNodes()
-      if (!(sId in nodes)) return fail(`add_relation: unknown sourceId "${input.sourceId}"`)
-      if (!(tId in nodes)) return fail(`add_relation: unknown targetId "${input.targetId}"`)
+      if (!(sId in nodes)) return fail(`add_relation: unknown sourceId "${input.sourceId}". ${unknownIdHint}`)
+      if (!(tId in nodes)) return fail(`add_relation: unknown targetId "${input.targetId}". ${unknownIdHint}`)
 
       const mm = ctx.diagram.getMetamodel?.()
       let relationType: string | undefined

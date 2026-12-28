@@ -5,7 +5,7 @@ import { readPipeline } from '../../viewPipeline'
 import { groupViewNodesRefusal, isViewGroup } from '../../model'
 import { findViewpoint, viewpointsOf } from '../../viewpoints'
 import type { ViewpointDef } from '../../metamodel/types'
-import { fail, type ToolDef, type ToolHandler, type ToolRunContext } from './types'
+import { fail, tempIdTaken, type ToolDef, type ToolHandler, type ToolRunContext } from './types'
 
 // 'dynamic' needs a sequence (create_sequence) — the handlers refuse it without one.
 const VIEW_KIND_ENUM = ['static', 'table', 'treemap', 'matrix', 'wiki', 'warnier', 'dynamic'] as const
@@ -255,6 +255,8 @@ export function buildViewToolHandlers(): Record<string, ToolHandler> {
       const input = rawInput as { tempId?: unknown; name?: unknown; kind?: unknown; sequenceId?: unknown; nodeIds?: unknown; active?: unknown; folder?: unknown; edgeStyle?: unknown; continuousLayout?: unknown; pipeline?: unknown; viewpoint?: unknown }
       if (typeof input.tempId !== 'string' || !input.tempId) return fail('create_view: tempId is required')
       if (typeof input.name !== 'string' || !input.name.trim()) return fail('create_view: name is required')
+      const taken = tempIdTaken('create_view', input.tempId, ctx)
+      if (taken) return taken
       const name = input.name.trim()
       if (input.continuousLayout !== undefined && typeof input.continuousLayout !== 'boolean') return fail('create_view: continuousLayout must be true or false')
       if (!ctx.diagram.addView || !ctx.diagram.setViewNodes) return fail('create_view: views are not editable in this context')

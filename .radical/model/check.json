@@ -1,6 +1,7 @@
 {
   "rules": {
     "metamodel": "error",
+    "duplicate-label": "error",
     "requirement-incomplete": "error",
     "requirement-without-scenario": {
       "severity": "error",

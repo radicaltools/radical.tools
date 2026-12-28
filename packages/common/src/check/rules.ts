@@ -580,6 +580,13 @@ export const CHECK_RULES: CheckRule[] = [
     })),
   },
   {
+    id: 'duplicate-label',
+    description: '**No two elements of one type in the same parent have the same name** (letter case and spaces aside): a list of writes that ran twice leaves every element twice, the second without its relations. The steps of a process and pseudostates may repeat.',
+    severity: 'warning',
+    dimension: 'consistency',
+    run: repeatedElements,
+  },
+  {
     id: 'requirement-incomplete',
     description: '**A requirement has an action and every field its EARS type reads** (an event-driven one a trigger, a state-driven one a precondition, …).',
     severity: 'warning',
@@ -1088,6 +1095,31 @@ export const CHECK_RULES: CheckRule[] = [
     run: unboundTests,
   },
 ]
+
+/** Types whose elements may share a name in one parent: a process does a
+ *  step twice, and pseudostates are told apart by their kind. */
+const MAY_REPEAT: ReadonlySet<string> = new Set(['step', 'pseudostate'])
+
+/** The model's own elements of one type and name in one parent: a finding
+ *  for each name that repeats, on the second of them. */
+function repeatedElements(model: CheckModel): RuleFinding[] {
+  const same = new Map<string, C4Node[]>()
+  for (const node of Object.values(model.nodes)) {
+    const name = node.label.trim().replace(/\s+/g, ' ').toLowerCase()
+    if (!name || MAY_REPEAT.has(node.type) || originOf(node)) continue
+    const key = JSON.stringify([node.parentId ?? null, node.type, name])
+    const list = same.get(key)
+    if (list) list.push(node); else same.set(key, [node])
+  }
+  return [...same.values()].filter((list) => list.length > 1).map(([first, second, ...rest]) => {
+    const parent = second.parentId ? model.nodes[second.parentId] : undefined
+    return {
+      nodeId: second.id,
+      relatedIds: [first, ...rest].map((n) => n.id),
+      message: `${rest.length + 2} elements of type ${second.type} are named ${quote(second)} ${parent ? `in ${quote(parent)}` : 'at the root'}: ${[first, second, ...rest].map((n) => n.id).join(', ')}. Delete the one written twice, or give each its own name.`,
+    }
+  })
+}
 
 /** The tests in the files a project includes that no scenario or fitness
  *  function names precisely. A file or directory a fitness function names

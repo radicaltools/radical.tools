@@ -3,7 +3,7 @@
 import { NODE_SIZES, type C4ElementType, type C4Node } from '../../c4'
 import type { Metamodel } from '../../metamodel'
 import { checkNodeUpdate, checkRemove, checkReparent, relationsToNewHolders } from '../../model'
-import { fail, sequenceStepCount, stepsGone, type ToolDef, type ToolHandler } from './types'
+import { fail, sequenceStepCount, stepsGone, tempIdTaken, unknownIdHint, type ToolDef, type ToolHandler } from './types'
 import { validateProperties } from './propertyBag'
 
 export function buildNodeToolDefs(mm: Metamodel | undefined): ToolDef[] {
@@ -16,7 +16,7 @@ export function buildNodeToolDefs(mm: Metamodel | undefined): ToolDef[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tempId: { type: 'string', description: 'Reusable id for this node in later tool calls in this run, before the real id is known.' },
+          tempId: { type: 'string', description: 'Reusable id for this node in later tool calls in this run, before the real id is known. Its own for each node: one that leads to an element already is refused.' },
           type: typeSchema,
           label: { type: 'string', description: 'Short (1-4 words). Put detail in description.' },
           description: { type: 'string' },
@@ -87,6 +87,8 @@ export function buildNodeToolHandlers(): Record<string, ToolHandler> {
       if (typeof input.tempId !== 'string' || !input.tempId) return fail('add_node: tempId is required')
       if (typeof input.type !== 'string' || !input.type) return fail('add_node: type is required')
       if (typeof input.label !== 'string' || !input.label.trim()) return fail('add_node: label is required')
+      const taken = tempIdTaken('add_node', input.tempId, ctx)
+      if (taken) return taken
 
       const mm = ctx.diagram.getMetamodel?.()
       // The schema an MCP client validates with may be older than the
@@ -97,7 +99,7 @@ export function buildNodeToolHandlers(): Record<string, ToolHandler> {
       const size = NODE_SIZES[input.type as C4ElementType] ?? { width: 240, height: 140 }
       const parentReal = typeof input.parentId === 'string' && input.parentId ? ctx.resolveId(input.parentId) : undefined
       if (parentReal && !(parentReal in ctx.diagram.getNodes())) {
-        return fail(`add_node "${input.label}": unknown parentId "${input.parentId}"`)
+        return fail(`add_node "${input.label}": unknown parentId "${input.parentId}". ${unknownIdHint}`)
       }
       const pos = ctx.placeNext(parentReal)
 
