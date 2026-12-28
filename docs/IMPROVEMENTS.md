@@ -1339,9 +1339,10 @@ was asserted literally; a mockup kept the query of the visit. Still open:
   run from a script. A way to point the session's server at another folder
   (or a server per worktree in `.mcp.json`) would keep agents on the tools.
 - A script that sent the same list of calls twice, each to a server of its
-  own, added every element twice (tempIds live per server). Nothing warns
-  that an element of the same type and name is already in the same parent;
-  `add_node` could say so, as item 62 of Part 1 asks for file names.
+  own, added every element twice (tempIds live per server). Nothing warned
+  that an element of the same type and name is already in the same parent.
+  Done 2026-12-28 (issue #463): `radical check` reports it (`duplicate-label`),
+  and with a `check.json` a write over MCP says so at once.
 - The first write after #302 rewrote `nodes/decisions/one-way-wiki-publication.md`
   with an indented blank line in a YAML block (`-` empty line, `+` two
   spaces): the serializer does not reproduce a file another writer left, so
@@ -2824,7 +2825,7 @@ folder emptied while open gives an empty canvas and no message;
 leaves the id in a sequence, with `get_issues` silent (Studio does the
 same); `create_view` and `set_view_nodes` drop unknown ids silently
 where `update_view` refuses them; a tempId equal to an existing id
-shadows it; `forge_finish` names five views also when only one exists;
+shadows it (refused since 2026-12-28, issue #463); `forge_finish` names five views also when only one exists;
 `search_model` answers an unknown field with 0 rows and no message; a
 directory renamed outside Studio is renamed back at the next save;
 `delete_node` leaves the ids in the saved positions.

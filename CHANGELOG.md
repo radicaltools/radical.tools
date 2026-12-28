@@ -9,8 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Radical Assay draws the screens it explores.** A mockup made from a screen of the running application has a low-fi wireframe of it: its controls and headings by name at their places, its running text as bars, so nothing the test database holds gets into the model.
+- **`radical check` reports an element written twice** (`duplicate-label`): elements of one type with the same name in the same parent, which a script that ran its writes twice leaves behind. The steps of a process and pseudostates may repeat. A warning; an error in the strict gate of a new model.
 
 ### Fixed
+- An add with a `tempId` that already leads to an element, a view or a sequence is refused, over MCP and in Studio's chat, and the error names what it leads to. It made a second element in silence, and the relations written later went to that one (#463).
+- The error about an unknown id in `add_relation`, or an unknown parent in `add_node`, says that a `tempId` lasts only for the AI run or the MCP server process that added it.
 - The Playwright test Radical Assay writes from an explored path passes again on a fresh session: it finds a control by the name the browser gives it, or by its place among those of its kind, never by a mark of the run that recorded it, and takes any number or generated id in the address and the heading it checks.
 - Dialogs that share their page's address are screens of their own when the plan makes them mockups: `navigates-to` joins them to the page and to one another as the path went.
 - `assay_explore` and `assay_explore_act` wait until the page has stopped changing: after a link of a single-page application they returned the page that was there before.

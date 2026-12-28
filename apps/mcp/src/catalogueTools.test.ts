@@ -16,6 +16,17 @@ import type { C4Node, DiagramData, DiagramView } from '@radical/common/c4'
 const folders: string[] = []
 afterEach(async () => { await Promise.all(folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true }))) })
 
+/** A server process of its own on the folder. */
+async function clientOf(folder: string): Promise<Client> {
+  const client = new Client({ name: 'radical-test', version: '1.0.0' })
+  await client.connect(new StdioClientTransport({
+    env: hubEnv(),
+    command: process.execPath,
+    args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder],
+  }))
+  return client
+}
+
 async function connect(data: DiagramData = { nodes: [], relations: [] }): Promise<{ client: Client; folder: string; read: () => Promise<ReturnType<typeof deserializeFromMdFolder>['data']> }> {
   const folder = await mkdtemp(join(tmpdir(), 'radical-mcp-doc-'))
   folders.push(folder)
@@ -24,12 +35,7 @@ async function connect(data: DiagramData = { nodes: [], relations: [] }): Promis
     await mkdir(dirname(join(folder, path)), { recursive: true })
     await writeFile(join(folder, path), content)
   }
-  const client = new Client({ name: 'radical-test', version: '1.0.0' })
-  await client.connect(new StdioClientTransport({
-    env: hubEnv(),
-    command: process.execPath,
-    args: [join(import.meta.dirname, '../dist/index.js'), '--folder', folder],
-  }))
+  const client = await clientOf(folder)
   const read = async () => deserializeFromMdFolder(await new MdFolderSession(diskFolderStorage(folder)).readAll()).data
   return { client, folder, read }
 }
@@ -65,6 +71,50 @@ describe('MCP document tools', () => {
       expect(retype.isError).toBe(true)
       expect((await read()).nodes.find((n) => n.id === user.id)!.type).toBe('person')
       expect(await call(client, 'get_issues', {})).toContain('No issues')
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('refuses a second add with one tempId, and keeps the relations on the first element', async () => {
+    // Issue #463: the second add succeeded and took the tempId over, so the
+    // relations written later went to a second element of the same name.
+    const { client, read } = await connect()
+    try {
+      await call(client, 'add_node', { tempId: 'user', type: 'person', label: 'Buyer' })
+      await call(client, 'add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+      const shop = (await read()).nodes.find((n) => n.label === 'Shop')!
+      const again = await client.callTool({ name: 'add_node', arguments: { tempId: 'sys', type: 'system', label: 'Shop' } })
+      expect(again.isError).toBe(true)
+      expect(JSON.stringify(again.content)).toContain(shop.id)
+      await call(client, 'add_relation', { sourceId: 'sys', targetId: 'user', relationType: 'interacts' })
+      const data = await read()
+      expect(data.nodes.filter((n) => n.type === 'system')).toHaveLength(1)
+      expect(data.relations.map((r) => r.sourceId)).toEqual([shop.id])
+      // A sequence's tempId is one of them too.
+      await call(client, 'create_sequence', { tempId: 'flow', name: 'Buying' })
+      const flow = await client.callTool({ name: 'create_sequence', arguments: { tempId: 'flow', name: 'Buying' } })
+      expect(flow.isError).toBe(true)
+      expect((await read()).sequences).toHaveLength(1)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('says that a tempId of an earlier server process is gone', async () => {
+    const first = await connect()
+    try {
+      await call(first.client, 'add_node', { tempId: 'user', type: 'person', label: 'Buyer' })
+      await call(first.client, 'add_node', { tempId: 'sys', type: 'system', label: 'Shop' })
+    } finally {
+      await first.client.close()
+    }
+    const client = await clientOf(first.folder)
+    try {
+      const relation = await client.callTool({ name: 'add_relation', arguments: { sourceId: 'user', targetId: 'sys' } })
+      expect(relation.isError).toBe(true)
+      expect(JSON.stringify(relation.content)).toMatch(/unknown sourceId .*user.*lasts only for the AI run or the MCP server process/)
+      expect((await first.read()).relations).toEqual([])
     } finally {
       await client.close()
     }

@@ -78,6 +78,27 @@ describe('radical check', () => {
     expect(result.ok).toBe(true)
   })
 
+  it('reports elements of one type and name in one parent, once for each name', () => {
+    // Issue #463: a list of writes that ran twice left every element twice, and nothing said so.
+    const data = complete()
+    data.nodes.push(
+      node('d1', 'domain', 'Runs'), node('d2', 'domain', 'Rules'),
+      node('e1', 'entity', 'Process Occurrences', { parentId: 'd1' }),
+      node('e2', 'entity', ' process  occurrences', { parentId: 'd1' }),
+      node('e3', 'entity', 'Process Occurrences', { parentId: 'd2' }),
+      node('g1', 'group', 'Process Occurrences', { parentId: 'd1' }),
+      node('p', 'process', 'Order', { order: 1 }),
+      node('s1', 'step', 'Send a message', { parentId: 'p', order: 1 }),
+      node('s2', 'step', 'Send a message', { parentId: 'p', order: 2 }),
+    )
+    const found = check(data).findings.filter((f) => f.rule === 'duplicate-label')
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ severity: 'warning' })
+    expect([found[0].nodeId, ...found[0].relatedIds!].sort()).toEqual(['e1', 'e2'])
+    expect(found[0].message).toContain('2 elements of type entity')
+    expect(found[0].message).toContain('in "Runs"')
+  })
+
   it('reports scenarios and fitness functions with no metrics', () => {
     const data = complete()
     Object.assign(data.nodes.find((n) => n.id === 'ff')!, { metrics: '# to do\n' })

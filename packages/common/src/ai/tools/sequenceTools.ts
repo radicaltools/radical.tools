@@ -3,7 +3,7 @@
 // e.g. "Checkout"). A step may run along its relation the other way, as a
 // response (backward). A view of kind 'dynamic' plays one — see create_view.
 
-import { fail, type ToolDef, type ToolHandler, type ToolRunContext } from './types'
+import { fail, tempIdTaken, type ToolDef, type ToolHandler, type ToolRunContext } from './types'
 
 const STEPS_SCHEMA = {
   type: 'array',
@@ -91,6 +91,8 @@ export function buildSequenceToolHandlers(): Record<string, ToolHandler> {
       const input = rawInput as { tempId?: unknown; name?: unknown; steps?: unknown }
       if (typeof input.tempId !== 'string' || !input.tempId) return fail('create_sequence: tempId is required')
       if (typeof input.name !== 'string' || !input.name.trim()) return fail('create_sequence: name is required')
+      const taken = tempIdTaken('create_sequence', input.tempId, ctx)
+      if (taken) return taken
       if (!ctx.diagram.addSequence || !ctx.diagram.setSequenceSteps) return fail('create_sequence: sequences are not editable in this context')
       const parsed = input.steps === undefined ? { steps: [] } : parseSteps('create_sequence', input.steps, ctx)
       if ('error' in parsed) return fail(parsed.error)

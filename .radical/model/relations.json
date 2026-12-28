@@ -1130,6 +1130,12 @@
     "targetId": "0b8a85af-019b-4341-9191-466b1d461218"
   },
   {
+    "id": "08aff9f7-46bb-464e-b2b0-71cce2833f7f",
+    "relationType": "verifies",
+    "sourceId": "345b9e97-6a53-4f5c-82e9-0c144ff2351f",
+    "targetId": "9a8224e3-d0be-498d-870a-2bf1979f527e"
+  },
+  {
     "id": "08b69a57-ce34-4685-b6b9-037ac3ff5ece",
     "relationType": "derives",
     "sourceId": "fab94c16-db16-4909-ba5c-e7c86f1e63eb",
@@ -5588,6 +5594,12 @@
     "relationType": "constrains",
     "sourceId": "7bbeaca4-2a83-4111-81c3-e17d864d7db6",
     "targetId": "8c66e024-79f9-42d0-86cd-843cefd2a7ef"
+  },
+  {
+    "id": "2db3f5fe-b7a9-4413-a890-efcec5380ae1",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "9a8224e3-d0be-498d-870a-2bf1979f527e"
   },
   {
     "id": "2dbdb449-b6b5-4ae0-9360-7416a7d7f1a7",
@@ -13580,6 +13592,13 @@
     "targetId": "ca5df7a0-e350-472b-8d99-1d411c885e73"
   },
   {
+    "id": "6c8a9d83-e9de-4db8-a83e-c4596f8f27bb",
+    "quote": "radical check does not report same-label duplicates",
+    "relationType": "derives",
+    "sourceId": "9a8224e3-d0be-498d-870a-2bf1979f527e",
+    "targetId": "74c30a28-7ce8-4f09-93a6-b8a07001841b"
+  },
+  {
     "id": "6c904159-40ee-46d7-ae9d-6c537c07449a",
     "relationType": "satisfies",
     "sourceId": "8976767a-65f3-4b1e-b5c3-db5d61409d0f",
@@ -15115,6 +15134,12 @@
     "relationType": "satisfies",
     "sourceId": "a8f54fd7-75fb-4914-a888-6499f4175f0e",
     "targetId": "104f65bb-e5d8-4721-9630-f6a97234437f"
+  },
+  {
+    "id": "77c8c11f-86dd-4eca-a866-e68b337325ee",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "0c9d6dd8-0602-4ed9-bcd8-4249f170faa7"
   },
   {
     "id": "77d82cc5-dae9-4fa6-8c0e-239b8e2784cf",
@@ -16677,6 +16702,12 @@
     "relationType": "derives",
     "sourceId": "3d9caeb2-ee6f-4d5e-81b3-c29b135b49aa",
     "targetId": "08568211-0d9b-45e1-b8ed-578527507ae1"
+  },
+  {
+    "id": "8419dd2a-7224-4538-915b-ecd9acaad73f",
+    "relationType": "verifies",
+    "sourceId": "bd0e0c8c-ac0c-456a-b166-6ec17d56f38c",
+    "targetId": "96aa79ca-a43f-4afc-93ea-0c3727b3f626"
   },
   {
     "id": "8420b9f0-9db5-4101-abf6-29bd4b6d6e0d",
@@ -24067,6 +24098,12 @@
     "targetId": "0aca864e-45f0-45ed-b38a-3da9eb61d68d"
   },
   {
+    "id": "bf3097b2-9482-492f-a7d9-a287529f5131",
+    "relationType": "verifies",
+    "sourceId": "147b1c3b-2ace-4be8-82a2-0bd6e33a45ab",
+    "targetId": "0c9d6dd8-0602-4ed9-bcd8-4249f170faa7"
+  },
+  {
     "id": "bf32a3b4-2d7b-4a1c-96c1-e7d713363f9d",
     "relationType": "derives",
     "sourceId": "836ccef2-64a4-4d27-82f1-ba64413242d7",
@@ -25422,6 +25459,13 @@
     "targetId": "d54803b1-292b-49bd-b723-ef8a5930dc6e"
   },
   {
+    "id": "c986bb8a-f628-439f-92ef-7fe46e52683e",
+    "quote": "fail on tempId reuse within a run",
+    "relationType": "derives",
+    "sourceId": "0c9d6dd8-0602-4ed9-bcd8-4249f170faa7",
+    "targetId": "74c30a28-7ce8-4f09-93a6-b8a07001841b"
+  },
+  {
     "id": "c9877339-2c18-481d-b7ba-cd896f6142d2",
     "relationType": "traces-to",
     "sourceId": "6cc372f7-bf72-4ca2-b90b-457f1b2f0e0e",
@@ -26064,6 +26108,12 @@
     "relationType": "traces-to",
     "sourceId": "5233a918-a426-4fdd-8d41-837a07ea7c7d",
     "targetId": "919bde4a-90bf-4ec6-8cc6-9a614359ce2e"
+  },
+  {
+    "id": "ce1d3df7-b61b-4b30-9f52-60ed2b2417db",
+    "relationType": "verifies",
+    "sourceId": "ae65b336-5a79-4524-9e21-d7407b056213",
+    "targetId": "0c9d6dd8-0602-4ed9-bcd8-4249f170faa7"
   },
   {
     "id": "ce1f5a5e-3a37-4f0c-95ae-d7efcd8ac915",
@@ -27804,6 +27854,12 @@
     "relationType": "traces-to",
     "sourceId": "960faa6c-c23c-47cf-925a-fd3d4b8ff592",
     "targetId": "f0f986ba-5e21-4725-bfc8-8d011d38b7ef"
+  },
+  {
+    "id": "dbe906ce-d95d-4742-aa62-d4b64bd453a9",
+    "relationType": "satisfies",
+    "sourceId": "ff9c535a-4924-4b30-b055-0a329c542dea",
+    "targetId": "96aa79ca-a43f-4afc-93ea-0c3727b3f626"
   },
   {
     "id": "dbf58f5c-f500-49af-a6c8-b2ffbce53b16",
@@ -29558,6 +29614,13 @@
     "relationType": "satisfies",
     "sourceId": "c681fcc0-29ea-49b4-827a-2b2db809a513",
     "targetId": "59751b19-a3ae-4125-8ace-28e709da6373"
+  },
+  {
+    "id": "ea327639-51da-425f-9a34-194b78f95eef",
+    "quote": "fail (or warn) when an add_relation references an unknown tempId",
+    "relationType": "derives",
+    "sourceId": "96aa79ca-a43f-4afc-93ea-0c3727b3f626",
+    "targetId": "74c30a28-7ce8-4f09-93a6-b8a07001841b"
   },
   {
     "id": "ea39a6c6-b580-42ca-83f1-ce5e5c1fe596",

@@ -1,5 +1,6 @@
 // ─── Tool handler plumbing ───────────────────────────────────────────────────
 
+import { own } from '../../own'
 import type { DiagramFacade } from '../diagramFacade'
 
 /** A tool as offered to a model (an AI chat provider or an MCP client). */
@@ -47,6 +48,25 @@ export type AsyncToolHandler = (input: unknown, ctx: ToolRunContext) => Promise<
 export function fail(resultText: string): ToolResult {
   return { ok: false, resultText }
 }
+
+/** What `tempId` leads to already, as an add's refusal; null when it is
+ *  free. A second add with it took the name over: the relations written
+ *  later went to the new element and the first stayed without any, in
+ *  silence (issue #463). One whose element is gone is free again. */
+export function tempIdTaken(tool: string, tempId: string, ctx: ToolRunContext): ToolResult | null {
+  const id = ctx.resolveId(tempId)
+  // Own keys only: a tempId may be any word, "constructor" too.
+  const node = own(ctx.diagram.getNodes(), id)
+  const view = own(ctx.diagram.getViews?.(), id)
+  const sequence = own(ctx.diagram.getSequences?.(), id)
+  const what = node ? `${node.type} "${node.label}"` : view ? `view "${view.name}"` : sequence ? `sequence "${sequence.name}"` : null
+  if (!what) return null
+  return fail(`${tool}: tempId "${tempId}" is taken, it leads to ${what} (${id}). Nothing was added: use that id if you mean the same one, or give a new one another tempId.`)
+}
+
+/** What an error about an unknown id adds: why a tempId that worked before
+ *  is unknown now. */
+export const unknownIdHint = 'It is neither an id of the model nor a tempId of this session: a tempId lasts only for the AI run or the MCP server process that added it. Give the element\'s real id.'
 
 /** How many steps the model's sequences have, all together. */
 export function sequenceStepCount(ctx: ToolRunContext): number {
