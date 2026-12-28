@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - An add with a `tempId` that already leads to an element, a view or a sequence is refused, over MCP and in Studio's chat, and the error names what it leads to. It made a second element in silence, and the relations written later went to that one (#463).
 - The error about an unknown id in `add_relation`, or an unknown parent in `add_node`, says that a `tempId` lasts only for the AI run or the MCP server process that added it.
+- What a selection leaves out on a canvas can be read: a dimmed card loses its fill and keeps its text at a contrast of at least 4.5:1, in both themes. Faded as a whole, its text fell to 1.7:1, and to 1.05:1 in the light theme.
 - The Playwright test Radical Assay writes from an explored path passes again on a fresh session: it finds a control by the name the browser gives it, or by its place among those of its kind, never by a mark of the run that recorded it, and takes any number or generated id in the address and the heading it checks.
 - Dialogs that share their page's address are screens of their own when the plan makes them mockups: `navigates-to` joins them to the page and to one another as the path went.
 - `assay_explore` and `assay_explore_act` wait until the page has stopped changing: after a link of a single-page application they returned the page that was there before.

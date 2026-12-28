@@ -5111,6 +5111,10 @@
     ] },
     { "element": "345b9e97-6a53-4f5c-82e9-0c144ff2351f", "name": "Repeated elements found", "tests": [
       "packages/common/tests/check.test.ts › radical check › reports elements of one type and name in one parent, once for each name"
+    ] },
+    { "element": "0773db79-3e4c-43e2-b76b-d6d6da921daf", "name": "Dimmed texts stay readable", "tests": [
+      "apps/e2e/tests/a11y/axe.spec.ts › No untracked accessibility violations › what a selection dims stays readable, whatever its type, in the dark theme",
+      "apps/e2e/tests/a11y/axe.spec.ts › No untracked accessibility violations › what a selection dims stays readable, whatever its type, in the light theme"
     ] }
   ]
 }
