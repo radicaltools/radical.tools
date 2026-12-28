@@ -39,6 +39,9 @@
   /* Text in a type's or view type's own colour (var(--type-color)) is
      mixed with this, keeping this much of the colour: 4.5:1 on the panels
      for every colour of the palettes. */
+  /* Text of what a selection leaves out (focus-dim), on the canvas or in a
+     container's tint: 4.5:1 there. */
+  --dimmed-text:  #a0a7ba;
   --legible-base: #fff;
   --legible-keep: 35%;
   --danger:       #ff7373;
@@ -94,6 +97,7 @@
   --accent-soft:  rgba(59,111,230,0.10);
   --accent-text:  #2a5bd0;
   --danger-text:  #b91c1c;
+  --dimmed-text:  #5f5f73;
   --legible-base: #000;
   --legible-keep: 50%;
   --danger:       #dc2626;
@@ -3670,13 +3674,29 @@ span.wiki-link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 
 /* ── Selection focus (canvasFocus.ts): what a selection leaves out is dimmed.
-   Opacity only: a filter on every card slows panning a large view. ── */
-.react-flow__node.focus-dim,
-.react-flow__edge g.focus-dim,
-.relation-label.focus-dim {
-  opacity: 0.18;
-  transition: opacity 120ms ease;
+   A card loses its fill, not its words: faded as a whole, its text fell to
+   1.7:1 (1.05:1 in the light theme) and could not be read, and WCAG 1.4.3
+   asks for 4.5:1. No filter: on every card it slows panning a large view. ── */
+.react-flow__edge g.focus-dim { opacity: 0.18; }
+/* A card is one with a fill of its own; a final state or a pseudostate is only its sign. */
+.react-flow__node.focus-dim .c4-node[style*='background'],
+.react-flow__node.focus-dim .c4-person-body {
+  background: var(--bg-canvas) !important;
+  border-color: var(--border-color) !important;
 }
+/* An open container shows what lies under it. */
+.react-flow__node.focus-dim .c4-node:is(.c4-node-expanded, .frame) { background: transparent !important; }
+.react-flow__node.focus-dim .c4-node *:not(svg, svg *, img, .c4-person-body, .react-flow__handle) { background-color: transparent !important; opacity: 1 !important; }
+.react-flow__node.focus-dim .c4-node,
+.react-flow__node.focus-dim .c4-node *:not(svg, svg *),
+.relation-label.focus-dim { color: var(--dimmed-text) !important; }
+.react-flow__node.focus-dim .c4-node :is(svg, img) { opacity: 0.18; }
+/* The cylinder of a database or a queue is its card: an outline too. */
+.react-flow__node.focus-dim :is(.c4-database-node, .c4-queue-node) > svg { opacity: 1; }
+.react-flow__node.focus-dim :is(.c4-database-node, .c4-queue-node) > svg * { fill: var(--bg-canvas); stroke: var(--border-color); }
+.react-flow__node.focus-dim .c4-database-node.c4-node-expanded > svg * { fill: none; }
+.relation-label.focus-dim { background: var(--bg-canvas) !important; border-color: transparent !important; }
+.relation-label.focus-dim * { opacity: 1 !important; }
 
 /* background */
 .react-flow__background { background: var(--bg-canvas); }
