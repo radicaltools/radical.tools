@@ -11,8 +11,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { checkState } from './axe'
+import { dimmedTexts } from './contrast'
 import { readKnown, type Tracked } from './known'
-import { HUB_STATES, SITE_STATES, STUDIO_STATES, frontContext, openState, type State } from './pages'
+import { HUB_STATES, SITE_STATES, STUDIO_STATES, frontContext, openState, settle, type State } from './pages'
 
 type Measurement = { metric: string; value: number; unit?: string; labels?: Record<string, string> }
 /** Writes what the test measured where radical sense playwright reads it; a plain run writes nothing. */
@@ -24,6 +25,11 @@ function writeMetrics(file: string, measurements: Measurement[]): void {
 }
 
 const FRONTS: Array<[string, State[]]> = [['Studio', STUDIO_STATES], ['Hub', HUB_STATES], ['Site', SITE_STATES]]
+
+/** Canvases of the sample that hold a card of nearly every type: people and
+ *  systems, containers open round a database and a queue, records, entities,
+ *  a state machine, steps, screens. */
+const DIMMED_VIEWS = ['view-ctx', 'view-core', 'view-trace', 'view-domain-model', 'view-payment-lifecycle', 'view-payment-process', 'view-screens']
 
 test.describe('No untracked accessibility violations', () => {
   for (const [name, states] of FRONTS) {
@@ -50,6 +56,32 @@ test.describe('No untracked accessibility violations', () => {
         { metric: 'a11y.states', value: states.length, labels },
       ])
       expect(untracked, 'serious and critical violations not in apps/e2e/a11y-known.json').toEqual([])
+    })
+  }
+
+  // The states above select an element of one small view, in the dark theme.
+  // What a selection dims was faded with its text, to 1.05:1 in the light one.
+  for (const colorScheme of ['dark', 'light'] as const) {
+    test(`what a selection dims stays readable, whatever its type, in the ${colorScheme} theme`, async ({ browser }, info) => {
+      test.setTimeout(90_000)
+      const context = await frontContext(browser, info, 'apps/studio', { colorScheme })
+      const page = await openState(context, STUDIO_STATES.find((s) => s.name === 'Studio: sample in Designer')!)
+      const at = page.url().replace(/\/v\/.*$/, '/v/')
+      for (const view of DIMMED_VIEWS) {
+        await page.goto(at + view)
+        // The nodes of the view before are gone, and this one's are there.
+        await page.reload()
+        await expect(page).toHaveURL(new RegExp(`/v/${view}$`))
+        await expect(page.locator('.react-flow__node').first()).toBeVisible()
+        await settle(page)
+        await page.locator('.react-flow__node').last().click()
+        await expect(page.locator('.react-flow__node.focus-dim').first()).toBeVisible()
+        await settle(page)
+        const texts = await dimmedTexts(page)
+        expect.soft(texts.length, `${view}: texts dimmed`).toBeGreaterThan(3)
+        expect.soft(texts.filter((x) => x.ratio < 4.5), `${view}: texts below 4.5:1`).toEqual([])
+      }
+      await context.close()
     })
   }
 

@@ -5095,6 +5095,10 @@
     ] },
     { "element": "c901e143-ee07-4ba4-8258-a1745fe5c2d0", "name": "Screen read when it has settled", "tests": [
       "apps/mcp/src/explore.test.ts › Radical Assay: the running application › reads a screen once it has settled, not while it is still loading"
+    ] },
+    { "element": "0773db79-3e4c-43e2-b76b-d6d6da921daf", "name": "Dimmed texts stay readable", "tests": [
+      "apps/e2e/tests/a11y/axe.spec.ts › No untracked accessibility violations › what a selection dims stays readable, whatever its type, in the dark theme",
+      "apps/e2e/tests/a11y/axe.spec.ts › No untracked accessibility violations › what a selection dims stays readable, whatever its type, in the light theme"
     ] }
   ]
 }
