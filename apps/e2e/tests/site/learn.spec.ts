@@ -11,7 +11,7 @@ async function openLearn(page: Page): Promise<string[]> {
   const youtube: string[] = []
   page.on('request', (request) => { if (/(^|\.)(youtube(-nocookie)?\.com|ytimg\.com)$/.test(new URL(request.url()).hostname)) youtube.push(request.url()) })
   await page.goto(`${SITE}/learn.html`)
-  await expect(page.locator('.metro a.stop-card[data-video]')).toHaveCount(13)
+  await expect(page.locator('.metro a.stop-card[data-video]')).toHaveCount(14)
   return youtube
 }
 
@@ -25,8 +25,8 @@ test.describe('Learn page', () => {
     await expect(deep.getByRole('heading', { name: 'In Depth' })).toBeVisible()
     await expect(deep.locator('a.stop-card[data-video]')).toHaveCount(3)
     await expect(action.getByRole('heading', { name: 'In Action' })).toBeVisible()
-    await expect(action.locator('a.stop-card[data-video]')).toHaveCount(1)
-    await expect(useCases.getByRole('heading', { name: 'Use cases' })).toBeVisible()
+    await expect(action.locator('a.stop-card[data-video]')).toHaveCount(2)
+    await expect(useCases.getByRole('heading', { name: 'Ways to use it' })).toBeVisible()
     await expect(useCases.locator('a.stop-card[data-video]')).toHaveCount(7)
 
     const [intro, blocks, d, a, u] = await Promise.all(
@@ -38,8 +38,9 @@ test.describe('Learn page', () => {
     expect(u!.y).toBeGreaterThan(Math.max(d!.y + d!.height, a!.y + a!.height))
     // the branches, each a shared elbow and a drop: the introduction to the
     // building blocks, the building blocks to the three groups, In Depth's
-    // films one to the next, the first episode to those still to come
-    await expect(page.locator('.metro-branches path')).toHaveCount(14)
+    // films one to the next, In Action's episodes one to the next and to those
+    // still to come
+    await expect(page.locator('.metro-branches path')).toHaveCount(16)
 
     expect(youtube).toEqual([])
     await context.close()
