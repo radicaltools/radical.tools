@@ -697,14 +697,12 @@ a.stop-card:hover .stop-play, a.stop-card:focus-visible .stop-play { opacity: 1;
   .metro-group { display: flex; flex-direction: column; padding: 18px 18px 20px; }
   .group-uc { grid-column: 1 / -1; }
   .line-deep, .line-action { flex: 1; row-gap: 28px; }
-  /* In Depth: the thumbnail beside the text */
-  .line-deep .stop-card { display: grid; flex: 1; grid-template-columns: 200px minmax(0, 1fr); column-gap: 14px; align-content: center; }
-  .line-deep .stop-card > :not(.stop-thumb) { grid-column: 2; }
-  .line-deep .stop-thumb { grid-column: 1; grid-row: 1 / span 4; margin: 0; align-self: center; }
-  /* In Action: the film large */
-  .line-action { grid-template-rows: 1fr auto; }
-  .line-action .n-action .stop-card { flex: 1; }
-  .line-action .n-action .stop-name { font-size: 18px; }
+  /* a film of either: the thumbnail beside the text */
+  .line-deep .stop-card, .line-action a.stop-card { display: grid; flex: 1; grid-template-columns: 200px minmax(0, 1fr); column-gap: 14px; align-content: center; }
+  .line-deep .stop-card > :not(.stop-thumb), .line-action a.stop-card > :not(.stop-thumb) { grid-column: 2; }
+  .line-deep .stop-thumb, .line-action .stop-thumb { grid-column: 1; grid-row: 1 / span 4; margin: 0; align-self: center; }
+  /* In Action: the episodes share the height, those to come in a row below */
+  .line-action { grid-template-rows: 1fr 1fr auto; }
   .line-action .n-more .stop-card { flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; }
   .line-action .n-more .stop-sub { margin: 0; }
   /* Use cases: three to a row, the thumbnail beside the name */
@@ -716,7 +714,7 @@ a.stop-card:hover .stop-play, a.stop-card:focus-visible .stop-play { opacity: 1;
 }
 @media (min-width: 761px) and (max-width: 1000px) {
   .metro-groups { gap: 28px; }
-  .line-deep .stop-card { grid-template-columns: 128px minmax(0, 1fr); }
+  .line-deep .stop-card, .line-action a.stop-card { grid-template-columns: 128px minmax(0, 1fr); }
   .line-uc .stop-card { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .line-uc .stop-thumb { margin-bottom: 8px; }
 }
